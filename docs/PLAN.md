@@ -418,8 +418,7 @@ pruning, is added as Phase D's last step, before the release.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.11.3 | RESEARCH | I1 | After D.11.2 (decided 2026-11-27): the decision carried out in four sub-steps; D.11.3.1 and D.11.3.2 done 2026-11-27, D.11.3.3 and D.11.3.4 open |
-| D.11.3.3 | READY_FOR_IMPLEMENTATION | I1 | After D.11.2 (decided 2026-11-27: what Rarog took from Reckless is kept as ideas; Reckless no longer a donor): the code made Rarog's own, behaviour-neutral, `bench 13` exact. Held for an idle host, since it builds and tests; resumes on the maintainer's go |
+| D.11.3 | RESEARCH | I1 | After D.11.2 (decided 2026-11-27): the decision carried out in four sub-steps; D.11.3.1, D.11.3.2 and D.11.3.3 done 2026-11-27, D.11.3.4 open |
 | D.11.3.4 | RESEARCH | R2 | After D.11.3.3: the clock's 22 constants fitted on Rarog, one registered tune and gate the maintainer runs; moved from H.3 by the maintainer decision of 2026-11-27 |
 | D.12.0 | RESEARCH | R3 | Added 2026-11-14 (maintainer: Basilisk's findings are hints, not Rarog's best answer); not started: Rarog's own board interactions mapped and its options ranked before any of D.12's leaves runs |
 | D.13 | RESEARCH | R2 | Moved from D.7.8.7 2026-11-20: opens after D.7.14; built only if one thread reproduces the fingerprint, then the NPS and four-thread reads |
@@ -4749,7 +4748,7 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
           kept as ideas, made Rarog's own by D.11.3.3 and D.11.3.4. The
           historical records that study Reckless (the analyses, the ledger,
           PLAN's closed steps) are D.18's to prune.
-        - **D.11.3.3 The code made Rarog's own — `I1`.**
+        - **D.11.3.3 The code made Rarog's own — `I1`, DONE 2026-11-27.**
           Behaviour-neutral, from the inventory (`analysis/d111_donor_inventory_2026-11-27.md`).
           Held until the host is idle, since it builds and tests (Basilisk's
           SPRTs run on it on 2026-11-27), and resumed on the maintainer's go.
@@ -4758,7 +4757,7 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
             inventory's *1*) rewritten in Rarog's own names and order, with
             the shared type names (`StackEntry`, the `PlyArray` reference)
             renamed;
-          - the parity test (`src/search/compact/parity.rs`) and the donor
+          - the parity test (the kernel's `parity.rs`) and the donor
             seed table `Seeds::DONOR` removed, with the tests that read it
             moved to the shipped table or removed;
           - every comment that says "the donor" or names Reckless rewritten
@@ -4770,6 +4769,23 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
           `git grep -i reckless -- src tests` empty, and "donor" left only
           in the `donor-eval` feature's names. It reproduces the fingerprint,
           so it takes no strength gate (gating case 1).
+
+          *Done 2026-11-27* (`43e6b35`; deterministic, no game). The
+          node's and quiescence's move-loop fragments are rewritten in
+          Rarog's names and order (`anchor_ply`, `child_depth`,
+          `hash_move_score`, `searched_quiets`; the ply before the cut
+          flag), the stack's types are `PlyStack` and `PlyFrame`,
+          `parity.rs` and `Seeds::DONOR` are gone with their tests moved
+          to the fitted table, and the comments state the idea or name
+          Stockfish. `originality_scan.py` against Reckless `0756957`
+          finds 19 shared runs of 20 tokens or more, 515 of 206,011
+          tokens, none in the node, quiescence or the stack: the probes'
+          name list, an artefact of the blanked strings, and the
+          boilerplate the inventory lists (ignored `analysis/artifacts/d1133-rewrite-2026-11-27/`).
+          `bench 13` 3,694,298 / EBF 2.324; debug and release tests, the
+          texel and tune library tests, `cargo fmt --check` and clippy
+          clean; `git grep -i reckless -- src tests` empty, and "donor"
+          only in the `donor-eval` feature's code.
         - **D.11.3.4 The clock's constants fitted on Rarog — `R2` registration, then the maintainer's tune and gate.**
           After D.11.3.3; moved from H.3 (maintainer decision 2026-11-27).
           The budget's seven constants (`src/search/time.rs`, made tune
