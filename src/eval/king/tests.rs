@@ -1,9 +1,9 @@
 use super::super::attacks::AttackMaps;
 use super::*;
 
-/// The donor's ring-attacker weights for knight, bishop, rook and queen,
+/// Stockfish's ring-attacker weights for knight, bishop, rook and queen,
 /// which the fixture's weight column was printed with.
-const DONOR_WEIGHTS: [i32; 4] = [81, 52, 44, 10];
+const RING_WEIGHTS: [i32; 4] = [81, 52, 44, 10];
 
 fn pawn_attacks(board: &Board) -> [Bitboard; 2] {
     let white = board.pieces(Color::White, Piece::Pawn);
@@ -29,7 +29,7 @@ fn inputs(board: &Board) -> [KingDangerInputs; 2] {
 /// The fixture's eleven columns for one king, in its order.
 fn columns(king: &KingDangerInputs) -> [i32; 11] {
     let a = &king.attackers;
-    let weight = a.pieces.iter().zip(DONOR_WEIGHTS).map(|(n, w)| n * w).sum();
+    let weight = a.pieces.iter().zip(RING_WEIGHTS).map(|(n, w)| n * w).sum();
     let [knight, bishop, rook, queen] = king.safe_checks;
     [
         a.pawn_attacks + a.pieces.iter().sum::<i32>(),
@@ -46,11 +46,11 @@ fn columns(king: &KingDangerInputs) -> [i32; 11] {
     ]
 }
 
-/// Every king-danger component the donor printed for 500 positions, its
+/// Every king-danger component Stockfish printed for 500 positions, its
 /// piece attacks made plain as Rarog's are
 /// (`tools/diag/king_danger_fixture.py`), is reproduced exactly.
 #[test]
-fn king_danger_inputs_reproduce_the_donor_fixture() {
+fn king_danger_inputs_reproduce_the_stockfish_fixture() {
     let fixture = include_str!("../../../tests/data/king-danger-9587eeeb-plain.tsv");
     let mut lines = fixture.lines();
     let header = lines.next().expect("header");
@@ -158,9 +158,9 @@ fn the_index_weighs_each_input() {
     );
 }
 
-/// The donor's shelter and storm tables in its own units, so the
+/// Stockfish's shelter and storm tables in its own units, so the
 /// shelter fixture's scores can be compared exactly.
-fn donor_shelter_evaluator() -> Evaluator {
+fn stockfish_shelter_evaluator() -> Evaluator {
     let mut ev = Evaluator::default();
     let p = &mut ev.params;
     p.shelter_strength = [
@@ -184,12 +184,12 @@ fn shelter_of(ev: &Evaluator, board: &Board, color: Color) -> (i32, i32) {
     (shelter.mg, shelter.eg)
 }
 
-/// The donor's shelter and storm score (its units, the castling squares
+/// Stockfish's shelter and storm score (its units, the castling squares
 /// included) and its pawnless-flank flag on the 500 fixture positions,
 /// reproduced exactly from its own table values.
 #[test]
-fn king_shelter_reproduces_the_donor_fixture() {
-    let ev = donor_shelter_evaluator();
+fn king_shelter_reproduces_the_stockfish_fixture() {
+    let ev = stockfish_shelter_evaluator();
     let fixture = include_str!("../../../tests/data/king-shelter-9587eeeb.tsv");
     let mut lines = fixture.lines();
     assert_eq!(lines.next().expect("header").split('\t').count(), 7);
@@ -216,7 +216,7 @@ fn king_shelter_reproduces_the_donor_fixture() {
 /// cover; without the right, only its own square counts.
 #[test]
 fn shelter_takes_the_better_castling_square() {
-    let ev = donor_shelter_evaluator();
+    let ev = stockfish_shelter_evaluator();
     let can_castle = Board::from_fen("4k3/8/8/8/8/8/5PPP/4K2R w K - 0 1").unwrap();
     let cannot = Board::from_fen("4k3/8/8/8/8/8/5PPP/4K2R w - - 0 1").unwrap();
     let castled = Board::from_fen("4k3/8/8/8/8/8/5PPP/5RK1 w - - 0 1").unwrap();

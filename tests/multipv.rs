@@ -171,7 +171,7 @@ fn lines_are_drawn_from_the_searchmoves_set() {
 }
 
 /// Every reported line carries `multipv`, so a parser meets one line shape
-/// whatever `MultiPV` is set to. Stockfish and Reckless both always print it.
+/// whatever `MultiPV` is set to. Stockfish always prints it.
 #[test]
 fn one_line_still_prints_the_multipv_token() {
     let (lines, _, raw) = search_lines(MIDDLEGAME, 5, |options| {

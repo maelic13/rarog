@@ -96,7 +96,7 @@ macro_rules! eval_params {
             pawn_doubled_isolated_mg: 1 = [0];
             pawn_doubled_isolated_eg: 1 = [15];
             // An isolated or backward pawn with no enemy pawn ahead on its
-            // file: open to attack down the file. Seed the donor's (13, 27) at
+            // file: open to attack down the file. Seed Stockfish's (13, 27) at
             // 100/206.
             pawn_weak_unopposed_mg: 1 = [13];
             pawn_weak_unopposed_eg: 1 = [5];
@@ -154,13 +154,13 @@ macro_rules! eval_params {
             threat_restricted_mg: 1 = [8];
             threat_restricted_eg: 1 = [0];
             // The king attacking a weak enemy piece, and bishops or rooks attacking
-            // the safe squares around the enemy's only queen; seeded from the
-            // donor's values on its 206-per-pawn scale.
+            // the safe squares around the enemy's only queen; seeded from
+            // Stockfish's values on its 206-per-pawn scale.
             threat_by_king_mg: 1 = [17];
             threat_by_king_eg: 1 = [24];
             threat_slider_on_queen_mg: 1 = [20];
             threat_slider_on_queen_eg: 1 = [4];
-            // King-danger index coordinates, in index units (seeded on the donor's
+            // King-danger index coordinates, in index units (seeded on Stockfish's
             // scale, where a pawn is 206). The index reaches the score only through
             // the quadratic map, so the linear trace cannot see them; the fit's
             // coordinate stage re-evaluates positions to fit them.
@@ -178,7 +178,7 @@ macro_rules! eval_params {
             kd_knight_defender: 1 = [36];
             kd_constant: 1 = [151];
             // The map from index to score, in hundredths of a centipawn per index
-            // unit of `index²/4096` (mg) and `index/16` (eg): 49 is the donor's map
+            // unit of `index²/4096` (mg) and `index/16` (eg): 49 is Stockfish's map
             // converted at 100/206. Coordinates too: the map's output is untraced.
             ks_map_mg: 1 = [102];
             ks_map_eg: 1 = [18];
@@ -204,7 +204,7 @@ macro_rules! eval_params {
             hanging_queen: 1 = [1];
             // Kings' distances to the square in front of a passer (and our
             // king's to the square after it), per unit of distance × rank
-            // weight; eg-only. Seeds are the donor's 19/4, 2 and 1 at 100/206.
+            // weight; eg-only. Seeds are Stockfish's 19/4, 2 and 1 at 100/206.
             passer_king_them_eg: 1 = [4];
             passer_king_us_eg: 1 = [3];
             passer_king_next_eg: 1 = [1];

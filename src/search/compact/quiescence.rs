@@ -189,22 +189,24 @@ impl Searcher {
                 return 0;
             }
 
-            if score > best_score {
-                best_score = score;
-                if score > alpha {
-                    best_move = mv;
-                    if NODE::PV {
-                        self.compact_update_pv(ply, mv);
-                    }
-                    if score >= beta {
-                        break;
-                    }
-                    alpha = score;
-                }
+            if score <= best_score {
+                continue;
+            }
+            best_score = score;
+            if score <= alpha {
+                continue;
+            }
+            best_move = mv;
+            if NODE::PV {
+                self.compact_update_pv(ply, mv);
+            }
+            alpha = score;
+            if alpha >= beta {
+                break;
             }
         }
 
-        if in_check && move_count == 0 {
+        if move_count == 0 && in_check {
             return -MATE_SCORE + infra::to_i32(ply);
         }
         if move_count == 0 && self.compact_q_stalemated(board, ply) {

@@ -91,12 +91,10 @@ impl Default for RuntimeLimits {
     }
 }
 
-/// What both bounds leave for the search to stop and answer, as the donor
-/// leaves it.
+/// What both bounds leave for the search to stop and answer.
 const TIME_OVERHEAD_MS: f64 = 15.0;
 
-/// The budget's shape is the donor's, tuned with its search in a long-control
-/// session and a six-thread one. It is not a fit coordinate: a fit at a
+/// The budget's shape. It is not a fit coordinate: a fit at a
 /// shorter control would move the long-control allocation without reading it. In sudden
 /// death the soft bound's share of the clock grows with the move number from
 /// about 1.2% towards [`SOFT_SCALE_LATE`].
@@ -110,7 +108,7 @@ const INCREMENT_SHARE: f64 = 0.75;
 const CYCLIC_HARD_SCALE: f64 = 5.0;
 
 /// The soft and hard bounds in milliseconds for a clock of `time` with
-/// `increment`, before Rarog's reserve: the donor's budget. `movestogo` 0 is
+/// `increment`, before the reserve. `movestogo` 0 is
 /// sudden death; otherwise each of the moves to go gets the main clock's
 /// share. Both bounds stay within the main clock, the clock less Move
 /// Overhead, and are at least a millisecond.
@@ -157,13 +155,13 @@ pub(super) fn compute_runtime_limits(
     let mut movetime_mode = false;
     let analysis_mode = options.infinite || options.ponder;
     let mut mate_stop = false;
-    // The extension spends at most half of Move Overhead, as the donor does.
+    // The extension spends at most half of Move Overhead.
     let mut tb_extension_ms = None;
     let mut tb_extension_latest_start_ms = f64::INFINITY;
 
     if options.move_time > 0 {
         // Fixed movetime: use the full budget as the hard limit (the
-        // SF/Reckless default). Time forfeits come from the *clock* path,
+        // Stockfish default). Time forfeits come from the *clock* path,
         // which the `2*overhead` reserve in the else-branch covers; movetime
         // never forfeited (`t=0` over a full 100 ms/move gauntlet), and a
         // reserve here cost ~10 % of thinking time. Stockfish measured
@@ -193,11 +191,11 @@ pub(super) fn compute_runtime_limits(
                 fullmove,
             );
 
-            // Rarog's reserve on top of the donor's bounds. The wall time the
+            // The reserve on top of the budget's bounds. The wall time the
             // GUI charges includes the latency before the search's clock
             // starts and after `bestmove` leaves, which spikes under a loaded
             // match, so the hard bound never passes `time - 2*overhead`. With
-            // the donor's own 15 ms off a bound that is already below the main
+            // the budget's own 15 ms off a bound that is already below the main
             // clock this binds at one thread only for an overhead above 15 ms.
             // The reserve also covers scheduler starvation at several threads:
             // in Threads=4 games the search's 2048-node poll stretched to
@@ -278,7 +276,7 @@ impl MateWatch {
 }
 
 /// The between-iteration soft stop as the last completed iteration left it:
-/// each of the donor's five factors on the soft bound, and the target they
+/// each of the five factors on the soft bound, and the target they
 /// make.
 #[derive(Copy, Clone, Debug)]
 #[cfg_attr(
@@ -326,7 +324,7 @@ fn clamp_between(value: f64, a: f64, b: f64) -> f64 {
     value.clamp(a.min(b), a.max(b))
 }
 
-/// The soft target: the soft bound scaled by the donor's five factors,
+/// The soft target: the soft bound scaled by five factors,
 /// capped at the hard bound. Each factor reads one signal:
 /// - the best move's node share: more time while the search is spread over
 ///   several moves, less once one move takes nearly all of it;

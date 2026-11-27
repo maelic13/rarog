@@ -54,8 +54,8 @@ impl Searcher {
             alpha,
             beta,
             depth,
-            false,
             0,
+            false,
             0,
             Move::NULL,
             poll,
@@ -68,9 +68,9 @@ impl Searcher {
         mut alpha: i32,
         mut beta: i32,
         depth: i32,
-        cut_node: bool,
         ply: usize,
-        last_critical_ply: usize,
+        cut_node: bool,
+        anchor_ply: usize,
         excluded: Move,
         poll: &mut P,
     ) -> i32 {
@@ -91,7 +91,7 @@ impl Searcher {
             alpha,
             beta,
             cut_node,
-            last_critical_ply,
+            anchor_ply,
             // The last ply returns below before it reads a child's frame.
             child_cutoffs: if ply + 1 < MAX_PLY {
                 self.td.stack[ply + 1].cutoff_count
@@ -138,8 +138,16 @@ impl Searcher {
                     bounded_raw(self.raw_eval(board))
                 };
             }
-            alpha = alpha.max(-MATE_SCORE + infra::to_i32(ply));
-            beta = beta.min(mate_in(ply + 1));
+            // No score from here is better than mating at the next ply or
+            // worse than being mated now.
+            let mated_now = -MATE_SCORE + infra::to_i32(ply);
+            let mating_next = mate_in(ply + 1);
+            if alpha < mated_now {
+                alpha = mated_now;
+            }
+            if beta > mating_next {
+                beta = mating_next;
+            }
             if alpha >= beta {
                 return alpha;
             }
@@ -444,8 +452,8 @@ impl Searcher {
                 -null_beta,
                 -null_beta + 1,
                 depth - reduction,
-                false,
                 ply + 1,
+                false,
                 ply + 1,
                 Move::NULL,
                 poll,
@@ -492,9 +500,9 @@ impl Searcher {
                         beta - 1,
                         beta,
                         verify_depth,
-                        false,
                         ply,
-                        last_critical_ply,
+                        false,
+                        anchor_ply,
                         Move::NULL,
                         poll,
                     );
@@ -577,9 +585,9 @@ impl Searcher {
                         -adjusted,
                         -adjusted + 1,
                         probcut_depth,
-                        false,
                         ply + 1,
-                        last_critical_ply,
+                        false,
+                        anchor_ply,
                         Move::NULL,
                         poll,
                     );
@@ -594,9 +602,9 @@ impl Searcher {
                             -probcut_beta,
                             -probcut_beta + 1,
                             probcut_depth,
-                            false,
                             ply + 1,
-                            last_critical_ply,
+                            false,
+                            anchor_ply,
                             Move::NULL,
                             poll,
                         );
@@ -670,8 +678,8 @@ impl Searcher {
                 singular_beta - 1,
                 singular_beta,
                 (depth - 1) / 2,
-                cut_node,
                 ply,
+                cut_node,
                 ply,
                 tt_move,
                 poll,
@@ -738,15 +746,16 @@ impl Searcher {
             self.compact_root_moves(board, &threats, tt_move, picker.scored_mut());
         }
         let mut check_info: Option<CheckInfo> = None;
-        let mut best_score = -INF_SCORE;
-        let mut best_move = Move::NULL;
         let mut bound = Bound::Upper;
-        let mut quiet_moves = SearchedMoves::new();
-        let mut noisy_moves = SearchedMoves::new();
+        let mut best_move = Move::NULL;
+        let mut best_score = -INF_SCORE;
+        let mut hash_move_score = VALUE_NONE;
         let mut move_count = 0;
-        let mut skip_quiets = false;
         let mut search_count = 0u32;
-        let mut tt_move_score = VALUE_NONE;
+        let mut skip_quiets = false;
+        // The moves searched that did not become best, for the maluses.
+        let mut searched_quiets = SearchedMoves::new();
+        let mut searched_noisy = SearchedMoves::new();
         let original_alpha = alpha;
 
         loop {
@@ -819,7 +828,7 @@ impl Searcher {
                         move_count,
                         moves.left_behind(),
                         alpha,
-                        last_critical_ply,
+                        anchor_ply,
                         poll,
                     );
                     skip_quiets = true;
@@ -842,7 +851,7 @@ impl Searcher {
                         move_count,
                         moves.left_behind(),
                         alpha,
-                        last_critical_ply,
+                        anchor_ply,
                         poll,
                     );
                     let value = rules::futility_value(self.seeds(), &prune);
@@ -869,7 +878,7 @@ impl Searcher {
                         move_count,
                         moves.left_behind(),
                         alpha,
-                        last_critical_ply,
+                        anchor_ply,
                         poll,
                     );
                     let value = rules::bad_noisy_value(self.seeds(), &prune);
@@ -895,7 +904,7 @@ impl Searcher {
                         move_count,
                         0,
                         alpha,
-                        last_critical_ply,
+                        anchor_ply,
                         poll,
                     );
                     continue;
@@ -926,7 +935,7 @@ impl Searcher {
                         move_count,
                         0,
                         alpha,
-                        last_critical_ply,
+                        anchor_ply,
                         poll,
                     );
                     continue;
@@ -943,7 +952,8 @@ impl Searcher {
             }
             self.count_node(poll);
 
-            let mut new_depth = depth - 1 + if move_count == 1 { extension } else { 0 };
+            let first = move_count == 1;
+            let mut child_depth = depth - 1 + if first { extension } else { 0 };
             let mut score = 0;
             if depth >= 2 && move_count >= 2 {
                 let reduction = rules::late_move_reduction(
@@ -951,7 +961,7 @@ impl Searcher {
                     &self.compact_reduction_input(
                         board,
                         ply,
-                        last_critical_ply,
+                        anchor_ply,
                         rules::ReductionInput {
                             depth,
                             improvement,
@@ -964,7 +974,7 @@ impl Searcher {
                             quiet: is_quiet,
                             history,
                             estimate,
-                            since_critical: 0,
+                            since_anchor: 0,
                             pv: NODE::PV,
                             root_delta: self.td.root_delta.max(1),
                             laterality: 0,
@@ -973,7 +983,7 @@ impl Searcher {
                             tt_move_null: tt_move.is_null(),
                             gives_check: false,
                             child_cutoffs: self.td.stack[ply + 1].cutoff_count,
-                            tt_move_score,
+                            hash_move_score,
                             singular_score,
                             parent_reduction: parent.reduction,
                             spread: 0,
@@ -982,7 +992,7 @@ impl Searcher {
                         rules::SpreadTerm::Lmr,
                     ),
                 );
-                let reduced = rules::lmr_depth(new_depth, reduction, NODE::PV);
+                let reduced = rules::lmr_depth(child_depth, reduction, NODE::PV);
                 probe!(self, Lmr, true);
                 self.td.stack[ply].reduction = reduction;
                 #[cfg(test)]
@@ -994,8 +1004,8 @@ impl Searcher {
                     -alpha - 1,
                     -alpha,
                     reduced,
-                    true,
                     ply + 1,
+                    true,
                     ply + 1,
                     Move::NULL,
                     poll,
@@ -1003,7 +1013,7 @@ impl Searcher {
                 self.td.stack[ply].reduction = 0;
                 search_count += 1;
                 #[cfg(feature = "pricing")]
-                if score <= alpha && reduced < new_depth {
+                if score <= alpha && reduced < child_depth {
                     self.compact_price_reduction::<NODE, _>(
                         board,
                         Rule::LmrFailLow,
@@ -1015,24 +1025,24 @@ impl Searcher {
                         has_excluded,
                         move_count,
                         &ReSearch {
-                            new_depth,
+                            child_depth,
                             alpha,
                             cut_node: !cut_node,
-                            last_critical_ply,
+                            anchor_ply,
                         },
                         poll,
                     );
                 }
                 if score > alpha {
-                    new_depth = rules::research_depth(
+                    child_depth = rules::research_depth(
                         self.seeds(),
                         NODE::ROOT,
                         score,
                         best_score,
-                        new_depth,
+                        child_depth,
                     );
-                    probe!(self, Research, new_depth > reduced);
-                    if new_depth > reduced {
+                    probe!(self, Research, child_depth > reduced);
+                    if child_depth > reduced {
                         #[cfg(test)]
                         {
                             self.td.child_call = Some((ChildCall::Research, cut_node));
@@ -1041,10 +1051,10 @@ impl Searcher {
                             board,
                             -alpha - 1,
                             -alpha,
-                            new_depth,
-                            !cut_node,
+                            child_depth,
                             ply + 1,
-                            last_critical_ply,
+                            !cut_node,
+                            anchor_ply,
                             Move::NULL,
                             poll,
                         );
@@ -1057,7 +1067,7 @@ impl Searcher {
                     &self.compact_reduction_input(
                         board,
                         ply,
-                        last_critical_ply,
+                        anchor_ply,
                         rules::ReductionInput {
                             depth,
                             improvement,
@@ -1070,7 +1080,7 @@ impl Searcher {
                             quiet: is_quiet,
                             history,
                             estimate,
-                            since_critical: 0,
+                            since_anchor: 0,
                             pv: NODE::PV,
                             root_delta: 1,
                             laterality: 0,
@@ -1079,7 +1089,7 @@ impl Searcher {
                             tt_move_null: tt_move.is_null(),
                             gives_check: false,
                             child_cutoffs: self.td.stack[ply + 1].cutoff_count,
-                            tt_move_score,
+                            hash_move_score,
                             singular_score,
                             parent_reduction: parent.reduction,
                             spread: 0,
@@ -1088,8 +1098,9 @@ impl Searcher {
                         rules::SpreadTerm::Unreduced,
                     ),
                 );
-                let reduced = rules::unreduced_depth(self.seeds(), new_depth, reduction);
-                probe!(self, Unreduced, reduced < new_depth);
+                let reduced = rules::unreduced_depth(self.seeds(), child_depth, reduction);
+                let child_anchor = if first { anchor_ply } else { ply + 1 };
+                probe!(self, Unreduced, reduced < child_depth);
                 #[cfg(test)]
                 {
                     self.td.child_call = Some((ChildCall::FullDepth, cut_node));
@@ -1099,19 +1110,15 @@ impl Searcher {
                     -alpha - 1,
                     -alpha,
                     reduced,
-                    !cut_node,
                     ply + 1,
-                    if move_count == 1 {
-                        last_critical_ply
-                    } else {
-                        ply + 1
-                    },
+                    !cut_node,
+                    child_anchor,
                     Move::NULL,
                     poll,
                 );
                 search_count += 1;
                 #[cfg(feature = "pricing")]
-                if score <= alpha && reduced < new_depth {
+                if score <= alpha && reduced < child_depth {
                     self.compact_price_reduction::<NODE, _>(
                         board,
                         Rule::FdsFailLow,
@@ -1123,22 +1130,20 @@ impl Searcher {
                         has_excluded,
                         move_count,
                         &ReSearch {
-                            new_depth,
+                            child_depth,
                             alpha,
                             cut_node: !cut_node,
-                            last_critical_ply: if move_count == 1 {
-                                last_critical_ply
-                            } else {
-                                ply + 1
-                            },
+                            anchor_ply: child_anchor,
                         },
                         poll,
                     );
                 }
             }
-            if NODE::PV && (move_count == 1 || score > alpha) {
-                if mv == tt_move && tt_depth > 1 {
-                    new_depth = new_depth.max(1);
+            if NODE::PV && (first || score > alpha) {
+                // The hash move from a deep enough entry never drops into
+                // quiescence.
+                if tt_depth > 1 && mv == tt_move {
+                    child_depth = child_depth.max(1);
                 }
                 #[cfg(test)]
                 {
@@ -1148,10 +1153,10 @@ impl Searcher {
                     board,
                     -beta,
                     -alpha,
-                    new_depth,
-                    false,
+                    child_depth,
                     ply + 1,
-                    last_critical_ply,
+                    false,
+                    anchor_ply,
                     Move::NULL,
                     poll,
                 );
@@ -1173,42 +1178,44 @@ impl Searcher {
                 }
             }
             if mv == tt_move {
-                tt_move_score = score;
+                hash_move_score = score;
             }
-            if score > best_score {
+            let improves = score > best_score;
+            if improves {
                 best_score = score;
-                if score > alpha {
-                    bound = Bound::Exact;
-                    best_move = mv;
-                    if NODE::PV {
-                        self.compact_update_pv(ply, mv);
-                    }
-                    if score >= beta {
-                        bound = Bound::Lower;
-                        self.td.stack[ply].cutoff_count += 1;
-                        break;
-                    }
-                    alpha = score;
-                    if !(NODE::ROOT && self.td.multipv_line > 0) && mv != tt_move {
-                        self.tt_store(TtStore {
-                            key: hash,
-                            depth,
-                            score,
-                            bound: Bound::Lower,
-                            mv,
-                            ply,
-                            static_eval: raw,
-                            is_pv: true,
-                        });
-                    }
+            }
+            if improves && score > alpha {
+                best_move = mv;
+                bound = Bound::Exact;
+                if NODE::PV {
+                    self.compact_update_pv(ply, mv);
+                }
+                if score >= beta {
+                    bound = Bound::Lower;
+                    self.td.stack[ply].cutoff_count += 1;
+                    break;
+                }
+                alpha = score;
+                if !(NODE::ROOT && self.td.multipv_line > 0) && mv != tt_move {
+                    self.tt_store(TtStore {
+                        key: hash,
+                        depth,
+                        score,
+                        bound: Bound::Lower,
+                        mv,
+                        ply,
+                        static_eval: raw,
+                        is_pv: true,
+                    });
                 }
             }
-            if mv != best_move && move_count < 32 {
-                if is_quiet {
-                    quiet_moves.push(mv);
+            if move_count < 32 && mv != best_move {
+                let searched = if is_quiet {
+                    &mut searched_quiets
                 } else {
-                    noisy_moves.push(mv);
-                }
+                    &mut searched_noisy
+                };
+                searched.push(mv);
             }
         }
 
@@ -1232,18 +1239,16 @@ impl Searcher {
                 depth,
                 cut_node,
                 best_move,
-                &quiet_moves,
-                &noisy_moves,
+                &searched_quiets,
+                &searched_noisy,
                 search_count > 1 && best_score >= beta,
             );
         }
-        if !NODE::ROOT && bound == Bound::Upper && (cut_node || NODE::PV) {
+        let failed_low = bound == Bound::Upper;
+        if failed_low && !NODE::ROOT && (NODE::PV || cut_node) {
             self.compact_fail_low_reward(board, ply, depth, best_score, eval, in_check);
         }
-        tt_pv |= !NODE::ROOT
-            && bound == Bound::Upper
-            && move_count > 2
-            && self.td.stack.back(ply, 1).tt_pv;
+        tt_pv |= failed_low && !NODE::ROOT && move_count > 2 && self.td.stack.back(ply, 1).tt_pv;
 
         // A tablebase win no move beat stands as a lower bound; a tablebase
         // loss caps what the moves claimed.
@@ -1333,13 +1338,13 @@ impl Searcher {
         &self,
         board: &Board,
         ply: usize,
-        last_critical_ply: usize,
+        anchor_ply: usize,
         input: rules::ReductionInput,
         term: rules::SpreadTerm,
     ) -> rules::ReductionInput {
         let thread = u64::try_from(self.td.thread_id).unwrap_or(0);
         rules::ReductionInput {
-            since_critical: infra::to_i32(ply - last_critical_ply).min(8),
+            since_anchor: infra::to_i32(ply - anchor_ply).min(8),
             laterality: self.td.stack[ply].laterality,
             gives_check: board.is_in_check(),
             spread: rules::spread(self.seeds(), term, self.td.nodes, thread),
@@ -1495,7 +1500,7 @@ impl Searcher {
 }
 
 /// A line searches at most this many times its iteration's depth before
-/// quiescence. In a won ending with a mate in view the donor's extensions and
+/// quiescence. In a won ending with a mate in view the kernel's extensions and
 /// re-searches can carry lines to the ply cap: a fifth of a fit's
 /// perturbations turned one bench position from 43 thousand nodes into a
 /// billion. Eight times the depth makes every such case finish and binds no

@@ -29,7 +29,7 @@ use crate::board::{Move, Piece};
 use crate::tt::{TranspositionTable, TtEntry};
 
 use super::Searcher;
-use super::stack::{PlyArray, StackEntry};
+use super::stack::{PlyFrame, PlyStack};
 use crate::score::MAX_PLY;
 
 /// The scratch table's size: probes are shallow beside the main search.
@@ -135,10 +135,10 @@ pub(super) struct Decision {
 
 /// The null-window search a hidden move would have had.
 pub(super) struct ReSearch {
-    pub(super) new_depth: i32,
+    pub(super) child_depth: i32,
     pub(super) alpha: i32,
     pub(super) cut_node: bool,
-    pub(super) last_critical_ply: usize,
+    pub(super) anchor_ply: usize,
 }
 
 /// What a node-level rule returned, and the bound it is judged against.
@@ -228,10 +228,10 @@ pub(in crate::search) struct Pricing {
     scratch: Option<TranspositionTable>,
     records: Vec<Record>,
     /// Raising move-level records per ply still waiting for their node.
-    pending: PlyArray<u16>,
-    stack: Option<Box<PlyArray<StackEntry>>>,
-    pv_table: Option<Box<PlyArray<[Move; MAX_PLY]>>>,
-    pv_len: Option<Box<PlyArray<usize>>>,
+    pending: PlyStack<u16>,
+    stack: Option<Box<PlyStack<PlyFrame>>>,
+    pv_table: Option<Box<PlyStack<[Move; MAX_PLY]>>>,
+    pv_len: Option<Box<PlyStack<usize>>>,
     probe_nodes: u64,
 }
 
@@ -259,7 +259,7 @@ impl Default for Pricing {
             tables: ProbeTables::Warm,
             scratch: None,
             records: Vec::new(),
-            pending: PlyArray::new(0),
+            pending: PlyStack::new(0),
             stack: None,
             pv_table: None,
             pv_len: None,
@@ -530,7 +530,7 @@ impl Searcher {
         }
         pricing.records.clear();
         pricing.probe_nodes = 0;
-        pricing.pending = PlyArray::new(0);
+        pricing.pending = PlyStack::new(0);
     }
 }
 

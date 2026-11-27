@@ -7,7 +7,7 @@ use crate::eval::Evaluator;
 
 use super::correction::CorrectionTables;
 use super::history::HistoryTables;
-use super::stack::{PlyArray, StackEntry};
+use super::stack::{PlyFrame, PlyStack};
 use super::{InfoSink, RootMove, SilentSink};
 use crate::score::MAX_PLY;
 
@@ -31,11 +31,11 @@ pub(super) struct ThreadData {
     /// the GUI and the clock at once, since a cold read can be long.
     pub(super) poll_next_node: bool,
     pub(super) seldepth: usize,
-    pub(super) pv_table: PlyArray<[Move; MAX_PLY]>,
-    pub(super) pv_len: PlyArray<usize>,
+    pub(super) pv_table: PlyStack<[Move; MAX_PLY]>,
+    pub(super) pv_len: PlyStack<usize>,
     /// Per-ply search context with sentinel entries below the root. See
-    /// `StackEntry`.
-    pub(super) stack: PlyArray<StackEntry>,
+    /// `PlyFrame`.
+    pub(super) stack: PlyStack<PlyFrame>,
     /// Compact root-order/index backbone, kept separate from the larger
     /// records below so move-membership and SMP hot reads stay cache-compact.
     pub(super) root_moves: Vec<Move>,
@@ -82,7 +82,7 @@ pub(super) struct ThreadData {
     pub(super) rates: super::compact::probes::Rates,
     /// Moves other than the first that raised alpha on line one in the
     /// current iteration: the clock's best-move change count, cleared at
-    /// every iteration as in the donor.
+    /// every iteration.
     pub(super) best_move_changes: u32,
     /// The root score at the previous search's end in the game, zero at a
     /// new game: the next search's running average starts there, and the
@@ -121,9 +121,9 @@ impl Default for ThreadData {
             tb_hits: 0,
             poll_next_node: false,
             seldepth: 0,
-            pv_table: PlyArray::new([Move::NULL; MAX_PLY]),
-            pv_len: PlyArray::new(0),
-            stack: PlyArray::new(StackEntry::default()),
+            pv_table: PlyStack::new([Move::NULL; MAX_PLY]),
+            pv_len: PlyStack::new(0),
+            stack: PlyStack::new(PlyFrame::default()),
             root_moves: Vec::new(),
             root_move_records: Vec::new(),
             tb_root_scores: Vec::new(),

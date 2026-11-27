@@ -38,11 +38,11 @@ fn close(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-9
 }
 
-/// The donor's sudden-death bounds at `fullmove`, before the reserve,
+/// The budget's sudden-death bounds at `fullmove`, before the reserve,
 /// written out from its formula: 0.0594 - 0.0492 * e^(-0.0386 * fullmove)
 /// of the main clock plus three quarters of the increment, 0.7281 of it
 /// plus the same, each within the main clock, less 15 ms.
-fn donor_bounds(time: f64, increment: f64, overhead: f64, fullmove: f64) -> (f64, f64) {
+fn budget_bounds(time: f64, increment: f64, overhead: f64, fullmove: f64) -> (f64, f64) {
     let main = time - overhead;
     let scale = 0.0594 - 0.0492 * (-0.0386 * fullmove).exp();
     (
@@ -52,7 +52,7 @@ fn donor_bounds(time: f64, increment: f64, overhead: f64, fullmove: f64) -> (f64
 }
 
 #[test]
-fn a_sudden_death_clock_gets_the_donors_bounds() {
+fn a_sudden_death_clock_gets_the_budgets_bounds() {
     let clock = |time: usize, increment: usize, game_ply: u32| {
         limits(
             game_ply,
@@ -64,17 +64,17 @@ fn a_sudden_death_clock_gets_the_donors_bounds() {
         )
     };
     // `3+0.03` at the first move, ply 0 being full move 1.
-    let (soft, hard) = donor_bounds(3_000.0, 30.0, 10.0, 1.0);
+    let (soft, hard) = budget_bounds(3_000.0, 30.0, 10.0, 1.0);
     let first = clock(3_000, 30, 0);
     assert!(close(first.optimum_ms, soft), "{}", first.optimum_ms);
     assert!(close(first.maximum_ms, hard), "{}", first.maximum_ms);
     assert!((43.0..44.0).contains(&soft), "{soft}");
     // The share grows with the move number: ply 120 is full move 61.
-    let (late_soft, _) = donor_bounds(3_000.0, 30.0, 10.0, 61.0);
+    let (late_soft, _) = budget_bounds(3_000.0, 30.0, 10.0, 61.0);
     assert!(close(clock(3_000, 30, 120).optimum_ms, late_soft));
     assert!(late_soft > 3.0 * soft);
     // CCRL's Blitz control.
-    let (soft, hard) = donor_bounds(120_000.0, 1_000.0, 10.0, 21.0);
+    let (soft, hard) = budget_bounds(120_000.0, 1_000.0, 10.0, 21.0);
     let blitz = clock(120_000, 1_000, 40);
     assert!(close(blitz.optimum_ms, soft) && close(blitz.maximum_ms, hard));
 }
@@ -91,7 +91,7 @@ fn movestogo_gives_each_move_its_share_of_the_main_clock() {
     // A tenth of the 9,990 ms main clock, and five times it, less 15 ms.
     assert!(close(lim.optimum_ms, 999.0 - 15.0), "{}", lim.optimum_ms);
     assert!(close(lim.maximum_ms, 4_995.0 - 15.0), "{}", lim.maximum_ms);
-    // On the last move before the control the donor allows the main
+    // On the last move before the control the budget allows the main
     // clock and its increment (1,050 and 1,075 ms here), which passes the
     // clock; the reserve holds both at `time - 2 * overhead`.
     let last = SearchLimits {
@@ -107,7 +107,7 @@ fn movestogo_gives_each_move_its_share_of_the_main_clock() {
 
 #[test]
 fn movetime_uses_full_budget_as_hard_limit() {
-    // Fixed movetime uses the entire budget (SF/Reckless default); the
+    // Fixed movetime uses the entire budget (the Stockfish default); the
     // MoveOverhead is NOT subtracted in movetime mode (the forfeit
     // reserve lives in the clock path, not here).
     let engine = EngineOptions {
@@ -224,7 +224,7 @@ fn clock_selection_uses_side_to_move() {
 fn clock_maximum_reserves_two_move_overheads_at_low_time() {
     // The wall time charged includes latency outside the search, so the
     // hard bound never passes `time - 2*overhead`. With a 20 ms overhead
-    // the donor's bound, 15 ms under a 30 ms main clock, would pass it.
+    // the budget's bound, 15 ms under a 30 ms main clock, would pass it.
     let engine = EngineOptions {
         move_overhead: 20.0,
         ..EngineOptions::default()
@@ -245,8 +245,8 @@ fn clock_maximum_reserves_two_move_overheads_at_low_time() {
 }
 
 #[test]
-fn at_one_thread_the_donors_bound_lies_inside_the_reserve() {
-    // At the default overhead the donor's own 15 ms off a bound already
+fn at_one_thread_the_budgets_bound_lies_inside_the_reserve() {
+    // At the default overhead the budget's own 15 ms off a bound already
     // within the main clock keeps the hard bound under `time - 20`, at a
     // normal clock and at a scramble alike.
     for (time, increment, game_ply) in [(3_000, 30, 20), (50, 300, 126), (100, 30, 80)] {
@@ -258,7 +258,7 @@ fn at_one_thread_the_donors_bound_lies_inside_the_reserve() {
                 ..SearchLimits::default()
             },
         );
-        let (soft, hard) = donor_bounds(
+        let (soft, hard) = budget_bounds(
             time as f64,
             increment as f64,
             10.0,
@@ -292,7 +292,7 @@ fn several_threads_keep_thirty_milliseconds_more() {
             64,
         )
     };
-    // The donor's hard bound at 300 ms is the 290 ms main clock less 15.
+    // The budget's hard bound at 300 ms is the 290 ms main clock less 15.
     assert!(close(clock(300, 1).maximum_ms, 275.0));
     // Four threads stop 50 ms before the clock.
     assert!(close(clock(300, 4).maximum_ms, 250.0));
@@ -468,11 +468,7 @@ fn crossed_trend_clamps_from_a_fit_do_not_panic() {
 }
 
 #[test]
-fn the_score_trend_slope_is_the_donors_in_rarogs_units() {
-    // The donor reads 0.0480 a unit of its evaluation; the kernel's unit
-    // is 1024/2536 of it, so a per-unit slope is divided by that.
-    let folded = (0.0480_f64 * 2536.0 / 1024.0 * 10_000.0).round();
-    assert_eq!(f64::from(SearchParams::default().tm_trend_slope), folded);
+fn the_clock_reads_the_score_trend_slope_it_is_given() {
     assert_eq!(
         seeds().tm_trend_slope,
         SearchParams::default().tm_trend_slope

@@ -118,7 +118,7 @@ impl Board {
         self.see_ge_impl(mv, threshold, QuietSee::Gain, values)
     }
 
-    /// The compact kernel's exchange test, as its donor's: every move is
+    /// The compact kernel's exchange test: every move is
     /// played through the exchange, a promotion push with the promoted piece
     /// at risk. A quiet move asks whether it hangs the piece it moved: nothing
     /// was won, so the balance starts at 0 with the moved piece at risk, where

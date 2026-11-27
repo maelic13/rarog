@@ -129,8 +129,8 @@ search_params! {
 
     // ── The clock's soft limit ──────────────────────────────────────────────
     // Between iterations a clock search stops once its time passes the soft
-    // bound times five factors (`time::soft_stop`), the donor's form and
-    // seeds, tuned there with its search. Stored in ten-thousandths so each
+    // bound times five factors (`time::soft_stop`), each reading one signal
+    // of the search. Stored in ten-thousandths so each
     // seed reconstructs exactly (`x / 10000.0`). The budget's own shape is a
     // constant in `time.rs`, not a coordinate. The clock acts only in clock
     // play, never in the depth-limited `bench`.
@@ -144,8 +144,7 @@ search_params! {
     /// it: `base + slope * fall`, within the two clamps below.
     tm_trend_base = 7_426, "TmTrendBase", 4000..=12000;  // 0.7426
     /// The score-trend factor's rise per unit the score fell from the
-    /// previous search: the donor's 0.0480 a unit of its evaluation, in the
-    /// kernel's units (1024/2536 of the donor's).
+    /// previous search, in the kernel's evaluation units.
     tm_trend_slope = 1_189, "TmTrendSlope", 0..=3000;  // 0.1189
     /// The score-trend factor's lower clamp.
     tm_trend_low = 7_214, "TmTrendLow", 4000..=10000;  // 0.7214

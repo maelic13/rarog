@@ -83,7 +83,7 @@ impl Iterations {
 /// The depth a root window searches at after a fail-high.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 enum DepthRule {
-    /// One ply less per fail-high so far, as the donor's one-line search.
+    /// One ply less per fail-high so far, for a one-line search.
     ShallowerAfterFailHigh,
     /// The iteration's depth: MultiPV lines are ranked against each other,
     /// and a line settled shallower would outrank one settled at the depth.
@@ -159,10 +159,15 @@ mod tests {
 
     #[test]
     fn the_window_narrows_as_the_score_and_move_hold_and_widens_on_failures() {
-        let mut iterations = Iterations::new(0, 1, &Seeds::DONOR);
+        let s = &Seeds::FITTED;
+        let mut iterations = Iterations::new(0, 1, s);
         let (opening, optimism) = iterations.open(0, None);
-        // The base half-width, 9510 1024ths, to the unit below.
-        assert_eq!((opening.alpha, opening.beta, opening.delta), (-9, 9, 9));
+        // The base half-width in 1024ths, to the unit below.
+        let base = s.window_base_1024 / 1024;
+        assert_eq!(
+            (opening.alpha, opening.beta, opening.delta),
+            (-base, base, base)
+        );
         assert_eq!(optimism, 0);
         let mv = Move::from_uci("e2e4").expect("a move");
         for _ in 0..3 {
@@ -172,21 +177,22 @@ mod tests {
         let (narrower, optimism) = iterations.open(0, None);
         assert_eq!(
             narrower.delta,
-            (9_510 - 2 * 413 + 1024 * 4 * 4 / 10_658) / 1024,
+            (s.window_base_1024 - 2 * s.window_stability_1024 + 1024 * 4 * 4 / s.window_square)
+                / 1024,
             "held twice since the first"
         );
-        assert_eq!(optimism, 46 * 4 / (4 + 81));
+        assert_eq!(optimism, s.optimism_scale * 4 / (4 + s.optimism_offset));
 
-        let mut window = CompactWindow::new(narrower, &Seeds::DONOR);
+        let mut window = CompactWindow::new(narrower, s);
         window.fail_high(200, 20);
         assert_eq!(window.depth(10), 9, "one ply less after a fail high");
-        let mut line = CompactWindow::at_iteration_depth(narrower, &Seeds::DONOR);
+        let mut line = CompactWindow::at_iteration_depth(narrower, s);
         line.fail_high(200, 20);
         assert_eq!(line.depth(10), 10, "a MultiPV line keeps its depth");
         assert!(window.window.beta > 200 && window.window.delta > narrower.delta);
         window.fail_low(-300, 20);
         assert!(window.window.alpha < -300);
-        let mut guarded = CompactWindow::new(narrower, &Seeds::DONOR);
+        let mut guarded = CompactWindow::new(narrower, s);
         guarded.fail_low(0, 1);
         assert_eq!(
             guarded.window.alpha,
@@ -197,7 +203,8 @@ mod tests {
 
     #[test]
     fn each_line_opens_round_its_own_average_with_line_ones_stability() {
-        let mut iterations = Iterations::new(0, 3, &Seeds::DONOR);
+        let s = &Seeds::FITTED;
+        let mut iterations = Iterations::new(0, 3, s);
         let mv = Move::from_uci("e2e4").expect("a move");
         for _ in 0..4 {
             iterations.record_exact(0, 5);
@@ -216,7 +223,8 @@ mod tests {
         // far from line 1's, yet the window narrowed as line 1 held.
         assert_eq!(
             first.delta,
-            (9_510 - 3 * 413 + 1024 * 4 * 4 / 10_658) / 1024
+            (s.window_base_1024 - 3 * s.window_stability_1024 + 1024 * 4 * 4 / s.window_square)
+                / 1024
         );
     }
 }

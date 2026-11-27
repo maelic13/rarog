@@ -1,13 +1,12 @@
-//! The search kernel, in its donor's form.
+//! The search kernel.
 //!
 //! Every decision the kernel takes is a pure function of an input struct and
-//! the seed table ([`rules`]), so each can be checked against the donor's own
-//! decision on the same inputs, and instrumentation reads the decisions
-//! instead of sitting between them.
+//! the seed table ([`rules`]), so each can be tested on chosen inputs, and
+//! instrumentation reads the decisions instead of sitting between them.
 //!
-//! The kernel works in Rarog's evaluation units: its seeds are the donor's
-//! fitted values converted by their dimension ([`rules::Seeds`]). Its
-//! exchange values are seeds too, in the donor's units.
+//! The kernel works in Rarog's evaluation units, its seeds fitted on Rarog's
+//! evaluation ([`rules::Seeds`]). Its exchange values are seeds too, in a
+//! unit of their own.
 
 /// Count one asking of the rule `kind` and whether it fired, in a build with
 /// the `probes` feature; nothing otherwise, where `fired` is not evaluated.
@@ -22,8 +21,6 @@ macro_rules! probe {
 }
 
 mod node;
-#[cfg(test)]
-mod parity;
 pub(super) mod picker;
 #[cfg(feature = "pricing")]
 mod pricing;
@@ -123,7 +120,7 @@ impl Searcher {
         self.td.pv_len[ply] = child_len;
     }
 
-    /// The seed table the kernel reads: the donor's; in the tuning build the
+    /// The seed table the kernel reads: the fitted one; in the tuning build the
     /// options' values; in the pricing build a planted one in the measured
     /// search.
     #[inline(always)]

@@ -224,8 +224,8 @@ impl Searcher {
     /// are put in order by its selection step, so a tie falls as it does
     /// there, and the bar is decided in that order, so its count of good
     /// moves so far is the same. The whole list is ordered and then narrowed
-    /// to the moves `keep` admits, as the donor's root skips a move outside
-    /// its lines once its picker hands it over. The scores never rise along
+    /// to the moves `keep` admits, so a move outside the lines still takes
+    /// its place in the ordering and is skipped only after. The scores never rise along
     /// the list, so the root's picker takes it in place until the pool's
     /// scores reorder it.
     pub(in crate::search) fn score_root_moves(

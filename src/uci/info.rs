@@ -85,7 +85,7 @@ fn wdl(score: i32, material: i32) -> [u32; 3] {
 pub fn report_line(report: &InfoReport<'_>) -> String {
     match report {
         InfoReport::Iteration(record) => iteration_line(record),
-        // Both donors report what a root with no legal move is worth; a GUI
+        // Stockfish reports what a root with no legal move is worth; a GUI
         // otherwise has a `bestmove` and no score to show.
         InfoReport::NoLegalMove { in_check: true } => String::from("info depth 0 score mate 0"),
         InfoReport::NoLegalMove { in_check: false } => String::from("info depth 0 score cp 0"),

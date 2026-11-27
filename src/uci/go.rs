@@ -148,7 +148,7 @@ pub fn parse(args: &[String]) -> Go {
 /// A side's clock: the value after `args[index]` in milliseconds, at least 1.
 /// A GUI past its flag sends a negative clock, and a zero or unreadable one
 /// must not read as no clock, which searches without limit; each moves at once
-/// instead, as the donors do.
+/// instead, as Stockfish does.
 fn parse_clock(args: &[String], index: usize, name: &str, notices: &mut Vec<String>) -> usize {
     let parsed = args
         .get(index + 1)
