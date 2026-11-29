@@ -125,22 +125,42 @@ fn the_budget_reads_its_coordinates() {
 }
 
 #[test]
-fn the_soft_share_is_positive_at_every_corner_of_its_ranges() {
+fn a_crossed_soft_share_lives_on_the_increment() {
     let range = |name: &str| {
         let (_, min, max, _) = SearchParams::FIELDS
             .iter()
             .find(|field| field.0 == name)
             .expect("a clock coordinate");
-        [*min, *max]
+        (*min, *max)
     };
-    for late in range("TmSoftLate") {
-        for cut in range("TmSoftEarlyCut") {
-            for rate in range("TmSoftRate") {
-                let share = ratio(late) - ratio(cut) * (-ratio(rate)).exp();
-                assert!(share > 0.0, "{late} {cut} {rate}: {share}");
-            }
-        }
-    }
+    // The late share at its least, the early cut at its most: the share
+    // at the first move would be negative.
+    let crossed = SearchParams {
+        tm_soft_late: range("TmSoftLate").0,
+        tm_soft_early_cut: range("TmSoftEarlyCut").1,
+        tm_soft_rate: range("TmSoftRate").0,
+        ..seeds()
+    };
+    assert!(
+        ratio(crossed.tm_soft_late)
+            < ratio(crossed.tm_soft_early_cut) * (-ratio(crossed.tm_soft_rate)).exp()
+    );
+    let first = compute_runtime_limits(
+        &SearchLimits {
+            white_time: Some(10_000),
+            white_increment: 100,
+            ..SearchLimits::default()
+        },
+        &EngineOptions {
+            search_params: crossed,
+            ..EngineOptions::default()
+        },
+        Color::White,
+        0,
+        64,
+    );
+    // Three quarters of the increment less the 15 ms answer.
+    assert!(close(first.optimum_ms, 60.0), "{}", first.optimum_ms);
 }
 
 #[test]

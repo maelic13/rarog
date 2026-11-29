@@ -139,11 +139,10 @@ search_params! {
     /// milliseconds.
     tm_overhead_ms = 15, "TmOverheadMs", 8..=30;
     /// The sudden-death soft bound's share of the main clock late in the
-    /// game: `late - early_cut * e^(-rate * fullmove)`.
-    tm_soft_late = 594, "TmSoftLate", 520..=1200;  // 0.0594
-    /// How far below `TmSoftLate` the share starts. Its range ends below
-    /// `TmSoftLate`'s, so the share is positive at every move and corner.
-    tm_soft_early_cut = 492, "TmSoftEarlyCut", 246..=510;  // 0.0492
+    /// game: `late - early_cut * e^(-rate * fullmove)`, never below zero.
+    tm_soft_late = 594, "TmSoftLate", 297..=1188;  // 0.0594
+    /// How far below `TmSoftLate` the share starts.
+    tm_soft_early_cut = 492, "TmSoftEarlyCut", 246..=984;  // 0.0492
     /// The rate, per full move, at which the share closes on `TmSoftLate`.
     tm_soft_rate = 386, "TmSoftRate", 193..=772;  // 0.0386
     /// The sudden-death hard bound's share of the main clock; past the

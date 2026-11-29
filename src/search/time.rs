@@ -116,8 +116,11 @@ fn budget(
             (ratio(params.tm_cyclic_hard_scale) * base).min(main + increment),
         )
     } else {
-        let soft_scale = ratio(params.tm_soft_late)
-            - ratio(params.tm_soft_early_cut) * (-ratio(params.tm_soft_rate) * fullmove).exp();
+        // A fit may cross the early cut over the late share; the search then
+        // lives on the increment until the share turns positive.
+        let soft_scale = (ratio(params.tm_soft_late)
+            - ratio(params.tm_soft_early_cut) * (-ratio(params.tm_soft_rate) * fullmove).exp())
+        .max(0.0);
         (
             (soft_scale * main + increment_share * increment).min(main),
             (ratio(params.tm_hard_scale) * main + increment_share * increment).min(main),
