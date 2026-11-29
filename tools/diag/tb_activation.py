@@ -94,7 +94,7 @@ def optimum_ms(time_ms: float, inc_ms: float, overhead_ms: float, game_ply: int,
     c = clock_constants()
     main = max(time_ms - overhead_ms, 0.0)
     fullmove = game_ply // 2 + 1
-    soft_scale = c["TmSoftLate"] - c["TmSoftEarlyCut"] * math.exp(-c["TmSoftRate"] * fullmove)
+    soft_scale = max(c["TmSoftLate"] - c["TmSoftEarlyCut"] * math.exp(-c["TmSoftRate"] * fullmove), 0.0)
     soft = min(soft_scale * main + c["TmIncrementShare"] * inc_ms, main)
     hard = min(c["TmHardScale"] * main + c["TmIncrementShare"] * inc_ms, main)
     soft = max(soft - c["TmOverheadMs"], 1.0)
