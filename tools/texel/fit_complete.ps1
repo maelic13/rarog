@@ -26,7 +26,7 @@ param(
     # frozen-test.<ID>.opened that summary.json names with the command.
     [string]$DeferFrozenTest = "",
     # The baseline's `bench 13` fingerprint, "N / EBF x.xxx", when the fit
-    # starts from a branch rather than the head GUIDE.md declares.
+    # starts from a branch rather than the head docs/PLAN.md declares.
     [string]$BaselineFingerprint = "",
     # Publish the dataset if it is missing, run the corpus contract checks a
     # fit runs first, and stop: no build, bench or fit.
@@ -145,7 +145,7 @@ function Invoke-Bench {
     }
 }
 
-# The accepted head's `bench 13` fingerprint, read from GUIDE.md's
+# The accepted head's `bench 13` fingerprint, read from docs/PLAN.md's
 # `| Development head` row: the one place the documents declare it, which
 # tools/diag/check_guide.py holds the rule files and PLAN to. A literal copied here went
 # stale at every accepted change.
@@ -169,10 +169,10 @@ function ConvertFrom-Fingerprint {
 }
 
 function Get-AcceptedFingerprint {
-    $guide = Join-Path $repo "GUIDE.md"
-    $row = Select-String -LiteralPath $guide -Pattern '^\| Development head' | Select-Object -First 1
-    if (-not $row) { throw "GUIDE.md has no '| Development head' row to read the accepted fingerprint from" }
-    ConvertFrom-Fingerprint $row.Line "GUIDE.md's Development head row"
+    $plan = Join-Path $repo "docs\PLAN.md"
+    $row = Select-String -LiteralPath $plan -Pattern '^\| Development head' | Select-Object -First 1
+    if (-not $row) { throw "docs/PLAN.md has no '| Development head' row to read the accepted fingerprint from" }
+    ConvertFrom-Fingerprint $row.Line "docs/PLAN.md's Development head row"
 }
 $accepted = if ($BaselineFingerprint) {
     ConvertFrom-Fingerprint $BaselineFingerprint "-BaselineFingerprint"
@@ -290,7 +290,7 @@ try {
         $resumed = Get-Content -LiteralPath (Join-Path $runDir "settings.json") -Raw | ConvertFrom-Json
         if ([bool]$resumed.smoke) { throw "a smoke run is not resumed" }
         # A run that recorded its baseline fingerprint is checked against it,
-        # whatever GUIDE.md declares now.
+        # whatever docs/PLAN.md declares now.
         if ($resumed.PSObject.Properties["baseline_fingerprint"]) {
             $recorded = $resumed.baseline_fingerprint
             if ($BaselineFingerprint -and

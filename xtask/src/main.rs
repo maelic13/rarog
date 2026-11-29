@@ -187,8 +187,9 @@ fn parse_args() -> Result<Config> {
                 "`declared-fingerprint` takes no arguments, got `{extra}`"
             ));
         }
-        let guide = std::fs::read_to_string("GUIDE.md").map_err(|e| format!("GUIDE.md: {e}"))?;
-        println!("{}", release::declared_fingerprint(&guide)?);
+        let plan = std::fs::read_to_string(release::CHECKPOINT_DOC)
+            .map_err(|e| format!("{}: {e}", release::CHECKPOINT_DOC))?;
+        println!("{}", release::declared_fingerprint(&plan)?);
         std::process::exit(0);
     }
     if command == "version" {
@@ -437,10 +438,10 @@ instruction class the tier exists to emit. Needs `rustup component add llvm-tool
 `release-check` refuses a tag that does not name Cargo.toml's version, a HEAD
 not reachable from `--base` (default origin/master) unless it is a patch
 descending from its line's `vX.Y.0` on `--base`, a CHANGELOG without a
-dated section for the version, or a GUIDE whose Released baseline row does not
+dated section for the version, or a PLAN whose Released baseline row does not
 name the version at the Development head row's fingerprint; `--notes` writes
 that section as the notes. `declared-fingerprint` prints the `bench 13` node
-count GUIDE's Development head row declares, which every asset must reproduce.
+count PLAN's Development head row declares, which every asset must reproduce.
 
 Examples:
   cargo xtask build                               # this host's best tier, PGO
