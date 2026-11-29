@@ -235,6 +235,18 @@ restart:
 4. The gate, the keep rule at both controls (above).
 5. The pilot at 16 iterations, not 64.
 
+## Amendment 1 (2026-11-29, before any game)
+
+The pilot's dry run refused the first form: in `spsa` mode `colosseum.ps1`
+passes no clock to the runner, so the run file's policy, `3+0.03`, would
+have played, and the policy guard caught it (`-BaseMs 10000` against a
+resolved 3,000 ms). `tools/spsa_config_to_colosseum.py` now reads an
+optional `clock_<group>.json` and writes the clock into the run file;
+`clock_d1134clock.json` and `clock_d1134pilot.json` set 10,000 ms + 100 ms,
+and both dry runs resolve `TC: 10000ms + 100ms`, 15 slots, 19
+coordinates. Nothing else changes. The drivers are
+`analysis/artifacts/d1134-clock-2026-11-29/run_r35.ps1 -Run pilot|tune`.
+
 ## Seeds and directories (frozen)
 
 | Run | Seed | Directory |
