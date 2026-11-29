@@ -247,6 +247,21 @@ and both dry runs resolve `TC: 10000ms + 100ms`, 15 slots, 19
 coordinates. Nothing else changes. The drivers are
 `analysis/artifacts/d1134-clock-2026-11-29/run_r35.ps1 -Run pilot|tune`.
 
+## Amendment 2 (2026-11-29, the pilot read, before the tune's first game)
+
+- **The pilot passed.** `tools/results/d1134-pilot`, seed 2026112901: 16
+  iterations, 480 games from 22:14:48 to 22:36:28 UTC, **1,330 games an
+  hour**, host 0.4% at the start; every option accepted, no first arm
+  clamped (`arm_clamps: none`), no rail warning, 480 of 480 games ended
+  normally, no time loss or fault. Its read at 16 is quiet (max |z| 1.69
+  against the line 3.00), which decides nothing at 480 games; its theta is
+  not used. Prediction calibration: the pass and the rate (1,100 to 1,500)
+  held.
+- **Hours, restated from the pilot's rate:** **45.1 hours to the first
+  checkpoint** (60,000 games), 22.6 for each further 1,000 iterations,
+  135 to the ceiling. Each keep read takes about 1.5 hours at `10+0.1` and
+  half an hour at `3+0.03`.
+
 ## Seeds and directories (frozen)
 
 | Run | Seed | Directory |
