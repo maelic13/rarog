@@ -1,13 +1,7 @@
 use super::*;
 
 fn limits(game_ply: u32, options: &SearchLimits) -> RuntimeLimits {
-    compute_runtime_limits(
-        options,
-        &EngineOptions::default(),
-        Color::White,
-        game_ply,
-        64,
-    )
+    compute_runtime_limits(options, &seeded_engine(), Color::White, game_ply, 64)
 }
 
 /// The clock coordinates' seeds, the values these tests'
@@ -30,7 +24,22 @@ fn seeds() -> SearchParams {
         tm_eval_floor: 8_642,
         tm_changes_base: 11_500,
         tm_changes_scale: 2_526,
+        tm_overhead_ms: 15,
+        tm_soft_late: 594,
+        tm_soft_early_cut: 492,
+        tm_soft_rate: 386,
+        tm_hard_scale: 7_281,
+        tm_increment_share: 7_500,
+        tm_cyclic_hard_scale: 50_000,
         ..SearchParams::default()
+    }
+}
+
+/// The engine's options with the clock at its seeds.
+fn seeded_engine() -> EngineOptions {
+    EngineOptions {
+        search_params: seeds(),
+        ..EngineOptions::default()
     }
 }
 
@@ -80,6 +89,61 @@ fn a_sudden_death_clock_gets_the_budgets_bounds() {
 }
 
 #[test]
+fn the_budget_reads_its_coordinates() {
+    let at = |params: SearchParams| {
+        compute_runtime_limits(
+            &SearchLimits {
+                white_time: Some(10_000),
+                white_increment: 100,
+                ..SearchLimits::default()
+            },
+            &EngineOptions {
+                search_params: params,
+                ..EngineOptions::default()
+            },
+            Color::White,
+            40,
+            64,
+        )
+    };
+    let base = at(seeds());
+    let later = at(SearchParams {
+        tm_soft_late: 1_188,
+        ..seeds()
+    });
+    assert!(later.optimum_ms > base.optimum_ms);
+    let harder = at(SearchParams {
+        tm_hard_scale: 3_641,
+        ..seeds()
+    });
+    assert!(harder.maximum_ms < base.maximum_ms);
+    let answered = at(SearchParams {
+        tm_overhead_ms: 25,
+        ..seeds()
+    });
+    assert!(close(answered.optimum_ms, base.optimum_ms - 10.0));
+}
+
+#[test]
+fn the_soft_share_is_positive_at_every_corner_of_its_ranges() {
+    let range = |name: &str| {
+        let (_, min, max, _) = SearchParams::FIELDS
+            .iter()
+            .find(|field| field.0 == name)
+            .expect("a clock coordinate");
+        [*min, *max]
+    };
+    for late in range("TmSoftLate") {
+        for cut in range("TmSoftEarlyCut") {
+            for rate in range("TmSoftRate") {
+                let share = ratio(late) - ratio(cut) * (-ratio(rate)).exp();
+                assert!(share > 0.0, "{late} {cut} {rate}: {share}");
+            }
+        }
+    }
+}
+
+#[test]
 fn movestogo_gives_each_move_its_share_of_the_main_clock() {
     let options = SearchLimits {
         black_time: Some(10_000),
@@ -87,7 +151,7 @@ fn movestogo_gives_each_move_its_share_of_the_main_clock() {
         movestogo: 10,
         ..SearchLimits::default()
     };
-    let lim = compute_runtime_limits(&options, &EngineOptions::default(), Color::Black, 0, 64);
+    let lim = compute_runtime_limits(&options, &seeded_engine(), Color::Black, 0, 64);
     // A tenth of the 9,990 ms main clock, and five times it, less 15 ms.
     assert!(close(lim.optimum_ms, 999.0 - 15.0), "{}", lim.optimum_ms);
     assert!(close(lim.maximum_ms, 4_995.0 - 15.0), "{}", lim.maximum_ms);
@@ -100,7 +164,7 @@ fn movestogo_gives_each_move_its_share_of_the_main_clock() {
         movestogo: 1,
         ..SearchLimits::default()
     };
-    let lim = compute_runtime_limits(&last, &EngineOptions::default(), Color::Black, 0, 64);
+    let lim = compute_runtime_limits(&last, &seeded_engine(), Color::Black, 0, 64);
     assert!(close(lim.maximum_ms, 980.0), "{}", lim.maximum_ms);
     assert!(close(lim.optimum_ms, 980.0), "{}", lim.optimum_ms);
 }
@@ -112,7 +176,7 @@ fn movetime_uses_full_budget_as_hard_limit() {
     // reserve lives in the clock path, not here).
     let engine = EngineOptions {
         move_overhead: 25.0,
-        ..EngineOptions::default()
+        ..seeded_engine()
     };
     let options = SearchLimits {
         move_time: 250,
@@ -131,7 +195,7 @@ fn movetime_ignores_move_overhead() {
     // movetime T` is an explicit "think exactly this long" instruction.
     let engine = EngineOptions {
         move_overhead: 200.0,
-        ..EngineOptions::default()
+        ..seeded_engine()
     };
     let options = SearchLimits {
         move_time: 100,
@@ -147,7 +211,7 @@ fn movetime_ignores_move_overhead() {
 fn movetime_tiny_budget_is_at_least_one_ms() {
     let engine = EngineOptions {
         move_overhead: 10.0,
-        ..EngineOptions::default()
+        ..seeded_engine()
     };
     let options = SearchLimits {
         move_time: 1,
@@ -213,8 +277,8 @@ fn clock_selection_uses_side_to_move() {
         ..SearchLimits::default()
     };
 
-    let white = compute_runtime_limits(&options, &EngineOptions::default(), Color::White, 0, 64);
-    let black = compute_runtime_limits(&options, &EngineOptions::default(), Color::Black, 0, 64);
+    let white = compute_runtime_limits(&options, &seeded_engine(), Color::White, 0, 64);
+    let black = compute_runtime_limits(&options, &seeded_engine(), Color::Black, 0, 64);
 
     assert!(white.optimum_ms < black.optimum_ms);
     assert!(white.maximum_ms < black.maximum_ms);
@@ -227,7 +291,7 @@ fn clock_maximum_reserves_two_move_overheads_at_low_time() {
     // the budget's bound, 15 ms under a 30 ms main clock, would pass it.
     let engine = EngineOptions {
         move_overhead: 20.0,
-        ..EngineOptions::default()
+        ..seeded_engine()
     };
     let options = SearchLimits {
         white_time: Some(50),
@@ -285,7 +349,7 @@ fn several_threads_keep_thirty_milliseconds_more() {
             },
             &EngineOptions {
                 threads,
-                ..EngineOptions::default()
+                ..seeded_engine()
             },
             Color::White,
             126,
@@ -312,7 +376,7 @@ fn the_tablebase_extension_starts_only_with_clock_to_spare() {
             &EngineOptions {
                 move_overhead: 10.0,
                 threads,
-                ..EngineOptions::default()
+                ..seeded_engine()
             },
             Color::White,
             126,
@@ -359,7 +423,7 @@ fn the_tablebase_extension_is_unbounded_without_a_clock_and_boxed_under_movetime
         },
         &EngineOptions {
             move_overhead: 0.0,
-            ..EngineOptions::default()
+            ..seeded_engine()
         },
         Color::White,
         0,
@@ -568,7 +632,7 @@ fn depth_is_clamped_and_absent_clock_is_unbounded() {
 
     let unlimited = compute_runtime_limits(
         &SearchLimits::default(),
-        &EngineOptions::default(),
+        &seeded_engine(),
         Color::Black,
         0,
         42,

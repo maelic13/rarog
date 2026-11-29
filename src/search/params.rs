@@ -127,13 +127,32 @@ search_params! {
     /// evaluator's own seed and the margin `texel` fits use.
     lazy_margin = 475, "LazyMargin", 100..=2000;
 
-    // ── The clock's soft limit ──────────────────────────────────────────────
-    // Between iterations a clock search stops once its time passes the soft
-    // bound times five factors (`time::soft_stop`), each reading one signal
-    // of the search. Stored in ten-thousandths so each
-    // seed reconstructs exactly (`x / 10000.0`). The budget's own shape is a
-    // constant in `time.rs`, not a coordinate. The clock acts only in clock
-    // play, never in the depth-limited `bench`.
+    // ── The clock's budget and soft limit ───────────────────────────────────
+    // A clock search takes two bounds from its clock (`time::budget`): a soft
+    // one, read between iterations, and a hard one, read inside them.
+    // Between iterations it stops once its time passes the soft bound times
+    // five factors (`time::soft_stop`), each reading one signal of the
+    // search. Ratios are stored in ten-thousandths so each seed reconstructs
+    // exactly (`x / 10000.0`). The clock acts only in clock play, never in
+    // the depth-limited `bench`.
+    /// What both bounds leave for the search to stop and answer, in
+    /// milliseconds.
+    tm_overhead_ms = 15, "TmOverheadMs", 8..=30;
+    /// The sudden-death soft bound's share of the main clock late in the
+    /// game: `late - early_cut * e^(-rate * fullmove)`.
+    tm_soft_late = 594, "TmSoftLate", 520..=1200;  // 0.0594
+    /// How far below `TmSoftLate` the share starts. Its range ends below
+    /// `TmSoftLate`'s, so the share is positive at every move and corner.
+    tm_soft_early_cut = 492, "TmSoftEarlyCut", 246..=510;  // 0.0492
+    /// The rate, per full move, at which the share closes on `TmSoftLate`.
+    tm_soft_rate = 386, "TmSoftRate", 193..=772;  // 0.0386
+    /// The sudden-death hard bound's share of the main clock; past the
+    /// whole of it the bound is the main clock.
+    tm_hard_scale = 7_281, "TmHardScale", 3641..=10000;  // 0.7281
+    /// The share of the increment both bounds add.
+    tm_increment_share = 7_500, "TmIncrementShare", 3750..=15000;  // 0.75
+    /// The hard bound's multiple of the per-move base under `movestogo`.
+    tm_cyclic_hard_scale = 50_000, "TmCyclicHardScale", 25000..=100000;  // 5.0
     /// The node-share factor at no share: `base - slope * share`.
     tm_nodes_base = 31_838, "TmNodesBase", 15000..=50000;  // 3.1838
     /// The node-share factor's fall per unit of the best move's share.

@@ -91,47 +91,40 @@ impl Default for RuntimeLimits {
     }
 }
 
-/// What both bounds leave for the search to stop and answer.
-const TIME_OVERHEAD_MS: f64 = 15.0;
-
-/// The budget's shape. It is not a fit coordinate: a fit at a
-/// shorter control would move the long-control allocation without reading it. In sudden
-/// death the soft bound's share of the clock grows with the move number from
-/// about 1.2% towards [`SOFT_SCALE_LATE`].
-const SOFT_SCALE_LATE: f64 = 0.0594;
-const SOFT_SCALE_EARLY_CUT: f64 = 0.0492;
-const SOFT_SCALE_RATE: f64 = 0.0386;
-const HARD_SCALE: f64 = 0.7281;
-/// The share of the increment both bounds add.
-const INCREMENT_SHARE: f64 = 0.75;
-/// The hard bound's multiple of the per-move base under `movestogo`.
-const CYCLIC_HARD_SCALE: f64 = 5.0;
-
 /// The soft and hard bounds in milliseconds for a clock of `time` with
-/// `increment`, before the reserve. `movestogo` 0 is
-/// sudden death; otherwise each of the moves to go gets the main clock's
-/// share. Both bounds stay within the main clock, the clock less Move
-/// Overhead, and are at least a millisecond.
-fn budget(time: f64, increment: f64, movestogo: usize, overhead: f64, fullmove: f64) -> (f64, f64) {
+/// `increment`, before the reserve, shaped by the clock's budget
+/// coordinates (`TmOverheadMs` to `TmCyclicHardScale`). `movestogo` 0 is
+/// sudden death, where the soft bound's share of the clock grows with the
+/// move number from about 1.2% towards `TmSoftLate`; otherwise each of the
+/// moves to go gets the main clock's share. Both bounds stay within the
+/// main clock, the clock less Move Overhead, and are at least a
+/// millisecond.
+fn budget(
+    params: &SearchParams,
+    time: f64,
+    increment: f64,
+    movestogo: usize,
+    overhead: f64,
+    fullmove: f64,
+) -> (f64, f64) {
     let main = (time - overhead).max(0.0);
+    let increment_share = ratio(params.tm_increment_share);
     let (soft, hard) = if movestogo > 0 {
-        let base = main / movestogo as f64 + INCREMENT_SHARE * increment;
+        let base = main / movestogo as f64 + increment_share * increment;
         (
             base.min(main + increment),
-            (CYCLIC_HARD_SCALE * base).min(main + increment),
+            (ratio(params.tm_cyclic_hard_scale) * base).min(main + increment),
         )
     } else {
-        let soft_scale =
-            SOFT_SCALE_LATE - SOFT_SCALE_EARLY_CUT * (-SOFT_SCALE_RATE * fullmove).exp();
+        let soft_scale = ratio(params.tm_soft_late)
+            - ratio(params.tm_soft_early_cut) * (-ratio(params.tm_soft_rate) * fullmove).exp();
         (
-            (soft_scale * main + INCREMENT_SHARE * increment).min(main),
-            (HARD_SCALE * main + INCREMENT_SHARE * increment).min(main),
+            (soft_scale * main + increment_share * increment).min(main),
+            (ratio(params.tm_hard_scale) * main + increment_share * increment).min(main),
         )
     };
-    (
-        (soft - TIME_OVERHEAD_MS).max(1.0),
-        (hard - TIME_OVERHEAD_MS).max(1.0),
-    )
+    let answer = f64::from(params.tm_overhead_ms);
+    ((soft - answer).max(1.0), (hard - answer).max(1.0))
 }
 
 /// Compute time limits for one search.
@@ -184,6 +177,7 @@ pub(super) fn compute_runtime_limits(
             let overhead = engine_options.move_overhead;
             let fullmove = f64::from(game_ply / 2 + 1);
             let (soft, hard) = budget(
+                &engine_options.search_params,
                 time as f64,
                 increment as f64,
                 options.movestogo,
