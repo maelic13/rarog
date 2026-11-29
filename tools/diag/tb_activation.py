@@ -12,7 +12,8 @@ directory (`games.pgn`, `games.jsonl`) it reports:
 - time at tablebase roots: each such move's time (`t=` comment) against the
   optimum Rarog's clock computes for that move (`budget` and
   `compute_runtime_limits` in `src/search/time.rs`, sudden death with
-  increment; the budget's constants are read from that file), and how many
+  increment; the budget's defaults are read from `src/search/params.rs`),
+  and how many
   exceeded it by more than the PV extension's box plus a millisecond;
 - terminations other than normal play, time losses included.
 
@@ -42,8 +43,11 @@ import chess.syzygy
 TIME = re.compile(r"\bt=(\d+)ms")
 
 TIME_RS = Path(__file__).resolve().parents[2] / "src" / "search" / "time.rs"
-CLOCK_CONSTANTS = ("TIME_OVERHEAD_MS", "SOFT_SCALE_LATE", "SOFT_SCALE_EARLY_CUT",
-                   "SOFT_SCALE_RATE", "HARD_SCALE", "INCREMENT_SHARE")
+PARAMS_RS = Path(__file__).resolve().parents[2] / "src" / "search" / "params.rs"
+# The budget's sudden-death coordinates (D.11.3.4) and their unit: the
+# overhead in milliseconds, the shares in ten-thousandths.
+CLOCK_CONSTANTS = {"TmOverheadMs": 1, "TmSoftLate": 10_000, "TmSoftEarlyCut": 10_000,
+                   "TmSoftRate": 10_000, "TmHardScale": 10_000, "TmIncrementShare": 10_000}
 # Rarog's reserve, literals inside `compute_runtime_limits`: the hard bound
 # stays `2 * overhead` under the clock, 30 ms more at several threads. The
 # fixture's small clocks and four-thread cases check them.
@@ -52,15 +56,16 @@ SMP_RESERVE_MS = 30.0
 
 
 @functools.lru_cache(maxsize=None)
-def clock_constants(source: Path = TIME_RS) -> dict[str, float]:
-    """`budget`'s constants, read from the clock's source, each declared once."""
+def clock_constants(source: Path = PARAMS_RS) -> dict[str, float]:
+    """`budget`'s coordinates at their defaults, read from the search
+    parameters' declarations, each declared once, in their real units."""
     text = source.read_text(encoding="utf-8")
     values = {}
-    for name in CLOCK_CONSTANTS:
-        found = re.findall(rf"^const {name}: f64 = ([0-9.]+);", text, re.M)
+    for name, unit in CLOCK_CONSTANTS.items():
+        found = re.findall(rf'^ *\w+ = ([0-9_]+), "{name}", ', text, re.M)
         if len(found) != 1:
-            raise SystemExit(f"{source}: expected one `const {name}: f64`, found {len(found)}")
-        values[name] = float(found[0])
+            raise SystemExit(f"{source}: expected one `{name}` declaration, found {len(found)}")
+        values[name] = int(found[0].replace("_", "")) / unit
     return values
 
 
@@ -89,11 +94,11 @@ def optimum_ms(time_ms: float, inc_ms: float, overhead_ms: float, game_ply: int,
     c = clock_constants()
     main = max(time_ms - overhead_ms, 0.0)
     fullmove = game_ply // 2 + 1
-    soft_scale = c["SOFT_SCALE_LATE"] - c["SOFT_SCALE_EARLY_CUT"] * math.exp(-c["SOFT_SCALE_RATE"] * fullmove)
-    soft = min(soft_scale * main + c["INCREMENT_SHARE"] * inc_ms, main)
-    hard = min(c["HARD_SCALE"] * main + c["INCREMENT_SHARE"] * inc_ms, main)
-    soft = max(soft - c["TIME_OVERHEAD_MS"], 1.0)
-    hard = max(hard - c["TIME_OVERHEAD_MS"], 1.0)
+    soft_scale = c["TmSoftLate"] - c["TmSoftEarlyCut"] * math.exp(-c["TmSoftRate"] * fullmove)
+    soft = min(soft_scale * main + c["TmIncrementShare"] * inc_ms, main)
+    hard = min(c["TmHardScale"] * main + c["TmIncrementShare"] * inc_ms, main)
+    soft = max(soft - c["TmOverheadMs"], 1.0)
+    hard = max(hard - c["TmOverheadMs"], 1.0)
     reserve = OVERHEAD_RESERVE * overhead_ms + (SMP_RESERVE_MS if threads > 1 else 0.0)
     maximum = min(hard, max(time_ms - reserve, 1.0))
     return min(soft, maximum)
