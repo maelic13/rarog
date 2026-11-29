@@ -19,13 +19,16 @@ line below applies; when unsure, read it.
   and a parent when its last sub-step is; then regenerate. Run
   `python tools/diag/check_guide.py`, which fails on a stale board, rather
   than reading the file.
-- PLAN, the regenerated board and GUIDE's hand-kept checkpoint and holds
+- PLAN, its checkpoint and holds included, and the regenerated board
   change in the same commit when roadmap status or requirements change; an
   edit to the rules alone (`AGENTS.md`, `docs/rules/`) needs no PLAN or GUIDE
   churn. Sub-steps nest one level
   (`C.5.1`) and addenda two (`B.2.0.1`); nothing goes deeper.
-- Keep GUIDE short and its board first: every phase, then the checkpoint,
-  holds, model mapping, two prompts and operator contract. A finished
+- GUIDE holds the board and nothing else (maintainer request 2026-11-29;
+  `check_guide.py` fails on any other line): every phase, a closed one as
+  its summary. The checkpoint and holds follow PLAN's workflow register,
+  the agents' prompts are PLAN's section 6, and the model mapping is the
+  core's alone. A finished
   phase's PLAN heading is marked `— CLOSED <date>` over the one- or
   two-sentence summary the board shows, and its text moves verbatim to
   `docs/archive/` (maintainer decision 2026-10-05).

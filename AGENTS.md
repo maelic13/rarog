@@ -203,7 +203,7 @@ never by eyeballing, and never by assuming a tool did what its name says.**
   and say so when a mode name is unknown rather
   than inventing one. A recommendation is a task judgment, not a guarantee, and
   changes no active setting.
-- The mapping, which GUIDE's *Model mapping* shows the maintainer: `R3`
+- The mapping: `R3`
   Fable — High; `R2` Opus — High; `I2` Opus — High; `I1` Sonnet — Medium;
   `M` Sonnet — Medium; `V` Sonnet — High.
 - Report what was actually measured, and say plainly when a step was skipped

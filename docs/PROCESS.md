@@ -108,8 +108,8 @@ result to one `analysis/` file.
 
 ### Step lifecycle and audit handoff
 
-Before selecting a leaf, review GUIDE's current/held overview and PLAN's
-execution register. Select the earliest unblocked dependency-compatible leaf;
+Before selecting a leaf, review PLAN's execution register, checkpoint and
+holds. Select the earliest unblocked dependency-compatible leaf;
 keep skipped work visible and return when its unblock condition holds.
 After one leaf, record its result/status, commit verified work, report the
 next executable leaf and relevant holds, then stop. The maintainer does not
@@ -919,7 +919,7 @@ nothing exists on GitHub until every cell has passed.
    becomes the release notes, so read it once as a user would and cut it
    to `docs/rules/documents.md`'s user-facing rule (short, plain, one rounded strength line). Then
    bump `Cargo.toml` to `X.Y.Z` (bench unmoved), and mark the release
-   released in GUIDE's checkpoint: its *Released baseline* row names
+   released in PLAN's checkpoint: its *Released baseline* row names
    `X.Y.Z` at the fingerprint the *Development head* row declares, and
    PLAN and HISTORY record it (as for 2.4.0 and 2.5.0, the release commit
    says released; a failed tag run is repaired by retagging, after which
@@ -942,7 +942,7 @@ nothing exists on GitHub until every cell has passed.
 
    It refuses a tag that does not name `Cargo.toml`'s version, a commit not
    reachable from `origin/master`, a changelog without a dated section for
-   the version, or a GUIDE that does not mark the version released at the
+   the version, or a PLAN that does not mark the version released at the
    declared fingerprint, and writes that section as the notes.
 3. The PR's `Release` run is the rehearsal. A manual one (`Actions →
    Release → Run workflow`, or `gh workflow run release.yml --ref master`)
@@ -956,7 +956,7 @@ nothing exists on GitHub until every cell has passed.
    ```
 
    The workflow asserts one `bench 13` fingerprint across the five assets
-   equal to the one GUIDE's checkpoint declares in its *Development head*
+   equal to the one PLAN's checkpoint declares in its *Development head*
    row (at a release commit the *Released baseline* row names the same
    version at the same fingerprint), then creates the release, marked
    latest, with the assets and the changelog section as notes.
@@ -985,7 +985,7 @@ nothing exists on GitHub until every cell has passed.
    ```
 
    On that branch: `Cargo.toml` and both locks to `X.Y.Z`, a dated
-   `## [X.Y.Z]` CHANGELOG section, GUIDE's *Released baseline* row naming
+   `## [X.Y.Z]` CHANGELOG section, PLAN's *Released baseline* row naming
    `X.Y.Z` at the fingerprint its *Development head* row declares (updated
    there if the fix moves `bench 13`); suites green; `cargo xtask
    release-check vX.Y.Z` passes, since the commit descends from `vX.Y.0` on

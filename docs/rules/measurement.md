@@ -65,9 +65,9 @@ line below applies; when unsure, read it.
   fingerprint. The harness binary is pinned the same
   way: `tools/colosseum/colosseum.pin.json` names its revision and SHA-256, and
   a runner that is not the pinned one is refused, not substituted.
-- The current fingerprint is declared once, in GUIDE's checkpoint;
-  `check_guide.py` fails when a rule file's "currently" value or PLAN's
-  checkpoint row disagrees with it.
+- The current fingerprint is declared once, in the *Development head* row of
+  PLAN's checkpoint; `check_guide.py` fails when a rule file's "currently"
+  value or PLAN's *Fingerprint* row disagrees with it.
 - Prove a harness wire is live before trusting a null from it: set an absurd
   value and require the numbers to move. Proving the engine responds is not
   proving the instrument reports it.
