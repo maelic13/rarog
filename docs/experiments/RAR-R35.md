@@ -11,7 +11,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   2026-11-27 (D.11.2): the clock stays as an idea and its constants become
   Rarog's, fitted on Rarog's games. A tune whose purpose is ownership, so
   its acceptance is a harm rule, not a gain.
-- Disposition: registered.
+- Disposition: running — the pilot passed 2026-11-29; the tune started 2026-11-29 22:37 UTC (`tools/results/d1134-fit`, seed 2026112902), its first checkpoint at 2,000 iterations about 45 hours on, near 2026-12-01 20:00 UTC.
 - **Inherits:** `analysis/d711_fit_2026-11-20.md`, section 1 (why the clock
   was left out of D.7.11's fit, and its retry rule: a clock fit is its own
   registration at `10+0.1` or longer, never inside a search fit); RAR-R34
