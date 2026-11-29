@@ -1,0 +1,116 @@
+{
+    "TmOverheadMs": {
+        "value": 15,
+        "min_value": 8,
+        "max_value": 30,
+        "step": 1.375
+    },
+    "TmSoftLate": {
+        "value": 594,
+        "min_value": 297,
+        "max_value": 1188,
+        "step": 55.6875
+    },
+    "TmSoftEarlyCut": {
+        "value": 492,
+        "min_value": 246,
+        "max_value": 984,
+        "step": 46.125
+    },
+    "TmSoftRate": {
+        "value": 386,
+        "min_value": 193,
+        "max_value": 772,
+        "step": 36.1875
+    },
+    "TmIncrementShare": {
+        "value": 7500,
+        "min_value": 3750,
+        "max_value": 15000,
+        "step": 703.125
+    },
+    "TmNodesBase": {
+        "value": 31838,
+        "min_value": 15000,
+        "max_value": 50000,
+        "step": 2187.5
+    },
+    "TmNodesSlope": {
+        "value": 26554,
+        "min_value": 10000,
+        "max_value": 40000,
+        "step": 1875.0
+    },
+    "TmNodesFloor": {
+        "value": 5460,
+        "min_value": 2000,
+        "max_value": 9000,
+        "step": 437.5
+    },
+    "TmTrendBase": {
+        "value": 7426,
+        "min_value": 4000,
+        "max_value": 12000,
+        "step": 500.0
+    },
+    "TmTrendSlope": {
+        "value": 1189,
+        "min_value": 0,
+        "max_value": 3000,
+        "step": 187.5
+    },
+    "TmTrendLow": {
+        "value": 7214,
+        "min_value": 4000,
+        "max_value": 10000,
+        "step": 375.0
+    },
+    "TmTrendHigh": {
+        "value": 14031,
+        "min_value": 10000,
+        "max_value": 25000,
+        "step": 937.5
+    },
+    "TmPvBase": {
+        "value": 12881,
+        "min_value": 8000,
+        "max_value": 20000,
+        "step": 750.0
+    },
+    "TmPvSlope": {
+        "value": 440,
+        "min_value": 0,
+        "max_value": 2000,
+        "step": 125.0
+    },
+    "TmPvFloor": {
+        "value": 7160,
+        "min_value": 4000,
+        "max_value": 10000,
+        "step": 375.0
+    },
+    "TmEvalBase": {
+        "value": 12664,
+        "min_value": 8000,
+        "max_value": 20000,
+        "step": 750.0
+    },
+    "TmEvalSlope": {
+        "value": 416,
+        "min_value": 0,
+        "max_value": 2000,
+        "step": 125.0
+    },
+    "TmChangesBase": {
+        "value": 11500,
+        "min_value": 7000,
+        "max_value": 18000,
+        "step": 687.5
+    },
+    "TmChangesScale": {
+        "value": 2526,
+        "min_value": 0,
+        "max_value": 8000,
+        "step": 500.0
+    }
+}

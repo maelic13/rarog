@@ -419,7 +419,7 @@ pruning, is added as Phase D's last step, before the release.
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | D.11.3 | RESEARCH | I1 | After D.11.2 (decided 2026-11-27): the decision carried out in four sub-steps; D.11.3.1, D.11.3.2 and D.11.3.3 done 2026-11-27, D.11.3.4 open |
-| D.11.3.4 | RESEARCH | R2 | After D.11.3.3: the clock's 22 constants fitted on Rarog, one registered tune and gate the maintainer runs; moved from H.3 by the maintainer decision of 2026-11-27 |
+| D.11.3.4 | GAME_GATE | R2 | Registered 2026-11-29 as RAR-R35: 19 clock coordinates fitted at `10+0.1` by one rule 7c run, then the keep reads at `10+0.1` and `3+0.03`; the pilot and the tune started by the agent under the maintainer's delegation of 2026-11-29 |
 | D.12.0 | RESEARCH | R3 | Added 2026-11-14 (maintainer: Basilisk's findings are hints, not Rarog's best answer); not started: Rarog's own board interactions mapped and its options ranked before any of D.12's leaves runs |
 | D.13 | RESEARCH | R2 | Moved from D.7.8.7 2026-11-20: opens after D.7.14; built only if one thread reproduces the fingerprint, then the NPS and four-thread reads |
 | D.14 | RESEARCH | R2 | Added 2026-11-20 (maintainer request): the donor's soft-stop vote on the new clock, after the fit and D.7.14, beside D.13; a four-thread withdrawal screen at zero games first, 2% floor |
@@ -4834,6 +4834,19 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
           read (the clock acts only in clock play, never in `bench`), the
           gate and bracket under the gating rules, and the budget in hours;
           the tune and the gate are the maintainer's runs.
+
+          *Registered 2026-11-29* (RAR-R35, before any game). `5200dae`
+          made the budget's seven constants tune coordinates and `c86c79a`
+          holds the soft share at zero or above, both behaviour-neutral
+          (`bench 13` 3,694,298 / EBF 2.324). The activation read at
+          `10000+100` leaves three inert (`TmEvalFloor`, `TmHardScale`,
+          `TmCyclicHardScale`), so 19 are fitted: one rule 7c run at
+          `10+0.1`, ceiling 6,000, about 46 hours to its first
+          checkpoint, then theta against the start in 2,000 games at
+          `10+0.1` and at `3+0.03`, baked unless either interval lies
+          wholly below zero. The maintainer delegated the runs for the
+          night of 2026-11-29; the agent's decisions are listed in
+          RAR-R35 for review.
     - **D.11.4 README's acknowledgements and licence — `M`, DONE 2026-11-27.**
       Short and for users, in the form Stockfish's and Reckless's READMEs
       use (maintainer decision 2026-11-27, replacing the disclosure on
