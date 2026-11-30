@@ -1,0 +1,30 @@
+# Rarog's Python tools: diagnostics, readers, the document checks and the
+# backup SPSA harness. Not a package: the tools run from the repository root
+# as scripts. This file states the interpreter and the pinned packages only.
+#
+#   py -3.15 -m venv .venv
+#   .venv\Scripts\python -m pip install --group tools
+#   .venv\Scripts\python -m pip install --group backup   # weather-factory
+#
+# or `uv sync --group tools`. The environment (.venv) is never committed.
+
+[project]
+name = "rarog-tools"
+version = "0.0.0"
+description = "Rarog's Python tools; not a package, run as scripts from the repository root"
+requires-python = ">=3.15"
+
+[dependency-groups]
+# Every tracked tool under tools/ and its tests; CI installs this group.
+tools = [
+    "chess==1.11.2",
+    "numpy==2.5.5",
+    "pytest==9.2.0",
+]
+# weather-factory, the backup SPSA harness that tools/spsa.ps1 runs.
+backup = [
+    "matplotlib==3.11.2",
+]
+
+[tool.uv]
+package = false

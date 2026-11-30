@@ -51,7 +51,7 @@ use crate::tt::TranspositionTable;
 
 use params::SearchParams;
 use shared::{RootBound, STOP_NONE, STOP_QUIT, STOP_SEARCH, SearchShared, TbRootDecision};
-use stack::{PlyArray, StackEntry};
+use stack::{PlyFrame, PlyStack};
 use thread::ThreadData;
 use threads::WorkerPool;
 use time::{IterationSignals, MateWatch, RuntimeLimits, TbExtension, compute_runtime_limits};
@@ -668,7 +668,7 @@ impl Searcher {
         self.cfg.bound_lines_from_nodes = engine_options.bound_lines_from_nodes;
         self.cfg.show_wdl = engine_options.show_wdl;
         // The kernel reads its seeds by a static reference, as it reads the
-        // donor's in every other build, so a node borrows nothing from the
+        // fitted table in every other build, so a node borrows nothing from the
         // searcher. A table is allocated only when the options change it,
         // about a kilobyte for each tuning iteration a process plays.
         #[cfg(feature = "tune")]
@@ -690,13 +690,13 @@ impl Searcher {
         if age_tt {
             self.shared.tt.new_search();
         }
-        self.td.pv_table = PlyArray::new([Move::NULL; MAX_PLY]);
-        self.td.pv_len = PlyArray::new(0);
-        self.td.stack = PlyArray::new(StackEntry::default());
+        self.td.pv_table = PlyStack::new([Move::NULL; MAX_PLY]);
+        self.td.pv_len = PlyStack::new(0);
+        self.td.stack = PlyStack::new(PlyFrame::default());
     }
 
     /// A root with no legal move: report the position's value and then
-    /// `bestmove`, as both donors do, so a GUI has a score to show.
+    /// `bestmove`, as Stockfish does, so a GUI has a score to show.
     fn no_legal_moves_result(&mut self, board: &Board, emit_info: bool) -> SearchResult {
         let result = self.result_for_no_legal_moves(board);
         if emit_info {
@@ -726,10 +726,10 @@ impl Searcher {
     /// stop: another thread's stop, the node limit, and on every 2048th
     /// count, or at once after the main thread's tablebase probe, the GUI and
     /// the clock. A count is a move made, as Stockfish
-    /// and Reckless keep it: a null move, a re-search, the hand-off to
+    /// keeps it: a null move, a re-search, the hand-off to
     /// quiescence, razoring's quiescence search, a null-move verification
     /// and an exclusion search add nothing, so `nodes`, `nps`, `go nodes`
-    /// and the bench count one thing, the same thing those engines count. A reason to stop sets
+    /// and the bench count one thing, the same thing Stockfish counts. A reason to stop sets
     /// `td.stopped`, which every node reads on entry.
     fn count_node<P: FnMut() -> SearchEvent + ?Sized>(&mut self, poll: &mut P) {
         let total_nodes = self.record_node();

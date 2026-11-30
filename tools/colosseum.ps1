@@ -113,7 +113,7 @@
       STOP_CEILING     the ceiling is reached; theta likewise;
       STOP_RAIL        the tune stops for a new registration of the range;
       FAULT            the run recorded faults; it stops for the maintainer, who
-                       may accept them once analysed (python tools/spsa_read.py
+                       may accept them once analysed (.venv\Scripts\python tools/spsa_read.py
                        <dir> --accept-faults "<reason>") and run the command again;
       STOP_MAINTAINER  a file named STOP in the run directory stops the tune at
                        the next checkpoint, with that checkpoint's centres as theta.
@@ -502,7 +502,7 @@ if ($Mode -eq "spsa") {
         throw "A tune's run file is the generated $ConfigGroup.run.toml, not $(Split-Path $RunFile -Leaf)."
     }
     $surfaceDir = Split-Path $RunFile -Parent
-    python (Join-Path $PSScriptRoot "spsa_config_to_colosseum.py") $ConfigGroup --rule7c --ceiling $Ceiling --out $surfaceDir --check
+    & (Get-RarogPython) (Join-Path $PSScriptRoot "spsa_config_to_colosseum.py") $ConfigGroup --rule7c --ceiling $Ceiling --out $surfaceDir --check
     if ($LASTEXITCODE -ne 0) {
         throw ("The Colosseum surface for '$ConfigGroup' in $surfaceDir is not the rule 7c conversion of " +
                "config_$ConfigGroup.json at the ceiling N = $Ceiling. Regenerate it with " +
@@ -942,7 +942,7 @@ if ($Mode -eq "spsa") {
     $reader = Join-Path $PSScriptRoot "spsa_read.py"
     $readsPath = Join-Path $Dir "spsa-read.jsonl"
     $acceptHint = ("After the analysis the maintainer may accept the recorded faults: " +
-                   "python tools/spsa_read.py `"$Dir`" --accept-faults `"<reason>`"; then run this command again.")
+                   "$(Get-RarogPython) tools/spsa_read.py `"$Dir`" --accept-faults `"<reason>`"; then run this command again.")
     # The runner's own count of completed iterations, safe while it is paused.
     function Get-TuneCompleted {
         if (-not (Test-Path -LiteralPath (Join-Path $Dir "checkpoint.json"))) { return 0 }
@@ -959,7 +959,7 @@ if ($Mode -eq "spsa") {
         $readArgs = @($reader, $Dir, '--at', "$At", '--window', "$Window", '--first', "$FirstCheckpoint",
             '--every', "$CheckpointEvery", '--cli', $cli.Path, '--record', '--json')
         if ($WriteTheta) { $readArgs += '--write-theta' }
-        $text = & python @readArgs
+        $text = & (Get-RarogPython) @readArgs
         if ($LASTEXITCODE -ne 0) { throw "tools/spsa_read.py failed at iteration $At (exit $LASTEXITCODE)." }
         ($text -join "`n") | ConvertFrom-Json
     }
@@ -1105,7 +1105,7 @@ $pentanomial = if ($status -and $status.durable.checkpoint.pentanomial) {
 } else { "$($record.official_sample.pentanomial -join ', ')" }
 $recountFailure = $null
 if ($Mode -in @('match', 'sprt', 'calibrate') -and (Test-Path -LiteralPath (Join-Path $Dir "games.pgn"))) {
-    $recountJson = & python (Join-Path $PSScriptRoot "diag\colosseum_recount.py") --json $Dir 2>&1
+    $recountJson = & (Get-RarogPython) (Join-Path $PSScriptRoot "diag\colosseum_recount.py") --json $Dir 2>&1
     $recountExit = $LASTEXITCODE
     try {
         $recount = @(($recountJson -join "`n") | ConvertFrom-Json)[0]

@@ -90,7 +90,7 @@ impl Searcher {
                 let (alpha, beta, search_depth) = window.bounds(infra::to_i32(depth));
                 // Each window searches from a clean stack, its cutoff counts
                 // included.
-                self.td.stack = PlyArray::new(StackEntry::default());
+                self.td.stack = PlyStack::new(PlyFrame::default());
                 self.td.root_report_depth = infra::to_i32(depth);
                 let score = self.search_root_window(&mut board, search_depth, alpha, beta, poll);
                 #[cfg(feature = "diag")]
@@ -379,7 +379,7 @@ impl Searcher {
     /// `best_score` with `bestmove`: the best move's node share, the score's
     /// fall from the previous search in the game, the two stability counts
     /// the root window keeps, and this iteration's best-move changes. Each is
-    /// this thread's own, as in the donor.
+    /// this thread's own.
     fn iteration_signals(
         &self,
         iterations: &compact::window::Iterations,
@@ -577,7 +577,7 @@ impl Searcher {
                 let completed = loop {
                     let (alpha, beta, search_depth) = window.bounds(infra::to_i32(depth));
                     // Each window searches from a clean stack.
-                    self.td.stack = PlyArray::new(StackEntry::default());
+                    self.td.stack = PlyStack::new(PlyFrame::default());
                     self.td.root_report_depth = infra::to_i32(depth);
                     let score =
                         self.search_root_window(&mut board, search_depth, alpha, beta, poll);

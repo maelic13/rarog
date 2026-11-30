@@ -20,7 +20,7 @@ const EXCLUDED: [&str; 5] = [
 
 /// Seeds whose range is declared rather than the rule's, each for a value
 /// the rule's range would not reach: ProbCut's exchange scale spans the
-/// unconverted 1,024 and the donor's 2,536.
+/// bare distance, 1,024, and well past the fitted 2,630.
 const DECLARED: [(&str, (i32, i32)); 1] = [("probcut_see_scale", (512, 4_096))];
 
 /// A seed's option name: `K` and the seed's name in Pascal case, an array

@@ -11,7 +11,7 @@ use super::Searcher;
 /// sentinel entry instead of needing a `ply >= n` guard.
 const STACK_SENTINELS: usize = 8;
 
-/// A per-ply array indexed from ply `-STACK_SENTINELS` (Reckless `PlyArray`).
+/// A per-ply array indexed from ply `-STACK_SENTINELS`.
 ///
 /// `array[ply]` is the entry of a real ply (`ply >= 0`); [`Self::back`] reads
 /// `back` plies before one, which below the root lands on a sentinel entry.
@@ -19,11 +19,11 @@ const STACK_SENTINELS: usize = 8;
 /// value forever: a null move and `VALUE_NONE`, which is what a look-back
 /// past the root must read.
 #[derive(Clone)]
-pub(super) struct PlyArray<T> {
+pub(super) struct PlyStack<T> {
     data: [T; MAX_PLY + STACK_SENTINELS],
 }
 
-impl<T: Copy> PlyArray<T> {
+impl<T: Copy> PlyStack<T> {
     pub(super) fn new(value: T) -> Self {
         Self {
             data: [value; MAX_PLY + STACK_SENTINELS],
@@ -42,7 +42,7 @@ impl<T: Copy> PlyArray<T> {
     }
 }
 
-impl<T> Index<usize> for PlyArray<T> {
+impl<T> Index<usize> for PlyStack<T> {
     type Output = T;
 
     #[inline(always)]
@@ -51,7 +51,7 @@ impl<T> Index<usize> for PlyArray<T> {
     }
 }
 
-impl<T> IndexMut<usize> for PlyArray<T> {
+impl<T> IndexMut<usize> for PlyStack<T> {
     #[inline(always)]
     fn index_mut(&mut self, ply: usize) -> &mut T {
         &mut self.data[ply + STACK_SENTINELS]
@@ -67,7 +67,7 @@ impl<T> IndexMut<usize> for PlyArray<T> {
 /// **+0.11%, CI −0.14%..+0.48%**, a null inside the ±0.5% floor. A field joins
 /// it only with a consumer.
 #[derive(Copy, Clone)]
-pub(super) struct StackEntry {
+pub(super) struct PlyFrame {
     /// The move made AT this ply. `Move::NULL` when the ply holds no move.
     pub(super) mv: Move,
     /// The piece that made `mv`. Only meaningful when `mv` is not null.
@@ -106,12 +106,12 @@ pub(super) struct StackEntry {
     pub(super) captured: Option<Piece>,
 }
 
-impl Default for StackEntry {
+impl Default for PlyFrame {
     fn default() -> Self {
         Self {
+            static_eval: VALUE_NONE,
             mv: Move::NULL,
             piece: Piece::Pawn,
-            static_eval: VALUE_NONE,
             cont_key: 0,
             move_count: 0,
             laterality: 0,
@@ -144,7 +144,7 @@ mod tests {
     /// slot `Index` does.
     #[test]
     fn look_back_below_the_root_reads_a_default_sentinel() {
-        let mut stack = PlyArray::new(StackEntry::default());
+        let mut stack = PlyStack::new(PlyFrame::default());
         stack[0].mv = Move::from_uci("e2e4").expect("valid move");
         stack[0].static_eval = 17;
         stack[1].static_eval = 23;

@@ -1,8 +1,8 @@
 //! Rate probes: how often each of the compact kernel's rules is asked and
-//! how often it fires, for the tree statistics that compare the kernel with
-//! its donor. A build with the `probes` feature prints them before `bestmove`
-//! as `info string rates <kind>=<fires>/<attempts> ...`, in the donor
-//! twin's kinds and format; without the feature the probes are compiled out.
+//! how often it fires, for the tree statistics. A build with the `probes`
+//! feature prints them before `bestmove` as
+//! `info string rates <kind>=<fires>/<attempts> ...`; without the feature
+//! the probes are compiled out.
 #![cfg_attr(
     not(feature = "probes"),
     expect(
@@ -14,7 +14,7 @@
 use std::cell::Cell;
 use std::fmt::Write as _;
 
-/// The rules counted, by the donor twin's names.
+/// The rules counted.
 #[derive(Copy, Clone, Debug)]
 pub(in crate::search) enum Kind {
     Wrapper,

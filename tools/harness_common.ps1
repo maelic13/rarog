@@ -3,6 +3,25 @@
 $script:MinimumAffinityFastchessVersion = [version]"1.7.0"
 $script:HarnessIsWindows = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
 
+# The Python every driver runs, so no tool runs on whatever `python` the PATH
+# holds (maintainer decision 2026-11-30): an activated environment of any
+# name or manager (VIRTUAL_ENV for venv and uv, CONDA_PREFIX for conda), else
+# the repository's .venv. pyproject.toml states the interpreter and its
+# packages. There is no fallback to the system interpreter.
+function Get-RarogPython {
+    $repoVenv = Join-Path (Split-Path $PSScriptRoot -Parent) ".venv"
+    foreach ($root in @($env:VIRTUAL_ENV, $env:CONDA_PREFIX, $repoVenv)) {
+        if (-not $root) { continue }
+        foreach ($relative in @("Scripts\python.exe", "bin/python", "python.exe")) {
+            $candidate = Join-Path $root $relative
+            if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+        }
+    }
+    throw ("No Python environment for Rarog's tools. From the repository root: " +
+           "py -3.15 -m venv .venv; .venv\Scripts\python -m pip install --group tools " +
+           "(tools/README.md, Python), or activate an environment of your own.")
+}
+
 # One named source of truth for result adjudication in strength measurements.
 #
 # Both profiles are 600/3 TWO-SIDED as of 2026-08-18, by maintainer decision:

@@ -41,7 +41,7 @@ param(
     [Parameter(Mandatory = $true)][ValidateSet("base", "sse42", "avx2", "pext", "universal")][string]$Arch,
     [int]$Builds = 4,
     [Parameter(Mandatory = $true)][string]$OutDir,
-    # The source's `bench 13` node count (GUIDE's checkpoint, or the arm's
+    # The source's `bench 13` node count (PLAN's checkpoint, or the arm's
     # own). No default: a default goes stale with the first integrated
     # behaviour change and then refuses every honest build.
     [Parameter(Mandatory = $true)][int]$ExpectFingerprint,

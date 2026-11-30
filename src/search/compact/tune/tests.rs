@@ -110,7 +110,7 @@ fn each_new_option_reaches_its_rule() {
 
 #[test]
 fn a_set_option_reaches_its_seed_clamped_and_nothing_else() {
-    let mut seeds = Seeds::DONOR;
+    let mut seeds = Seeds::FITTED;
     assert!(set_uci_option(&mut seeds, "krfpsquare16", "8000"));
     assert_eq!(seeds.rfp_square_16, 8_000);
     assert!(set_uci_option(&mut seeds, "KRfpSquare16", "1"));
@@ -119,7 +119,7 @@ fn a_set_option_reaches_its_seed_clamped_and_nothing_else() {
     assert_eq!(seeds.pick_cont[2], 1_200);
     assert!(!set_uci_option(&mut seeds, "KLmrSpreadThread", "1"));
     assert!(!set_uci_option(&mut seeds, "Hash", "16"));
-    let mut expected = Seeds::DONOR;
+    let mut expected = Seeds::FITTED;
     expected.rfp_square_16 = 4_406;
     expected.pick_cont[2] = 1_200;
     assert_eq!(seeds, expected);

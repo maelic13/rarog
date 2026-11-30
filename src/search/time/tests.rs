@@ -1,13 +1,7 @@
 use super::*;
 
 fn limits(game_ply: u32, options: &SearchLimits) -> RuntimeLimits {
-    compute_runtime_limits(
-        options,
-        &EngineOptions::default(),
-        Color::White,
-        game_ply,
-        64,
-    )
+    compute_runtime_limits(options, &seeded_engine(), Color::White, game_ply, 64)
 }
 
 /// The clock coordinates' seeds, the values these tests'
@@ -30,7 +24,22 @@ fn seeds() -> SearchParams {
         tm_eval_floor: 8_642,
         tm_changes_base: 11_500,
         tm_changes_scale: 2_526,
+        tm_overhead_ms: 15,
+        tm_soft_late: 594,
+        tm_soft_early_cut: 492,
+        tm_soft_rate: 386,
+        tm_hard_scale: 7_281,
+        tm_increment_share: 7_500,
+        tm_cyclic_hard_scale: 50_000,
         ..SearchParams::default()
+    }
+}
+
+/// The engine's options with the clock at its seeds.
+fn seeded_engine() -> EngineOptions {
+    EngineOptions {
+        search_params: seeds(),
+        ..EngineOptions::default()
     }
 }
 
@@ -38,11 +47,11 @@ fn close(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-9
 }
 
-/// The donor's sudden-death bounds at `fullmove`, before the reserve,
+/// The budget's sudden-death bounds at `fullmove`, before the reserve,
 /// written out from its formula: 0.0594 - 0.0492 * e^(-0.0386 * fullmove)
 /// of the main clock plus three quarters of the increment, 0.7281 of it
 /// plus the same, each within the main clock, less 15 ms.
-fn donor_bounds(time: f64, increment: f64, overhead: f64, fullmove: f64) -> (f64, f64) {
+fn budget_bounds(time: f64, increment: f64, overhead: f64, fullmove: f64) -> (f64, f64) {
     let main = time - overhead;
     let scale = 0.0594 - 0.0492 * (-0.0386 * fullmove).exp();
     (
@@ -52,7 +61,7 @@ fn donor_bounds(time: f64, increment: f64, overhead: f64, fullmove: f64) -> (f64
 }
 
 #[test]
-fn a_sudden_death_clock_gets_the_donors_bounds() {
+fn a_sudden_death_clock_gets_the_budgets_bounds() {
     let clock = |time: usize, increment: usize, game_ply: u32| {
         limits(
             game_ply,
@@ -64,19 +73,94 @@ fn a_sudden_death_clock_gets_the_donors_bounds() {
         )
     };
     // `3+0.03` at the first move, ply 0 being full move 1.
-    let (soft, hard) = donor_bounds(3_000.0, 30.0, 10.0, 1.0);
+    let (soft, hard) = budget_bounds(3_000.0, 30.0, 10.0, 1.0);
     let first = clock(3_000, 30, 0);
     assert!(close(first.optimum_ms, soft), "{}", first.optimum_ms);
     assert!(close(first.maximum_ms, hard), "{}", first.maximum_ms);
     assert!((43.0..44.0).contains(&soft), "{soft}");
     // The share grows with the move number: ply 120 is full move 61.
-    let (late_soft, _) = donor_bounds(3_000.0, 30.0, 10.0, 61.0);
+    let (late_soft, _) = budget_bounds(3_000.0, 30.0, 10.0, 61.0);
     assert!(close(clock(3_000, 30, 120).optimum_ms, late_soft));
     assert!(late_soft > 3.0 * soft);
     // CCRL's Blitz control.
-    let (soft, hard) = donor_bounds(120_000.0, 1_000.0, 10.0, 21.0);
+    let (soft, hard) = budget_bounds(120_000.0, 1_000.0, 10.0, 21.0);
     let blitz = clock(120_000, 1_000, 40);
     assert!(close(blitz.optimum_ms, soft) && close(blitz.maximum_ms, hard));
+}
+
+#[test]
+fn the_budget_reads_its_coordinates() {
+    let at = |params: SearchParams| {
+        compute_runtime_limits(
+            &SearchLimits {
+                white_time: Some(10_000),
+                white_increment: 100,
+                ..SearchLimits::default()
+            },
+            &EngineOptions {
+                search_params: params,
+                ..EngineOptions::default()
+            },
+            Color::White,
+            40,
+            64,
+        )
+    };
+    let base = at(seeds());
+    let later = at(SearchParams {
+        tm_soft_late: 1_188,
+        ..seeds()
+    });
+    assert!(later.optimum_ms > base.optimum_ms);
+    let harder = at(SearchParams {
+        tm_hard_scale: 3_641,
+        ..seeds()
+    });
+    assert!(harder.maximum_ms < base.maximum_ms);
+    let answered = at(SearchParams {
+        tm_overhead_ms: 25,
+        ..seeds()
+    });
+    assert!(close(answered.optimum_ms, base.optimum_ms - 10.0));
+}
+
+#[test]
+fn a_crossed_soft_share_lives_on_the_increment() {
+    let range = |name: &str| {
+        let (_, min, max, _) = SearchParams::FIELDS
+            .iter()
+            .find(|field| field.0 == name)
+            .expect("a clock coordinate");
+        (*min, *max)
+    };
+    // The late share at its least, the early cut at its most: the share
+    // at the first move would be negative.
+    let crossed = SearchParams {
+        tm_soft_late: range("TmSoftLate").0,
+        tm_soft_early_cut: range("TmSoftEarlyCut").1,
+        tm_soft_rate: range("TmSoftRate").0,
+        ..seeds()
+    };
+    assert!(
+        ratio(crossed.tm_soft_late)
+            < ratio(crossed.tm_soft_early_cut) * (-ratio(crossed.tm_soft_rate)).exp()
+    );
+    let first = compute_runtime_limits(
+        &SearchLimits {
+            white_time: Some(10_000),
+            white_increment: 100,
+            ..SearchLimits::default()
+        },
+        &EngineOptions {
+            search_params: crossed,
+            ..EngineOptions::default()
+        },
+        Color::White,
+        0,
+        64,
+    );
+    // Three quarters of the increment less the 15 ms answer.
+    assert!(close(first.optimum_ms, 60.0), "{}", first.optimum_ms);
 }
 
 #[test]
@@ -87,11 +171,11 @@ fn movestogo_gives_each_move_its_share_of_the_main_clock() {
         movestogo: 10,
         ..SearchLimits::default()
     };
-    let lim = compute_runtime_limits(&options, &EngineOptions::default(), Color::Black, 0, 64);
+    let lim = compute_runtime_limits(&options, &seeded_engine(), Color::Black, 0, 64);
     // A tenth of the 9,990 ms main clock, and five times it, less 15 ms.
     assert!(close(lim.optimum_ms, 999.0 - 15.0), "{}", lim.optimum_ms);
     assert!(close(lim.maximum_ms, 4_995.0 - 15.0), "{}", lim.maximum_ms);
-    // On the last move before the control the donor allows the main
+    // On the last move before the control the budget allows the main
     // clock and its increment (1,050 and 1,075 ms here), which passes the
     // clock; the reserve holds both at `time - 2 * overhead`.
     let last = SearchLimits {
@@ -100,19 +184,19 @@ fn movestogo_gives_each_move_its_share_of_the_main_clock() {
         movestogo: 1,
         ..SearchLimits::default()
     };
-    let lim = compute_runtime_limits(&last, &EngineOptions::default(), Color::Black, 0, 64);
+    let lim = compute_runtime_limits(&last, &seeded_engine(), Color::Black, 0, 64);
     assert!(close(lim.maximum_ms, 980.0), "{}", lim.maximum_ms);
     assert!(close(lim.optimum_ms, 980.0), "{}", lim.optimum_ms);
 }
 
 #[test]
 fn movetime_uses_full_budget_as_hard_limit() {
-    // Fixed movetime uses the entire budget (SF/Reckless default); the
+    // Fixed movetime uses the entire budget (the Stockfish default); the
     // MoveOverhead is NOT subtracted in movetime mode (the forfeit
     // reserve lives in the clock path, not here).
     let engine = EngineOptions {
         move_overhead: 25.0,
-        ..EngineOptions::default()
+        ..seeded_engine()
     };
     let options = SearchLimits {
         move_time: 250,
@@ -131,7 +215,7 @@ fn movetime_ignores_move_overhead() {
     // movetime T` is an explicit "think exactly this long" instruction.
     let engine = EngineOptions {
         move_overhead: 200.0,
-        ..EngineOptions::default()
+        ..seeded_engine()
     };
     let options = SearchLimits {
         move_time: 100,
@@ -147,7 +231,7 @@ fn movetime_ignores_move_overhead() {
 fn movetime_tiny_budget_is_at_least_one_ms() {
     let engine = EngineOptions {
         move_overhead: 10.0,
-        ..EngineOptions::default()
+        ..seeded_engine()
     };
     let options = SearchLimits {
         move_time: 1,
@@ -213,8 +297,8 @@ fn clock_selection_uses_side_to_move() {
         ..SearchLimits::default()
     };
 
-    let white = compute_runtime_limits(&options, &EngineOptions::default(), Color::White, 0, 64);
-    let black = compute_runtime_limits(&options, &EngineOptions::default(), Color::Black, 0, 64);
+    let white = compute_runtime_limits(&options, &seeded_engine(), Color::White, 0, 64);
+    let black = compute_runtime_limits(&options, &seeded_engine(), Color::Black, 0, 64);
 
     assert!(white.optimum_ms < black.optimum_ms);
     assert!(white.maximum_ms < black.maximum_ms);
@@ -224,10 +308,10 @@ fn clock_selection_uses_side_to_move() {
 fn clock_maximum_reserves_two_move_overheads_at_low_time() {
     // The wall time charged includes latency outside the search, so the
     // hard bound never passes `time - 2*overhead`. With a 20 ms overhead
-    // the donor's bound, 15 ms under a 30 ms main clock, would pass it.
+    // the budget's bound, 15 ms under a 30 ms main clock, would pass it.
     let engine = EngineOptions {
         move_overhead: 20.0,
-        ..EngineOptions::default()
+        ..seeded_engine()
     };
     let options = SearchLimits {
         white_time: Some(50),
@@ -245,8 +329,8 @@ fn clock_maximum_reserves_two_move_overheads_at_low_time() {
 }
 
 #[test]
-fn at_one_thread_the_donors_bound_lies_inside_the_reserve() {
-    // At the default overhead the donor's own 15 ms off a bound already
+fn at_one_thread_the_budgets_bound_lies_inside_the_reserve() {
+    // At the default overhead the budget's own 15 ms off a bound already
     // within the main clock keeps the hard bound under `time - 20`, at a
     // normal clock and at a scramble alike.
     for (time, increment, game_ply) in [(3_000, 30, 20), (50, 300, 126), (100, 30, 80)] {
@@ -258,7 +342,7 @@ fn at_one_thread_the_donors_bound_lies_inside_the_reserve() {
                 ..SearchLimits::default()
             },
         );
-        let (soft, hard) = donor_bounds(
+        let (soft, hard) = budget_bounds(
             time as f64,
             increment as f64,
             10.0,
@@ -285,14 +369,14 @@ fn several_threads_keep_thirty_milliseconds_more() {
             },
             &EngineOptions {
                 threads,
-                ..EngineOptions::default()
+                ..seeded_engine()
             },
             Color::White,
             126,
             64,
         )
     };
-    // The donor's hard bound at 300 ms is the 290 ms main clock less 15.
+    // The budget's hard bound at 300 ms is the 290 ms main clock less 15.
     assert!(close(clock(300, 1).maximum_ms, 275.0));
     // Four threads stop 50 ms before the clock.
     assert!(close(clock(300, 4).maximum_ms, 250.0));
@@ -312,7 +396,7 @@ fn the_tablebase_extension_starts_only_with_clock_to_spare() {
             &EngineOptions {
                 move_overhead: 10.0,
                 threads,
-                ..EngineOptions::default()
+                ..seeded_engine()
             },
             Color::White,
             126,
@@ -359,7 +443,7 @@ fn the_tablebase_extension_is_unbounded_without_a_clock_and_boxed_under_movetime
         },
         &EngineOptions {
             move_overhead: 0.0,
-            ..EngineOptions::default()
+            ..seeded_engine()
         },
         Color::White,
         0,
@@ -468,15 +552,25 @@ fn crossed_trend_clamps_from_a_fit_do_not_panic() {
 }
 
 #[test]
-fn the_score_trend_slope_is_the_donors_in_rarogs_units() {
-    // The donor reads 0.0480 a unit of its evaluation; the kernel's unit
-    // is 1024/2536 of it, so a per-unit slope is divided by that.
-    let folded = (0.0480_f64 * 2536.0 / 1024.0 * 10_000.0).round();
-    assert_eq!(f64::from(SearchParams::default().tm_trend_slope), folded);
-    assert_eq!(
-        seeds().tm_trend_slope,
-        SearchParams::default().tm_trend_slope
+fn the_clock_reads_the_score_trend_slope_it_is_given() {
+    // A fall of two units, inside both clamps at either slope: the factor
+    // is the base plus the slope times the fall.
+    let runtime = limits(
+        0,
+        &SearchLimits {
+            white_time: Some(60_000),
+            ..SearchLimits::default()
+        },
     );
+    let trend = |slope: i32| {
+        let params = SearchParams {
+            tm_trend_slope: slope,
+            ..seeds()
+        };
+        soft_stop(&params, &runtime, signals(0.5, 2.0, 0, 0, 0)).score_trend
+    };
+    assert!(close(trend(1_000), 0.7426 + 0.1 * 2.0), "{}", trend(1_000));
+    assert!(close(trend(2_000), 0.7426 + 0.2 * 2.0), "{}", trend(2_000));
 }
 
 #[test]
@@ -572,7 +666,7 @@ fn depth_is_clamped_and_absent_clock_is_unbounded() {
 
     let unlimited = compute_runtime_limits(
         &SearchLimits::default(),
-        &EngineOptions::default(),
+        &seeded_engine(),
         Color::Black,
         0,
         42,

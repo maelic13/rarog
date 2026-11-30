@@ -10,7 +10,7 @@ run-name: ${{ github.ref_type == 'tag' && github.ref_name || format('release can
 # five PGO assets read-only (the universal x86-64 binary for Linux and
 # Windows, which picks its tier at start-up, and the three arm64 builds),
 # checks the x86-64 tier selection under Intel SDE, benches every one and asserts a single `bench 13`
-# fingerprint across the matrix equal to the one GUIDE's checkpoint declares,
+# fingerprint across the matrix equal to the one PLAN's checkpoint declares,
 # and only then one job with write permission publishes the release with every
 # asset and the notes taken from that CHANGELOG section. Nothing exists on
 # GitHub until every cell has passed, so a failed run is repaired by deleting
@@ -92,7 +92,7 @@ jobs:
               echo "candidate build of $GITHUB_SHA at version $version; nothing will be published" > release-notes.md
             fi
           fi
-          # GUIDE's checkpoint declares the fingerprint once, in its
+          # PLAN's checkpoint declares the fingerprint once, in its
           # Development head row; release-check (above, for a tag) and this
           # read share xtask's parser. Every asset must reproduce it. A
           # cross-platform mismatch is investigated, never waived.
@@ -196,7 +196,7 @@ jobs:
           --exe "asset/${{ steps.asset.outputs.name }}"
 
       # The UCI handshake, the name and the fingerprint. The node count must
-      # equal the one GUIDE declares for the tagged source; a stale or wrong
+      # equal the one PLAN declares for the tagged source; a stale or wrong
       # source cannot ship with a plausible count.
       - name: Smoke-test and fingerprint the asset
         shell: bash

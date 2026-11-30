@@ -91,49 +91,43 @@ impl Default for RuntimeLimits {
     }
 }
 
-/// What both bounds leave for the search to stop and answer, as the donor
-/// leaves it.
-const TIME_OVERHEAD_MS: f64 = 15.0;
-
-/// The budget's shape is the donor's, tuned with its search in a long-control
-/// session and a six-thread one. It is not a fit coordinate: a fit at a
-/// shorter control would move the long-control allocation without reading it. In sudden
-/// death the soft bound's share of the clock grows with the move number from
-/// about 1.2% towards [`SOFT_SCALE_LATE`].
-const SOFT_SCALE_LATE: f64 = 0.0594;
-const SOFT_SCALE_EARLY_CUT: f64 = 0.0492;
-const SOFT_SCALE_RATE: f64 = 0.0386;
-const HARD_SCALE: f64 = 0.7281;
-/// The share of the increment both bounds add.
-const INCREMENT_SHARE: f64 = 0.75;
-/// The hard bound's multiple of the per-move base under `movestogo`.
-const CYCLIC_HARD_SCALE: f64 = 5.0;
-
 /// The soft and hard bounds in milliseconds for a clock of `time` with
-/// `increment`, before Rarog's reserve: the donor's budget. `movestogo` 0 is
-/// sudden death; otherwise each of the moves to go gets the main clock's
-/// share. Both bounds stay within the main clock, the clock less Move
-/// Overhead, and are at least a millisecond.
-fn budget(time: f64, increment: f64, movestogo: usize, overhead: f64, fullmove: f64) -> (f64, f64) {
+/// `increment`, before the reserve, shaped by the clock's budget
+/// coordinates (`TmOverheadMs` to `TmCyclicHardScale`). `movestogo` 0 is
+/// sudden death, where the soft bound's share of the clock grows with the
+/// move number from about 1.2% towards `TmSoftLate`; otherwise each of the
+/// moves to go gets the main clock's share. Both bounds stay within the
+/// main clock, the clock less Move Overhead, and are at least a
+/// millisecond.
+fn budget(
+    params: &SearchParams,
+    time: f64,
+    increment: f64,
+    movestogo: usize,
+    overhead: f64,
+    fullmove: f64,
+) -> (f64, f64) {
     let main = (time - overhead).max(0.0);
+    let increment_share = ratio(params.tm_increment_share);
     let (soft, hard) = if movestogo > 0 {
-        let base = main / movestogo as f64 + INCREMENT_SHARE * increment;
+        let base = main / movestogo as f64 + increment_share * increment;
         (
             base.min(main + increment),
-            (CYCLIC_HARD_SCALE * base).min(main + increment),
+            (ratio(params.tm_cyclic_hard_scale) * base).min(main + increment),
         )
     } else {
-        let soft_scale =
-            SOFT_SCALE_LATE - SOFT_SCALE_EARLY_CUT * (-SOFT_SCALE_RATE * fullmove).exp();
+        // A fit may cross the early cut over the late share; the search then
+        // lives on the increment until the share turns positive.
+        let soft_scale = (ratio(params.tm_soft_late)
+            - ratio(params.tm_soft_early_cut) * (-ratio(params.tm_soft_rate) * fullmove).exp())
+        .max(0.0);
         (
-            (soft_scale * main + INCREMENT_SHARE * increment).min(main),
-            (HARD_SCALE * main + INCREMENT_SHARE * increment).min(main),
+            (soft_scale * main + increment_share * increment).min(main),
+            (ratio(params.tm_hard_scale) * main + increment_share * increment).min(main),
         )
     };
-    (
-        (soft - TIME_OVERHEAD_MS).max(1.0),
-        (hard - TIME_OVERHEAD_MS).max(1.0),
-    )
+    let answer = f64::from(params.tm_overhead_ms);
+    ((soft - answer).max(1.0), (hard - answer).max(1.0))
 }
 
 /// Compute time limits for one search.
@@ -157,13 +151,13 @@ pub(super) fn compute_runtime_limits(
     let mut movetime_mode = false;
     let analysis_mode = options.infinite || options.ponder;
     let mut mate_stop = false;
-    // The extension spends at most half of Move Overhead, as the donor does.
+    // The extension spends at most half of Move Overhead.
     let mut tb_extension_ms = None;
     let mut tb_extension_latest_start_ms = f64::INFINITY;
 
     if options.move_time > 0 {
         // Fixed movetime: use the full budget as the hard limit (the
-        // SF/Reckless default). Time forfeits come from the *clock* path,
+        // Stockfish default). Time forfeits come from the *clock* path,
         // which the `2*overhead` reserve in the else-branch covers; movetime
         // never forfeited (`t=0` over a full 100 ms/move gauntlet), and a
         // reserve here cost ~10 % of thinking time. Stockfish measured
@@ -186,6 +180,7 @@ pub(super) fn compute_runtime_limits(
             let overhead = engine_options.move_overhead;
             let fullmove = f64::from(game_ply / 2 + 1);
             let (soft, hard) = budget(
+                &engine_options.search_params,
                 time as f64,
                 increment as f64,
                 options.movestogo,
@@ -193,11 +188,11 @@ pub(super) fn compute_runtime_limits(
                 fullmove,
             );
 
-            // Rarog's reserve on top of the donor's bounds. The wall time the
+            // The reserve on top of the budget's bounds. The wall time the
             // GUI charges includes the latency before the search's clock
             // starts and after `bestmove` leaves, which spikes under a loaded
             // match, so the hard bound never passes `time - 2*overhead`. With
-            // the donor's own 15 ms off a bound that is already below the main
+            // the budget's own 15 ms off a bound that is already below the main
             // clock this binds at one thread only for an overhead above 15 ms.
             // The reserve also covers scheduler starvation at several threads:
             // in Threads=4 games the search's 2048-node poll stretched to
@@ -278,7 +273,7 @@ impl MateWatch {
 }
 
 /// The between-iteration soft stop as the last completed iteration left it:
-/// each of the donor's five factors on the soft bound, and the target they
+/// each of the five factors on the soft bound, and the target they
 /// make.
 #[derive(Copy, Clone, Debug)]
 #[cfg_attr(
@@ -326,7 +321,7 @@ fn clamp_between(value: f64, a: f64, b: f64) -> f64 {
     value.clamp(a.min(b), a.max(b))
 }
 
-/// The soft target: the soft bound scaled by the donor's five factors,
+/// The soft target: the soft bound scaled by five factors,
 /// capped at the hard bound. Each factor reads one signal:
 /// - the best move's node share: more time while the search is spread over
 ///   several moves, less once one move takes nearly all of it;

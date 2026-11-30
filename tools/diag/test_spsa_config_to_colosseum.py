@@ -71,6 +71,12 @@ class Rule7cTests(unittest.TestCase):
         self.assertIn("r-end = 0.00155\n", text)
         self.assertIn('option = ["Hash=64", "Threads=1"]', text)
 
+    def test_a_registered_clock_reaches_the_run_file(self):
+        text = conv.run_file("test", {"Hash": 64}, "the rule 7c ceiling N = 6000", conv.RULE7C_R_END,
+                             clock={"base_ms": 10000, "increment_ms": 100})
+        self.assertIn("base-ms = 10000\nincrement-ms = 100\n", text)
+        self.assertNotIn("base-ms", conv.run_file("test", {"Hash": 64}, "N = 10"))
+
     def test_the_block_form_and_rule_7c_are_exclusive(self):
         for argv in (["d76fit", "--rule7c"], ["d76fit", "--iterations", "2000", "--ceiling", "6000"],
                      ["d76fit", "--rule7c", "--ceiling", "6000", "--iterations", "2000"],

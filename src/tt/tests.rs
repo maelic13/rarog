@@ -313,7 +313,7 @@ mod core {
         }
     }
 
-    /// The keep rule reads a quiescence store as the donor's table does:
+    /// The keep rule reads a quiescence store at its stored depth:
     /// it keeps a same-position entry three plies deep (five for a PV
     /// store) and replaces a shallower one.
     #[test]
@@ -353,7 +353,7 @@ mod core {
     }
 
     /// A quiescence result and an evaluation-only entry rank level as
-    /// victims, below every searched depth, as in the donor's table.
+    /// victims, below every searched depth.
     #[test]
     fn quiescence_and_evaluation_only_entries_rank_level_as_victims() {
         let at = |depth: i32, bound: u8| TtEntry {

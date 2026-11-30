@@ -12,7 +12,7 @@ pub(crate) const INF_SCORE: i32 = 32_001;
 /// No score: an empty table slot, or an evaluation not taken.
 pub(crate) const VALUE_NONE: i32 = 32_002;
 
-/// The deepest ply a line reaches, the donor's 240: from iteration 16 the
+/// The deepest ply a line reaches: from iteration 16 the
 /// line bound's eight times the depth passes a 128-ply cap, and long
 /// searches in endings met it.
 pub(crate) const MAX_PLY: usize = 240;

@@ -1,13 +1,9 @@
 //! The compact kernel's decisions, each a pure function of an input struct
 //! and the seed table.
 //!
-//! A rule reads nothing but its arguments, so the parity instrument can call
-//! it on the donor's recorded inputs and compare its output with the donor's
-//! recorded decision, and a probe can count its firings without sitting
-//! inside the node. The seeds are the donor's fitted values converted into
-//! Rarog's units by their dimension: a value in evaluation units scaled by
-//! the ratio of the two evaluations' units, a coefficient per evaluation unit
-//! divided by it, ratios, plies, counts and history amounts unchanged.
+//! A rule reads nothing but its arguments, so a test can call it on chosen
+//! inputs and a probe can count its firings without sitting inside the
+//! node. The seeds are in Rarog's units and fitted on its evaluation.
 //!
 //! A score is valid unless it is `VALUE_NONE`, the evaluation of a node in
 //! check and the score of an absent table entry; a decisive score is a win
@@ -19,7 +15,7 @@ use crate::tt::Bound;
 /// Every constant the kernel's rules read, in Rarog's units. A fraction
 /// written `*_t` is in ten-thousandths; a name ending `_16` is in sixteenths
 /// of a unit and one ending `_1024` in 1024ths, where a whole unit would move
-/// the donor's value by more than 1%.
+/// the value by more than 1%.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Seeds {
     // Evaluation wrapper: `(raw·(raw_base + material) + optimism·
@@ -342,278 +338,8 @@ pub(crate) struct Seeds {
 }
 
 impl Seeds {
-    /// The donor's values, converted into Rarog's units: the table the
-    /// parity test reads the rules on.
-    #[cfg(test)]
-    pub(crate) const DONOR: Self = Self {
-        wrap_raw_base: 21_032,
-        wrap_optimism_base: 1_548,
-        wrap_divisor: 27_015,
-        wrap_fifty_horizon: 200,
-
-        tt_cut_typed_depth: 5,
-        tt_cut_fifty: 90,
-        tt_bonus_parent_moves: 4,
-        tt_bonus_quiet_slope: 190,
-        tt_bonus_quiet_offset: 81,
-        tt_bonus_quiet_cap: 1_691,
-        tt_bonus_cont_slope: 96,
-        tt_bonus_cont_offset: 73,
-        tt_bonus_cont_cap: 1_206,
-
-        eval_bonus_depth: 6,
-        eval_bonus_scale: 2_011,
-        eval_bonus_min: -144,
-        eval_bonus_max: 324,
-
-        hindsight_reduction: 2_249,
-        hindsight_rise: 23,
-
-        razor_base_16: 1_531,
-        razor_square_16: 1_641,
-        razor_alpha_limit: 827,
-
-        rfp_square_16: 7_365,
-        rfp_improvement: 120,
-        rfp_linear_16: 142,
-        rfp_correction: 669,
-        rfp_unthreatened_16: 349,
-        rfp_constant_16: 123,
-        rfp_min_16: 13,
-        rfp_t: 6_945,
-
-        nmp_depth_16: 58,
-        nmp_tt_pv_16: 711,
-        nmp_improvement: 94,
-        nmp_cutoffs_16: 136,
-        nmp_base_16: 2_177,
-        nmp_min_16: 13,
-        nmp_material: 491,
-        nmp_r_base: 4_407,
-        nmp_r_improving: 917,
-        nmp_r_depth: 265,
-        nmp_r_surplus: 1_181,
-        nmp_r_surplus_cap: 479,
-        nmp_verify_depth: 16,
-
-        probcut_margin: 103,
-        probcut_improving: 34,
-        probcut_depth_base: 4,
-        probcut_depth_per: 129,
-        probcut_raise_16: 1_273,
-        probcut_t: 2_695,
-        // The donor's bar is its own evaluation's distance; the fold's
-        // scale, 2536/1024, carries Rarog's into the exchange values.
-        probcut_see_scale: 2_536,
-
-        singular_depth: 5,
-        singular_tt_depth: 3,
-        singular_exact_div: 4,
-        singular_per_ply_1024: 413,
-        singular_pv_per_ply_1024: 413,
-        double_pv_16: 1_260,
-        double_new_pv_16: 310,
-        double_quiet_16: 103,
-        double_correction: 16,
-        triple_pv_16: 1_486,
-        triple_new_pv_16: 362,
-        triple_quiet_16: 123,
-        triple_correction: 15,
-        triple_base_16: 233,
-        multicut_t: 4_027,
-        negative_extension: -3,
-        ldse_depth: 7,
-        ldse_margin: 10,
-
-        lmp_base: 2_818,
-        lmp_improvement: 193,
-        lmp_square: 1_351,
-        lmp_history: 74,
-
-        fp_linear_16: 510,
-        fp_history_16: 355,
-        fp_above_beta_16: 497,
-        fp_correction: 555,
-        fp_constant_16: 820,
-        fp_depth: 14,
-
-        bnfp_linear_16: 543,
-        bnfp_history_16: 530,
-        bnfp_constant_16: 155,
-        bnfp_depth: 11,
-
-        hp_slope: 948,
-        hp_depth: 5,
-
-        see_quiet_square: 12,
-        see_quiet_linear: 56,
-        see_quiet_history: 27,
-        see_quiet_constant: 27,
-        see_noisy_square: 7,
-        see_noisy_linear: 36,
-        see_noisy_history: 39,
-        see_noisy_constant: 14,
-
-        lmr_log: 269,
-        lmr_improvement: 1_053,
-        lmr_improvement_min: -241,
-        lmr_improvement_max: 1_155,
-        lmr_correction: 8_462,
-        lmr_exact: 1_412,
-        lmr_tt_below: 464,
-        lmr_tt_shallow: 326,
-        lmr_win_beta: 1_024,
-        lmr_quiet: 2_432,
-        lmr_quiet_history: 179,
-        lmr_alpha_gap: 1_035,
-        lmr_alpha_gap_min: -26,
-        lmr_alpha_gap_max: 37,
-        lmr_noisy: 1_687,
-        lmr_noisy_history: 130,
-        lmr_critical: 128,
-        lmr_pv: 519,
-        lmr_pv_window: 437,
-        lmr_non_pv: 96,
-        lmr_laterality: 32,
-        lmr_tt_pv: 333,
-        lmr_tt_pv_above: 611,
-        lmr_tt_pv_deep: 685,
-        lmr_cut: 1_852,
-        lmr_cut_no_tt_move: 2_204,
-        lmr_check: 955,
-        lmr_cutoffs: 1_151,
-        lmr_cutoffs_all: 400,
-        lmr_singular: 1_228,
-        lmr_singular_offset: 75,
-        lmr_singular_cap: 2_021,
-        lmr_parent_gap: 414,
-        lmr_parent: 136,
-        lmr_spread_thread: 27,
-        lmr_spread_centre: 59,
-
-        research_deeper_16: 368,
-        research_shallower_16: 58,
-
-        fds_log: 207,
-        fds_improvement: 906,
-        fds_improvement_min: -206,
-        fds_improvement_max: 1_370,
-        fds_correction: 5_585,
-        fds_quiet: 1_468,
-        fds_quiet_history: 118,
-        fds_noisy: 940,
-        fds_noisy_history: 63,
-        fds_tt_pv: 844,
-        fds_tt_pv_deep: 1_129,
-        fds_cut: 1_260,
-        fds_cut_no_tt_move: 2_168,
-        fds_cutoffs: 1_394,
-        fds_cutoffs_all: 258,
-        fds_tt_move: 3_002,
-        fds_parent_gap: 590,
-        fds_parent: 130,
-        fds_spread_thread: 26,
-        fds_spread_centre: 56,
-        fds_one_ply: 2_621,
-        fds_two_plies: 5_579,
-
-        noisy_bonus_slope: 96,
-        noisy_bonus_cap: 885,
-        noisy_bonus_offset: 43,
-        noisy_bonus_cut: 87,
-        noisy_malus_slope: 175,
-        noisy_malus_cap: 1_252,
-        noisy_malus_offset: 58,
-        noisy_malus_per: 16,
-        quiet_bonus_slope: 184,
-        quiet_bonus_cap: 1_742,
-        quiet_bonus_offset: 72,
-        quiet_bonus_cut: 42,
-        quiet_malus_slope: 171,
-        quiet_malus_cap: 1_099,
-        quiet_malus_offset: 46,
-        quiet_malus_per: 31,
-        cont_bonus_slope: 97,
-        cont_bonus_cap: 1_098,
-        cont_bonus_offset: 74,
-        cont_bonus_cut: 48,
-        cont_malus_slope: 414,
-        cont_malus_cap: 949,
-        cont_malus_offset: 49,
-        cont_malus_per: 17,
-        malus_fade: 45,
-        parent_malus_slope: 93,
-        parent_malus_offset: 52,
-        parent_malus_cap: 935,
-        research_bonus_slope: 233,
-        research_bonus_offset: 86,
-        research_bonus_cap: 1_550,
-
-        reward_base: 88,
-        reward_count: 17,
-        reward_count_cap: 229,
-        reward_tt_move: 110,
-        reward_below_eval: 144,
-        reward_below_eval_margin: 39,
-        reward_below_parent: 306,
-        reward_below_parent_margin: 55,
-        reward_slope: 180,
-        reward_offset: 37,
-        reward_cap: 2_414,
-        reward_grand_slope: 152,
-        reward_grand_offset: 47,
-        reward_grand_cap: 1_379,
-        reward_noisy_slope: 50,
-        reward_noisy_cap: 654,
-
-        corr_slope: 148,
-        corr_min: -1_889,
-        corr_max: 1_008,
-        corr_keyed_max: 5_897,
-        corr_cont_max: 6_629,
-
-        q_stand_pat_t: 8_256,
-        q_move_limit: 3,
-        q_see_scale: 317,
-        q_see_correction_scale: 2_536,
-        q_see_correction_cap: 68,
-        q_see_constant: 74,
-        q_see_history: 48,
-        q_cutoff_bonus: 100,
-        q_tail_t: 5_072,
-
-        window_base_1024: 9_510,
-        window_stability_1024: 413,
-        window_stability_cap: 7,
-        window_square: 10_658,
-        window_low_growth: 26,
-        window_high_growth: 60,
-        window_stable_16: 78,
-        optimism_scale: 46,
-        optimism_offset: 81,
-
-        pick_victim: 14_232,
-        pick_queen_promotion: 4_558,
-        pick_check_base: 200_000,
-        pick_check_piece: 20_000,
-        pick_quiet: 1_763,
-        pick_pawn: 1_024,
-        pick_cont: [1_614, 1_066, 1_086, 1_051],
-        pick_escape: [0, 8_854, 8_170, 14_051, 20_357, 0],
-        pick_check_square: 10_723,
-        pick_threatened: 8_875,
-        pick_offense: 3_446,
-        pick_wall: 4_494,
-        pick_see_divisor: 47,
-        pick_see_offset: 116,
-        pick_late_good: 2,
-
-        pawn_history_max: 8_192,
-        exchange_value: [109, 403, 435, 679, 1_242],
-    };
-
-    /// The values the kernel searches with: the donor's, fitted as one
-    /// surface on Rarog's evaluation. A seed no fit moved keeps the donor's.
+    /// The values the kernel searches with, fitted as one surface on
+    /// Rarog's evaluation.
     pub(crate) const FITTED: Self = Self {
         wrap_raw_base: 16_119,
         wrap_optimism_base: 1_570,
@@ -671,7 +397,8 @@ impl Seeds {
         probcut_depth_per: 131,
         probcut_raise_16: 1_316,
         probcut_t: 2_682,
-        // The donor's form.
+        // The evaluation's distance to the raised beta, carried into the
+        // exchange values.
         probcut_see_scale: 2_630,
 
         singular_depth: 7,
@@ -884,9 +611,8 @@ impl Seeds {
 /// The seeds the kernel searches with.
 pub(crate) const SEEDS: &Seeds = &Seeds::FITTED;
 
-/// Every seed scalar by name, with access to it: for the parity test's
-/// coverage pass, the pricing build's plants and the tuning build's
-/// options.
+/// Every seed scalar by name, with access to it: for the pricing build's
+/// plants and the tuning build's options.
 #[cfg(any(test, feature = "pricing", feature = "tune"))]
 macro_rules! seed_fields {
     ($($field:ident $([$index:literal])?,)*) => {
@@ -1935,7 +1661,7 @@ pub(crate) struct ReductionInput {
     pub(crate) history: i32,
     pub(crate) estimate: i32,
     /// Plies since the last node searched without a reduction, at most 8.
-    pub(crate) since_critical: i32,
+    pub(crate) since_anchor: i32,
     pub(crate) pv: bool,
     pub(crate) root_delta: i32,
     /// The line's accumulated lateness to this move.
@@ -1946,7 +1672,7 @@ pub(crate) struct ReductionInput {
     pub(crate) gives_check: bool,
     pub(crate) child_cutoffs: i32,
     /// The TT move's score at this node, or `VALUE_NONE`.
-    pub(crate) tt_move_score: i32,
+    pub(crate) hash_move_score: i32,
     /// The exclusion search's score, or `VALUE_NONE`.
     pub(crate) singular_score: i32,
     pub(crate) parent_reduction: i32,
@@ -2000,7 +1726,7 @@ pub(crate) fn late_move_reduction(s: &Seeds, i: &ReductionInput) -> i32 {
         r += s.lmr_noisy;
         r -= s.lmr_noisy_history * i.history / 1024;
     }
-    r -= s.lmr_critical * i.since_critical;
+    r -= s.lmr_critical * i.since_anchor;
     if i.pv {
         r -= s.lmr_pv + s.lmr_pv_window * (i.beta - i.alpha) / i.root_delta;
     } else {
@@ -2021,8 +1747,8 @@ pub(crate) fn late_move_reduction(s: &Seeds, i: &ReductionInput) -> i32 {
         r += s.lmr_cutoffs;
         r += s.lmr_cutoffs_all * i32::from(!i.pv && !i.cut_node);
     }
-    if is_valid(i.tt_move_score) && is_valid(i.singular_score) {
-        let margin = i.tt_move_score - i.singular_score;
+    if is_valid(i.hash_move_score) && is_valid(i.singular_score) {
+        let margin = i.hash_move_score - i.singular_score;
         r += (s.lmr_singular * (margin - s.lmr_singular_offset) / 128).clamp(0, s.lmr_singular_cap);
     }
     if !i.pv && i.parent_reduction > r + s.lmr_parent_gap {
@@ -2034,8 +1760,8 @@ pub(crate) fn late_move_reduction(s: &Seeds, i: &ReductionInput) -> i32 {
 /// The depth a reduced move is searched at: never below one ply, never more
 /// than two above the unreduced depth, two plies deeper on a PV line.
 #[inline(always)]
-pub(crate) fn lmr_depth(new_depth: i32, reduction: i32, pv: bool) -> i32 {
-    (new_depth - reduction / 1024).clamp(1, new_depth + 2) + 2 * i32::from(pv)
+pub(crate) fn lmr_depth(child_depth: i32, reduction: i32, pv: bool) -> i32 {
+    (child_depth - reduction / 1024).clamp(1, child_depth + 2) + 2 * i32::from(pv)
 }
 
 /// The unreduced depth after a reduced move beat alpha: a ply deeper past a
@@ -2047,12 +1773,12 @@ pub(crate) fn research_depth(
     root: bool,
     score: i32,
     best_score: i32,
-    new_depth: i32,
+    child_depth: i32,
 ) -> i32 {
     if root {
-        return new_depth;
+        return child_depth;
     }
-    new_depth + i32::from(16 * score > 16 * best_score + s.research_deeper_16)
+    child_depth + i32::from(16 * score > 16 * best_score + s.research_deeper_16)
         - i32::from(16 * score < 16 * best_score + s.research_shallower_16)
 }
 
@@ -2093,8 +1819,8 @@ pub(crate) fn unreduced_reduction(s: &Seeds, i: &ReductionInput) -> i32 {
 /// The depth of a move LMR does not reduce: one ply less past one bar, two
 /// past a second.
 #[inline(always)]
-pub(crate) fn unreduced_depth(s: &Seeds, new_depth: i32, reduction: i32) -> i32 {
-    new_depth - i32::from(reduction >= s.fds_one_ply) - i32::from(reduction >= s.fds_two_plies)
+pub(crate) fn unreduced_depth(s: &Seeds, child_depth: i32, reduction: i32) -> i32 {
+    child_depth - i32::from(reduction >= s.fds_one_ply) - i32::from(reduction >= s.fds_two_plies)
 }
 
 // ---------------------------------------------------------------------------
@@ -2446,9 +2172,8 @@ pub(crate) fn score_held(s: &Seeds, score: i32, average: i32) -> bool {
 // ---------------------------------------------------------------------------
 
 /// A draw's score: a unit either side of zero by the node count, so a line
-/// that can draw is not scored exactly level with every other draw. The
-/// donor's two units either side round to one in Rarog's, the middle three
-/// steps to zero.
+/// that can draw is not scored exactly level with every other draw: the
+/// count's five steps give one unit down, three zeros and one up.
 #[inline(always)]
 pub(crate) fn draw_score(nodes: u64) -> i32 {
     (i32::try_from(nodes % 5).unwrap_or_else(|_| unreachable!("below 5")) - 2) / 2

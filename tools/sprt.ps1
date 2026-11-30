@@ -138,7 +138,9 @@
 .PARAMETER TC
     Clock time control "base+inc" in seconds. Default "3+0.03" (the unified
     SPSA/SPRT TC). Use "10+0.1" for the LTC phase-gate. Ignored if -MoveTime
-    is supplied.
+    is supplied. A moves-per-period clock, "40/10" or "40/10+0.1" (40 moves
+    in 10 s, repeating, as CCRL's 40/15), makes fastchess send `movestogo`;
+    Colosseum CLI 0.5.0 has no such control.
 
 .PARAMETER MoveTime
     Fixed seconds-per-move. Default 0 (use clock TC instead). Set 0.1 for the
@@ -172,6 +174,15 @@
     explicitly, and any per-engine limit in calibrate mode (a null pair).
     Equal nodes are not equal work across engines that count nodes
     differently; that is what the per-engine budget is for.
+
+.PARAMETER CategoricalTuneBuild
+    A categorical A/B on ONE tune build: the same executable on both sides,
+    differing only by UCI options (which exist only under `tune`). Waives the
+    rule that a gate binary is a PGO build, because a same-binary comparison
+    carries no build offset; -Mode fixed only, and both sidecars must still be
+    bench-verified tune builds. The manifest records the waiver. As
+    colosseum.ps1's switch of the same name, for the controls only fastchess
+    plays (a moves-per-period clock).
 
 .PARAMETER TimeMargin
     fastchess timeout margin in milliseconds. Default 20. This prevents small
@@ -264,6 +275,7 @@ param(
     [switch]$Adjudicate,
     [switch]$NoAdjudication,
     [switch]$AllowDirtyTree,
+    [switch]$CategoricalTuneBuild,
     [string]$ExpectRevision = "",
     [string]$Book = "$PSScriptRoot\books\UHO_Lichess_4852_v1.epd",
     [string]$FastchessPath = "$PSScriptRoot\bin\fastchess.exe"
@@ -427,10 +439,15 @@ if ($perEngine) {
     if ($limitA.Own -and $limitB.Own -and $shared.Count -gt 0) {
         throw "Both engines carry their own limit, so $($shared[0].Name) would be read by neither; remove it."
     }
-    foreach ($limit in @($limitA, $limitB)) {
-        if ($limit.Kind -eq 'clock' -and $limit.Arg -notmatch '^tc=\d+(\.\d+)?\+\d+(\.\d+)?$') {
-            throw "Clock '$($limit.Arg.Substring(3))' is not <seconds>+<increment seconds>."
-        }
+}
+# Every clock fastchess receives is one of two forms: sudden death with an
+# increment, or moves per period (sends movestogo), with an optional
+# increment. Anything else would reach fastchess unchecked.
+$clockForm = '^tc=(\d+/)?\d+(\.\d+)?\+\d+(\.\d+)?$|^tc=\d+/\d+(\.\d+)?$'
+foreach ($limit in @($limitA, $limitB)) {
+    if ($limit.Kind -eq 'clock' -and $limit.Arg -notmatch $clockForm) {
+        throw ("Clock '$($limit.Arg.Substring(3))' is neither <seconds>+<increment seconds> " +
+               "nor <moves>/<seconds>[+<increment seconds>].")
     }
 }
 $labelOf = @{ clock = 'clock'; nodes = 'fixed nodes/move; NO time management'; movetime = 'fixed time/move' }
@@ -494,6 +511,15 @@ if ($Mode -ne "calibrate" -and $shaA -eq $shaB) {
     Write-Host "NOTE: same binary on both sides, differing only by UCI options -" -ForegroundColor Yellow
     Write-Host "      A: $($OptionsA -join ', ')   B: $($OptionsB -join ', ')" -ForegroundColor Yellow
 }
+if ($CategoricalTuneBuild) {
+    if ($Mode -ne "fixed") { throw "-CategoricalTuneBuild is for -Mode fixed only: a categorical is a fixed-length read, never a gate." }
+    if ($EngineA -ne $EngineB) {
+        throw ("-CategoricalTuneBuild requires ONE binary on both sides (a same-binary A/B carries no build offset); " +
+               "got $EngineA and $EngineB.")
+    }
+    if (($OptionsA -join '|') -eq ($OptionsB -join '|')) { throw "-CategoricalTuneBuild needs the two sides to differ by UCI options." }
+    Write-Host "  Categorical A/B on one tune build: the PGO-gate rule is waived and recorded." -ForegroundColor Yellow
+}
 $fcInfo = Assert-AffinityFastchess -Path $fastchess
 
 # Book format auto-detected from the extension (.epd -> format=epd, else pgn),
@@ -514,7 +540,8 @@ $manifestPath = [System.IO.Path]::ChangeExtension($pgnOut, ".manifest.txt")
 # Local-only: tools/results/ is gitignored; nothing here reaches a release.
 $engineManifests = @{}
 foreach ($pair in @(@($EngineA, $NameA), @($EngineB, $NameB))) {
-    $manifestData = Assert-EngineProvenance -Path $pair[0] -Label $pair[1] -Kind gate `
+    $kind = if ($CategoricalTuneBuild) { "tune" } else { "gate" }
+    $manifestData = Assert-EngineProvenance -Path $pair[0] -Label $pair[1] -Kind $kind `
         -AllowDirtyTree:$AllowDirtyTree -ExpectRevision $ExpectRevision
     if ($null -eq $manifestData) { continue }
     $engineManifests[$pair[1]] = $manifestData
@@ -536,6 +563,7 @@ if (-not $repoSha) { $repoSha = "n/a" } else { $repoSha = $repoSha.Trim() }
     "engineB:         $NameB = $EngineB"
     "engineB_sha256:  $shaB"
     "repo_revision:   $repoSha"
+    "categorical:     $(if ($CategoricalTuneBuild) { 'one tune build on both sides, options A vs B (-CategoricalTuneBuild)' } else { 'no' })"
     "test_design:     $(if ($Mode -eq 'calibrate') { "fixed ${Games}-game null; tolerance +/-${CalibrationTolerance} nElo" } elseif ($Mode -eq 'fixed') { "fixed ${Games}-game match; no stop rule" } else { "SPRT elo0=$Elo0 elo1=$Elo1 alpha=$Alpha beta=$Beta model=normalized" })"
     "game_budget:     $(if ($Mode -eq 'calibrate' -or $Mode -eq 'fixed') { $Games } else { $MaxGames })"
     "time_control:    $tcLabel; timemargin=${TimeMargin}ms"

@@ -2,8 +2,8 @@
 
 The reference values are the engine's own: a `diag` build of the clock prints
 `compute_runtime_limits`' optimum, and `tb_activation_fixture.py` recorded it
-over a grid of clocks (`tb_activation_budget_v1.json`). The budget's constants
-are read from `src/search/time.rs`, not retyped, and the fixture records the
+over a grid of clocks (`tb_activation_budget_v1.json`). The budget's defaults
+are read from `src/search/params.rs`, not retyped, and the fixture records the
 source it was made from, so a changed clock fails here until the fixture is
 made again.
 """
@@ -60,12 +60,14 @@ class ClockTests(unittest.TestCase):
         self.assertGreater(late, 3 * first)
 
     def test_a_missing_constant_is_refused(self):
+        params = tb_activation.PARAMS_RS.read_text(encoding="utf-8")
         source = tb_activation.TIME_RS.read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as tmp:
-            path = pathlib.Path(tmp) / "time.rs"
-            path.write_text(source.replace("const HARD_SCALE: f64", "const HARD_SCALE_X: f64"), encoding="utf-8")
+            path = pathlib.Path(tmp) / "params.rs"
+            path.write_text(params.replace('"TmHardScale"', '"TmHardScaleX"'), encoding="utf-8")
             with self.assertRaises(SystemExit):
                 tb_activation.clock_constants(path)
+            path = pathlib.Path(tmp) / "time.rs"
             path.write_text(source.replace("fn budget(", "fn budget_x("), encoding="utf-8")
             with self.assertRaises(SystemExit):
                 tb_activation.clock_source_extracts(path)

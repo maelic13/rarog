@@ -63,8 +63,8 @@ fn cutoff_count_reset_is_bounded_at_the_ply_cap() {
             -1,
             0,
             2,
-            false,
             ply,
+            false,
             0,
             Move::NULL,
             &mut || SearchEvent::None,
@@ -92,8 +92,8 @@ fn an_exclusion_search_with_only_the_excluded_move_returns_alpha() {
         singular_beta - 1,
         singular_beta,
         3,
-        true,
         1,
+        true,
         1,
         forced,
         &mut || SearchEvent::None,
@@ -195,7 +195,7 @@ fn many_queens_stay_inside_the_kernels_range_and_score_in_their_band() {
     }
 }
 
-/// Each recursive call types its child as the donor does: the null move,
+/// Each recursive call types its child by a fixed rule: the null move,
 /// its verification, ProbCut's searches and the PV search all nodes, a
 /// reduced late move a cut node, its re-search and a full-depth zero
 /// window the opposite of their parent, and the exclusion search its

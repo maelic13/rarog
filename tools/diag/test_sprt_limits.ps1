@@ -30,13 +30,16 @@ $cases = @(
     @{ Name = "a per-engine limit in a calibration"; Args = @{ NodesA = 1000; NodesB = 1000; Mode = "calibrate" }; Expect = "null pair" }
     @{ Name = "a negative node budget"; Args = @{ NodesA = -5; NodesB = 1000 }; Expect = "must be positive" }
     @{ Name = "an explicit zero move time"; Args = @{ MoveTimeA = 0; MoveTimeB = 0.1 }; Expect = "must be positive" }
-    @{ Name = "a malformed clock"; Args = @{ TCA = "3s"; TCB = "3+0.03" }; Expect = "is not <seconds>+<increment seconds>" }
+    @{ Name = "a malformed clock"; Args = @{ TCA = "3s"; TCB = "3+0.03" }; Expect = "is neither" }
+    @{ Name = "a malformed shared clock"; Args = @{ TC = "40/10/3" }; Expect = "is neither" }
     @{ Name = "shared nodes and move time"; Args = @{ Nodes = 1000; MoveTime = 0.1 }; Expect = "mutually exclusive" }
     @{ Name = "control: per-engine nodes"; Args = @{ NodesA = 1000; NodesB = 4000 }; Expect = "Not found" }
     @{ Name = "control: per-engine move times"; Args = @{ MoveTimeA = 0.05; MoveTimeB = 0.2 }; Expect = "Not found" }
     @{ Name = "control: one own budget, the other shared"; Args = @{ NodesA = 1000; Nodes = 4000 }; Expect = "Not found" }
     @{ Name = "control: per-engine clocks"; Args = @{ TCA = "1+0.01"; TCB = "3+0.03" }; Expect = "Not found" }
     @{ Name = "control: shared nodes"; Args = @{ Nodes = 1000 }; Expect = "Not found" }
+    @{ Name = "control: a moves-per-period clock"; Args = @{ TC = "40/10" }; Expect = "Not found" }
+    @{ Name = "control: per-engine periods with an increment"; Args = @{ TCA = "40/10+0.1"; TCB = "40/10" }; Expect = "Not found" }
 )
 
 $failed = @()

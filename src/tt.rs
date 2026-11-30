@@ -14,12 +14,12 @@ const PV_BIT: u8 = 0x04;
 const AGE_MASK: u8 = 0xF8;
 const AGE_STRIDE: u8 = 0x08;
 const AGE_QUALITY_DIVISOR: i32 = 2;
-/// Stored depth of a quiescence result, the donor's: one ply below every
+/// Stored depth of a quiescence result: one ply below every
 /// main-search store, so it never satisfies a main-search depth test, and
 /// level with an evaluation-only entry in the keep rule and as a victim.
 pub(crate) const QUIESCENCE_DEPTH: i32 = -1;
 /// Stored depth of an entry that holds only a raw static eval: no bound, no
-/// score, no move. A quiescence result's depth, as in the donor's table; the
+/// score, no move. A quiescence result's depth; the
 /// missing bound tells the two apart.
 pub(crate) const EVAL_ONLY_DEPTH: i32 = QUIESCENCE_DEPTH;
 

@@ -127,49 +127,66 @@ search_params! {
     /// evaluator's own seed and the margin `texel` fits use.
     lazy_margin = 475, "LazyMargin", 100..=2000;
 
-    // ── The clock's soft limit ──────────────────────────────────────────────
-    // Between iterations a clock search stops once its time passes the soft
-    // bound times five factors (`time::soft_stop`), the donor's form and
-    // seeds, tuned there with its search. Stored in ten-thousandths so each
-    // seed reconstructs exactly (`x / 10000.0`). The budget's own shape is a
-    // constant in `time.rs`, not a coordinate. The clock acts only in clock
-    // play, never in the depth-limited `bench`.
+    // ── The clock's budget and soft limit ───────────────────────────────────
+    // A clock search takes two bounds from its clock (`time::budget`): a soft
+    // one, read between iterations, and a hard one, read inside them.
+    // Between iterations it stops once its time passes the soft bound times
+    // five factors (`time::soft_stop`), each reading one signal of the
+    // search. Ratios are stored in ten-thousandths so each seed reconstructs
+    // exactly (`x / 10000.0`). The clock acts only in clock play, never in
+    // the depth-limited `bench`.
+    /// What both bounds leave for the search to stop and answer, in
+    /// milliseconds.
+    tm_overhead_ms = 15, "TmOverheadMs", 8..=30;
+    /// The sudden-death soft bound's share of the main clock late in the
+    /// game: `late - early_cut * e^(-rate * fullmove)`, never below zero.
+    tm_soft_late = 616, "TmSoftLate", 297..=1188;  // 0.0616
+    /// How far below `TmSoftLate` the share starts.
+    tm_soft_early_cut = 474, "TmSoftEarlyCut", 246..=984;  // 0.0474
+    /// The rate, per full move, at which the share closes on `TmSoftLate`.
+    tm_soft_rate = 390, "TmSoftRate", 193..=772;  // 0.0390
+    /// The sudden-death hard bound's share of the main clock; past the
+    /// whole of it the bound is the main clock.
+    tm_hard_scale = 7_000, "TmHardScale", 3641..=10000;  // 0.7000
+    /// The share of the increment both bounds add.
+    tm_increment_share = 7_684, "TmIncrementShare", 3750..=15000;  // 0.7684
+    /// The hard bound's multiple of the per-move base under `movestogo`.
+    tm_cyclic_hard_scale = 40_000, "TmCyclicHardScale", 25000..=100000;  // 4.0000
     /// The node-share factor at no share: `base - slope * share`.
-    tm_nodes_base = 31_838, "TmNodesBase", 15000..=50000;  // 3.1838
+    tm_nodes_base = 31_706, "TmNodesBase", 15000..=50000;  // 3.1706
     /// The node-share factor's fall per unit of the best move's share.
-    tm_nodes_slope = 26_554, "TmNodesSlope", 10000..=40000;  // 2.6554
+    tm_nodes_slope = 26_218, "TmNodesSlope", 10000..=40000;  // 2.6218
     /// The node-share factor's floor.
-    tm_nodes_floor = 5_460, "TmNodesFloor", 2000..=9000;  // 0.546
+    tm_nodes_floor = 5_502, "TmNodesFloor", 2000..=9000;  // 0.5502
     /// The score-trend factor with the score where the previous search left
     /// it: `base + slope * fall`, within the two clamps below.
-    tm_trend_base = 7_426, "TmTrendBase", 4000..=12000;  // 0.7426
+    tm_trend_base = 7_216, "TmTrendBase", 4000..=12000;  // 0.7216
     /// The score-trend factor's rise per unit the score fell from the
-    /// previous search: the donor's 0.0480 a unit of its evaluation, in the
-    /// kernel's units (1024/2536 of the donor's).
-    tm_trend_slope = 1_189, "TmTrendSlope", 0..=3000;  // 0.1189
+    /// previous search, in the kernel's evaluation units.
+    tm_trend_slope = 1_258, "TmTrendSlope", 0..=3000;  // 0.1258
     /// The score-trend factor's lower clamp.
-    tm_trend_low = 7_214, "TmTrendLow", 4000..=10000;  // 0.7214
+    tm_trend_low = 7_115, "TmTrendLow", 4000..=10000;  // 0.7115
     /// The score-trend factor's upper clamp.
-    tm_trend_high = 14_031, "TmTrendHigh", 10000..=25000;  // 1.4031
+    tm_trend_high = 14_117, "TmTrendHigh", 10000..=25000;  // 1.4117
     /// The best-move stability factor with the move just changed: `base -
     /// slope * iterations held`, never below the floor.
-    tm_pv_base = 12_881, "TmPvBase", 8000..=20000;  // 1.2881
+    tm_pv_base = 12_599, "TmPvBase", 8000..=20000;  // 1.2599
     /// Its fall per iteration the best move has held.
-    tm_pv_slope = 440, "TmPvSlope", 0..=2000;  // 0.0440
+    tm_pv_slope = 426, "TmPvSlope", 0..=2000;  // 0.0426
     /// Its floor.
-    tm_pv_floor = 7_160, "TmPvFloor", 4000..=10000;  // 0.716
+    tm_pv_floor = 7_127, "TmPvFloor", 4000..=10000;  // 0.7127
     /// The score stability factor with the score just moved: `base - slope *
     /// iterations held near the root's average`, never below the floor.
-    tm_eval_base = 12_664, "TmEvalBase", 8000..=20000;  // 1.2664
+    tm_eval_base = 12_990, "TmEvalBase", 8000..=20000;  // 1.2990
     /// Its fall per iteration the score has held.
-    tm_eval_slope = 416, "TmEvalSlope", 0..=2000;  // 0.0416
+    tm_eval_slope = 408, "TmEvalSlope", 0..=2000;  // 0.0408
     /// Its floor.
-    tm_eval_floor = 8_642, "TmEvalFloor", 5000..=10000;  // 0.8642
+    tm_eval_floor = 8_500, "TmEvalFloor", 5000..=10000;  // 0.8500
     /// The best-move change factor with no change in the iteration: `base +
     /// ln(1 + scale * changes)`.
-    tm_changes_base = 11_500, "TmChangesBase", 7000..=18000;  // 1.15
+    tm_changes_base = 11_620, "TmChangesBase", 7000..=18000;  // 1.1620
     /// The change count's scale inside the log.
-    tm_changes_scale = 2_526, "TmChangesScale", 0..=8000;  // 0.2526
+    tm_changes_scale = 2_605, "TmChangesScale", 0..=8000;  // 0.2605
     /// The multiple of the soft target past which a root fail-high ends the
     /// search on the move that failed high, in ten-thousandths: twice the
     /// target. A won ending's score can climb with every re-search, and

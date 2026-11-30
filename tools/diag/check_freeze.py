@@ -53,6 +53,14 @@ KNOWN = {
     "0231c3ed0e1b8de09c42cf56301bcfd790bec8b1":
         "D.9.3's close: its mechanism read's registration and result in one commit, "
         "the case this check was written for",
+    "4a03830cb5355010415f8f6fbecbee0f02271242":
+        "RAR-R35's registration: frozen before any game, but with the disposition written `registered` where the ledger's word is `open`; the result came in later commits",
+    "9d305623057aef3b70a6bce698ea43239ef6a166":
+        "RAR-R36's registration: frozen before any game, but with the disposition written `registered` where the ledger's word is `open`; the result came in later commits",
+    "deef20adb55781dacc509252934dd40ec56fb708":
+        "RAR-R37's registration: frozen before any game, but with the disposition written `registered` where the ledger's word is `open`; the result came in later commits",
+    "041b4276140c80fc19e9014a5cfc8ab6f596035f":
+        "RAR-R38's registration: frozen before any game, but with the disposition written `registered` where the ledger's word is `open`; the result came in later commits",
 }
 
 

@@ -15,18 +15,16 @@ fn a_draw_scores_within_the_kernels_spread_and_reaches_both_ends() {
     );
 }
 
-/// The kernel plays the donor's form: the evaluation's distance to the
-/// raised beta carried into the exchange values at the fold's scale.
+/// ProbCut's exchange bar: the evaluation's distance to the raised beta,
+/// carried into the exchange values at the fold's scale.
 #[test]
 fn probcuts_exchange_bar_is_the_distance_to_its_beta_at_the_seeded_scale() {
     for (probcut_beta, eval) in [(300, 100), (100, 300), (0, 0), (-50, -1_250)] {
-        for (table, scale) in [(SEEDS, 2_630), (&Seeds::DONOR, 2_536)] {
-            let carried = i64::from(probcut_beta - eval) * scale / 1_024;
-            assert_eq!(
-                i64::from(probcut_see_bar(table, probcut_beta, eval)),
-                carried
-            );
-        }
+        let carried = i64::from(probcut_beta - eval) * 2_630 / 1_024;
+        assert_eq!(
+            i64::from(probcut_see_bar(SEEDS, probcut_beta, eval)),
+            carried
+        );
     }
     let mut unconverted = Seeds::FITTED;
     unconverted.probcut_see_scale = 1_024;
@@ -64,7 +62,7 @@ fn a_quiescence_entry_bounds_the_null_search_at_depth_one_only() {
 #[test]
 fn each_spread_term_offsets_a_thread_by_its_own_seed() {
     // A one-thread trace cannot see the per-thread offsets; this can.
-    let s = &Seeds::DONOR;
+    let s = &Seeds::FITTED;
     for (term, per_thread) in [
         (SpreadTerm::Lmr, s.lmr_spread_thread),
         (SpreadTerm::Unreduced, s.fds_spread_thread),
@@ -88,13 +86,12 @@ fn each_spread_term_offsets_a_thread_by_its_own_seed() {
 }
 
 // Properties of the rules. Each holds for any sane seed table, so each is
-// checked against both tables the kernel has searched with, the donor's
-// and the fitted one, over deterministic random inputs: a later fit that
-// breaks one has changed a rule's shape, not tuned it.
+// checked against the fitted one over deterministic random inputs: a later
+// fit that breaks one has changed a rule's shape, not tuned it.
 
 use crate::score::MATE_SCORE;
 
-const TABLES: [(&str, &Seeds); 2] = [("donor", &Seeds::DONOR), ("fitted", &Seeds::FITTED)];
+const TABLES: [(&str, &Seeds); 1] = [("fitted", &Seeds::FITTED)];
 const CASES: usize = 4_000;
 
 /// A deterministic xorshift stream.
@@ -186,7 +183,7 @@ fn reduction_input(d: &mut Draw) -> ReductionInput {
         quiet: d.coin(),
         history: d.int(-16_000, 16_000),
         estimate: d.int(-2_000, 2_000),
-        since_critical: d.int(0, 8),
+        since_anchor: d.int(0, 8),
         pv,
         root_delta: d.int(1, 400),
         laterality: d.int(0, 12),
@@ -195,7 +192,7 @@ fn reduction_input(d: &mut Draw) -> ReductionInput {
         tt_move_null: d.coin(),
         gives_check: d.coin(),
         child_cutoffs: d.int(0, 6),
-        tt_move_score: if d.coin() {
+        hash_move_score: if d.coin() {
             VALUE_NONE
         } else {
             d.int(-1_000, 1_000)
@@ -863,37 +860,37 @@ fn reductions_never_drop_below_a_ply_and_ease_for_good_history_and_checks() {
                 );
                 assert!(checking <= r, "{name}: a check reduced more {i:?}");
             }
-            let new_depth = d.int(1, 30);
+            let child_depth = d.int(1, 30);
             for pv in [false, true] {
-                let depth = lmr_depth(new_depth, r, pv);
+                let depth = lmr_depth(child_depth, r, pv);
                 let floor = 1 + 2 * i32::from(pv);
                 assert!(
-                    (floor..=new_depth + 2 + 2 * i32::from(pv)).contains(&depth),
+                    (floor..=child_depth + 2 + 2 * i32::from(pv)).contains(&depth),
                     "{name}: {depth}"
                 );
-                assert!(lmr_depth(new_depth, r + 1_024, pv) <= depth, "{name}");
+                assert!(lmr_depth(child_depth, r + 1_024, pv) <= depth, "{name}");
             }
             let unreduced = unreduced_reduction(s, &i);
-            let full = unreduced_depth(s, new_depth, unreduced);
+            let full = unreduced_depth(s, child_depth, unreduced);
             assert!(
-                (new_depth - 2..=new_depth).contains(&full),
-                "{name}: {full} from {new_depth}"
+                (child_depth - 2..=child_depth).contains(&full),
+                "{name}: {full} from {child_depth}"
             );
             assert!(
-                unreduced_depth(s, new_depth, unreduced + 1_024) <= full,
+                unreduced_depth(s, child_depth, unreduced + 1_024) <= full,
                 "{name}"
             );
-            let root = research_depth(s, true, d.score(), d.score(), new_depth);
-            assert_eq!(root, new_depth, "{name}: the root keeps its depth");
+            let root = research_depth(s, true, d.score(), d.score(), child_depth);
+            assert_eq!(root, child_depth, "{name}: the root keeps its depth");
             let research = research_depth(
                 s,
                 false,
                 d.int(-1_000, 1_000),
                 d.int(-1_000, 1_000),
-                new_depth,
+                child_depth,
             );
             assert!(
-                (new_depth - 1..=new_depth + 1).contains(&research),
+                (child_depth - 1..=child_depth + 1).contains(&research),
                 "{name}"
             );
         }

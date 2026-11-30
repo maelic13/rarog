@@ -30,7 +30,7 @@ pub(super) struct CompactEntry {
     pub(super) alpha: i32,
     pub(super) beta: i32,
     pub(super) cut_node: bool,
-    pub(super) last_critical_ply: usize,
+    pub(super) anchor_ply: usize,
     /// The child ply's cutoff count as the node found it: the searches
     /// before the decision (the null move's, ProbCut's) add to it, and the
     /// node reads it.
@@ -158,7 +158,7 @@ impl Searcher {
         move_count: i32,
         tail: usize,
         alpha: i32,
-        last_critical_ply: usize,
+        anchor_ply: usize,
         poll: &mut P,
     ) {
         if excluded || !self.compact_sampled(rule, key, mv, depth) {
@@ -174,10 +174,10 @@ impl Searcher {
             quiet: Some(is_quiet_move(mv)),
         };
         let search = ReSearch {
-            new_depth: depth - 1,
+            child_depth: depth - 1,
             alpha,
             cut_node: !cut_node,
-            last_critical_ply,
+            anchor_ply,
         };
         self.compact_price_pruned_move(board, &decision, mv, piece, &search, poll);
     }
@@ -298,9 +298,9 @@ impl Searcher {
             entry.alpha,
             entry.beta,
             entry.depth,
-            entry.cut_node,
             decision.ply,
-            entry.last_critical_ply,
+            entry.cut_node,
+            entry.anchor_ply,
             Move::NULL,
             poll,
         );
@@ -364,10 +364,10 @@ impl Searcher {
             board,
             -search.alpha - 1,
             -search.alpha,
-            search.new_depth,
-            search.cut_node,
+            search.child_depth,
             ply + 1,
-            search.last_critical_ply,
+            search.cut_node,
+            search.anchor_ply,
             Move::NULL,
             poll,
         )

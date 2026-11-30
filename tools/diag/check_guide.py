@@ -41,7 +41,7 @@ are not reliably visible by reading:
 6. **Invalid or drifting active workflow metadata.** Open leaves in the active phase (C since 2026-10-05)
    must have one PLAN row using a canonical state/capability class, and GUIDE's
    compact suffix must agree. Vendor/model tags do not belong on those active
-   checklist lines; GUIDE's model mapping owns them.
+   checklist lines; AGENTS.md's model mapping owns them.
 
 7. **A third level.** A leaf may carry addenda numbered one level deeper
    (`B.2.0.1` under `B.2.0`), indented 8 spaces. An addendum is work of its
@@ -182,22 +182,24 @@ RULE_MODULES = ROOT / "docs" / "rules"
 FINGERPRINT = re.compile(r"(\d{1,3}(?:,\d{3})+) / EBF (\d\.\d{3})")
 
 
-def fingerprint_problems(guide_text, rule_texts, plan_text):
-    """The fingerprint GUIDE's checkpoint declares must be the one the rule
-    files and PLAN's checkpoint row quote. Manta's GUIDE carried two different
-    production fingerprints on the day it froze; nothing checked.
+def fingerprint_problems(plan_text, rule_texts):
+    """The fingerprint PLAN's checkpoint declares in its Development head row
+    must be the one the rule files and PLAN's Fingerprint row quote. Manta's
+    GUIDE carried two different production fingerprints on the day it froze;
+    nothing checked.
 
     `rule_texts` maps each rule file's name to its text. One of them must
     quote the fingerprint beside "currently": the rule that does may sit in
     any of them, and a check that finds no quote compares nothing.
     """
     problems = []
-    head = [l for l in guide_text.splitlines() if l.startswith("| Development head")]
-    if not head:
-        return ["GUIDE.md: no '| Development head' checkpoint row to read the fingerprint from"]
+    head = [l for l in plan_text.splitlines() if l.startswith("| Development head")]
+    if len(head) != 1:
+        return ["docs/PLAN.md: %d '| Development head' checkpoint rows; the fingerprint "
+                "is declared in exactly one" % len(head)]
     m = FINGERPRINT.search(head[0])
     if not m:
-        return ["GUIDE.md: the Development head row carries no 'N / EBF x.xxx' fingerprint"]
+        return ["docs/PLAN.md: the Development head row carries no 'N / EBF x.xxx' fingerprint"]
     canonical = m.group(0)
     quoted = 0
     for name, text in rule_texts.items():
@@ -207,7 +209,7 @@ def fingerprint_problems(guide_text, rule_texts, plan_text):
                     quoted += 1
                     if found.group(0) != canonical:
                         problems.append(
-                            "%s:%d: fingerprint %s disagrees with GUIDE's %s"
+                            "%s:%d: fingerprint %s disagrees with PLAN's Development head %s"
                             % (name, n, found.group(0), canonical))
     if not quoted:
         problems.append(
@@ -218,36 +220,26 @@ def fingerprint_problems(guide_text, rule_texts, plan_text):
         found = FINGERPRINT.search(row)
         if found and found.group(0) != canonical:
             problems.append(
-                "PLAN.md checkpoint row: fingerprint %s disagrees with GUIDE's %s"
+                "PLAN.md Fingerprint row: fingerprint %s disagrees with the Development head's %s"
                 % (found.group(0), canonical))
     return problems
 
 
-# The mapping of capability classes to model families, as GUIDE's table and
-# as the core's sentence write it.
-MAPPING_ROW = re.compile(r"^\| `(R3|R2|I2|I1|M|V)` \|[^|]*\| Claude (\w+) — (\w+) \|")
-MAPPING_ENTRY = re.compile(r"`(R3|R2|I2|I1|M|V)` (\w+) — (\w+)")
-
-
-def mapping_problems(guide_text, core_text):
-    """GUIDE's *Model mapping* and the mapping the core gives the agents must
-    agree, class by class. Agents do not read GUIDE, so a family changed in
-    one place alone is either recommended wrongly or shown wrongly."""
-    guide = {m.group(1): m.group(2, 3)
-             for m in map(MAPPING_ROW.match, guide_text.splitlines()) if m}
-    core = {}
-    for m in MAPPING_ENTRY.finditer(" ".join(core_text.split())):
-        core.setdefault(m.group(1), m.group(2, 3))
-    problems = []
-    for cls in ("R3", "R2", "I2", "I1", "M", "V"):
-        if cls not in guide:
-            problems.append("GUIDE.md: *Model mapping* has no row for `%s`" % cls)
-        elif cls not in core:
-            problems.append("AGENTS.md: no model mapping for `%s`" % cls)
-        elif guide[cls] != core[cls]:
-            problems.append("class `%s` maps to %s in GUIDE.md and to %s in AGENTS.md"
-                            % (cls, " — ".join(guide[cls]), " — ".join(core[cls])))
-    return problems
+def guide_only_problems(guide_text):
+    """GUIDE holds its title and the generated board, nothing else
+    (maintainer request 2026-11-29): the checkpoint, the holds and the
+    prompts are PLAN's, and a hand-kept section here drifts unseen."""
+    lines = guide_text.splitlines()
+    if guide_board.BEGIN not in lines or guide_board.END not in lines:
+        return []  # board_problems reports the missing board
+    begin, end = lines.index(guide_board.BEGIN), lines.index(guide_board.END)
+    outside = [n for n, line in enumerate(lines, 1)
+               if (n - 1 < begin or n - 1 > end) and line.strip()
+               and not (n - 1 < begin and line.startswith("# "))]
+    if not outside:
+        return []
+    return ["GUIDE.md:%d: %d line(s) outside the board; GUIDE holds the board only, "
+            "the rest belongs in PLAN" % (outside[0], len(outside))]
 
 
 # The current documents a reader acts on. The ledger, HISTORY and analysis/
@@ -370,39 +362,32 @@ def self_test():
         sys.stdout.write("FAIL: workflow self-test missed: %s\n" % ", ".join(missing))
         return 1
     sys.stdout.write("workflow metadata negative self-test: PASS (3 failures detected)\n")
+    head = "| Development head | fingerprint **7,601,220 / EBF 2.474** |"
     fp = fingerprint_problems(
-        "| Development head | fingerprint **7,601,220 / EBF 2.474** |",
+        head + "\n| Fingerprint | `bench 13` **7,601,221 / EBF 2.474** |",
         {"AGENTS.md": "the rules name a module",
          "docs/rules/engine.md": "baseline (currently 7,000,000 / EBF 2.400) and\n"
                                  "  (currently **7,601,220 / EBF 2.474**)"},
-        "| Fingerprint | `bench 13` **7,601,221 / EBF 2.474** |",
     )
     if len(fp) != 2 or not fp[0].startswith("docs/rules/engine.md:1:"):
         sys.stdout.write("FAIL: fingerprint self-test expected 2 disagreements, got %r\n" % fp)
         return 1
     unquoted = fingerprint_problems(
-        "| Development head | fingerprint **7,601,220 / EBF 2.474** |",
-        {"AGENTS.md": "the fingerprint, 7,601,220 / EBF 2.474, without the word"}, "")
+        head, {"AGENTS.md": "the fingerprint, 7,601,220 / EBF 2.474, without the word"})
     if len(unquoted) != 1 or "passing on nothing" not in unquoted[0]:
         sys.stdout.write("FAIL: fingerprint self-test missed an unquoted fingerprint: %r\n" % unquoted)
         return 1
-    sys.stdout.write("fingerprint negative self-test: PASS (2 disagreements detected)\n")
-    table = ("| `R3` | research | Claude Fable — High |\n| `R2` | reasoning | Claude Opus — High |\n"
-             "| `I2` | hard | Claude Opus — High |\n| `I1` | plain | Claude Sonnet — Medium |\n"
-             "| `M` | docs | Claude Sonnet — Medium |\n")
-    sentence = ("The mapping: `R3` Fable — High; `R2` Opus —\n  High; `I2` Opus — High; "
-                "`I1` Sonnet — High; `M` Sonnet — Medium; `V` Sonnet — High.")
-    mapped = mapping_problems(table, sentence)
-    # I1 differs, and GUIDE's table has no row for V.
-    if (len(mapped) != 2 or "`I1` maps to Sonnet — Medium" not in mapped[0]
-            or "no row for `V`" not in mapped[1]):
-        sys.stdout.write("FAIL: model-mapping self-test got %r\n" % mapped)
+    twice = fingerprint_problems(head + "\n" + head, {})
+    if len(twice) != 1 or "2 '| Development head'" not in twice[0]:
+        sys.stdout.write("FAIL: fingerprint self-test missed a second declaration: %r\n" % twice)
         return 1
-    if mapping_problems(table + "| `V` | checks | Claude Sonnet — High |\n",
-                        sentence.replace("`I1` Sonnet — High", "`I1` Sonnet — Medium")):
-        sys.stdout.write("FAIL: model-mapping self-test rejected an equal mapping\n")
+    sys.stdout.write("fingerprint negative self-test: PASS (3 faults detected)\n")
+    board = "# Title\n\n%s\nthe board\n%s\n" % (guide_board.BEGIN, guide_board.END)
+    extra = guide_only_problems(board + "\n## Current checkpoint\n\n| Item | Value |\n")
+    if guide_only_problems(board) or len(extra) != 1 or "2 line(s)" not in extra[0]:
+        sys.stdout.write("FAIL: board-only self-test got %r\n" % extra)
         return 1
-    sys.stdout.write("model-mapping negative self-test: PASS (2 disagreements detected)\n")
+    sys.stdout.write("board-only negative self-test: PASS (2 lines outside the board)\n")
     dead = dead_path_problems(
         {"PLAN.md": "see `src/search/mod.rs`, `src/search.rs` and `tools/<name>.ps1`"},
         lambda p: p == "src/search/mod.rs",
@@ -582,8 +567,8 @@ def main():
             p.relative_to(ROOT).as_posix() for p in RULE_MODULES.glob("*.md"))
         rule_texts = {name: (ROOT / name).read_text(encoding="utf-8")
                       for name in rule_names if (ROOT / name).is_file()}
-        problems.extend(fingerprint_problems("\n".join(lines), rule_texts, plan_text))
-        problems.extend(mapping_problems("\n".join(lines), rule_texts.get(RULE_CORE, "")))
+        problems.extend(fingerprint_problems(plan_text, rule_texts))
+        problems.extend(guide_only_problems("\n".join(lines)))
         texts = {name: (ROOT / name).read_text(encoding="utf-8")
                  for name in CURRENT_DOCS if (ROOT / name).is_file()}
         texts.update(rule_texts)
@@ -652,7 +637,7 @@ def main():
             if MODEL_TAG.search(line):
                 problems.append(
                     "GUIDE.md:%d: active leaf %s carries a model tag; use its "
-                    "capability class and GUIDE's mapping" % (n, leaf)
+                    "capability class and AGENTS.md's mapping" % (n, leaf)
                 )
         drift = sorted(
             leaf for leaf in active_open

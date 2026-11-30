@@ -22,9 +22,9 @@ fn a_compact_seed_set_in_the_options_reaches_the_compact_search() {
             .search(board, options, false, || SearchEvent::None)
             .nodes
     };
-    let mut donor = SearchOptions::default();
-    donor.limits.depth = Some(8);
-    let base = tree(&mut Searcher::default(), &donor);
+    let mut defaults = SearchOptions::default();
+    defaults.limits.depth = Some(8);
+    let base = tree(&mut Searcher::default(), &defaults);
     let own = compact::rules::SEEDS.lmr_log.to_string();
     assert_eq!(tree(&mut Searcher::default(), &options(&own)), base);
     let moved = tree(&mut Searcher::default(), &options("400"));
@@ -35,7 +35,7 @@ fn a_compact_seed_set_in_the_options_reaches_the_compact_search() {
     let mut reused = Searcher::default();
     assert_eq!(tree(&mut reused, &options("400")), moved);
     reused.new_game();
-    assert_eq!(tree(&mut reused, &donor), base);
+    assert_eq!(tree(&mut reused, &defaults), base);
 }
 
 /// Every search parameter is live: set to either end of its declared
@@ -1370,8 +1370,7 @@ fn a_search_writes_castling_to_the_quiet_tables_only() {
 }
 
 /// Each search leaves its root score for the next one's score trend; a
-/// new game forgets it, and before any search the trend reads from zero,
-/// as the donor's does.
+/// new game forgets it, and before any search the trend reads from zero.
 #[test]
 fn a_search_leaves_its_score_for_the_next_move_until_a_new_game() {
     let engine = EngineOptions::default();

@@ -35,6 +35,7 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 }
 
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+. (Join-Path $repo "tools\harness_common.ps1")
 $exePath = (Resolve-Path $Exe).Path
 if (-not $Pdb) {
     $Pdb = [System.IO.Path]::ChangeExtension($exePath, ".pdb")
@@ -130,7 +131,7 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "xperf -on failed for $cohort ($LASTEXITCODE)" }
 
             try {
-                & python $driver --exe $exePath --allow-no-diag --cohort $cohort `
+                & (Get-RarogPython) $driver --exe $exePath --allow-no-diag --cohort $cohort `
                     --nodes $Nodes --repeats $Repeats --output $json
                 if ($LASTEXITCODE -ne 0) { throw "profile workload failed for $cohort ($LASTEXITCODE)" }
             }

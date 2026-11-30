@@ -84,8 +84,9 @@ foreach ($f in @($exe, $pdb, $manifest)) { if (-not (Test-Path $f)) { throw "mis
 
 $runGames = $Workload -ne "bench"
 if ($runGames) {
-    $python = (Get-Command python -ErrorAction SilentlyContinue).Source
-    if (-not $python) { throw "python not found on PATH (the game capture needs it, with python-chess)" }
+    . (Join-Path $PSScriptRoot "harness_common.ps1")
+    # The game capture needs python-chess: the tools' environment has it.
+    $python = Get-RarogPython
     $driver = Join-Path $repo "tools\profile_games.py"
     if (-not (Test-Path $GamePgn)) { throw "game PGN not found: $GamePgn" }
 }

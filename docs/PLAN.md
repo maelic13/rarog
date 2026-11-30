@@ -67,7 +67,7 @@ top 100, established by CCRL's own testing after a public release.
 | Evaluation deficit with the same search | Stockfish's classical HCE beats Rarog's frozen evaluation inside Stockfish's search by **+99.2 ± 16.6 Elo at equal nodes** (RAR-O07, 2026-10-21), from +181.7 ± 19.0 at Phase C's start (RAR-O05) | RAR-O05, RAR-O07 |
 | Speed | **3.19 MNPS pooled median** at bench 13, PGO pext 1T, ±0.2% instrument resolution (best-of 3.21, which is the 3.22 previously recorded); Basilisk 3.71; board work 24% of time, evaluation 29%, search loop 23% | RAR-M48; RAR-M36, RAR-M44 |
 | Conversion | **88 draws and 19 losses** after holding a piece-up advantage for 12+ plies, in 3,600 games against the six HCE-era engines on the **2.4.0 release** games — 24.4 and 5.3 per 1,000, unchanged from the 2026-09-04 pool's 57/12 in 2,400 (23.8 and 5.0). Basilisk 1.9.3 in the same tournament: 94 and 12. **RAR-M47's surplus-over-Basilisk reading is not reproduced and is retired**; the stable finding is Rarog's own rate, 80 of the 88 draws by fifty-move or repetition with material in hand; a third independent sample reads 24.2 and 3.3 per 1,000 (RAR-M54, 1,200 games against the same six) | RAR-M49 (release re-read, tournament `5e539523`); RAR-M54 (Super Rating Tournament, 42 engines); instrument RAR-M47 |
-| Fingerprint | `bench 13` **3,694,298 / EBF 2.324** at engine source `64993ff`, on `master` as `b862256` since PR #21 (2026-11-23), as `9195663` since PR #22 and as `70ac02e` since PR #23 (2026-11-24, no behaviour change) (D.6.29: quiescence scores a stalemate in Stockfish's narrow form, kept by RAR-S139 on the maintainer's decision); before it 3,374,901 / EBF 2.316 at engine source `91bc561` since 2026-11-22 (D.6.7: the ply cap at the donor's 240, its score bands with it, kept by RAR-S138); before it 3,390,842 / EBF 2.317 at engine source `16f93cb`, on `master` as `94d7f72` since PR #20 (2026-11-22) (D.7.11.8: RAR-S135's centres at 2,000 baked into the kernel's seeds; before it 3,320,355 / EBF 2.317 at `4271031`, D.7.8.3: the root ordered by the kernel's own scorer, kept by RAR-S132; before it 3,348,508 / EBF 2.329 at `e363908`, D.7.8.2: quiescence and evaluation-only entries at the donor's depth, kept by RAR-S131; before it 3,278,226 / EBF 2.313 at `e63b652`, D.7.8.1: ProbCut's exchange bar at the donor's scale, RAR-S130; before it 3,488,485 / EBF 2.336 at `d23b9cf`, D.7.7: the classic kernel deleted, the compact kernel's fingerprint since D.7.6.2, `73966eb`, unchanged; before it the classic kernel's 9,067,595 / EBF 2.479 at `9d7b42f`, D.6.31: a count is a move made, the null move not counted, as Stockfish and Reckless count, RAR-S125; before it 8,935,848 / EBF 2.480 at `0814689`, D.6.30: a proven win kept against a later iteration, repair case 1, `analysis/d630_mate_screen_2026-11-13.md`; before it 9,077,016 / EBF 2.481 at `ba1d2cd`, D.6.8: each position counted once, RAR-S124; before it 11,477,040 / EBF 2.537 at `aee0b3b`, on `master` as `89b4a92`, PR #17, D.6.7: every line bounded at twice the iteration's depth, RAR-S122; before it 13,038,236 / EBF 2.540 at `ee0b3e4`, D.6.2: quiescence and ProbCut generate the quiet queen promotion, RAR-S108; before that 11,946,003 / EBF 2.547 at `72c4e60`, D.6.1: castling classed quiet, RAR-S107; before that 15,625,852 / EBF 2.563 at `1450340`, D.5.5: `Hash` at any size moved every slot, RAR-S106; before that 14,749,043 / EBF 2.564 at `3a16fbb`, D.6.15: a draw verdict takes no correction; before that 13,987,223 / EBF 2.565 at `9fb525e`, C.10's search tune on the frozen evaluation; `rustc 1.100.0` since 2026-11-13, RAR-P58) | RAR-S105, RAR-P58 |
+| Fingerprint | `bench 13` **3,694,298 / EBF 2.324** at engine source `64993ff`, on `master` as `b862256` since PR #21 (2026-11-23), as `9195663` since PR #22 and as `70ac02e` since PR #23 (2026-11-24, no behaviour change), and as `db51df6` since PR #24 (2026-11-27: the tablebase option repairs and Linux large pages, the fingerprint unchanged) (D.6.29: quiescence scores a stalemate in Stockfish's narrow form, kept by RAR-S139 on the maintainer's decision); before it 3,374,901 / EBF 2.316 at engine source `91bc561` since 2026-11-22 (D.6.7: the ply cap at the donor's 240, its score bands with it, kept by RAR-S138); before it 3,390,842 / EBF 2.317 at engine source `16f93cb`, on `master` as `94d7f72` since PR #20 (2026-11-22) (D.7.11.8: RAR-S135's centres at 2,000 baked into the kernel's seeds; before it 3,320,355 / EBF 2.317 at `4271031`, D.7.8.3: the root ordered by the kernel's own scorer, kept by RAR-S132; before it 3,348,508 / EBF 2.329 at `e363908`, D.7.8.2: quiescence and evaluation-only entries at the donor's depth, kept by RAR-S131; before it 3,278,226 / EBF 2.313 at `e63b652`, D.7.8.1: ProbCut's exchange bar at the donor's scale, RAR-S130; before it 3,488,485 / EBF 2.336 at `d23b9cf`, D.7.7: the classic kernel deleted, the compact kernel's fingerprint since D.7.6.2, `73966eb`, unchanged; before it the classic kernel's 9,067,595 / EBF 2.479 at `9d7b42f`, D.6.31: a count is a move made, the null move not counted, as Stockfish and Reckless count, RAR-S125; before it 8,935,848 / EBF 2.480 at `0814689`, D.6.30: a proven win kept against a later iteration, repair case 1, `analysis/d630_mate_screen_2026-11-13.md`; before it 9,077,016 / EBF 2.481 at `ba1d2cd`, D.6.8: each position counted once, RAR-S124; before it 11,477,040 / EBF 2.537 at `aee0b3b`, on `master` as `89b4a92`, PR #17, D.6.7: every line bounded at twice the iteration's depth, RAR-S122; before it 13,038,236 / EBF 2.540 at `ee0b3e4`, D.6.2: quiescence and ProbCut generate the quiet queen promotion, RAR-S108; before that 11,946,003 / EBF 2.547 at `72c4e60`, D.6.1: castling classed quiet, RAR-S107; before that 15,625,852 / EBF 2.563 at `1450340`, D.5.5: `Hash` at any size moved every slot, RAR-S106; before that 14,749,043 / EBF 2.564 at `3a16fbb`, D.6.15: a draw verdict takes no correction; before that 13,987,223 / EBF 2.565 at `9fb525e`, C.10's search tune on the frozen evaluation; `rustc 1.100.0` since 2026-11-13, RAR-P58) | RAR-S105, RAR-P58 |
 
 Both halves of the engine have room of the same order. The search half is
 attacked first because it is the larger measured single item, because a
@@ -295,7 +295,7 @@ returns a false premise to `RESEARCH` instead of rescuing it.
 | `V` | Verification/measurement | qualification runs, gate preparation, re-measurements |
 
 `AGENTS.md`, *Handing work back*, maps classes to model families and thinking
-modes; GUIDE shows the maintainer the same mapping. Investigation
+modes. Investigation
 leaves (`R3`) are expected to **spawn** implementation and measurement
 sub-steps under their own step; the sub-steps listed below under an
 investigation are the expected shape and are confirmed, split or replaced by
@@ -418,10 +418,6 @@ pruning, is added as Phase D's last step, before the release.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.11.1 | RESEARCH | R2 | The originality disclosure, moved from E.3.0, widened 2026-11-23 from Coda's read; its hold, lifted for 2.7.0 (maintainer decision 2026-11-13), stands for the release after it: the donor inventory by licence at the version read, over the source, tools and documents |
-| D.11.2 | RESEARCH | R2 | After D.11.1: GPL-3.0 kept by maintainer decision 2026-11-23, Stockfish the primary donor and Reckless ideas only; the card's other questions (README's development line, public study material, the git history) open |
-| D.11.3 | RESEARCH | I1 | After D.11.2: the decision carried out; registered experiments under the GPL route |
-| D.11.4 | RESEARCH | M | After D.11.3: the disclosure on Coda's model; its notices ship in D.15.1's archives |
 | D.12.0 | RESEARCH | R3 | Added 2026-11-14 (maintainer: Basilisk's findings are hints, not Rarog's best answer); not started: Rarog's own board interactions mapped and its options ranked before any of D.12's leaves runs |
 | D.13 | RESEARCH | R2 | Moved from D.7.8.7 2026-11-20: opens after D.7.14; built only if one thread reproduces the fingerprint, then the NPS and four-thread reads |
 | D.14 | RESEARCH | R2 | Added 2026-11-20 (maintainer request): the donor's soft-stop vote on the new clock, after the fit and D.7.14, beside D.13; a four-thread withdrawal screen at zero games first, 2% floor |
@@ -438,6 +434,42 @@ pruning, is added as Phase D's last step, before the release.
 | D.12.2.2 | RESEARCH | I1 | Held 2026-11-23 with D.12.1 |
 | D.12.3 | RESEARCH | I2 | Held 2026-11-23 with D.12.1 |
 | D.12.4 | RESEARCH | V | Held 2026-11-23 with D.12.1 |
+
+### Current checkpoint
+
+| Item | Value |
+|---|---|
+| Next release | Unscheduled. A kernel D.7 adopts releases as 2.8.0; later classical gains (E.4, F.4.1) release as 2.8.0 onward under Phase F's rule, and 3.0.0 is reserved for the first NNUE release, F.9 (maintainer decision 2026-10-22). It waits for the originality disclosure (**D.11**), whose hold was lifted for 2.7.0 only (maintainer decision 2026-11-13), and for **D.15**'s packaging from Basilisk 1.11.0: each download an archive carrying D.11's notices, and the release notes cut to a summary and highlights (added 2026-11-21) |
+| Released baseline | **2.7.0** on `master`, released 2026-11-13 from the `v2.7.0` tag, an unscheduled release cut before D.7; fingerprint **9,077,016 / EBF 2.481**. Against 2.6.0 (RAR-M87): G −7.6 Elo [−14.4, −0.7] against a five-engine field, a loss by its rule, and +10.1 ± 8.7 head to head; shipped for its fixes by the maintainer's decision after the result. 2.6.0 (2026-10-22, 13,987,223 / EBF 2.565) was +153.4 ± 10.7 over 2.5.0 at `3+0.03` (RAR-M76); 2.5.0 (2026-10-05, 11,171,726 / EBF 2.512) +272.4 over 2.4.0 (RAR-M64) |
+| Development head | `master` at `db51df6` ("Repair the tablebase options and use huge pages on Linux", PR #24, 2026-11-27: `d9`, D.9 and D.10, squashed, its commits kept as the pull request's; before it `70ac02e`, "Simplification programme", PR #23, 2026-11-24: D.8; before it `9195663`, "Measure where the remaining strength is", PR #22, 2026-11-24: E.0, D.16 and E.4.0 with the donor-evaluation instrument; before it `b862256`, "Raise the ply cap and score stalemates in quiescence", PR #21, 2026-11-23, and `94d7f72`, "Rebuild the search as a compact kernel", PR #20, 2026-11-22), and `d11` from it for D.11: D.7.4's compact kernel, the only search since D.7.7 deleted the classic kernel (`d23b9cf`, 2026-11-19), with D.7.3's instrument; fingerprint **3,694,298 / EBF 2.324** on `master` since D.6.29 scored a stalemate in quiescence (`64993ff`, kept by RAR-S139 on the maintainer's decision; 3,374,901 / EBF 2.316 since D.6.7 raised the ply cap to 240, `91bc561`, kept by RAR-S138; 3,390,842 / EBF 2.317 since D.7.11.8 baked RAR-S135's centres at 2,000, `16f93cb`; 3,320,355 / 2.317 since D.7.8.3 ordered the root by the kernel's own scorer, `4271031`, RAR-S132 kept it; 3,348,508 / 2.329 since D.7.8.2 stored quiescence and evaluation-only entries at the donor's depth, `e363908`, RAR-S131 kept it; 3,278,226 / 2.313 since D.7.8.1 put ProbCut's exchange bar at the donor's scale, `e63b652`, RAR-S130; 3,488,485 / 2.336 since D.7.6.2 baked RAR-S128's centres at 2,000, `73966eb`; 7,543,485 / 2.422 since D.7.4.1's fold, `8489e46`; 7,606,256 / 2.433 at `a344748`); the classic kernel's last 9,067,595 / EBF 2.479 at `29f32fb`, archived as `d7classic`. Before it `basilisk-check` from `master` at `3c57a89` ("Release 2.7.0", PR #19, 2026-11-13, tagged `v2.7.0`; `638b56d`: the Rust 1.100.0 build, D.6.8, the SPSA rule and the 2.7.0 read, "Rust 1.100.0, count each position once and new SPSA tune", PR #18, 2026-11-13; `89b4a92`: D.6.1 to D.6.7, the donor-search reads and the roadmap rework, "Fix castling and queen promotions in the search and bound long lines", PR #17, 2026-11-13; D.5's behaviour-neutral repairs, `b202174`, "Repair the engine review's findings without changing play", PR #16, 2026-11-08; D.4's instruments and the roadmap's order, "Add the search instruments and put the roadmap in working order", PR #15, 2026-11-06; E.3.2's build names and E.3.3's universal binary are `5efe16f`, PR #14; D.2 and D.3, "Harden the UCI protocol and keep draw verdicts", PR #13, 2026-11-04; D.1 is `703fe78`, PR #12; the 2.6.0 release is `0127e58`, PR #11), version **2.8.0-dev** (a build reports `dev-<date>-<hash>`): the 2.5.0 search with Phase C's evaluation, C.12's speed pass and large pages, C.10's search tune and D.1's clock; D.3's protocol and shell repairs, D.6.1's castling class, D.6.2's queen promotion in quiescence, D.6.7's line bound, D.6.15's draw verdicts and D.5.24's physical-memory `Hash` bound; build names, a statically linked runtime and one universal x64 release binary; one PGO-trained kernel for every thread (`e057d84`); the classical evaluation frozen at engine source `9fb525e`; fingerprint **9,067,595 / EBF 2.479** since D.6.31 (`9d7b42f`, RAR-S125: a count is a move made, the null move not counted; 8,935,848 / EBF 2.480 since D.6.30, `0814689`: a proven win kept, repair case 1; 9,077,016 / EBF 2.481 since D.6.8, `ba1d2cd`, RAR-S124: each position counted once; 11,477,040 / EBF 2.537 since D.6.7, `aee0b3b`, RAR-S122; 13,038,236 / EBF 2.540 since D.6.2, `ee0b3e4`, RAR-S108; 11,946,003 / EBF 2.547 since D.6.1, `72c4e60`, RAR-S107; 15,625,852 / EBF 2.563 since D.5.5, `1450340`, RAR-S106; 14,749,043 / EBF 2.564 since D.6.15, `3a16fbb`; 13,987,223 / EBF 2.565 before); `rustc 1.100.0` since 2026-11-13 (RAR-P58: −0.24% pooled PGO NPS at the same fingerprint; 1.99.1 cost 1.63%, RAR-P36–P38). A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md`, `docs/archive/PLAN-phaseD-done-2026-11-04.md`, `docs/archive/PLAN-closed-2026-10-22.md` |
+| Pool position, `3+0.03` 1T | **3,428.8 ± 19.2** (RAR-M73, the C head, 2026-10-21), **+142.3 ± 24.8 over the B.9 head's 3,286.5 ± 15.7** (RAR-M64; 2.4.0 rates 3,001): Houdini 3 +172.8, Critter 1.6a +231.5, Fritz 16 +256.2, Rybka 4.1 +330.2, so all four E.2 targets pass at 1T; Rarog 2.4.0 +363.2 |
+| Pool position, `3+0.03` 4T | **3,433.7 ± 19.3** (RAR-M74, the C head, 2026-10-21), **+93.7 ± 25.5 over the B.9 head's 3,340.0 ± 16.7** (RAR-M66): Houdini 3 +171.7, Critter 1.6a +242.2, Fritz 16 +249.1, Rybka 4.1 +350.3, all four E.2 targets pass at 4T. **Thread scaling fell:** in games the C head is 9.2% slower than the B.9 head at 4T while 29.8% faster at 1T (4T/1T 2.60 against 3.72; Colosseum CLI 0.4.0's figures), and its 4T performance is only +4.9 over its 1T rating (B.9 +53.5); held for D.2 |
+| Pool position, wider field, `3+0.03` 1T | **3,478.9 ± 15.1** (RAR-M75, the C head, 2026-10-22): fourth in a round robin of nine with Houdini 3 and Critter held; Dragon 1 3,628.7, Stockfish 11 3,568.2, Houdini 6.03 3,498.5 (head −9 ± 32), Komodo 13.3 3,416.6 (head +53), Komodo 10.4 3,387.4, Houdini 4 3,303.2 (held 3,310). **CCRL-equivalent:** Blitz 1CPU **3,475 ± 82** (the held scale near 1:1 with it here; about 70 below CCRL Blitz's top-100 cut), 40/15 1CPU 3,407 ± 78 |
+| Pre-NNUE goal, `3+0.03` 1T | **Stockfish 16 `Use NNUE=false`** (maintainer decision 2026-11-18, PLAN section 1). The adopted kernel (`d713kern`) **3,508.1** [3,499.9, 3,516.4] against its **3,604.7**, **96.6 below**, head to head **−100.6** [−119.4, −82.3]; fourth of fourteen, behind Berserk 4.7.0 HCE 3,543.6 and Stockfish 11 3,542.4, ahead of Ethereal 14.40 HCE 3,466.9 and Houdini 6.03 3,461.7; over 2.7.0 +63.5 in the field and +78.3 [+60.6, +96.4] head to head (RAR-M90, 2026-11-21, the field pinned at RAR-M89's ratings). 2.7.0 was 160 below and −164.8 head to head (RAR-M89, Basilisk's BAS-M18, 2026-11-17/18). RAR-M91 reads the merged build again in a twelve-engine round robin (2026-11-22, 52,800 games): **3,500.6** [3,495.1, 3,506.3], **−103.3** [−121.0, −86.0] head to head, fourth of twelve, Komodo 14.1 placed at 3,468.8. RAR-M93 reads the `d9` head (2026-11-26, 9,331 games of a stopped six-engine round robin): **3,502.3** [3,492.6, 3,511.4], **−101.1** [−121.0, −81.8] head to head, unchanged since D.7; Basilisk's rebuilt evaluation (`41d952f`) 3,578.8, **−77.2** [−96.4, −58.4] head to head for Rarog |
+| Search deficit | The head is **+59.8 ± 8.1** over Stockfish classical's search on Rarog's evaluation, the bridge returned as time odds, and **−22.5 ± 7.9** against Reckless's search, Phase B's donor unchanged (RAR-O08, 2026-11-13); the second figure bundles tree shape, clock use and kernel speed; at equal work the shape reads level, `reckless-hce` +3.47 ± 8.37 (RAR-O09, 2026-11-14). Earlier meter, through a slower bridge: G(0) +24.24 ± 8.01 against the oracle (RAR-O04), from −247.97 at 2.4.0 (RAR-O03) |
+| Evaluation deficit | **+99.2 ± 16.6 Elo at equal nodes** (RAR-O07, 2026-10-21): Stockfish's classical HCE over Rarog's frozen evaluation inside Stockfish's search, from +181.7 ± 19.0 at Phase C's start (RAR-O05), 82.5 ± 25.2 closed. The donor's remaining king signal is the index's structure (RAR-E72, RAR-E73); Phase F supersedes the classical evaluation, and an evaluation change under a fitted search follows PROCESS |
+| Speed | The adopted kernel in games at `3+0.03` 1T (RAR-M90, Colosseum CLI 0.5.0): **1.92 M** nodes a second against 2.7.0's 1.96 M in the same games (−2.5%, another build), 2.2 plies deeper (16.33 against 14.14 without mate scores) at the same 66 ms a move. Against `d7classic` (RAR-S136): level at `3+0.03` (1.83 M against 1.82 M), −3% at `10+0.1` (1.91 M against 1.97 M), +3% at four threads (8.26 M against 8.00 M). No pooled bench read across the two kernels, whose bench trees differ (D.7.14); D.7.8.12's speed pass +2.71% pooled NPS before the fit. Earlier: the C head +28.92% pooled-PGO bench NPS over the B.9 head (RAR-P39) |
+| Conversion | The adopted kernel **20.6 draws and 2.8 losses per 1,000 games** after a persistent piece-up (161 and 22 of 7,800, Poisson 95% 17.6–24.1 and 1.8–4.3; RAR-M90), against 2.7.0's 15.4 and 3.2 in RAR-M89's games; most of the rise is in the ending (131 draws against 82). The kernel also wins more (3,487 games against 3,103) and the count is a game, not a chance, so a worse rate is not shown: unresolved. Earlier: the C head 13.8 and 0.0 (RAR-M73), 2.4.0 24.4 and 5.3 |
+| Active experiment | None running. **D.11 closed 2026-11-30**: the clock's constants are Rarog's (RAR-R35 fitted 19, RAR-R36 chose three), D.20 closed `NO_CHANGE` (its losses were host stalls; the old `movestogo` budget kept, `fec8f22`), the fingerprint unchanged. **D.10 done 2026-11-27** (`cc08bc3`; on `master` as `db51df6`, PR #24): transparent huge pages for the page allocations on Linux, behind `LargePages`, on by default; `bench 13` 3,694,298 / EBF 2.324 with the option on and off on Windows and Linux (WSL2), `unsafe` sites still 17. **RAR-P62**, the maintainer's read in WSL2: one thread **+3.04%** NPS (95% +2.24% .. +3.84%), accepted by step 1. Its four-thread cell was not read: at `Threads=4` a depth-13 search on bench position 15 can run for minutes, on Linux and Windows and before D.10 too (RAR-P62); its fix is **D.19**, before the release (maintainer decision 2026-11-27). **D.11.1 and D.11.2 done 2026-11-27**: the donor inventory by licence at the head (`analysis/d111_donor_inventory_2026-11-27.md`; source scans, no build or game) and the maintainer's decision on it (PLAN D.11.2): what Rarog took from Reckless is kept as ideas and Reckless is no longer a donor. D.11.3.1, D.11.3.2 and D.11.4 were done the same day, documents and untracking only. **D.11.3.3 done 2026-11-27** (`43e6b35`): the code made Rarog's own, behaviour-neutral (`bench 13` 3,694,298 / EBF 2.324, no gate). Next executable leaf is **D.11.3.4**, the clock's fit: its registration, then the maintainer's tune and gate. **D.9.3 closed `NO_CHANGE` 2026-11-26** on `d9`, and a second session verified the close and corrected its reasons the same day (`analysis/d9_tablebase_policy_2026-11-25.md`, *D.9.3's design question* and *D.9.3's close verified*; deterministic 1T node counts and counters, zero games): all three engines meet the wall on root 30 and differ in the depth at which it arrives (Reckless 0.9.0 takes 99.5M nodes for depth 20 without tables; Stockfish 19 with tables has not finished depth 38 at 60M), and one window does not return inside two billion nodes. Ply clamps (`d_lmr2`, `bench 13` +14.65%; `d_ply2`, −10.30%) remove the deep tail and leave the stalls. The correction's reach into depth is the main accelerator: removing it (`d_corr0`, `bench 13` −36.29%) finishes every stalled read and cuts the short reads on the 48 roots at depth 36 from seven to two, but blinds root 14, and half doses on the tree's own tunables still move `bench 13` by 9.8% to 28.1%. Both a standalone patch and the decided-root clock containment are rejected now; the correction's reach carries to **F.6** and the hard bound's size to **H.3**, with triggers recorded. No game has tables on this kernel. **D.9 done 2026-11-27** with **D.9.4**, on `master` as `db51df6` (PR #24): `tools/diag/tb_activation.py` holds tablebase-root moves to today's clock, tested against the optimum a `diag` build prints, and the with-tables activation read is a release-qualification check in E.1 and E.3.4; its first read, **RAR-S140**, the `d9` head against 2.7.0, **passed** 2026-11-27: 464 of 464 clean tablebase wins converted, no time loss or fault, every move from a tablebase root. *Corrected 2026-11-27:* the recommendation no longer has that read count hard-limit stops; it starts inside the tables, where D.9.3's stall cannot occur. **D.9.3's repair candidate refuted 2026-11-26** on `d9` (`analysis/d9_tablebase_policy_2026-11-25.md`, *The repair candidate's read: the result*; wall time, zero games): WU with V2 under the clock ends roots 11 and 14 with tables but leaves 26 and 30 at the hard limit, and moves a stall onto root 14 without tables. No repair or gate; next is D.9.3's design question (`R3`). **D.9.3's clock read done 2026-11-25** on `d9` (`analysis/d9_tablebase_policy_2026-11-25.md`, *The clock read's result*; wall time, zero games): five of 96 first-move searches across four roots at 2+1 end at the hard limit, 88.1 s of the clock (roots 11, 14, 26 and 30 with tables, root 30 without tables); root 30 explodes without tables too, and the other 44 roots cost the same in both arms. The repair reopens by its trigger; its candidate, WU with V2, is built and its read is registered for an idle host. **D.9.3's repair search closed `NO_CHANGE` 2026-11-25** on `d9` (`analysis/d9_tablebase_policy_2026-11-25.md`, *The second variant read's result*; zero games): four rules differ from Stockfish's in a band window; each, and their union with late-move pruning at a winning beta, finishes root 26 and neither of the other two, and every one moves `bench 13`. D.9.2 closes `NO_CHANGE` with it, on its triggers. D.9.3 is held on its registered clock read, whose command is prepared for an idle host. Next after it: D.10. **D.9.3 diagnosed 2026-11-25** on `d9` (`analysis/d9_tablebase_policy_2026-11-25.md`, *D.9.3's diagnosis* and *D.9 from here*; zero games): the explosion is a defect whose unit is a window off the PV with beta in the decisive band, searched at a mate search's width inside and outside the tables; moving the band by ply in the table, an undecided probe ending its node, late-move pruning at a winning beta and the last two together were read as variants and none repairs all three roots, while Stockfish and Reckless pass them. D.9.3 stays research (the rule table against Stockfish, one more variant read, a clock read registered for an idle host), D.9.2 stays held on it, and no repair is implemented now. **D.9.2 falsified 2026-11-25** on `d9` (`analysis/d9_tablebase_policy_2026-11-25.md`, *D.9.2's result*): the probe after the table cutoff cut table reads 51.9% at −0.9% nodes but left a root short of its depth; the reorder reverted, the post-probe poll kept; the read found a search explosion with tables in every build (D.9.3, research). Next: D.9.3. **D.9.1 done 2026-11-25** on `d9`: six option and loading repairs (PROTO-9, PROTO-14, PROTO-12, A4, PROTO-15, PROTO-24), every default unchanged and the fingerprint exact; PROTO-10's `go movetime` start rule withdrawn as a false premise (`NO_CHANGE`, the box alone applies by design). Before it, **D.9 researched 2026-11-25** (`analysis/d9_tablebase_policy_2026-11-25.md`, zero games): CCRL rates with 4- to 6-man tables and no Rarog pool loads them; the policy is Stockfish's and closes `NO_CHANGE`, the local 3–6-man suites pass on the kernel; the non-ASCII `SyzygyPath` (PROTO-24) and the cached empty path are confirmed live; D.9.1 (option and loading repairs) and D.9.2 (the probe after the table cutoff, prediction frozen) are ready; the `shakmaty-syzygy` port is not made now. **E.4.0.1 done 2026-11-24** (RAR-O13): inside the kernel, Stockfish 16's classical evaluation is **+80.3 ± 10.8** Elo over Rarog's at equal nodes and **+68.8 ± 10.4** at 3+0.03 with the bridge's 8.8% returned; Stockfish 11's **+74.4 ± 10.6** at equal nodes. Above the +25 rule, so a rebuild is not ruled out. **E.4.0 done 2026-11-24** (`analysis/e40_donor_and_form_2026-11-24.md`, RAR-E74): the donors' extra wins are decided with heavy material, and on `hce-v4-tb` game results rank Rarog's evaluation above both donors there. The maintainer accepted the rebuild in `sf_11`'s form, fitted by games (E.4.4, after the release with E.4's other units); the fitting method is E.4.5. **D.8 done 2026-11-24, the simplification programme, on `master` as `70ac02e` (PR #23):** the census tool; the in-file tests in child files; one `score` module, the `eval`/`tt` cycle ended; `board::geometry` and one attacked-square test; `board.rs` 3,264 → 841 and `search/mod.rs` 3,701 → 850 lines; visibility follows use; the family masks deleted; bench and WAC under `src/tools/` with `tests/common`; the review's lints on with every suppression an `#[expect]` with its reason; three never-run seeds deleted after a replay of 202 gate games; eight items closed `NO_CHANGE`. Fingerprint 3,694,298 throughout, no NPS regression. Next: D.9. **D.16 done 2026-11-24.** D.16.3 closed `NO_CHANGE` (`analysis/d163_history_prefetch_2026-11-24.md`): its one item, the quiet-scoring history loads prefetched four moves ahead, read −4.74% (−6.49 to −2.99) on the bench and −3.67% on game positions, and was reverted, the source as before. Next: E.4.0.1. **D.16.2 done 2026-11-24** (`analysis/d162_bench_vs_play_2026-11-23.md`): both reads on two accepted speed changes. The table prefetch read bench +0.27% (−0.08 to +0.62) and games +0.70% (+0.44 to +0.95), agreeing by 0.007 points under the frozen rule; the node work read +1.23% and +1.29%. The bench read stays the speed read. **D.16.1 done 2026-11-23** (`415ec4f`): the game-position speed read, `tools/nps_read.py --positions tools/nps_positions_v1.jsonl`, 200 positions from RAR-S139's games drawn by thinking time, 186,000 nodes, Hash 64, a fresh process a position, the bench read's pools, estimator and steps; its self pair read −0.16% [−0.41%, +0.08%], none disturbed, step 1 in 6.6 minutes. **D.16.3.1 done 2026-11-23** (`analysis/d1631_node_profile_2026-11-23.md`): on E.0's 281 positions the head costs 412.7 ns a node against Stockfish 16 HCE's 311.2; the search side is +76.7 of the +101.5, the evaluation +31.5 (a third, not E.0's sixth), the table −7.3, the board level. Quiescence nodes are 32.7% of the kernel's tree and 46.9% of Stockfish's; per full-width node the kernel's node body is within 5% of Stockfish's, so most of the search side is the tree's shape (about 22 ns) and the kernel's own mechanisms (about 54: correction, threat maps, a dearer quiet). One neutral item reaches 1% of the samples (the quiet-scoring history loads prefetched ahead, ceiling 3.5%), so D.16.3 keeps that one item; the pass's band is 0% to 3.6% of node rate (0 to +6 Elo, inferred), not 4% to 12%. D.7.8.5 at `3000+30`: 0 of 300 searches stopped inside an iteration, so it stays closed. No board function above the donor's: D.12.1 to D.12.4 stay held. **E.0 done 2026-11-23** (`analysis/e0_remaining_strength_2026-11-23.md`): Stockfish 16 HCE searches 1.32 to 1.42 times the kernel's nodes a second, two thirds of that in search-side work a node, a sixth in the evaluation and none in the board; the evaluation in the donor's shape is ranked first (+25 to +70, a prior), search-side work second (+6 to +20). **RAR-M92 read the same day:** the kernel on 1.35 times the clock −43.7 ± 11.8 Elo against Stockfish 16 HCE over 1,600 games, a gain of +58.3 ± 17.3 over the baseline, so 1% of node rate is worth about 1.67 Elo against the meter; no fault or time loss. **The order of work was decided the same day** (maintainer; the list under the holds table): D.16 next, its profile D.16.3.1 first. **Landed 2026-11-23 as `b862256` (PR #21):** D.6's review on the kernel (D.6.7's ply cap, D.6.29's stalemate rule, the rest closed or moved into E.4.2), the WAC band at 218, the Trinity record with D.16 and D.17; E.0 is next, on `e0-research`. **D.6.32 closed `NO_CHANGE` 2026-11-23, which finishes D.6's review on the kernel and D.6:** the shortest mate shows as late on Reckless (KQK's mate in three at depth 20 on both) and on Stockfish 18 (27), so it is the shared search shape, not Rarog's, and it costs nothing in games (depth 20 on KQK in about 11 ms); E.0 is next. **D.6.29 done 2026-11-23** (RAR-S139): quiescence scores a stalemate in Stockfish's narrow form (`64993ff`), accepted by the maintainer's decision with the gate stopped at 6,046 games, nElo +1.8 ± 8.8 (harm beyond about −7 excluded, no gain shown); fingerprint 3,694,298 / EBF 2.324. **D.6's review on the kernel finished 2026-11-23:** D.6.15, D.6.16, D.6.17, D.6.20, D.6.27, D.6.30 and D.6.31 closed `NO_CHANGE` (the transposing-rook and won-ending clock tests run again, `dfb593c`); **D.6.32** closed after it (above). **D.6.13 closed `NO_CHANGE` 2026-11-22** on the kernel: its aspiration fail-low update is Reckless's, pinned by the parity test. **E.4 reworked 2026-11-22** (maintainer decision): the hand-crafted evaluation's programme, opening with E.4.0's research for the donor (Stockfish 11, 16 or `9587eeeb`'s classical evaluation) and the form (a rebuild as D.7's, or repairs); E.4.1 the tuner's checks, E.4.2 the endgame knowledge D.6's review found (D.6.9, D.6.10, D.6.21 to D.6.26 moved there), E.4.3 the king-danger unit. Basilisk's donor evidence is copied into `analysis/hce_donor_evidence_2026-11-22.md`. **D.6.10 closed 2026-11-22, moved into E.4.2:** 15% of the kernel's games reach a pawnless family Stockfish 11 scales and Rarog does not. **D.6.9 closed 2026-11-22, moved into E.4's refit (now E.4.2):** the endgame scale still multiplies the whole score, but in the kernel's games the forms differ mostly in pure opposite-bishop endings (1.5% of positions, about 4% of the score). **D.6.8 closed `NO_CHANGE` 2026-11-22** on the kernel: a node is counted once, when a move is made, as Reckless counts, and tests pin it. **D.6.7 done 2026-11-22** on the kernel: the ply cap at the donor's 240, its score bands with it (`91bc561`), kept by RAR-S138 (no correctness fault where the cap binds; nElo −11.6 ± 15.2 over 2,000 games against the −13 harm rule); fingerprint 3,374,901 / EBF 2.316. **RAR-S137 read 2026-11-22** (D.6.7's review): the kernel's searches reach the ply cap in none at `3+0.03`'s node counts or ten-thirds of them and in 0.511% at twenty times them, all endings from iteration 16, where the eight-times line bound passes the cap; D.6.7 stays open for the maintainer's choice of form. **D.6.6 closed `NO_CHANGE` 2026-11-22** on the kernel: its picker hands over the TT move before generating any capture, as Reckless's does. **D.6.5 closed `NO_CHANGE` 2026-11-22** on the kernel: its estimate is Reckless's, the plain evaluation at an exclusion node, and a rule test pins it. **D.6.4 closed `NO_CHANGE` 2026-11-22** on the kernel: a fail low stores no move and the table keeps the older one, as Reckless's do, and the kernel has no IIR. **D.6.3 closed `NO_CHANGE` 2026-11-22** on the kernel: every recursive call types its child as Reckless's does, and a test pins each type. **D.6.2 closed `NO_CHANGE` 2026-11-22** on the kernel: its noisy stage generates the quiet queen promotion, which quiescence and ProbCut search; a quiescence test pins it. **D.6.1 closed `NO_CHANGE` 2026-11-22**, the first step of D.6's review on the kernel: castling is quiet in the kernel's one partition, as in Reckless's, so the classic's defect has no instance left; zero games. **Phase E gains E.0 the same day** (maintainer request, after RAR-M91): research on where the remaining strength is, speed, search, evaluation and their fit, the kernel the slowest of RAR-M91's twelve engines at 1.58M nodes a second against Stockfish 16 HCE's 2.16M; **E.4 gains five tuner checks** from Basilisk's C.2.1.2 and a review of the fitting method before its refit. **Landed 2026-11-22 as `94d7f72` (PR #20):** D.7, the compact kernel. **RAR-M91 observed the same day:** the merged build 3,500.6, fourth of twelve, 100.2 below Stockfish 16 HCE, RAR-M90 reproduced; Komodo 14.1 3,468.8, +43.7 over Dragon 3.3 HCE head to head; Basilisk's first Phase C build level with 1.11.0. **D.7.10 done 2026-11-20: RAR-S134 read**, the repaired kernel with Reckless's time manager against `d7classic` at **+63.8 ± 9.1 Elo** (`3+0.03`) and **+65.0 ± 8.3** (`10+0.1`), 2,000 games each, no fault or time loss; the fit (D.7.11) runs at `3+0.03`. **D.7.11 researched 2026-11-20** (`analysis/d711_fit_2026-11-20.md`, zero games): the clock's fifteen coordinates are held at the donor's values and not fitted at `3+0.03`; the surface is 225 coordinates (sixteen whole-unit seeds and eight inactive ones out, seven new ones in, four of the kernel's exchange values among them); rule 7c's shape is kept, about 13.5 hours to the first checkpoint and 40.5 to the ceiling; `--max-time-losses 0` is withdrawn, because the pinned runner cannot resume a tune it invalidated and the new clock's lowest forfeit slack is 54 ms; the fit's own contribution is read once, at its stop, since D.7.13's gate would pass without it. **D.7.11.1 done 2026-11-20** (`6843b16`): the pawn table's limit, the five exchange values and the singular margin's stored-PV step are seeds, 249 tuning options, the fingerprint unchanged. **D.7.11.2 done the same day** (`66a1f14`): the activation read on the registered tune build is the record's exactly and the surface is 225 coordinates, the coverage audit clean. **RAR-S135 registered the same day** (D.7.11.3): the finishing fit, before any game, seeds frozen. **D.7.11.4 done the same day**: the pilot's, the tune's and a read's drivers, each run once through its dry path. **The pilot played the same day** (RAR-S135): 64 iterations at 153.7 an hour, so 13.0 hours to the first checkpoint and 39.0 to the ceiling; one time loss, the host's by the registered rule (a stall held all fifteen slots in one 48-second window); not interrupted, so the pause is tested in the tune's opening minutes (an amendment, maintainer decision the same day). **D.7.11.5 done the same day:** the tune cleared, the maintainer's to run (D.7.11.6). **D.7.11.6 done 2026-11-21:** the tune quiet at its first checkpoint, 2,000 iterations and 60,000 games without a fault, the largest |z| 3.09 against the line of 3.69, no rail; the moves small; the pause passed. **D.7.11.7 done the same day:** theta against the start **+7.8 ± 9.1 Elo** over 2,000 games, not wholly below zero, so theta is baked (D.7.11.8 next); no gain shown, and no gradient left by the tune's two windows. **D.7.11.8 held 2026-11-21:** the bake is prepared, but two mate tests fail on the baked seeds (KQK's mate in 3 first at depth 20, not 8; the warm-table test's node comparison flips); it waits on the maintainer's decision on those tests. **D.7.11.8 done the same day, which closes D.7.11** (maintainer decision: the tests measure their depths on the seeds, and the sensitivity goes to D.6.32, after D.7): three test commits, then the bake (`16f93cb`), fingerprint **3,390,842 / EBF 2.317**. **D.7.12 done the same day** (`analysis/d712_score_2026-11-21.md`): `score cp` is printed on a scale fitted on the baked kernel's own games, +100 an even chance of winning, and `UCI_ShowWDL` adds the win, draw and loss rates (`78d4681`, `61c9c51`); output only, the fingerprint unchanged. **D.7.13 registered the same day as RAR-S136**: the fitted, repaired kernel (`eb84cce`, pext PGO) against `d7classic` by SPRT `[0,3]` at `3+0.03`, cap 20,000 pairs, with 2,000 games at `10+0.1` and 2,000 at four threads beside it; the dry runs passed, and the run is the maintainer's (about 3 hours 35 minutes). **D.7.13 done the same day: RAR-S136 read, H1** at 520 pairs (+79.9 ± 12.3 Elo at the stop), with **+67.0 ± 8.1** at `10+0.1` and **+73.3 ± 8.1** at four threads, 2,000 games each, no fault or time loss; the clock's check does not fire. **D.7.14: adopted the same day** (maintainer decision): the margin block restated in the kernel's options (69 coordinates), the changelog's entry for the new search, D.11's facts named, D.8.21 open; **RAR-M90 registered**, the pre-NNUE meter read again, the kernel against RAR-M89's thirteen engines pinned at their ratings. **RAR-M90 read the same day, which finishes D.7.14 and D.7:** the kernel **3,508.1 ± 8.2**, 96.6 below Stockfish 16 HCE and −100.6 head to head, +63.5 over 2.7.0 in the field, no fault or time loss in 7,800 games; the checkpoint rows carry it. `d7-kernel` reaches `master` as one squash through the maintainer's pull request; the review of D.6 on the new kernel opens in the next. **D.7.9 done 2026-11-20** with D.7.9.1: **RAR-R34 read the same day, kept**, Reckless's time manager against the hybrid at **+30.0 ± 8.8 Elo** (`3+0.03`) and **+18.6 ± 8.2** (`10+0.1`), 2,000 games each, no time loss, nor in 200 games at four threads; it spends 0.75 of the base in the first twenty moves against 0.60. Before it, D.7.9's screen (`analysis/d79_clock_2026-11-20.md`, zero games): on D.7.8's games the kernel spends its budget as the classic did (85–86%, about 620 ms left at the end), but about 11% less a move while its clock is above a second, and its undecided moves under 500 ms halved; the low-clock horizon's field read is not registered (RAR-R17's direct read −0.9 ± 8.0, and the horizon acts only at `3+0.03`); thirteen clock coordinates join the fit's surface with their own activation read, `TmHorizonPerSec` held at 50; the clock constants were Stockfish's and Reckless's seeds, never fitted on Rarog. **D.7.9.1 opened the same day** (maintainer decision): one donor's time manager instead of the hybrid, Reckless's, whose budget and five factors were tuned with its search (an "LTC" SPSA session of 160,000 games and a six-thread one of 200,000, verified at `8+0.08` and `40+0.4`), Rarog's guards kept; it lands before D.7.10. **D.7.9.1 ported and qualified the same day** (`38e947c`; `bench 13` unchanged, every factor live): RAR-R34 registered and read that day (above). **D.7.8 closed 2026-11-20** with D.7.8.12, the speed pass before the fit: the table's cluster asked for as soon as a move is picked, and one fixed-capacity list for every move list, **+2.71% pooled NPS** (+2.11 to +3.31) against `b88700a`, the fingerprint unchanged; the correction and pawn prefetch read +0.14% and was reverted (`analysis/d7812_profile_2026-11-20.md`). D.7.8.11's zero-game screen `NO_CHANGE` (the donor's live re-scoring of the root changed the next move in 0.96% of re-scores, under the frozen 1%), and D.7.8.7 moved to D.13, after D.7. **RAR-S133 read 2026-11-20** (D.7.8.10 `NO_CHANGE`): the kernel on a unit half the size through 65 tune options against the fitted seeds, nElo −4.9 ± 15.2 over 2,000 games at 100,000 nodes a move, the interval not wholly above zero. **RAR-S132 read 2026-11-19** (D.7.8.3 done): the root ordered by the kernel's own scorer, ties included (`4271031`), against D.7.8.2's kept state, nElo +4.1 ± 15.2 over 2,000 games and no fault in 200 at four threads, kept; fingerprint 3,320,355 / EBF 2.317. Found at zero games: the root's tie order alone moved the tree by a third; KQK's shortest mate is back from depth 8; KRK's mate shows at depth 12 as nine. **RAR-S131 read 2026-11-19** (D.7.8.2 done): quiescence and evaluation-only entries at the donor's depth (`e363908`) against D.7.8.1's kept state, nElo +1.2 ± 15.2 over 2,000 games, kept; fingerprint 3,348,508 / EBF 2.329. Found at zero games: KQK's mate in four is reported as six until depth 18, as the donor's search does. **RAR-S130 read 2026-11-19** (D.7.8.1 done): ProbCut's exchange bar at the donor's 2,536 against the fitted 1,024, nElo −7.2 ± 15.2 over 2,000 games, not wholly below zero, so 2,536 is the seed (`e63b652`); fingerprint 3,278,226 / EBF 2.313. **The tests rebuilt on the kernel 2026-11-19** (`38528bc`): the kernel allows a mate in one in 1 of 123 WAC positions where the classic allowed none (its quiet skip drops direct checks, a dropped Rarog form not retried in D.7), and solves 201 WAC positions at 50,000 nodes against the classic's 232. **D.7 audited and reworked 2026-11-19** (`analysis/d7_audit_2026-11-19.md`, maintainer decisions the same day): RAR-S128 stopped at its 2,000 checkpoint and its centres baked in (D.7.6 and D.7.6.2 done; compact fingerprint 3,488,485 / EBF 2.336), **+56.8 ± 9.5 Elo** over the donor's seeds, the two wrapper coordinates alone +24.9 ± 9.0; one fold defect found, ProbCut's exchange bar. **RAR-S129 read 2026-11-19:** the unfitted kernel −11.6 ± 10.0 Elo against the donor's hybrid at equal nodes, clouded by the root driver's rule on an interrupted iteration, which RAR-O09 (1) shared. No gate at this state. **D.7.7 done 2026-11-19:** the classic kernel deleted (`d23b9cf`), `bench 13` 3,488,485 / EBF 2.336 before and after; its baselines `d7classic` and `d7baked` archived. Next, in order: the audit's repairs (D.7.8), clock use (D.7.9, moved from D.6.28), the pre-fit read against the classic (D.7.10), the finishing fit (D.7.11), the reported score calibrated (D.7.12), the one gate (D.7.13), adoption (D.7.14); after D.7 every D.6 step, closed or open, is reviewed on the new kernel. **D.7.4 done 2026-11-18** (`analysis/d74_compact_kernel_2026-11-18.md`): the compact kernel reaches parity with its donor, layer A 47 kinds without a mismatch and layer B's deciding read a pass on `a344748`; the switch off costs no speed (−0.34%, a pass), and the compact kernel is 11.54% faster a node. **D.7.4.1 done 2026-11-18** (`analysis/d741_fold_2026-11-18.md`): the constants folded into Rarog's units by dimension and the scaffold deleted, layer A without a mismatch and the positions-visited check a pass; compact fingerprint 7,543,485 / EBF 2.422; position 202 found a downgraded-mate band the compact kernel searches far past its donor, open for D.7.8 or before D.7.6. **RAR-S126 read 2026-11-18** (D.7.5 done): the folded kernel unfitted against the classic, nElo −11.1 ± 15.2 over 2,000 games, not clearly negative, so D.7.6's fit is next; 1.2 plies deeper at the same time, won endings converted better, the loss before the ending. **RAR-S127 read 2026-11-18** (zero games): position 202's trees are the donor's line shape running to the ply cap once a mate is in view, not a port defect; the line bound contains it but moves the bench −36%, so nothing changes before D.7.6. **RAR-S128 registered 2026-11-18** (D.7.6): the fit over 241 candidate seeds, an activation read and a curvature sweep first, then one rule 7c run to 6,000 iterations; D.7.6.1 done 2026-11-18: the seeds are tune options, compact lines are held to eight times the depth (the bench unchanged), and the surface is 230 coordinates; the pilot and the run are the maintainer's. **D.7 opened 2026-11-16** (maintainer decision on RAR-O12 and D.7.2.3): the search rebuilt whole as one compact kernel in the donor's form (Rarog's additions not carried, each tried again only on the adopted kernel), fitted as one unit and gated once on a gain (`[0,3]`); if it does not gain, Stockfish's form next (D.7.10). **RAR-S125 read 2026-11-15: kept** (D.6.31 done): the null move no longer counted (`9d7b42f`), nElo +5.9 ± 15.2 over 2,000 games against the −13 rule; fingerprint 9,067,595 / EBF 2.479; Rarog, Basilisk, Stockfish and Reckless now count alike. **RAR-O12 read 2026-11-16** (D.7.2.4 done, D.7.2.3 concluded): at equal work in Stockfish's count the start was level (+0.5 ± 11.9); Basilisk's search programme gained 55.2 ± 16.6 more per move made; speed and clock add 51.6 ± 16.1 at the ends and 18.1 ± 15.6 at the heads for Basilisk; Rarog's head +60.5 ± 11.5 at equal work, +42.4 ± 10.7 on the clock. **RAR-O12 registered, held** (D.7.2.4): until every arm counts as Stockfish does. **RAR-O11 read 2026-11-15** (D.7.2.2 done): on the clock the start was level (Rarog 2.4.0 −11.5 ± 11.7 against Basilisk 1.10.2) and Basilisk's search programme gained about 65 more than Rarog's (Rarog 2.5.0 −76.3 ± 11.1 against Basilisk's head); **its equal-node reads compared unequal node units** (old Rarog releases predate D.6.8's count, both Basilisks count re-searches), so the per-node and speed readings are withdrawn until a work-equalised re-read; Stockfish dev's search unfitted on Rarog's evaluation is 34.3 ± 12.0 worse than Reckless's at equal work; Rarog's evaluation is the cheapest per call and the most accurate of the four; Rarog's head +68.4 ± 9.0 over Basilisk's head (RAR-O10 (c)). **RAR-O10 read 2026-11-14** (D.7.2.1 done): against Stockfish 19 on 10,000 game positions, anchors passing, Rarog's evaluation is more accurate than Basilisk's (skill +0.0123 [+0.0016, +0.0235]; Basilisk's leads only with 10 to 24 pawns of material), and at 100 ms a move Basilisk's moves lose ×1.078 Rarog's (interval including zero), more with the most material; H1, Basilisk's lead is its search and fit, gains weight; not Elo. **RAR-O09 match (1) read 2026-11-14** (D.7.2 done): Reckless's hybrid **+3.47 ± 8.37** over the head at equal work, 3,000 games, valid by a recorded deviation (110 donor moves 3 to 5 nodes over budget); PLAN D.7's rule does not fire, D.7.3 to D.7.9 are held by the maintainer, and matches (2) to (4) stay optional (scope cut before any game, maintainer decision 2026-11-14). **D.7.0 closed 2026-11-13** (`analysis/search_shape_inventory_2026-11-13.md`): about a hundred departures from the donor, the new kernel in the donor's units, parity by decision records and tree statistics; D.7.1.1 gives the Colosseum wrapper a move time, a per-side node budget and a foreign arm. **RAR-M87 read 2026-11-13: a loss,** the 2.7.0 head G −7.6 Elo [−14.4, −0.7] below 2.6.0 against a five-engine field, +10.1 ± 8.7 head to head; the maintainer decided after the result to ship 2.7.0 as it is. **D.6.8 closed 2026-11-13** (RAR-S124): each position counted once (`ba1d2cd`) kept by its case-2 read, nElo −6.2 ± 15.2 against the −13 rule over 2,000 games; the same depth and time a move, nodes a move ×0.826, the count's unit; fingerprint 9,077,016 / EBF 2.481. **Landed 2026-11-13 as `89b4a92` (PR #17):** D.6.1 to D.6.7, RAR-O08 and the roadmap rework. **RAR-O08 read 2026-11-13:** three donor searches on Rarog's evaluation, six matches of 3,000 games. Reckless's search leads the head by 22.5 ± 7.9, Stockfish dev's trails Reckless's by 88.7 ± 7.7 and is level with Stockfish classical's (+4.4 ± 8.1), and the head leads Stockfish classical's by 59.8 ± 8.1. **PLAN reworked the same day** (`analysis/search_shape_decision_2026-11-13.md`): D.7 is the search-shape step, the kernel rebuilt whole as one compact kernel if D.7.2's reads or the maintainer say so, ahead of the open D.6 leaves, equal strength accepted; large pages on Linux is D.10 and the originality disclosure D.11; 2.7.0 is cut before D.7. **D.6.8 ready for implementation 2026-11-12** (RAR-S123): 16.1% of the node count on `bench 13` is a position counted again, mostly the hand-off to quiescence (12.3%) and the exclusion search (2.9%), so reported `nps` reads about 19% high; the fix counts each position once, gated by case 2. **D.6.7 closed 2026-11-11** (RAR-S122): the line bound (`aee0b3b`), which holds every line to twice the iteration's depth as the extension budget's comment states, reached the cap of its case-3 gate without a bound, nElo −1.0 ± 6.2 over 12,000 games, and is kept; that is no harm beyond about −5, not a gain. It cuts the searches reaching the ply cap at `60+0.6`'s node counts from 72 to 2 on replayed gate games (RAR-S121); fingerprint 11,477,040 / EBF 2.537. **D.6.6 closed `NO_CHANGE` 2026-11-11** (RAR-S120): generating captures after the TT move could save at most 0.82% of search cycles on replayed gate games, under the frozen 1%, and would reorder the top capture at 0.11% of nodes; C.12's "several percent" is superseded. **D.6.5 closed `NO_CHANGE` 2026-11-11** (RAR-S118, RAR-S119): under the donor's plain estimate LDSE fires at 23.8% of exclusion nodes on replayed gate games, but a paired probe finds the decision changed at only 1.96% of singular attempts, under the 2% floor; where it changes, the plain estimate is right 747 to 273 and cheaper, too rare to gate. Its re-entry sub-item closes `NO_CHANGE` too. **D.6.3 and D.6.4 closed `NO_CHANGE` 2026-11-11,** after both lost their gates. D.6.4 (RAR-S117, a replay of 60 gate games under eight arms): the store change's smaller tree and extra depth are IIR firing at revisited fail-low nodes (held, the depth gain falls from 0.66 to 0.07), and with the consumers held the kept move orders no better than the best-scoring one (1.022 of its nodes), so nothing is left to gate and the refit is not the right rework. D.6.3: its gate's H0 is weak evidence (RAR-M86: the case-3 gate reverts 34% of neutral repairs), nothing in its games differs and no mechanism points to a gain, so its rework is not gated. Both return only inside the search re-fit (F.6). New lead, D.6.27: IIR has no node-type condition. **RAR-S115 read 2026-11-11: H0.** D.6.4's store of no move at a fail low (`45adef3`) lost its gate, nElo −14.7 ± 13.8 at 2,452 games with mean depth up 0.89, and is reverted (`5d60017`); the fingerprint stays 13,038,236. **RAR-S114 read 2026-11-11: H0.** D.6.3's typing of ProbCut's verification children as all nodes (`d15050a`) lost its gate, nElo −3.7 ± 6.9 at 9,662 games, and is reverted (`91265f2`); the fingerprint stays 13,038,236. **D.6.2 closed 2026-11-10:** the queen push in quiescence and ProbCut (`ee0b3e4`) accepted by SPRT `[0,3]` at nElo +12.2 ± 6.5 over 11,108 games (RAR-S108); fingerprint 13,038,236 / EBF 2.540. **D.6.1 closed 2026-11-10:** castling classed quiet (`72c4e60`) kept by its harm read, nElo −4.9 ± 15.2 against the −13 rule (RAR-S107). **Landed 2026-11-04 as `c69761d` (PR #13):** D.2 closed `NO_CHANGE` (RAR-M83: four threads are worth 1.37 doublings of Rarog's own time against Reckless's 1.49 and Stockfish's 1.54; one logical CPU per physical core is the placement for every rated multi-thread read); D.3 done, with the protocol behind `src/uci/`; D.5.24's `Hash` bound and D.6.15's draw verdicts. Triumviratus is registered as a mechanisms-only donor and its small gains wait in Phase H. **Landed 2026-11-04 as `5efe16f` (PR #14):** E.3.2's build names (`sse42` +8.06% over `base`, RAR-P55) and E.3.3's universal binary (RAR-P56: +0.45% over the pext build), the x64 release asset, whose Intel SDE selection matrix passed in the first `Release` run. **Landed 2026-11-06 as `7d5fc06` (PR #15):** D.4.3's search-path perft; D.4.4's pricing instrument (fifteen of sixteen labels plant-validated; razoring's probe reproduces its decisions but its label stays out of screens, `analysis/pruning_pricing_card_2026-11-04.md`); D.4.5's loss-table tool done 2026-11-05, its run on the C head withdrawn before any reading and the read moved to H.3, on the network head's games (`analysis/loss_table_card_2026-11-05.md`, sections 10–11). The roadmap was reordered the same day so that its numbering is the order of work, with no step waiting for a later one (HISTORY's number map): D.5's repairs, D.6's candidates, D.7, D.8 and D.9, then Phases E to H in order. D.4.6 closed `NO_CHANGE` 2026-11-06, which finishes D.4: no counter beats the pooled builds, so the pooled read stays the speed check, and a per-process two-state lead goes to H.4 (`analysis/identical_tree_counters_card_2026-11-05.md`). Finished steps' records: PLAN and `docs/archive/PLAN-phaseD-done-2026-11-04.md` |
+
+### Holds and obligations
+
+| Open hold / obligation | Resume or resolve when | Must be resolved before |
+|---|---|---|
+| Originality, resolved 2026-11-30 (D.11 done): what Rarog took from Reckless (AGPL-3.0 since 2026-01-26) is kept as ideas by maintainer decision 2026-11-27 (PLAN D.11.2); Reckless is not a donor or named as one in the code or the documents, and README credits it for ideas. The code is Rarog's (D.11.3.3, `43e6b35`), the patches and trace tool left the tree (D.11.3.1), and 22 of the clock's 23 constants differ from the values taken (D.11.3.4; `TmOverheadMs` 15 is the fit's own optimum). The published history still holds the untracked patches | **D.15.1** ships `LICENSE` and Fathom's MIT notice in the archives; **D.18** prunes the historical records and the public history that study Reckless | The release after 2.7.0 |
+| Constants not fitted on Rarog after D.7.11 (`analysis/d711_fit_2026-11-20.md`, *What stays unfitted*): the clock's twenty-three (Rarog's since 2026-11-30: nineteen fitted, RAR-R35, three chosen and read, RAR-R36); the two thread spreads; `LazyMargin` against the new kernel; sixteen whole-unit seeds, fitted once in whole units. PROCESS's margin block is restated in the kernel's options (D.7.14, 2026-11-21) | Each at its owner step, where it is noted: the clock done at D.11.3.4 (2026-11-30); the spreads at **G.1**, on a four-thread deficit; `LazyMargin` at the next evaluation change (**E.4**, then **F.4.1**) through the margin block (69 coordinates since **D.7.14**); the whole-unit seeds at **F.6**; the eight seeds no bench reaches at **D.8.21**, open since D.7.14, which asks whether any is removed | The margin block before any evaluation change is registered; the others at their steps |
+| D.12.1 to D.12.4, the board rebuild's leaves: held 2026-11-23 on E.0's packet, the board's work a node being level with Stockfish 16's (94 ns against 89; 88.2 against 88.0 in D.16.3.1's profile, which showed no board function above the donor's) | D.12.0 shows a board function that costs more than the donor's | F.1's board events, which D.12.0 serves |
+
+Follow the earliest unblocked leaf in the register's order, which the board's Now shows. Since 2026-11-13 (maintainer decision) that order leaves the numbering in two places: D.6.8 first (done 2026-11-13), then D.7 ahead of the other open D.6 leaves, each of which is asked first whether it is still an issue on the kernel D.7 leaves behind. 2.7.0, an unscheduled release with no step, was cut 2026-11-13 before D.7; the Basilisk check for new ports ran the same day (`analysis/basilisk_check_2026-11-13.md`: D.6.29, D.6.30, evidence for D.6.28, inputs to D.7.0). Held items stay unticked in place. Since 2026-11-19 (maintainer decisions, `analysis/d7_audit_2026-11-19.md`) D.7's open steps run in ascending order, D.7.7 to D.7.15, one at a time, and the review of every D.6 step on the new kernel follows D.7 in the next pull request. Since 2026-11-22 (maintainer decision) E.0, the research on where the remaining strength is, runs right after that review and ahead of D.8, and may reorder what follows it.
+
+**Order of work from 2026-11-23** (maintainer decision on E.0's packet; every step keeps its number, a Phase E number inside Phase D's work included, and the board's Now follows this order):
+
+1. **D.16**, the speed read and pass: D.16.3.1 (the profile beside Stockfish's, done 2026-11-23), D.16.1 (done 2026-11-23), D.16.2 (done 2026-11-24), D.16.3 (`NO_CHANGE` 2026-11-24); done 2026-11-24.
+2. **E.4.0**, the evaluation's donor and form: E.4.0.1 (the donor's evaluation inside the kernel), then E.4.0's decision.
+3. **D.8** to **D.11** in ascending order.
+4. **D.12.0** only; D.12.1 to D.12.4 are held (the table above).
+5. **D.13**, **D.14**, **D.15**, **D.17**, then **D.18**, the repository's pruning, before the release (maintainer request 2026-11-26; the order otherwise stands, E.4's units after the release).
+6. **Phase E** as numbered: E.1, E.2, E.3, then E.4.1 onward.
 
 ## Phase D — Clock, threads, robustness
 
@@ -4392,7 +4424,8 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
       hard-limit stops, to measure D.9.3's cost with tables. It cannot:
       the read starts from 3 to 6 men, every root is in the tables, and
       the 7-to-8-man explosion D.9.3 measured cannot occur in it.
-      **Done 2026-11-27** on the maintainer's yes (2026-11-26).
+      **Done 2026-11-27** on the maintainer's yes (2026-11-26); on
+      `master` as `db51df6` with D.10 (PR #24).
       `tools/diag/tb_activation.py` holds a tablebase-root move to today's
       clock: `budget`'s soft bound under its hard bound and Rarog's
       reserve, the constants read from `src/search/time.rs` (`4ad82cf`).
@@ -4481,7 +4514,8 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
       pool in WSL since `1015348`. Its rule and prediction are in the
       record. The WSL instrument may not resolve a few percent (RAR-P57);
       the retry trigger for a `NO_CHANGE` there is a native Linux host.
-  - **Read 2026-11-27, DONE** (RAR-P62, the maintainer's run in WSL2,
+  - **Read 2026-11-27, DONE**, on `master` as `db51df6` (PR #24)
+    (RAR-P62, the maintainer's run in WSL2,
     mode `madvise`): one thread **+3.04%** NPS with the option on (95%
     +2.24% to +3.84%; four copies, two cycles, no disturbed cycle, the host
     at 0.5% and 0.7% before the cycles), accepted by step 1; the on arm 284
@@ -4499,7 +4533,7 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
       is unaffected. Recorded in RAR-P62 with its evidence; the fix is
       **D.19** (maintainer decision 2026-11-27). Until it lands
       `nps_read.py --smp` cannot read a cell on `bench 13`.
-- **D.11 Originality disclosure before the release cut: the donor material named, the licence settled, the notices shipped with the binaries — `R2`, then `M`.** A
+- **D.11 Originality disclosure before the release cut: the donor material named, the licence settled, the notices shipped with the binaries — `R2`, then `M`, DONE 2026-11-30.** A
   small research step with its implementation. Added 2026-10-23 by
   maintainer decision. It held the 2.7.0 cut until 2026-11-13, when the
   maintainer lifted the hold for 2.7.0; the release after 2.7.0 does not
@@ -4625,14 +4659,15 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
   - No release carries the compact kernel yet; its source is on public
     `master` since PR #20.
   Licence route decided 2026-11-23 (D.11.2): GPL-3.0 kept, Stockfish the
-  primary donor, Reckless ideas only.
+  primary donor, Reckless ideas only; amended 2026-11-27 (D.11.2): what
+  was taken is kept as ideas, and Reckless is no longer a donor.
   The step's four items are carried by D.11.1 to D.11.4 below, item 4
   with D.15.1; the falsifier and stop rule above stand. Refitting donor
   constants stays outside this step under route 1 of D.11.2; under
   route 2 each refit is its own registered experiment, named by D.11.3.
   D.11 closes when D.11.1 to D.11.4 are done and D.15.1 ships the
   notices.
-    - **D.11.1 The donor inventory by licence, on the release head — `R2`.**
+    - **D.11.1 The donor inventory by licence, on the release head — `R2`, DONE 2026-11-27.**
       Item 1's rerun, widened from `src/` to everything tracked:
       - each donor's licence at each version Rarog read (Reckless's three
         periods above; Stockfish and Triumviratus GPL-3.0; Fathom MIT), in
@@ -4653,7 +4688,24 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
       Output: the inventory in the review (`analysis/`), which D.11.2
       decides on and D.11.4 publishes. Closes when it covers the source,
       the tools and the documents at the release head.
-    - **D.11.2 The licence decision — `R2` card, then a maintainer decision.**
+      *Done 2026-11-27* (`analysis/d111_donor_inventory_2026-11-27.md`; source scans at the
+      head, no build or game). Every Reckless version Rarog took code from
+      is AGPL-3.0; Stockfish and Triumviratus are GPL-3.0, Fathom MIT. From
+      Reckless the head holds the kernel's shape, the clock's formula and
+      its 22 constants, 32 of the kernel's 251 shipped seeds at the donor's
+      values, the ply cap 240, the two transcribed places and, new since
+      2.6.0, eleven move-loop fragments in `compact/node.rs` and
+      `quiescence.rs` that keep Reckless's text and names (255 and 53
+      tokens). Not shipped: the three oracle patches, `Seeds::DONOR` and two
+      parity constants. B.2's 37 constants shipped in 2.5.0 to 2.7.0 and
+      left with the classic kernel. No candidate the document scans found
+      quotes donor code beyond a single expression; 82 source comments say
+      "the donor" without naming
+      it. Not covered: the move-similarity screen, which needs the head's
+      binary and is owed before D.11.4 quotes a figure; shared runs under
+      20 tokens; Fathom's upstream commit. The recommendation for D.11.2 and
+      D.11.3 is the inventory's last section, not taken.
+    - **D.11.2 The licence decision — `R2` card, then a maintainer decision, DONE 2026-11-27.**
       After D.11.1. The card states, from the inventory, what each route
       costs (`analysis/coda_read_2026-11-23.md`, *What AGPL is*):
       1. *Relicense as AGPL-3.0-or-later.* `LICENSE`, `Cargo.toml`, README
@@ -4693,40 +4745,148 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
       README line on how Rarog is developed, the study material in the
       public repository, and the git history, which keeps the patches in
       published commits.
-    - **D.11.3 The decision carried out — `I1`, or registered experiments under route 2.**
-      After D.11.2. Route 1: the licence files, `Cargo.toml`, Reckless's
-      copyright notice where its material is, the patches labelled,
-      PROCESS and `docs/rules/research.md` where they name the licence, and a `CHANGELOG.md`
-      entry. Route 2: each part D.11.1 lists reimplemented or refitted as
-      its own registered experiment (the clock's constants as a registered
-      tune, read as Coda read its retune: values that return near the
-      donor's are functional optima, not a failure), the patches out of
-      the tree or labelled, and the boundary rewritten. Engine and
-      documentation changes in separate commits.
-      *Route 2 since 2026-11-23:* the boundary is already rewritten
-      (PROCESS); the patches leave the tree, untracked with
-      `git rm --cached` so the local bytes stay. Under the rule of that
-      day a retune seeded from a Reckless value is still a port, so a
-      refit starts from Rarog's own derivation; whether Coda's convergence
-      argument changes that is this step's question.
-    - **D.11.4 The disclosure, on Coda's model — `M`.**
-      After D.11.3; item 3 in Coda's form (the read, *How Coda discloses
-      its sources*):
-      - the review in `analysis/`, dated and kept as a living record: why
-        it exists, the principle applied (ideas and functional constants
-        against expression), the licence table at the version read, one
-        section per donor (what was taken, what was not, what was done,
-        with the commits), its scope and what is still open, "not legal
-        advice", and an invitation to open an issue;
-      - a notices file at the root for derived and studied material
-        (Reckless's notice where its material is, Fathom's MIT notice),
-        separate from `LICENSE`, shipped in D.15.1's archives;
-      - README's *Acknowledgements* and *License*, short and for users:
-        the donors by licence with what each gave (Stockfish 11's
-        evaluation design, Reckless's search shape, clock and some
-        constants, Fathom's probing) and the licence's history in a
-        sentence or two;
-      - PROCESS's boundary saying what crossed and that it is disclosed.
+      *Decided 2026-11-27 (maintainer, on D.11.1's inventory), amending
+      2026-11-23's route 2:* what Rarog took from Reckless is kept as
+      ideas. Reckless is no longer a donor and is named as one neither in
+      the code nor in the documents; README may credit it for ideas, as it
+      credits Stockfish. The kernel's shape stays, its move-loop fragments
+      are rewritten in Rarog's own names and order, and the comments state
+      ideas and invariants without naming a donor. The clock stays and its
+      constants are fitted on Rarog (D.11.3.4); the 32 seeds still at the
+      donor's values stay as functional constants. The three Reckless
+      patches leave the tree, and the parity test with its donor table
+      leaves with the code changes. No similarity screen or other
+      comparison is owed: on a hand-crafted evaluation Rarog plays
+      differently. The open questions are settled: the study material in
+      `analysis/` and the ledger is pruned with D.18; the git history stays
+      as published, not rewritten; the licences shipped are Rarog's GPL-3.0
+      and Fathom's MIT notice (D.15.1); README's line on how Rarog is
+      developed stays the maintainer's. Of the inventory's recommendation,
+      items 1 to 4, 7 and 8 are taken; 5 (the clock replaced by
+      Stockfish's) and 6 (the seeds refitted) are not.
+    - **D.11.3 The decision carried out — `I1`, then a registered fit, DONE 2026-11-30.**
+      After D.11.2. The decision of 2026-11-27 in four sub-steps, engine and
+      documentation changes in separate commits. Closes when all four are
+      done.
+        - **D.11.3.1 The Reckless patches and trace tooling untracked — `M`, DONE 2026-11-27.**
+          The three `tools/oracle-hybrids/reckless-0756957-*.patch` and
+          `capture_trace.py`, which captured the twin's decision records,
+          left the tree with `git rm --cached`; their bytes stay on this
+          machine, ignored. The folder's README keeps the Stockfish
+          hybrids and the tree statistics only. The published commits that
+          hold them stay as they are.
+        - **D.11.3.2 The rules without Reckless as a donor — `M`, DONE 2026-11-27.**
+          PROCESS's independence boundary, `docs/rules/research.md`, Phase
+          F's rules and GUIDE's prompt: an AGPL or unlicensed engine teaches
+          ideas only and is not named as a donor; what Rarog took earlier is
+          kept as ideas, made Rarog's own by D.11.3.3 and D.11.3.4. The
+          historical records that study Reckless (the analyses, the ledger,
+          PLAN's closed steps) are D.18's to prune.
+        - **D.11.3.3 The code made Rarog's own — `I1`, DONE 2026-11-27.**
+          Behaviour-neutral, from the inventory (`analysis/d111_donor_inventory_2026-11-27.md`).
+          Held until the host is idle, since it builds and tests (Basilisk's
+          SPRTs run on it on 2026-11-27), and resumed on the maintainer's go.
+          - the kernel's move-loop fragments that keep Reckless's text and
+            names (`src/search/compact/node.rs`, `quiescence.rs`; the
+            inventory's *1*) rewritten in Rarog's own names and order, with
+            the shared type names (`StackEntry`, the `PlyArray` reference)
+            renamed;
+          - the parity test (the kernel's `parity.rs`) and the donor
+            seed table `Seeds::DONOR` removed, with the tests that read it
+            moved to the shipped table or removed;
+          - every comment that says "the donor" or names Reckless rewritten
+            to state the idea or the invariant without naming a donor
+            (engine rules, *Comments*).
+
+          Contract: `bench 13` 3,694,298 / EBF 2.324 exact; debug and
+          release tests, `cargo fmt --check` and clippy at zero warnings;
+          `git grep -i reckless -- src tests` empty, and "donor" left only
+          in the `donor-eval` feature's names. It reproduces the fingerprint,
+          so it takes no strength gate (gating case 1).
+
+          *Done 2026-11-27* (`43e6b35`; deterministic, no game). The
+          node's and quiescence's move-loop fragments are rewritten in
+          Rarog's names and order (`anchor_ply`, `child_depth`,
+          `hash_move_score`, `searched_quiets`; the ply before the cut
+          flag), the stack's types are `PlyStack` and `PlyFrame`,
+          `parity.rs` and `Seeds::DONOR` are gone with their tests moved
+          to the fitted table, and the comments state the idea or name
+          Stockfish. `originality_scan.py` against Reckless `0756957`
+          finds 19 shared runs of 20 tokens or more, 515 of 206,011
+          tokens, none in the node, quiescence or the stack: the probes'
+          name list, an artefact of the blanked strings, and the
+          boilerplate the inventory lists (ignored `analysis/artifacts/d1133-rewrite-2026-11-27/`).
+          `bench 13` 3,694,298 / EBF 2.324; debug and release tests, the
+          texel and tune library tests, `cargo fmt --check` and clippy
+          clean; `git grep -i reckless -- src tests` empty, and "donor"
+          only in the `donor-eval` feature's code.
+        - **D.11.3.4 The clock's constants fitted on Rarog — `R2` registration, then the maintainer's tune and gate, DONE 2026-11-30.**
+          After D.11.3.3; moved from H.3 (maintainer decision 2026-11-27).
+          The budget's seven constants (`src/search/time.rs`, made tune
+          coordinates first) and the soft limit's fifteen (`Tm*`), fitted on
+          Rarog's games as one registered tune from their present values.
+          The clock is kept as an idea and its constants become Rarog's;
+          values that return near their start are functional optima, as
+          Coda read its own retune. The registration names the control
+          (D.7.11's clock trigger asks `10+0.1` or longer), the activation
+          read (the clock acts only in clock play, never in `bench`), the
+          gate and bracket under the gating rules, and the budget in hours;
+          the tune and the gate are the maintainer's runs.
+
+          *Registered 2026-11-29* (RAR-R35, before any game). `5200dae`
+          made the budget's seven constants tune coordinates and `c86c79a`
+          holds the soft share at zero or above, both behaviour-neutral
+          (`bench 13` 3,694,298 / EBF 2.324). The activation read at
+          `10000+100` leaves three inert (`TmEvalFloor`, `TmHardScale`,
+          `TmCyclicHardScale`), so 19 are fitted: one rule 7c run at
+          `10+0.1`, ceiling 6,000, about 46 hours to its first
+          checkpoint, then theta against the start in 2,000 games at
+          `10+0.1` and at `3+0.03`, baked unless either interval lies
+          wholly below zero. The maintainer delegated the runs for the
+          night of 2026-11-29; the agent's decisions are listed in
+          RAR-R35 for review. The pilot passed (16 iterations, 1,330
+          games an hour, no fault); the tune started 2026-11-29 22:37
+          UTC. The maintainer stopped it 2026-11-30 at 423 iterations:
+          the read over the whole run is quiet (largest |z| 2.08 against
+          3.00), so theta-423 is Rarog's fit by that decision (RAR-R35,
+          Amendment 3). Both keep reads passed (theta-423 against the
+          start −2.3 [−11.2, +6.7] Elo at `3+0.03`, +3.6 [−4.2,
+          +11.5] at `10+0.1`), and `6d73423` bakes the 19 values, the
+          fingerprint unchanged. Left: the three inert constants. The
+          maintainer chose values of Rarog's own choosing, each read for
+          harm, `TmCyclicHardScale` at a `movestogo` control on fastchess
+          (Colosseum has no such control yet; requested 2026-11-30).
+          *Registered 2026-11-30* as RAR-R36: `TmEvalFloor` 8,500,
+          `TmHardScale` 7,000 and `TmCyclicHardScale` 40,000, kept unless a
+          harm read's interval lies wholly below zero, and any time loss
+          at `40/10` or `40/1` is a defect analysed first. `sprt.ps1` now
+          plays a moves-per-period clock and a categorical read on one
+          tune build.
+          *Read 2026-11-30:* A +1.0 [−6.5, +8.6] Elo at `3+0.03`, B +0.5
+          ± 8.2 at `40/10`, C −3.5 ± 20.9 at `40/1`: no harm. B's
+          twelve time losses, nine by the defaults, are a defect of
+          Rarog's `movestogo` budget (D.20), so nothing is baked yet.
+          *Done 2026-11-30.* The losses were traced to host stalls
+          during the maintainer's Python uninstall (RAR-R36, *The losses
+          were the host's*), D.20 closed `NO_CHANGE`, and all three values
+          are baked: `TmEvalFloor` 8,500 and `TmHardScale` 7,000
+          (`1ea53c3`), `TmCyclicHardScale` 4.0 on the old budget
+          (`fec8f22`). Of the clock's 23 constants 22 now differ from the
+          values Rarog took: 19 fitted on Rarog's games, three chosen and
+          read for harm; `TmOverheadMs` returned to 15 in the fit, a
+          functional optimum; `TmFailHighTarget` was always Rarog's.
+          `bench 13` 3,694,298 / EBF 2.324 throughout.
+    - **D.11.4 README's acknowledgements and licence — `M`, DONE 2026-11-27.**
+      Short and for users, in the form Stockfish's and Reckless's READMEs
+      use (maintainer decision 2026-11-27, replacing the disclosure on
+      Coda's model). *License*: GPL-3.0-or-later, and Fathom under MIT.
+      *Acknowledgements*: Stockfish (the classical evaluation's design, many
+      search and engine ideas), Reckless (ideas for the search and the
+      clock), Triumviratus (testing and measurement methods), Fathom, the
+      Chess Programming Wiki, and CCRL with the engine testers. No notices
+      file and no public review: the licences shipped are `LICENSE` and
+      Fathom's notice, in D.15.1's archives. The line on how Rarog is
+      developed stays the maintainer's to add.
 - **D.12 Board review and rebuild: the contract audited, each component read against the donors' boards, rebuilt where another form measures better — `R2`, then `I2`/`V`.**
   Added 2026-11-14 (maintainer: the board implementation is revisited in
   depth), on the model of Basilisk's B.7 (audit and instruments, review,
@@ -5599,6 +5759,96 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
   - Until it lands `nps_read.py --smp` cannot read a cell on `bench 13`.
     A `CHANGELOG.md` entry as a fixed defect when it lands.
 
+- **D.20 The clock under `movestogo`: no time losses at cyclic controls — `R2` card, then `I1`/`V`, NO_CHANGE 2026-11-30.**
+  Added 2026-11-30 from RAR-R36 (rule 2): before the release, its register
+  row ahead of D.18's, which stays Phase D's last step. CCRL's 40/15 sends
+  `movestogo`, and Rarog's first games under it lost twelve of 2,000 on
+  time at `40/10` (fastchess), nine on the present defaults: at the ends
+  of 40-move periods, each loser's clock spent before its last moves, no
+  single move stalling. The likely mechanism, untested: the cyclic base is
+  the whole average share and the soft-limit factors, whose product
+  averages above one, multiply it; Stockfish's cyclic budget gives a move
+  0.88 of its share and caps the hard bound by the moves to go.
+  - *Card, zero games first:* each side's spend through a period in
+    RAR-R36 B's games, by move number, against the share; whether the
+    factors' product or the base drives the overspend; Stockfish's
+    `sf_19` cyclic form read as a mechanism.
+  - *Repair:* the cyclic budget only (`movestogo` > 0), so sudden death
+    stays bit-for-bit and `bench 13` exact; its constants Rarog's, with
+    `TmCyclicHardScale` read on the repaired budget (RAR-R36's chosen
+    40,000 or another).
+  - *Acceptance:* no time loss in 2,000 games at `40/10`, and a harm read
+    there against the present budget; Colosseum's moves-per-period control
+    (the maintainer's request of 2026-11-30) when it exists, fastchess
+    until then. A `CHANGELOG.md` entry as a fixed defect when it lands.
+  *Card read 2026-11-30* (`d20_period_spend.py` on RAR-R36 B's PGN): with
+  20 to 40 moves to go the engine spent 1.38 times the share a move, and
+  it reached a period's last move with a median of 114 ms of 10 s.
+  *Repaired 2026-11-30* (`c4fb29b`): the cyclic base `TmCyclicShare` 0.72
+  of the clock per move to go, the clock less one Move Overhead for each
+  move left, one move's hard bound capped at `TmHardScale` of the clock,
+  `TmCyclicHardScale` 4.0; sudden death untouched, `bench 13` exact.
+  Registered as RAR-R37. Owed with it: `tb_activation_budget_v1.json`
+  made again once `python-chess` is back on the host's Python (the
+  budget's source and `TmHardScale` changed; its test fails until then).
+  *Second repair implemented 2026-11-30* (`ce96aab`): RAR-R37 failed harm on
+  `c4fb29b` (`40/10` nElo -32.05 +/- 18.47 at 1,360 games; `40/1`
+  -278.74 +/- 34.05 at 400 games; note `arm_longest.py` and the other
+  read-only PGN scripts split `timed[0::2]` as White without reading
+  `[FEN]`, which mixed the arms in 593 of 1,363 games; with the sides from
+  `[FEN]`, `d20cand` went past three shares on 0.22% of moves with ten
+  or more to go against `d20base`'s 12.38%, RAR-R37). The second
+  repair restores `1ea53c3`'s cyclic base (`main / movestogo +
+  TmIncrementShare * inc`, `main = max(time - overhead, 0)`) and soft bound,
+  removes `TmCyclicShare`, keeps `TmCyclicHardScale` at 4.0, and guards the
+  hard bound only with two caps (`hard_cap = min(TmHardScale * main +
+  TmIncrementShare * inc, max(main - (moves - 1) * max(floor - inc, 0), 0))`,
+  `floor = overhead + TmCyclicMinSearchMs`): (1) `TmCyclicMinSearchMs = 5`
+  ms (range `3..=10`, default 15 ms floor at 10 ms Move Overhead), derived
+  from Rarog's `hard == 1 ms` scramble moves in RAR-R37 A/B (mean 0.93 ms,
+  p99 2.0 ms, clean-host max 5.0 ms; 10th-percentile depth jumps from 2 at
+  0–1 ms to 7 at `40/10` and 10 at `40/1` in 4–6 ms; shortens only 0.45% of
+  `movestogo >= 6` moves at `40/10` and 0.75% at `40/1`); (2) `TmHardScale`
+  (0.70, inert for all `movestogo >= 6`) caps `movestogo = 1..5`, avoiding
+  fixed-floor cliffs at `movestogo = 2..5` (saving 7/12 RAR-R36 B forfeit
+  moves directly vs 3/12 for `floor=15` alone) and keeping a 30% refill
+  cushion on `movestogo = 1` (40% of periods hit `maximum_ms` at
+  `movestogo = 1`, unused time carries over). Sudden death (`movestogo = 0`)
+  is bit-for-bit unchanged. Pinned probes on bench position 15 against
+  `d20base` (`1ea53c3a`) and `d20cand` (`c4fb29bd`): `hard_probe.py`
+  (`wtime 5273 movestogo 11`) `[1914, 1896, 1885]` / `[1335, 1334, 1335]` /
+  `[1899, 1899, 1899]` ms; `wtime 400 movestogo 3` `[375, 375, 375]` (25 ms
+  left) / `[237, 237, 238]` / `[258, 258, 258]` (142 ms left); `wtime 100
+  movestogo 4` `[72, 72, 75]` (25–28 ms left) / `[7, 7, 7]` / `[30, 30, 30]`
+  (70 ms left); `wtime 400 movestogo 1` `[375, 376, 375]` / `[251, 252,
+  251]` / `[258, 259, 258]` (142 ms left). Checks on `ce96aab`: `bench 13`
+  3,694,298 / EBF 2.324; debug 559, release 561, tune 305, texel 307 tests
+  passed; fmt and clippy clean; `tb_activation_budget_v1.json` regenerated
+  (`f0b11af`, 5/5 `test_tb_activation.py` tests pass).
+  *Reviewed 2026-11-30* (an independent session): the change matches the
+  design; every check reproduced on `87f0cba` (`bench 13` 3,694,298 / EBF
+  2.324; debug 559, release 561, tune 305, texel 307; fmt, clippy, both
+  clock-tool tests; CRLF, no attribution). Pinned probes on bench
+  position 15 agree: `wtime 5273 movestogo 11` 1,900 ms against
+  `1ea53c3`'s 1,779 to 1,799; `wtime 400 movestogo 3` 259 against 375;
+  `wtime 100 movestogo 4` 30 against 69 to 73; `wtime 10000 movestogo 40`
+  984 against 1,234, the difference there `TmCyclicHardScale` 4.0 against
+  5.0, which RAR-R36 B read harmless. The `TmHardScale` cap changes the
+  last five moves of a period against the old code by design. Ready for
+  its gate.
+  *Closed `NO_CHANGE` 2026-11-30* (maintainer decision). RAR-R38's `40/1`
+  read passed (nElo −17.42 ± 34.05) and its `40/10` read was stopped at
+  1,355 games (−8.86 ± 18.74 at its last report): no time loss by
+  either arm. RAR-R36's losses had meanwhile been traced to host stalls
+  during the maintainer's Python uninstall, and the old budget lost no
+  game on time in 2,755 games since, so there was no defect for the
+  repair to buy back. `fec8f22` returns the budget to `1ea53c3`'s with
+  `TmCyclicHardScale` 4.0; `ce96aab` is not adopted. What stays true: the
+  budget ends a period with little clock, so a host stall there
+  forfeits; unattended reads keep installs and updates off the host.
+  *Retry trigger:* a time loss under `movestogo` on a host shown idle
+  (no install, update or scan in Windows' logs for the run).
+
 ## Phase E — Classical checkpoint and release
 
 - **E.0 Where the remaining strength is: speed, search, evaluation and how they fit each other, against the strongest hand-crafted engines — `R3`, DONE 2026-11-23.** Added
@@ -5962,7 +6212,7 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
       held; `CHANGELOG.md`'s `[Unreleased]`, kept as changes landed,
       reviewed and dated; fmt, clippy, debug and release suites, feature
       builds; E.1's with-tables activation read passing on the release
-      head (D.9.4); GUIDE's checkpoint marks the release; the PR to `master`,
+      head (D.9.4); PLAN's checkpoint marks the release; the PR to `master`,
       squash-merged once `CI` and `Release` are green; the
       `vX.Y.Z` tag pushed on instruction through E.3.1's workflow, by
       PROCESS *Release*.
@@ -6261,9 +6511,9 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
 
 **Rules.** Own data only, generated by Rarog's classical head and later by its
 NNUE heads. Stockfish is the primary source for the runtime, the trainer
-pipeline and the network's design, as for the search; Reckless, AGPL-3.0,
-is read for ideas only (maintainer decisions 2026-11-23, the second
-replacing the first's Reckless-and-Stockfish; PROCESS); Triumviratus, Gyatso and Trinity are
+pipeline and the network's design, as for the search; an AGPL or
+unlicensed engine is read for ideas only (maintainer decisions
+2026-11-23 and 2026-11-27; PROCESS); Triumviratus, Gyatso and Trinity are
 secondary inputs read as research. The architecture ladder is ours. The classical evaluation stays in the tree as the
 datagen baseline and the fallback until F.9 replaces it in releases.
 
@@ -6352,10 +6602,10 @@ the leaves named, each to be confirmed here, and weigh below Stockfish:
    GPU-hours on an RTX 3080 (F.3, F.4).
 
 **Licence notes from Coda** (added 2026-11-23;
-`analysis/coda_read_2026-11-23.md`). Reckless is AGPL-3.0 and, since
-2026-11-23, a reference for ideas only (PROCESS). Coda's one
+`analysis/coda_read_2026-11-23.md`). An AGPL engine is a reference for
+ideas only (PROCESS). Coda's one
 finding of copied expression was in this phase's area: a threat-feature
-index construction and SIMD kernels modelled on Reckless's. It
+index construction and SIMD kernels modelled on an AGPL engine's. It
 reimplemented both and kept the feature mapping, which its trained net
 depends on, so a mapping a net is trained on is an interface chosen once
 (F.5, F.7). The own-data rule keeps the data licence simple, where
@@ -6370,6 +6620,11 @@ carries the architecture (F.6).
   and export contracts; data format, deduplication and split policy; the first
   architecture (768×N perspective network with output buckets); the cost
   ledger inherited from the board audit. Frozen handoffs for F.1–F.4.
+  The data contract keeps every position with its played move, and the
+  skip rule (in check, a capture or promotion played) runs in the loader,
+  never in the writer, so the noisy positions stay in the corpus for
+  F.7.2's head and F.8's mining (2026-11-30;
+  `analysis/multihead_nnue_read_2026-11-30.md`).
   **Calibration point (2026-09-26, `analysis/gyatso_read_2026-09-26.md`):**
   a single-bucket 768×1024 perspective net with horizontal king mirroring,
   one output and squared clipped ReLU, trained on its author's own data and
@@ -6438,6 +6693,12 @@ carries the architecture (F.6).
   per GPU starved it: 381k to 1.9M positions a second with more). Nets are
   compared in a sibling-free slot: one net read +0.8 at 75 concurrent games
   and +23.4 at 38.
+  From a published proposal, argued and not measured (2026-11-30;
+  `analysis/multihead_nnue_read_2026-11-30.md`): in late epochs, drop
+  positions at random with a keep probability that falls with the label's
+  size, 1 − s·(1 − 1/(1 + (cp/360)²)). It is a recipe arm only if this
+  step's holdout loss, read by label band, shows the lopsided rows costing
+  the central band; F.4 measures the stream's shape instead of assuming it.
 - **F.4 Data generation at scale: the corpus F.3's learning curve sizes, splits, manifests, hashes — `V`.** The corpus F.3's learning curve sizes, from the
   classical head under the adjudication-off profile, by-game splits,
   manifests, tablebase and hard-position cohorts; hashes frozen. Maintainer-run.
@@ -6584,8 +6845,8 @@ carries the architecture (F.6).
   probe-after-TT-cutoff read reopens unchanged.
 - **F.7 Architecture ladder: output buckets, king buckets, relation/threat inputs; one axis at a time — `R3` with `I2`/`V` sub-steps.** Output buckets,
   king buckets with mirroring, then relation and threat inputs, one axis
-  at a time (Stockfish's threat inputs the reference; Reckless's are ideas
-  only, never its index construction or layouts, PROCESS 2026-11-23); each net gated against the previous.
+  at a time (Stockfish's threat inputs the reference; an AGPL engine's are
+  ideas only, never its index construction or layouts, PROCESS); each net gated against the previous.
   Triumviratus inputs (2026-11-03; TN-1–TN-6, TE-2, TD-6, TD-13, TD-16). The
   rungs it climbed and what each bought: threat inputs over plain
   king-relative inputs (+50 for the engine), a pawn-pair block grafted at zero
@@ -6649,6 +6910,66 @@ carries the architecture (F.6).
       passes. Loss is not Elo: the screen can refuse, only the gate accepts.
       The prediction and the screen's threshold are frozen at that
       registration.
+    - **F.7.2 A quiet/noisy head on the shared accumulator: a probe, a training target or a search signal; an optional rung beside the ladder — `R2`.** An
+      optional research rung, added 2026-11-30 at the maintainer's request
+      from a published proposal (`analysis/multihead_nnue_read_2026-11-30.md`):
+      not a condition of F.9. State `RESEARCH`; nothing is built until a
+      screen below passes. *The proposal.* A 512 → 16 → 1 head on a frozen
+      first layer, trained by cross-entropy to say whether a depth-4
+      search gains 50 cp or more, and a quiescence that returns the stand
+      pat at once, before any capture, when the head says quiet. Its
+      evidence is "99%+" accuracy on a set rebalanced to 50-50 from about
+      17% noisy, with no confusion matrix, game, NPS or search read, and
+      its data are Stockfish evaluations of Lichess positions, which this
+      phase's rule excludes. *Mechanism, three forms in order of risk.*
+      (a) A probe: what the first layer already encodes about the side to
+      move's tactical gain, read as a classifier. (b) A training target:
+      the head trained with the value and dropped at inference, so it can
+      shape the first layer at no cost in play; KataGo's auxiliary
+      targets are the precedent in kind. (c) A search signal: the hard
+      gate, or a soft input to the quiescence SEE threshold or the
+      futility margins, after Stockfish 19's `nnueComplexity` (two
+      outputs' disagreement scaling the optimism; the read gives the
+      lines). *Evidence and priors.* No engine or paper with such a head
+      was found on 2026-11-30 ("not found", not "untried"). Against:
+      Triumviratus's policy network inside alpha-beta, a static verdict
+      that lost to what the search adapts (F.0); a first layer that holds
+      most of the net's capacity, which a second target competes for;
+      threat inputs (F.7), which may already show the stand pat what the
+      head would; and training on non-quiet positions, recalled as about
+      100 Elo worse for Stockfish's nets (a forum recollection), which
+      form (b) must not do to the value: its loss stays masked to the
+      quiet positions. The gate matters only below beta, since Rarog's
+      quiescence returns before generating a move at or above it
+      (`src/search/compact/quiescence.rs:83-86`), so its saving and its
+      errors fall on one population. *Interactions.* The quiescence SEE
+      threshold, which already reads alpha − eval, the correction and the
+      history (`rules::q_see_threshold`); razoring, reverse futility and
+      futility, which leave to quiescence what they skip; the TT, which
+      stores quiescence's scores. Form (c) is fitted inside F.6's re-fit,
+      never on a surface fitted without it. *Invariants.* Integer-exact
+      conformance for the head as for the value (F.2); a position in
+      check is never gated; own data only, labels from Rarog's own search
+      on F.4's positions (F.0 keeps the noisy ones). *Falsifiers, zero
+      games, in this order.* (a) On positions quiescence visits, taken
+      from the engine and not from the training stream, the probe's
+      confusion matrix at the gating threshold beside that of the verdict
+      Rarog computes there (whether a noisy move clears the SEE
+      threshold). (c) Before any build, the `probes` and `pricing` builds
+      bound the quiescence work at nodes below beta whose noisy moves
+      gain nothing, priced at PROCESS's rate of roughly 2 Elo per 1% NPS;
+      if the head is no more accurate than the SEE verdict and that bound
+      is small against the error its false quiets carry, close (c)
+      `NO_CHANGE`. (b) Two seeds of the F.7 net of the day with and
+      without the target on identical data and order (F.3); a value
+      holdout no better than the seed spread closes (b). Loss refuses and
+      only a registered SPRT accepts; thresholds and predictions are
+      frozen at that registration. *Zugzwang*, which the proposal's post
+      asks about and the article does not claim: count first, on F.4's
+      positions and `tests/zugzwang.rs`, the null-move cutoffs past the
+      material floor (`nmp_gate`) that a search without the null move
+      overturns. A head is considered only if that count is material, and
+      with positives that rare its precision is the first question.
 - **F.8 Data frontier: on-policy refresh, deduplication, hard-position mining — `V`.** On-policy refresh with the strongest net,
   deduplication, hard-position mining; repeat while a cycle accepts.
   Triumviratus inputs (2026-11-03; TD-5, TD-6, TD-14). A refresh adds new
@@ -6932,7 +7253,7 @@ and adjudication never change after games are seen.
 | File | Purpose |
 |---|---|
 | `AGENTS.md`, `docs/rules/` | The agents' rules: a core every tool loads whole and modules read in full on a trigger; `tools/diag/check_rules.py` holds their budgets |
-| `GUIDE.md` | The maintainer's board, which agents keep current and never orient from (maintainer decision 2026-11-25): the checkbox board first, generated from this file's step heads by `tools/diag/guide_board.py` (closed phases as one- or two-sentence summaries), then the hand-kept checkpoint, holds, model mapping, prompts and operator guide |
+| `GUIDE.md` | The maintainer's board, which agents keep current and never orient from (maintainer decision 2026-11-25): the checkbox board and nothing else (maintainer request 2026-11-29), generated from this file's step heads by `tools/diag/guide_board.py`, closed phases as one- or two-sentence summaries. The checkpoint and holds are this file's, after the workflow register; the agents' prompts are its section 6; the model mapping is `AGENTS.md`'s |
 | `docs/PLAN.md` | This roadmap: objective, rules, phases, protocols |
 | `docs/EXPERIMENTS.md` | Frozen predictions, results, calibration, retry triggers, recipes |
 | `docs/PROCESS.md` | Research/handoff template and recurring build, fit, gate and release procedures |
@@ -6940,3 +7261,55 @@ and adjudication never change after games are seen.
 | `docs/HISTORY.md` | Completed work, retired numbering and the number map; never a source of the next step |
 | `analysis/` | Per-leaf analyses and measurement records; raw artifacts stay local and ignored |
 | `docs/archive/` | Verbatim archived roadmaps and closed phases; a `PLAN A.x`, `B.x` or `E.3.1` citation resolves in `docs/archive/PLAN-closed-2026-10-05.md` |
+
+## 6. Working with the agents
+
+The maintainer's two prompts for an agent and the points for working with one,
+moved from GUIDE on 2026-11-29 (maintainer request: GUIDE holds the board only).
+
+### Reusable research prompt
+
+> Investigate `<PLAN leaf>` as research, not implementation. Read PLAN,
+> EXPERIMENTS, HISTORY's number map, linked analysis and relevant source;
+> measured evidence outranks roadmap assumptions. Read the donor (Stockfish;
+> an AGPL engine for ideas only, never its code or constants) for mechanism,
+> population and interaction, never for transcription. State the precise question, leading and competing
+> hypotheses, shared signals and interactions, and whether search,
+> evaluation, tooling or instrument effects could explain it. Design the
+> cheapest discriminating test first; freeze its prediction, confidence,
+> falsifiers and stop rule before exposure. Spawn the implementation and
+> measurement sub-steps the handoff needs under the investigation's step,
+> with a class each. Finish `READY_FOR_IMPLEMENTATION`, `MORE_RESEARCH` or
+> `NO_CHANGE`, with the evidence for that verdict.
+
+### Reusable implementation prompt
+
+> Implement `<PLAN leaf>` from its registered handoff. Treat the research
+> decision, semantics, invariants and experiment design as fixed. Write the
+> donor's mechanism in Rarog's own structure; do not transcribe. Use normal
+> engineering judgment for code, focused builds/debugging/tests and cheap
+> qualification. Do not broaden the mechanism, tune unrelated behaviour or
+> continue other roadmap work. If a research premise is false, preserve useful
+> instrumentation, document the contradiction and return the leaf to
+> `RESEARCH`. Prepare but do not start maintainer-owned expensive jobs. Report
+> changes, interactions, validation, remaining gate and false assumptions;
+> update PLAN, GUIDE and EXPERIMENTS under their ownership rules.
+
+### How to work with the engine agent
+
+1. Ask **"what measured defect are we fixing?"** before asking which feature
+   to add. Keep unresolved chess or architecture reasoning in `RESEARCH`.
+2. Use the cheapest useful falsifier before expensive coding or games. Search
+   prior negative results and do not retry one unless its recorded trigger
+   fired.
+3. Promote to `READY_FOR_IMPLEMENTATION` only when the mechanism, semantics,
+   local evidence, interactions, falsifier and accept/reject rule are frozen.
+4. Implementation acts like a colleague on ordinary code structure, builds,
+   tests and cheap qualification. It does not redesign or broaden the
+   experiment; a false premise returns the leaf to `RESEARCH`.
+5. The agent prepares and verifies long tournaments, SPRTs, SPSA, datagen,
+   PGO and profiling jobs; the maintainer starts them (about three
+   SPRT-sized runs per day).
+6. Freeze the prediction before exposure; judge the postmortem against it.
+7. A clean negative result is progress. Clusters, not features; compatibility
+   over completeness; donor architecture, own implementation.

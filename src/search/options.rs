@@ -53,7 +53,7 @@ pub struct EngineOptions {
 
 #[cfg(feature = "tune")]
 impl EngineOptions {
-    /// The compact kernel's seeds as tuning options, the donor's values as
+    /// The compact kernel's seeds as tuning options, the fitted values as
     /// defaults.
     pub(crate) fn compact_seed_option_lines() -> Vec<String> {
         super::compact::tune::uci_option_strings()
@@ -86,7 +86,7 @@ impl Default for EngineOptions {
 }
 
 /// The search's node count below which a failed root window prints no bound
-/// line, the donor's: the kernel's narrow windows fail often by design, and
+/// line: the kernel's narrow windows fail often by design, and
 /// in a short search a line for each buries the exact ones.
 pub(crate) const BOUND_LINES_FROM_NODES: u64 = 10_000_000;
 
@@ -115,8 +115,8 @@ pub struct SearchLimits {
     /// The instant the `go` command was parsed on the UCI thread.
     ///
     /// The harness charges the clock from the moment it writes `go`, so the
-    /// search budget starts there too, as Stockfish's `limits.startTime` and
-    /// Reckless's parse-time `TimeManager` do. Stamping on the engine thread
+    /// search budget starts there too, as Stockfish's `limits.startTime`
+    /// does. Stamping on the engine thread
     /// instead would take any hand-off latency under a loaded host straight
     /// off the harness margin. `None` (tests, bench) means the search stamps
     /// its own start.

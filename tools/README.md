@@ -7,6 +7,27 @@ exact features, sum per-position counters, check exit status directly) are in
 `tools/results/`. Tool and fixture names are cited by ledger rows, so they do
 not change.
 
+## Python
+
+The Python tools run from an environment of their own, never the system
+Python, whose packages change under them (maintainer decision
+2026-11-30). `pyproject.toml` states the interpreter (3.15) and the pinned
+packages in two groups: `tools` for every tracked tool and its tests, and
+`backup` for weather-factory. The environment is never committed.
+
+```powershell
+py -3.15 -m venv .venv
+.venv\Scripts\python -m pip install --group tools
+.venv\Scripts\python -m pip install --group backup
+```
+
+`uv sync --group tools` makes the same `.venv`. Every `.ps1` driver finds
+the interpreter through `Get-RarogPython` (`harness_common.ps1`): an
+activated environment of any name (venv, uv or conda) first, else the
+repository's `.venv`, else a refusal that says how to make one. To run a
+tool by hand, activate the environment (`.venv\Scripts\Activate.ps1`) or
+call `.venv\Scripts\python tools/diag/<tool>.py`.
+
 ## Games and harness
 
 Colosseum CLI is the main path; fastchess and weather-factory stay installed and
@@ -70,7 +91,7 @@ PROCESS's *Harness* section says when to run the backup as a cross-check.
 | `diag/answer_nodes.py` | The same comparison at a fixed node budget | answer-quality diagnostics |
 | `diag/nodes_per_move.py` | Actual nodes per move at a real time control | calibrating node budgets |
 | `diag/feature_matrix.py` | `cargo check` every feature subset | CI "Feature matrix" |
-| `diag/check_guide.py` | GUIDE/PLAN status-board, fingerprint and model-mapping consistency | `docs/rules/documents.md` |
+| `diag/check_guide.py` | GUIDE's board against PLAN, PLAN's fingerprint against the rules, GUIDE holding the board only | `docs/rules/documents.md` |
 | `diag/plan_leaf.py` | PLAN's register, the current leaf and the lines of any step: how an agent orients | AGENTS "Token-efficient execution" |
 | `diag/check_rules.py` | The agent rules' budgets, module index, headers and imports; `--triggered` names the modules the changed paths require | AGENTS "Keeping these rules small"; CI |
 | `diag/rules_inventory.py` | Proof that every statement of the single rulebook reached the core or a module (2026-11-25) | `analysis/agent_rules_inventory_2026-11-25.md` |
