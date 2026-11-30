@@ -93,12 +93,13 @@ impl Default for RuntimeLimits {
 
 /// The soft and hard bounds in milliseconds for a clock of `time` with
 /// `increment`, before the reserve, shaped by the clock's budget
-/// coordinates (`TmOverheadMs` to `TmCyclicHardScale`). `movestogo` 0 is
+/// coordinates (`TmOverheadMs` to `TmCyclicMinSearchMs`). `movestogo` 0 is
 /// sudden death, where the soft bound's share of the clock grows with the
 /// move number from about 1.2% towards `TmSoftLate`; otherwise each of the
-/// moves to go gets the main clock's share. Both bounds stay within the
-/// main clock, the clock less Move Overhead, and are at least a
-/// millisecond.
+/// moves to go gets the main clock's share, with the hard bound leaving a
+/// per-move floor for each remaining move and staying within `TmHardScale`
+/// of the main clock. Both bounds stay within the main clock, the clock
+/// less Move Overhead, and are at least a millisecond.
 fn budget(
     params: &SearchParams,
     time: f64,
@@ -107,20 +108,24 @@ fn budget(
     overhead: f64,
     fullmove: f64,
 ) -> (f64, f64) {
+    let main = (time - overhead).max(0.0);
     let increment_share = ratio(params.tm_increment_share);
     let (soft, hard) = if movestogo > 0 {
-        // Every move left in the period pays its answer's latency on the
-        // clock, so the period spends what remains after them.
         let moves = movestogo as f64;
-        let main = (time - overhead * (moves + 1.0)).max(0.0);
-        let base = ratio(params.tm_cyclic_share) * main / moves + increment_share * increment;
-        // No move takes more of the clock than a sudden-death move may, so
-        // the period's last moves are never left without time.
-        let hard = (ratio(params.tm_cyclic_hard_scale) * base)
-            .min(ratio(params.tm_hard_scale) * main + increment_share * increment);
-        (base.min(main + increment), hard.min(main + increment))
+        let base = main / moves + increment_share * increment;
+        // Leave Move Overhead plus a minimum search for each later move in the
+        // period, offset by any increment each move receives, and cap one move
+        // at the hard share of the main clock.
+        let floor = overhead + f64::from(params.tm_cyclic_min_search_ms);
+        let later_reserve = (moves - 1.0) * (floor - increment).max(0.0);
+        let period_cap = (main - later_reserve).max(0.0);
+        let hard_cap =
+            (ratio(params.tm_hard_scale) * main + increment_share * increment).min(period_cap);
+        (
+            base.min(main + increment),
+            (ratio(params.tm_cyclic_hard_scale) * base).min(hard_cap),
+        )
     } else {
-        let main = (time - overhead).max(0.0);
         // A fit may cross the early cut over the late share; the search then
         // lives on the increment until the share turns positive.
         let soft_scale = (ratio(params.tm_soft_late)
