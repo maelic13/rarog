@@ -164,8 +164,28 @@ impl Board {
         // For positive `limit`, V >= limit iff next_V < capture_gain-limit+1.
         // Toggling result expresses that negation; +1 preserves equality.
         let mut limit = gain - threshold + 1;
+        // A recapture gains at most the occupant's value, plus a promotion's
+        // gain on the last rank. When even that is under `limit`, the loop
+        // ends here whether or not a recapturer exists, so none is sought.
+        let promotion_allowance = if matches!(target.rank(), Rank::R1 | Rank::R8) {
+            (values.value(Piece::Queen) - values.value(Piece::Pawn)).max(0)
+        } else {
+            0
+        };
         while occupant != Piece::King {
             side = !side;
+            if values.value(occupant) + promotion_allowance < limit {
+                debug_assert!(
+                    self.see_recapturer(target, occ, side)
+                        .is_none_or(|(_, piece)| {
+                            let promoted = Self::see_recapture_piece(piece, target);
+                            values.value(occupant) + values.value(promoted) - values.value(piece)
+                                < limit
+                        }),
+                    "a skipped recapturer search would have continued the exchange"
+                );
+                break;
+            }
             let Some((from, piece)) = self.see_recapturer(target, occ, side) else {
                 break;
             };
