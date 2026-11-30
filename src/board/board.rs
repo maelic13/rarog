@@ -9,7 +9,7 @@ use std::fmt;
 use super::attacks::{ATTACKS, knight_attacks_of, pawn_attacks_of};
 use super::bitboard::Bitboard;
 use super::cuckoo::CUCKOO;
-use super::geometry::{DIAGONAL_LINES, KING_DISTANCE, ORTHOGONAL_LINES, between};
+use super::geometry::{KING_DISTANCE, between};
 use super::movegen::generate_legal_moves;
 use super::moves::{
     CAPTURE, CASTLE_KINGSIDE, CASTLE_QUEENSIDE, DOUBLE_PUSH, EN_PASSANT, Move, MoveList,

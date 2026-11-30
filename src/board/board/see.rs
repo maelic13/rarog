@@ -19,64 +19,17 @@ impl Board {
         while attackers.any() {
             let (from, piece) = self.least_valuable_attacker(attackers, side);
             let after = occ ^ Bitboard::from(from);
-            let legal = if piece == Piece::King {
-                self.see_king_safe(target, target, after, side)
+            let king = if piece == Piece::King {
+                target
             } else {
-                let king = self.king_sq(side);
-                let safe = self.see_king_safe_from_lines(king, target, after, side);
-                debug_assert_eq!(
-                    safe,
-                    self.see_king_safe(king, target, after, side),
-                    "the line test disagrees with the full test for {piece:?} on {from}"
-                );
-                safe
+                self.king_sq(side)
             };
-            if legal {
+            if (self.attackers_to_color(king, after, !side) & !Bitboard::from(target)).is_empty() {
                 return Some((from, piece));
             }
             attackers ^= Bitboard::from(from);
         }
         None
-    }
-
-    /// Whether `side`'s king on `king` is safe under `after` from every enemy
-    /// piece off `target`, the square the exchange is played on.
-    fn see_king_safe(&self, king: Square, target: Square, after: Bitboard, side: Color) -> bool {
-        (self.attackers_to_color(king, after, !side) & !Bitboard::from(target)).is_empty()
-    }
-
-    /// [`Board::see_king_safe`] for a recapturer other than the king, from
-    /// the enemy sliders on the king's lines alone. Off the target nothing
-    /// else can attack the king: the enemy's pieces move only onto the
-    /// target, and a pawn, knight or king checking it before the exchange
-    /// was one the first move had to resolve, by capturing it on the
-    /// target. So the king is unsafe exactly when a slider of a line's kind,
-    /// off the target, has nothing of `after` between it and the king: a
-    /// pin the recapturer would break, or a check an earlier capture
-    /// uncovered.
-    #[inline(always)]
-    fn see_king_safe_from_lines(
-        &self,
-        king: Square,
-        target: Square,
-        after: Bitboard,
-        side: Color,
-    ) -> bool {
-        let them = !side;
-        let queens = self.pieces(them, Piece::Queen);
-        let diagonal = self.pieces(them, Piece::Bishop) | queens;
-        let orthogonal = self.pieces(them, Piece::Rook) | queens;
-        let mut snipers = (DIAGONAL_LINES[king.index()] & diagonal
-            | ORTHOGONAL_LINES[king.index()] & orthogonal)
-            & after
-            & !Bitboard::from(target);
-        while snipers.any() {
-            let sniper = snipers.pop_lsb();
-            if (between(king, sniper) & after).is_empty() {
-                return false;
-            }
-        }
-        true
     }
 
     /// Queen promotion is optimal in this material-only exchange: if the
