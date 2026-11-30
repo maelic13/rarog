@@ -1,3 +1,4 @@
+mod package;
 mod release;
 mod universal;
 
@@ -181,6 +182,38 @@ fn parse_args() -> Result<Config> {
         release::run(&check)?;
         std::process::exit(0);
     }
+    if command == "package" {
+        let (binary, out) = parse_package(args)?;
+        let (archive, entries) = package::package(&binary, Path::new("."), &out)?;
+        println!("{}", archive.display());
+        for entry in entries {
+            println!(
+                "  {:>10}  {}{}",
+                entry.size,
+                entry.path,
+                if entry.executable {
+                    "  (executable)"
+                } else {
+                    ""
+                }
+            );
+        }
+        std::process::exit(0);
+    }
+    if command == "unpack" {
+        let archive = args
+            .next()
+            .ok_or_else(|| "`unpack` needs an archive and a folder".to_string())?;
+        let dest = args
+            .next()
+            .ok_or_else(|| "`unpack` needs an archive and a folder".to_string())?;
+        if let Some(extra) = args.next() {
+            return Err(format!("`unpack` takes two arguments, got `{extra}` too"));
+        }
+        package::unpack(Path::new(&archive), Path::new(&dest))?;
+        println!("unpacked {archive} into {dest}");
+        std::process::exit(0);
+    }
     if command == "declared-fingerprint" {
         if let Some(extra) = args.next() {
             return Err(format!(
@@ -208,7 +241,8 @@ fn parse_args() -> Result<Config> {
         other => {
             return Err(format!(
                 "unknown command `{other}`; expected `build`, `verify-isa`, `version`, \
-                 `release-check` or `declared-fingerprint`. Run `cargo xtask help`."
+                 `release-check`, `declared-fingerprint`, `package` or `unpack`. \
+                 Run `cargo xtask help`."
             ));
         }
     };
@@ -380,6 +414,28 @@ fn host_runs(config: &Config) -> Result<bool> {
     })
 }
 
+/// `package --binary <file> --out <dir>`.
+fn parse_package(mut args: impl Iterator<Item = String>) -> Result<(PathBuf, PathBuf)> {
+    let (mut binary, mut out) = (None, None);
+    while let Some(arg) = args.next() {
+        let slot = match arg.as_str() {
+            "--binary" => &mut binary,
+            "--out" => &mut out,
+            other => return Err(format!("`package` does not take `{other}`")),
+        };
+        let value = args
+            .next()
+            .ok_or_else(|| format!("`{arg}` requires a path"))?;
+        if slot.replace(PathBuf::from(value)).is_some() {
+            return Err(format!("`{arg}` given twice"));
+        }
+    }
+    match (binary, out) {
+        (Some(binary), Some(out)) => Ok((binary, out)),
+        _ => Err("`package` needs --binary <file> and --out <dir>".to_string()),
+    }
+}
+
 /// `release-check vX.Y.Z [--notes <path>] [--base <ref>]`.
 fn parse_release_check(mut args: impl Iterator<Item = String>) -> Result<release::ReleaseCheck> {
     let tag = args.next().ok_or_else(|| {
@@ -418,6 +474,8 @@ fn print_usage() {
   cargo xtask version
   cargo xtask release-check vX.Y.Z [--notes <path>] [--base <ref>]
   cargo xtask declared-fingerprint
+  cargo xtask package --binary <rarog-<name>-<os>-<arch>[.exe]> --out <dir>
+  cargo xtask unpack <archive> <dir>
 
 `build` makes the best build this host runs: its fastest x86-64 tier (or
 arm64), profile-guided, with that tier's portable code generation. `--release`
@@ -440,7 +498,13 @@ not reachable from `--base` (default origin/master) unless it is a patch
 descending from its line's `vX.Y.0` on `--base`, a CHANGELOG without a
 dated section for the version, or a PLAN whose Released baseline row does not
 name the version at the Development head row's fingerprint; `--notes` writes
-that section as the notes. `declared-fingerprint` prints the `bench 13` node
+that section's summary and `### Highlights`, each paragraph on one line, with
+a link to the full changelog, as the notes (a section with neither is refused).
+`package` wraps a release binary in its archive (a .zip for .exe, else a
+.tar.gz with the executable bit), a folder holding the binary, LICENSE,
+Fathom's licence, README.md and CHANGELOG.md read from the current
+directory, and lists it; `unpack` extracts one into an empty folder.
+`declared-fingerprint` prints the `bench 13` node
 count PLAN's Development head row declares, which every asset must reproduce.
 
 Examples:

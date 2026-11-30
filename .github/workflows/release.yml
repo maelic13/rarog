@@ -12,9 +12,12 @@ run-name: ${{ github.ref_type == 'tag' && github.ref_name || format('release can
 # checks the x86-64 tier selection under Intel SDE, benches every one and asserts a single `bench 13`
 # fingerprint across the matrix equal to the one PLAN's checkpoint declares,
 # and only then one job with write permission publishes the release with every
-# asset and the notes taken from that CHANGELOG section. Nothing exists on
-# GitHub until every cell has passed, so a failed run is repaired by deleting
-# the tag, fixing master and tagging again.
+# asset and its notes. Each asset is an archive (a .zip for Windows, a .tar.gz
+# for Linux and macOS) holding a folder with the binary, the licences, the
+# README and the changelog; the notes are that CHANGELOG section's summary and
+# highlights with a link to the whole section. Nothing exists on GitHub until
+# every cell has passed, so a failed run is repaired by deleting the tag,
+# fixing master and tagging again.
 #
 # A pull request to master runs the same build, bench and fingerprint
 # checks as a candidate, so a green PR means a green release build; a manual
@@ -173,19 +176,37 @@ jobs:
           cargo xtask build --target ${{ matrix.target }}
           ${{ matrix.universal && '--universal' || '' }}
 
-      - name: Take the asset
-        id: asset
+      - name: Take the binary
         shell: bash
         run: |
           set -euo pipefail
           name="rarog-${{ needs.prepare.outputs.name }}-${{ matrix.os_name }}-${{ matrix.arch }}${{ matrix.ext }}"
           built="target/dist/$name"
           test -f "$built" || { echo "::error::expected artifact not found: $built"; ls -la target/dist || true; exit 1; }
-          mkdir -p asset
-          mv "$built" "asset/$name"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
+          mkdir raw
+          mv "$built" "raw/$name"
+          echo "BINARY=$name" >> "$GITHUB_ENV"
 
-      # The ISA contract, checked on the asset about to be shipped: no
+      # The download is an archive: `xtask package` writes it (the folder
+      # named after the binary, holding the binary, LICENSE, Fathom's licence,
+      # README.md and CHANGELOG.md) and lists it. It is then taken out again
+      # into a fresh folder, and every check below runs on that copy, so what
+      # is verified is what a user extracts.
+      - name: Package the archive and take the binary out of it
+        id: asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          folder="${BINARY%.exe}"
+          archive="$folder.${{ matrix.os_name == 'windows' && 'zip' || 'tar.gz' }}"
+          cargo xtask package --binary "raw/$BINARY" --out asset
+          test -f "asset/$archive" || { echo "::error::no archive asset/$archive"; ls -la asset; exit 1; }
+          cargo xtask unpack "asset/$archive" unpacked
+          test -f "unpacked/$folder/$BINARY" || { echo "::error::the archive does not hold $folder/$BINARY"; exit 1; }
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          echo "bin=unpacked/$folder/$BINARY" >> "$GITHUB_OUTPUT"
+
+      # The ISA contract, checked on the binary taken out of the archive: no
       # instruction the tier's target-cpu does not enable, every class the
       # tier exists to emit. Node agreement cannot see this class of defect.
       - name: Verify the ISA contract
@@ -193,16 +214,16 @@ jobs:
         run: >
           cargo xtask verify-isa --target ${{ matrix.target }}
           ${{ matrix.universal && '--universal' || '' }}
-          --exe "asset/${{ steps.asset.outputs.name }}"
+          --exe "${{ steps.asset.outputs.bin }}"
 
       # The UCI handshake, the name and the fingerprint. The node count must
       # equal the one PLAN declares for the tagged source; a stale or wrong
       # source cannot ship with a plausible count.
-      - name: Smoke-test and fingerprint the asset
+      - name: Smoke-test and fingerprint the binary from the archive
         shell: bash
         run: |
           set -euo pipefail
-          bin="asset/${{ steps.asset.outputs.name }}"
+          bin="${{ steps.asset.outputs.bin }}"
           chmod +x "$bin" 2>/dev/null || true
           out="$({ echo uci; echo quit; } | "$bin")"
           echo "$out" | grep -q '^uciok' || { echo "::error::no uciok in the UCI handshake"; exit 1; }
@@ -237,7 +258,7 @@ jobs:
               [ "$minos" = 11.0 ] || { echo "::error::the asset needs macOS $minos, not 11.0"; exit 1; }
               ;;
           esac
-          echo "$nodes" > "asset/${{ steps.asset.outputs.name }}.nodes"
+          echo "$nodes" > "asset/${{ steps.asset.outputs.archive }}.nodes"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -276,11 +297,14 @@ jobs:
           environmentVariableName: SDE_DIR
           sdeVersion: 9.58.0
 
+      # The binary is the one in the archive, as a user extracts it.
       - name: Check the tier each CPU selects
         shell: bash
         run: |
           set -euo pipefail
-          binary="asset/rarog-${{ needs.prepare.outputs.name }}-${{ matrix.os_name }}-x64${{ matrix.ext }}"
+          folder="rarog-${{ needs.prepare.outputs.name }}-${{ matrix.os_name }}-x64"
+          cargo xtask unpack "asset/$folder.${{ matrix.os_name == 'windows' && 'zip' || 'tar.gz' }}" unpacked
+          binary="unpacked/$folder/$folder${{ matrix.ext }}"
           chmod +x "$binary"
           python=$(command -v python3 || command -v python)
           "$python" tools/diag/check_universal.py --binary "$binary" --sde "$SDE_DIR" \
@@ -298,16 +322,16 @@ jobs:
           merge-multiple: true
           path: bundle
 
-      - name: Five assets, one fingerprint
+      - name: Five archives, one fingerprint
         shell: bash
         run: |
           set -euo pipefail
           cd bundle
           name='${{ needs.prepare.outputs.name }}'
           expected=(
-            "rarog-${name}-linux-x64" "rarog-${name}-linux-arm64"
-            "rarog-${name}-windows-x64.exe" "rarog-${name}-windows-arm64.exe"
-            "rarog-${name}-macos-arm64"
+            "rarog-${name}-linux-x64.tar.gz" "rarog-${name}-linux-arm64.tar.gz"
+            "rarog-${name}-windows-x64.zip" "rarog-${name}-windows-arm64.zip"
+            "rarog-${name}-macos-arm64.tar.gz"
           )
           for f in "${expected[@]}"; do test -f "$f" || { echo "::error::missing asset $f"; exit 1; }; done
           test "$(ls | grep -vc '\.nodes$')" -eq 5
@@ -315,8 +339,25 @@ jobs:
           test "$(wc -l <<<"$nodes")" -eq 1 || { echo "::error::the assets disagree on bench 13: $nodes"; exit 1; }
           test "$nodes" = '${{ needs.prepare.outputs.expected_nodes }}'
           rm -f *.nodes
+          # What each archive holds, listed by the system's own tools rather
+          # than xtask's: one folder named after the archive with exactly the
+          # binary, the two licences, the README and the changelog, and a
+          # tar's binary executable.
+          for f in "${expected[@]}"; do
+            folder="${f%.zip}"; folder="${folder%.tar.gz}"
+            bin="$folder"; if [[ "$f" == *.zip ]]; then bin="$folder.exe"; fi
+            if [[ "$f" == *.zip ]]; then listing="$(unzip -Z1 "$f")"; else listing="$(tar -tzf "$f")"; fi
+            echo "== $f"; echo "$listing"
+            want="$(printf '%s\n' "$folder/$bin" "$folder/LICENSE" "$folder/LICENSE-Fathom" "$folder/README.md" "$folder/CHANGELOG.md" | sort)"
+            test "$(sort <<<"$listing")" = "$want" \
+              || { echo "::error::$f does not hold exactly $folder/ with its five files"; exit 1; }
+            if [[ "$f" == *.tar.gz ]]; then
+              tar -tvzf "$f" | grep -qE "^-rwx.* $folder/$bin\$" \
+                || { echo "::error::the binary in $f is not executable"; exit 1; }
+            fi
+          done
           sha256sum "${expected[@]}" | tee SHA256SUMS
-          echo "five assets at bench 13 = $nodes"
+          echo "five archives at bench 13 = $nodes"
 
       - uses: actions/upload-artifact@v7
         with:
