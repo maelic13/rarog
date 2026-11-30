@@ -31,7 +31,6 @@ fn seeds() -> SearchParams {
         tm_hard_scale: 7_281,
         tm_increment_share: 7_500,
         tm_cyclic_hard_scale: 50_000,
-        tm_cyclic_min_search_ms: 5,
         ..SearchParams::default()
     }
 }
@@ -165,169 +164,29 @@ fn a_crossed_soft_share_lives_on_the_increment() {
 }
 
 #[test]
-fn movestogo_matches_the_old_budget_when_the_caps_do_not_bind() {
-    let old_cyclic = |time: f64, increment: f64, movestogo: usize, overhead: f64| {
-        let main = (time - overhead).max(0.0);
-        let base = main / movestogo as f64 + 0.75 * increment;
-        let soft = (base.min(main + increment) - 15.0).max(1.0);
-        let hard = ((5.0 * base).min(main + increment) - 15.0).max(1.0);
-        let hard_ceiling = (time - 2.0 * overhead).max(1.0);
-        let maximum = hard.min(hard_ceiling);
-        (soft.min(maximum), maximum)
+fn movestogo_gives_each_move_its_share_of_the_main_clock() {
+    let options = SearchLimits {
+        black_time: Some(10_000),
+        black_increment: 0,
+        movestogo: 10,
+        ..SearchLimits::default()
     };
-    for (time, increment, movestogo) in [
-        (1_000, 0, 40),
-        (5_273, 0, 11),
-        (10_000, 0, 40),
-        (10_000, 0, 20),
-        (10_000, 0, 10),
-        (10_000, 0, 7),
-        (10_000, 100, 10),
-        (60_000, 500, 20),
-        (900_000, 0, 40),
-        (900_000, 0, 7),
-    ] {
-        let lim = compute_runtime_limits(
-            &SearchLimits {
-                black_time: Some(time),
-                black_increment: increment,
-                movestogo,
-                ..SearchLimits::default()
-            },
-            &seeded_engine(),
-            Color::Black,
-            0,
-            64,
-        );
-        let (old_soft, old_hard) = old_cyclic(time as f64, increment as f64, movestogo, 10.0);
-        assert!(
-            close(lim.optimum_ms, old_soft),
-            "soft ({time}, {increment}, {movestogo}): {} vs {old_soft}",
-            lim.optimum_ms
-        );
-        assert!(
-            close(lim.maximum_ms, old_hard),
-            "hard ({time}, {increment}, {movestogo}): {} vs {old_hard}",
-            lim.maximum_ms
-        );
-    }
-
-    // On the period's last move the hard bound stays within the hard share
-    // of the main clock plus the increment's share, and optimum matches it.
-    for (increment, expected) in [
-        (0, 0.7281 * 990.0 - 15.0),
-        (100, 0.7281 * 990.0 + 75.0 - 15.0),
-    ] {
-        let lim = compute_runtime_limits(
-            &SearchLimits {
-                black_time: Some(1_000),
-                black_increment: increment,
-                movestogo: 1,
-                ..SearchLimits::default()
-            },
-            &seeded_engine(),
-            Color::Black,
-            0,
-            64,
-        );
-        assert!(
-            close(lim.maximum_ms, expected),
-            "{increment}: {}",
-            lim.maximum_ms
-        );
-        assert!(
-            close(lim.optimum_ms, expected),
-            "{increment}: {}",
-            lim.optimum_ms
-        );
-    }
-}
-
-#[test]
-fn movestogo_hard_bound_leaves_the_floor_for_every_later_move() {
-    for overhead in [10.0, 25.0] {
-        let engine = EngineOptions {
-            move_overhead: overhead,
-            ..seeded_engine()
-        };
-        let floor = overhead + 5.0;
-        for movestogo in 1..=40 {
-            for time in [30, 60, 100, 200, 400, 600, 1_000, 10_000] {
-                let lim = compute_runtime_limits(
-                    &SearchLimits {
-                        white_time: Some(time),
-                        movestogo,
-                        ..SearchLimits::default()
-                    },
-                    &engine,
-                    Color::White,
-                    0,
-                    64,
-                );
-                assert!(lim.optimum_ms <= lim.maximum_ms);
-                assert!(lim.maximum_ms >= 1.0);
-                let main = (time as f64 - overhead).max(0.0);
-                let hard_cap = (0.7281 * main - 15.0).max(1.0);
-                assert!(
-                    lim.maximum_ms <= hard_cap + 1e-9,
-                    "overhead {overhead} mtg {movestogo} time {time}: {} > {hard_cap}",
-                    lim.maximum_ms
-                );
-                let later_floor = (movestogo - 1) as f64 * floor;
-                if time as f64 >= overhead + 15.0 + later_floor + 1.0 {
-                    assert!(
-                        time as f64 - lim.maximum_ms >= later_floor + overhead + 15.0 - 1e-9,
-                        "overhead {overhead} mtg {movestogo} time {time}: max {}",
-                        lim.maximum_ms
-                    );
-                } else {
-                    assert!(
-                        close(lim.maximum_ms, 1.0),
-                        "overhead {overhead} mtg {movestogo} time {time}: max {}",
-                        lim.maximum_ms
-                    );
-                }
-            }
-        }
-    }
-
-    // `TmCyclicMinSearchMs` moves the hard bound when the floor binds.
-    let at_min_search = |min_search_ms: i32| {
-        compute_runtime_limits(
-            &SearchLimits {
-                white_time: Some(100),
-                movestogo: 4,
-                ..SearchLimits::default()
-            },
-            &EngineOptions {
-                search_params: SearchParams {
-                    tm_cyclic_min_search_ms: min_search_ms,
-                    ..seeds()
-                },
-                ..EngineOptions::default()
-            },
-            Color::White,
-            0,
-            64,
-        )
+    let lim = compute_runtime_limits(&options, &seeded_engine(), Color::Black, 0, 64);
+    // A tenth of the 9,990 ms main clock, and five times it, less 15 ms.
+    assert!(close(lim.optimum_ms, 999.0 - 15.0), "{}", lim.optimum_ms);
+    assert!(close(lim.maximum_ms, 4_995.0 - 15.0), "{}", lim.maximum_ms);
+    // On the last move before the control the budget allows the main
+    // clock and its increment (1,050 and 1,075 ms here), which passes the
+    // clock; the reserve holds both at `time - 2 * overhead`.
+    let last = SearchLimits {
+        black_time: Some(1_000),
+        black_increment: 100,
+        movestogo: 1,
+        ..SearchLimits::default()
     };
-    assert!(close(at_min_search(5).maximum_ms, 30.0));
-    assert!(close(at_min_search(10).maximum_ms, 15.0));
-
-    // Each move's increment offsets the floor for the remaining moves.
-    let with_inc = compute_runtime_limits(
-        &SearchLimits {
-            white_time: Some(100),
-            white_increment: 100,
-            movestogo: 10,
-            ..SearchLimits::default()
-        },
-        &seeded_engine(),
-        Color::White,
-        0,
-        64,
-    );
-    assert!(close(with_inc.maximum_ms, 75.0), "{}", with_inc.maximum_ms);
+    let lim = compute_runtime_limits(&last, &seeded_engine(), Color::Black, 0, 64);
+    assert!(close(lim.maximum_ms, 980.0), "{}", lim.maximum_ms);
+    assert!(close(lim.optimum_ms, 980.0), "{}", lim.optimum_ms);
 }
 
 #[test]

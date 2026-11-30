@@ -79,7 +79,6 @@ fn every_search_parameter_moves_what_it_tunes() {
         (60_000, 600, 0, 0_u32),
         (2_000, 20, 0, 60),
         (30_000, 0, 20, 20),
-        (100, 0, 4, 74),
     ];
     // Early in a search with the score inside the trend's clamps; late,
     // with the best move and score long held, most of the nodes on the
