@@ -427,7 +427,7 @@ pruning, is added as Phase D's last step, before the release.
 | D.15.2 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: the release notes as the section's summary and highlights, with a link to the full changelog; before the next release |
 | D.17 | RESEARCH | R2 | Added 2026-11-23 (maintainer request): not before the end of Phase D; a card on GitHub-hosted runners as a lane for self-play SPRTs and tunes, then a maintainer decision on the rules it changes |
 | D.19 | RESEARCH | R2 | Added 2026-11-27 (maintainer decision: kept so it is not lost, not urgent): a multi-thread `go depth` can run for minutes on bench position 15 (RAR-P62's four-thread cell); a zero-game card first, the fix before the release; its row ahead of D.18's, which stays Phase D's last step |
-| D.20 | GAME_GATE | R2 | Repaired 2026-11-30 (`c4fb29b`): the cyclic base 0.72 of the clock per move to go, each later move's answer kept, one move capped at the hard share; registered as RAR-R37, 2,000 games at `40/10` and 400 at `40/1`, the maintainer's to run |
+| D.20 | IMPLEMENTED | R2 | RAR-R37 failed harm on `c4fb29b`; second narrow repair implemented 2026-11-30 (`ce96aab`): restored `1ea53c3` cyclic base/soft bound, removed `TmCyclicShare`, kept `TmCyclicHardScale` 4.0, added per-move floor (`Move Overhead + TmCyclicMinSearchMs` 5 ms, offset by increment) and `TmHardScale` (0.70) cap on the hard bound only; zero-game qualified, awaiting review and new gate registration |
 | D.18 | RESEARCH | R2 | Added 2026-11-26 (maintainer request): Phase D's last step, before the release; a card first: what stays tracked and why, what goes, the rules it touches, and the remote (delete refs only, rewrite history, or rebuild the history in a new repository), priced for the maintainer; foreign material found on the public remote: the `oracle/*` tags' Stockfish source, and Reckless and Stockfish patches on `master` |
 | D.12.1 | RESEARCH | R2 | Held 2026-11-23 (maintainer decision on E.0's packet): the board's work a node is level with Stockfish 16's; D.16.3.1's profile showed no board function above the donor's (2026-11-23); reopens when D.12.0 shows one |
 | D.12.1.1 | RESEARCH | I2 | Held 2026-11-23 with D.12.1 |
@@ -5784,6 +5784,39 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
   Registered as RAR-R37. Owed with it: `tb_activation_budget_v1.json`
   made again once `python-chess` is back on the host's Python (the
   budget's source and `TmHardScale` changed; its test fails until then).
+  *Second repair implemented 2026-11-30* (`ce96aab`): RAR-R37 failed harm on
+  `c4fb29b` (`40/10` nElo -32.05 +/- 18.47 at 1,360 games; `40/1`
+  -278.74 +/- 34.05 at 400 games; note `arm_longest.py` and the other
+  read-only PGN scripts split `timed[0::2]` as White without reading
+  `[FEN]`, which caused the apparent `d20cand` >3-share anomaly — with FEN
+  side-to-move fixed, `d20cand` never exceeded 2.81 shares). The second
+  repair restores `1ea53c3`'s cyclic base (`main / movestogo +
+  TmIncrementShare * inc`, `main = max(time - overhead, 0)`) and soft bound,
+  removes `TmCyclicShare`, keeps `TmCyclicHardScale` at 4.0, and guards the
+  hard bound only with two caps (`hard_cap = min(TmHardScale * main +
+  TmIncrementShare * inc, max(main - (moves - 1) * max(floor - inc, 0), 0))`,
+  `floor = overhead + TmCyclicMinSearchMs`): (1) `TmCyclicMinSearchMs = 5`
+  ms (range `3..=10`, default 15 ms floor at 10 ms Move Overhead), derived
+  from Rarog's `hard == 1 ms` scramble moves in RAR-R37 A/B (mean 0.93 ms,
+  p99 2.0 ms, clean-host max 5.0 ms; 10th-percentile depth jumps from 2 at
+  0–1 ms to 7 at `40/10` and 10 at `40/1` in 4–6 ms; shortens only 0.45% of
+  `movestogo >= 6` moves at `40/10` and 0.75% at `40/1`); (2) `TmHardScale`
+  (0.70, inert for all `movestogo >= 6`) caps `movestogo = 1..5`, avoiding
+  fixed-floor cliffs at `movestogo = 2..5` (saving 7/12 RAR-R36 B forfeit
+  moves directly vs 3/12 for `floor=15` alone) and keeping a 30% refill
+  cushion on `movestogo = 1` (40% of periods hit `maximum_ms` at
+  `movestogo = 1`, unused time carries over). Sudden death (`movestogo = 0`)
+  is bit-for-bit unchanged. Pinned probes on bench position 15 against
+  `d20base` (`1ea53c3a`) and `d20cand` (`c4fb29bd`): `hard_probe.py`
+  (`wtime 5273 movestogo 11`) `[1914, 1896, 1885]` / `[1335, 1334, 1335]` /
+  `[1899, 1899, 1899]` ms; `wtime 400 movestogo 3` `[375, 375, 375]` (25 ms
+  left) / `[237, 237, 238]` / `[258, 258, 258]` (142 ms left); `wtime 100
+  movestogo 4` `[72, 72, 75]` (25–28 ms left) / `[7, 7, 7]` / `[30, 30, 30]`
+  (70 ms left); `wtime 400 movestogo 1` `[375, 376, 375]` / `[251, 252,
+  251]` / `[258, 259, 258]` (142 ms left). Checks on `ce96aab`: `bench 13`
+  3,694,298 / EBF 2.324; debug 559, release 561, tune 305, texel 307 tests
+  passed; fmt and clippy clean; `tb_activation_budget_v1.json` regenerated
+  (`f0b11af`, 5/5 `test_tb_activation.py` tests pass).
 
 ## Phase E — Classical checkpoint and release
 

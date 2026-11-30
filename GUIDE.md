@@ -167,7 +167,7 @@ field, about 3,475 on CCRL's Blitz scale.
 - [ ] **D.17** GitHub-hosted runners as a test lane for self-play SPRTs and tunes — **RESEARCH / R2**
 - [ ] **D.18** The repository pruned to the lean engine and the documents that matter — **RESEARCH / R2**
 - [ ] **D.19** The pool under a fixed depth: a multi-thread `go depth` that ends — **RESEARCH / R2**
-- [ ] **D.20** The clock under `movestogo`: no time losses at cyclic controls — **GAME_GATE / R2**
+- [ ] **D.20** The clock under `movestogo`: no time losses at cyclic controls — **IMPLEMENTED / R2**
 
 ## Phase E — Classical checkpoint and release
 
