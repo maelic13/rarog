@@ -86,6 +86,35 @@ the first form's screen (`board_v2`'s make/unmake column, clean rounds
   D.12.2.2 closes `NO_CHANGE`. No third form, no hybrid record, and no
   combined read against `b7c06c0`.
 
+## Amendment before the repeat (2026-11-30, 23:59, committed before it runs)
+
+- **The screen ran and stands:** `board_v2`'s make/unmake column, pinned to
+  logical CPU 8 at high priority, every round clean (spreads 1.002, 1.010,
+  1.011): **−2.86%, +0.12%, −0.10%**. Not a loss in all three, so the stop
+  does not fire (`analysis/artifacts/d12-screens-2026-11-30/screens-p67-pinned.json`).
+- **The first read is void and set aside** as
+  `analysis/artifacts/d12-reads-2026-11-30/read-RAR-P67-noisy-1/`. Its
+  "accepted by step 1" (+1.19%, interval −0.37% .. +2.75%) is not used. The
+  ground is the measurement rule's own, not its result: the host was not
+  idle. During the read the maintainer typed in both agent sessions, the
+  research session sent three messages and ran a shell command (23:56), and
+  the harness's CPU figure (0.3% to 1.0%) did not show it. Evidence: the
+  median spread of a cycle's three runs within a build was **2.09%** (90th
+  percentile 5.34%, maximum 12.37%, 10 of 16 over 2%), against **0.44% to
+  0.58%** on tonight's clean reads (RAR-P64's final read, RAR-P65, RAR-P66)
+  and **1.40% and 2.63%** on RAR-P64's two disturbed tries; its interval was
+  about four times step 1's designed ±0.4%.
+- **The noise measure, fixed before the repeat:** the median, over every
+  build and cycle, of the spread (largest over smallest, minus one) of a
+  cycle's three runs within a build, by
+  `analysis/artifacts/d12-reads-2026-11-30/run_spread.py`. A repeat over
+  **1.0%** is noisy.
+- **The repeat:** the read only, the same pools and steps, with both agent
+  sessions and every agent silent until it ends. A clean repeat decides by
+  the frozen two-step rule above, whatever it shows. No third read. A noisy
+  repeat decides nothing: the leaf is held and the research session told,
+  since with nothing else running it would mean the host itself is disturbed.
+
 ## Result
 
 Pending its screen and the maintainer's read.
