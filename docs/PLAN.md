@@ -6507,6 +6507,11 @@ carries the architecture (F.6).
   and export contracts; data format, deduplication and split policy; the first
   architecture (768×N perspective network with output buckets); the cost
   ledger inherited from the board audit. Frozen handoffs for F.1–F.4.
+  The data contract keeps every position with its played move, and the
+  skip rule (in check, a capture or promotion played) runs in the loader,
+  never in the writer, so the noisy positions stay in the corpus for
+  F.7.2's head and F.8's mining (2026-11-30;
+  `analysis/multihead_nnue_read_2026-11-30.md`).
   **Calibration point (2026-09-26, `analysis/gyatso_read_2026-09-26.md`):**
   a single-bucket 768×1024 perspective net with horizontal king mirroring,
   one output and squared clipped ReLU, trained on its author's own data and
@@ -6575,6 +6580,12 @@ carries the architecture (F.6).
   per GPU starved it: 381k to 1.9M positions a second with more). Nets are
   compared in a sibling-free slot: one net read +0.8 at 75 concurrent games
   and +23.4 at 38.
+  From a published proposal, argued and not measured (2026-11-30;
+  `analysis/multihead_nnue_read_2026-11-30.md`): in late epochs, drop
+  positions at random with a keep probability that falls with the label's
+  size, 1 − s·(1 − 1/(1 + (cp/360)²)). It is a recipe arm only if this
+  step's holdout loss, read by label band, shows the lopsided rows costing
+  the central band; F.4 measures the stream's shape instead of assuming it.
 - **F.4 Data generation at scale: the corpus F.3's learning curve sizes, splits, manifests, hashes — `V`.** The corpus F.3's learning curve sizes, from the
   classical head under the adjudication-off profile, by-game splits,
   manifests, tablebase and hard-position cohorts; hashes frozen. Maintainer-run.
@@ -6786,6 +6797,66 @@ carries the architecture (F.6).
       passes. Loss is not Elo: the screen can refuse, only the gate accepts.
       The prediction and the screen's threshold are frozen at that
       registration.
+    - **F.7.2 A quiet/noisy head on the shared accumulator: a probe, a training target or a search signal; an optional rung beside the ladder — `R2`.** An
+      optional research rung, added 2026-11-30 at the maintainer's request
+      from a published proposal (`analysis/multihead_nnue_read_2026-11-30.md`):
+      not a condition of F.9. State `RESEARCH`; nothing is built until a
+      screen below passes. *The proposal.* A 512 → 16 → 1 head on a frozen
+      first layer, trained by cross-entropy to say whether a depth-4
+      search gains 50 cp or more, and a quiescence that returns the stand
+      pat at once, before any capture, when the head says quiet. Its
+      evidence is "99%+" accuracy on a set rebalanced to 50-50 from about
+      17% noisy, with no confusion matrix, game, NPS or search read, and
+      its data are Stockfish evaluations of Lichess positions, which this
+      phase's rule excludes. *Mechanism, three forms in order of risk.*
+      (a) A probe: what the first layer already encodes about the side to
+      move's tactical gain, read as a classifier. (b) A training target:
+      the head trained with the value and dropped at inference, so it can
+      shape the first layer at no cost in play; KataGo's auxiliary
+      targets are the precedent in kind. (c) A search signal: the hard
+      gate, or a soft input to the quiescence SEE threshold or the
+      futility margins, after Stockfish 19's `nnueComplexity` (two
+      outputs' disagreement scaling the optimism; the read gives the
+      lines). *Evidence and priors.* No engine or paper with such a head
+      was found on 2026-11-30 ("not found", not "untried"). Against:
+      Triumviratus's policy network inside alpha-beta, a static verdict
+      that lost to what the search adapts (F.0); a first layer that holds
+      most of the net's capacity, which a second target competes for;
+      threat inputs (F.7), which may already show the stand pat what the
+      head would; and training on non-quiet positions, recalled as about
+      100 Elo worse for Stockfish's nets (a forum recollection), which
+      form (b) must not do to the value: its loss stays masked to the
+      quiet positions. The gate matters only below beta, since Rarog's
+      quiescence returns before generating a move at or above it
+      (`src/search/compact/quiescence.rs:83-86`), so its saving and its
+      errors fall on one population. *Interactions.* The quiescence SEE
+      threshold, which already reads alpha − eval, the correction and the
+      history (`rules::q_see_threshold`); razoring, reverse futility and
+      futility, which leave to quiescence what they skip; the TT, which
+      stores quiescence's scores. Form (c) is fitted inside F.6's re-fit,
+      never on a surface fitted without it. *Invariants.* Integer-exact
+      conformance for the head as for the value (F.2); a position in
+      check is never gated; own data only, labels from Rarog's own search
+      on F.4's positions (F.0 keeps the noisy ones). *Falsifiers, zero
+      games, in this order.* (a) On positions quiescence visits, taken
+      from the engine and not from the training stream, the probe's
+      confusion matrix at the gating threshold beside that of the verdict
+      Rarog computes there (whether a noisy move clears the SEE
+      threshold). (c) Before any build, the `probes` and `pricing` builds
+      bound the quiescence work at nodes below beta whose noisy moves
+      gain nothing, priced at PROCESS's rate of roughly 2 Elo per 1% NPS;
+      if the head is no more accurate than the SEE verdict and that bound
+      is small against the error its false quiets carry, close (c)
+      `NO_CHANGE`. (b) Two seeds of the F.7 net of the day with and
+      without the target on identical data and order (F.3); a value
+      holdout no better than the seed spread closes (b). Loss refuses and
+      only a registered SPRT accepts; thresholds and predictions are
+      frozen at that registration. *Zugzwang*, which the proposal's post
+      asks about and the article does not claim: count first, on F.4's
+      positions and `tests/zugzwang.rs`, the null-move cutoffs past the
+      material floor (`nmp_gate`) that a search without the null move
+      overturns. A head is considered only if that count is material, and
+      with positives that rare its precision is the first question.
 - **F.8 Data frontier: on-policy refresh, deduplication, hard-position mining — `V`.** On-policy refresh with the strongest net,
   deduplication, hard-position mining; repeat while a cycle accepts.
   Triumviratus inputs (2026-11-03; TD-5, TD-6, TD-14). A refresh adds new
