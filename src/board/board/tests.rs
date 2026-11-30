@@ -487,3 +487,23 @@ fn the_exchange_test_puts_a_promotion_push_at_risk() {
         assert!(!see_ge(&defended, taking, rook_and_gain + 1, values));
     }
 }
+
+/// The exchange test's line tables are a bishop's and a rook's reach on an
+/// empty board.
+#[test]
+fn the_line_tables_are_the_sliders_reach_on_an_empty_board() {
+    for index in 0..64u8 {
+        let sq = Square(index);
+        let empty = Bitboard::EMPTY;
+        assert_eq!(
+            DIAGONAL_LINES[sq.index()],
+            ATTACKS.bishop(sq, empty),
+            "{sq}"
+        );
+        assert_eq!(
+            ORTHOGONAL_LINES[sq.index()],
+            ATTACKS.rook(sq, empty),
+            "{sq}"
+        );
+    }
+}

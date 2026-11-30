@@ -25,6 +25,38 @@ pub(crate) fn on_same_ray(from: Square, to: Square, king: Square) -> bool {
 static BETWEEN: [[Bitboard; 64]; 64] = init_between();
 static LINE: [[Bitboard; 64]; 64] = init_line();
 
+/// The squares on a diagonal through each square, the square excluded: a
+/// bishop's reach on an empty board.
+pub(crate) static DIAGONAL_LINES: [Bitboard; 64] = init_lines(true);
+/// The squares on the rank and file of each square, the square excluded: a
+/// rook's reach on an empty board.
+pub(crate) static ORTHOGONAL_LINES: [Bitboard; 64] = init_lines(false);
+
+const fn init_lines(diagonal: bool) -> [Bitboard; 64] {
+    let mut table = [Bitboard::EMPTY; 64];
+    let mut a = 0usize;
+    while a < 64 {
+        let mut bits = 0u64;
+        let mut b = 0usize;
+        while b < 64 {
+            let ranks = (a / 8).abs_diff(b / 8);
+            let files = (a % 8).abs_diff(b % 8);
+            let on_line = if diagonal {
+                ranks == files
+            } else {
+                ranks == 0 || files == 0
+            };
+            if a != b && on_line {
+                bits |= 1u64 << b;
+            }
+            b += 1;
+        }
+        table[a] = Bitboard(bits);
+        a += 1;
+    }
+    table
+}
+
 const fn abs_i8(v: i8) -> i8 {
     if v < 0 { -v } else { v }
 }
