@@ -142,7 +142,7 @@ field, about 3,475 on CCRL's Blitz scale.
         - [x] **D.11.3.1** The Reckless patches and trace tooling untracked — DONE 2026-11-27
         - [x] **D.11.3.2** The rules without Reckless as a donor — DONE 2026-11-27
         - [x] **D.11.3.3** The code made Rarog's own — DONE 2026-11-27
-        - [ ] **D.11.3.4** The clock's constants fitted on Rarog — **GAME_GATE / R2**
+        - [ ] **D.11.3.4** The clock's constants fitted on Rarog — **RESEARCH / R2**
     - [x] **D.11.4** README's acknowledgements and licence — DONE 2026-11-27
 - [ ] **D.12** Board review and rebuild: the contract audited, each component read against the donors' boards, rebuilt where another form measures better — **R2**
     - [ ] **D.12.0** Rarog's own board interactions, and whether Basilisk's leads are Rarog's best options — **RESEARCH / R3**

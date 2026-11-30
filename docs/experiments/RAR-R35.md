@@ -11,7 +11,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   2026-11-27 (D.11.2): the clock stays as an idea and its constants become
   Rarog's, fitted on Rarog's games. A tune whose purpose is ownership, so
   its acceptance is a harm rule, not a gain.
-- Disposition: stopped quiet at 423 iterations by the maintainer's decision 2026-11-30 (Amendment 3); the keep reads at theta-423 wait for the maintainer.
+- Disposition: retained — stopped quiet at 423 iterations by the maintainer's decision; theta-423 against the start −2.3 [−11.2, +6.7] Elo at `3+0.03` and +3.6 [−4.2, +11.5] at `10+0.1`, no fault; baked 2026-11-30 (`6d73423`).
 - **Inherits:** `analysis/d711_fit_2026-11-20.md`, section 1 (why the clock
   was left out of D.7.11's fit, and its retry rule: a clock fit is its own
   registration at `10+0.1` or longer, never inside a search fit); RAR-R34
@@ -297,6 +297,44 @@ coordinates. Nothing else changes. The drivers are
 - **Still not Rarog's:** `TmEvalFloor`, `TmHardScale` and
   `TmCyclicHardScale`, inert at `10+0.1`, keep their present values. They
   need their own registration.
+
+## Results (2026-11-30): both keep reads pass, theta-423 baked
+
+Theta at 423 (`d1134at423`) against the start (`d1134start`), the tune
+build on both sides, 2,000 games each, no adjudication, Hash 64, one
+thread; the maintainer ran both from their own terminal. From each run's
+`results.txt` and manifest; the interval is the pentanomial 95%, computed
+from the recorded pentanomial.
+
+| Read | W-D-L | Score | Elo, 95% | Pentanomial | Faults, time losses |
+|---|---|---|---|---|---|
+| `3+0.03` (`rar-r35-keep-3`, seed 2026112904, host 2.2%) | 502-983-515 | 49.68% | **−2.3** [−11.2, +6.7] | 30, 241, 463, 244, 22 | none, none |
+| `10+0.1` (`rar-r35-keep-10`, seed 2026112903, host 0.7%) | 491-1039-470 | 50.53% | **+3.6** [−4.2, +11.5] | 9, 211, 544, 222, 14 | none, none |
+
+- **The rule holds:** neither interval lies wholly below zero, so theta
+  is baked: `6d73423` sets the 19 defaults to theta-423 (`TmOverheadMs`
+  stays 15). `bench 13` 3,694,298 / EBF 2.324, unchanged (the clock never
+  acts at a depth limit); debug 558 and release 560 tests passed, the
+  tune and texel library tests 304 and 306, fmt and clippy clean. One
+  test asserted only that the trend slope's seed equals its default,
+  which the fit breaks; `cb47f96`, before the bake, makes it test that
+  the factor reads the slope it is given.
+- **The clock spends as before:** at `3+0.03` 65.2 against 64.7 ms and
+  99,564 against 100,117 nodes a move; at `10+0.1` 211.8 against 210.7
+  ms and 334,660 against 336,811 nodes; depth equal at both. The soft
+  share's new values give the first move of `3+0.03` 55.9 ms of optimum
+  against 43.6 (`tb_activation_budget_v1.json`, remade from the baked
+  head), and the factors' moves offset it over a game.
+- **Calibration:** the keep reads (+2 at `10+0.1`, 80% band [−5, +9];
+  0 at `3+0.03`, [−8, +6]) held, and "baked" (0.85) held. The
+  movement prediction held. The checkpoint prediction is not scored.
+- **Meaning:** no harm beyond about −11 Elo at `3+0.03` and −4 at
+  `10+0.1` shown, and no gain shown. The 19 values are Rarog's by the
+  maintainer's decision (Amendment 3): a short fit on Rarog's games whose
+  read found no direction, kept by its harm rule.
+- **Not covered:** `TmEvalFloor`, `TmHardScale` and `TmCyclicHardScale`
+  keep their present values; no `movestogo` control was played (the
+  harness has none; fastchess will play them).
 
 ## Seeds and directories (frozen)
 | Run | Seed | Directory |
