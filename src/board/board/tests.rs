@@ -406,11 +406,6 @@ fn a_placement_builds_the_board_its_fen_builds() {
         assert_eq!(built.to_fen(), expected.to_fen());
         assert_eq!(built.hash(), expected.hash(), "hash in {fen}");
         assert_eq!(built.pawn_key(), expected.pawn_key(), "pawn key in {fen}");
-        assert_eq!(
-            built.minor_key(),
-            expected.minor_key(),
-            "minor key in {fen}"
-        );
         for color in [Color::White, Color::Black] {
             assert_eq!(built.non_pawn_key(color), expected.non_pawn_key(color));
         }

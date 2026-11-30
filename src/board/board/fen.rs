@@ -34,7 +34,6 @@ impl Board {
             plies_from_null: 0,
             hash: 0,
             pawn_hash: 0,
-            minor_hash: 0,
             non_pawn_hash: [0; 2],
             checkers: Bitboard::EMPTY,
             history: Vec::new(),
@@ -80,7 +79,6 @@ impl Board {
             plies_from_null: 0,
             hash: 0,
             pawn_hash: 0,
-            minor_hash: 0,
             non_pawn_hash: [0; 2],
             checkers: Bitboard::EMPTY,
             history: Vec::with_capacity(128),
@@ -270,7 +268,7 @@ impl Board {
     ///
     /// `Board` keeps five redundant representations of the same position —
     /// the 12 piece bitboards, the two occupancies, `all_occ`, the mailbox,
-    /// and five Zobrist keys. `to_fen()` reads the mailbox, so a FEN
+    /// and four Zobrist keys. `to_fen()` reads the mailbox, so a FEN
     /// comparison validates the mailbox and nothing else. A desync in the
     /// rest is silent: the auxiliary keys are CACHE KEYS for the pawn cache,
     /// correction history and pawn history, so a drifted key returns another
@@ -283,7 +281,6 @@ impl Board {
         let mut occupancy = [Bitboard::EMPTY; 2];
         let mut hash = 0u64;
         let mut pawn_hash = 0u64;
-        let mut minor_hash = 0u64;
         let mut non_pawn_hash = [0u64; 2];
 
         for index in 0..64u8 {
@@ -298,11 +295,7 @@ impl Board {
             hash ^= piece_key;
             match piece {
                 Piece::Pawn => pawn_hash ^= piece_key,
-                Piece::Knight | Piece::Bishop => {
-                    minor_hash ^= piece_key;
-                    non_pawn_hash[color as usize] ^= piece_key;
-                }
-                Piece::Rook | Piece::Queen | Piece::King => {
+                Piece::Knight | Piece::Bishop | Piece::Rook | Piece::Queen | Piece::King => {
                     non_pawn_hash[color as usize] ^= piece_key;
                 }
             }
@@ -343,12 +336,6 @@ impl Board {
             return Err(format!(
                 "pawn_hash desynced: incremental {:#018x}, recomputed {pawn_hash:#018x}",
                 self.pawn_hash
-            ));
-        }
-        if self.minor_hash != minor_hash {
-            return Err(format!(
-                "minor_hash desynced: incremental {:#018x}, recomputed {minor_hash:#018x}",
-                self.minor_hash
             ));
         }
         for color in [Color::White, Color::Black] {
