@@ -11,7 +11,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   2026-11-27 (D.11.2): the clock stays as an idea and its constants become
   Rarog's, fitted on Rarog's games. A tune whose purpose is ownership, so
   its acceptance is a harm rule, not a gain.
-- Disposition: running — the pilot passed 2026-11-29; the tune started 2026-11-29 22:37 UTC (`tools/results/d1134-fit`, seed 2026112902), its first checkpoint at 2,000 iterations about 45 hours on, near 2026-12-01 20:00 UTC.
+- Disposition: stopped quiet at 423 iterations by the maintainer's decision 2026-11-30 (Amendment 3); the keep reads at theta-423 wait for the maintainer.
 - **Inherits:** `analysis/d711_fit_2026-11-20.md`, section 1 (why the clock
   was left out of D.7.11's fit, and its retry rule: a clock fit is its own
   registration at `10+0.1` or longer, never inside a search fit); RAR-R34
@@ -262,8 +262,43 @@ coordinates. Nothing else changes. The drivers are
   135 to the ceiling. Each keep read takes about 1.5 hours at `10+0.1` and
   half an hour at `3+0.03`.
 
-## Seeds and directories (frozen)
+## Amendment 3 (2026-11-30, the maintainer's stop at iteration 423)
 
+- **The decision.** The maintainer stopped the tune at the first
+  completed iteration after a pause (Ctrl+C, 2026-11-30 about 08:25 UTC),
+  with the rule: a gradient keeps it running; none, and these centres are
+  Rarog's fit (the present values are already shown good, RAR-R34). It
+  overrides rule 7c's 2,000-iteration minimum for this tune only.
+- **The read at 423** (`tools/spsa_read.py --at 423 --first 423 --window
+  423 --record`, the whole run as one window, 12,690 games, no fault):
+  **quiet**. No |z| over the familywise line (3.00; largest 2.08,
+  `TmEvalBase`), `sum z^2 - n` +10.4 (+1.7 SD, line 12.3). Floor: no
+  coordinate worth more than 5.4 Elo across a perturbation. The tune's
+  own gain read +0.2 Elo (null SD 1.2); its forecast for 2,000 more
+  iterations at most +4.4 +/- 2.6, which decides nothing. The record is
+  in `spsa-read.jsonl`, theta in `theta-423.txt`.
+- **Theta (the rounded centres):** `TmOverheadMs` 15, `TmSoftLate` 616,
+  `TmSoftEarlyCut` 474, `TmSoftRate` 390, `TmIncrementShare` 7,684,
+  `TmNodesBase` 31,706, `TmNodesSlope` 26,218, `TmNodesFloor` 5,502,
+  `TmTrendBase` 7,216, `TmTrendSlope` 1,258, `TmTrendLow` 7,115,
+  `TmTrendHigh` 14,117, `TmPvBase` 12,599, `TmPvSlope` 426, `TmPvFloor`
+  7,127, `TmEvalBase` 12,990, `TmEvalSlope` 408, `TmChangesBase` 11,620,
+  `TmChangesScale` 2,605. Every coordinate lies within about 0.5 steps of
+  its start: a short fit whose read finds no direction, not a converged
+  one.
+- **The keep reads** are unchanged but for the centres' iteration: theta
+  at 423 against the start, `run_keep.ps1 -At 423 -First 423 -Window
+  423`, `-Control 10` and `-Control 3`, both dry-run 2026-11-30 (centres
+  sha256 `871D6CCB…0748930`). The maintainer runs them in their own
+  terminal.
+- **Calibration so far:** the first-checkpoint prediction (quiet at 2,000,
+  0.6) is not scored, the checkpoint having moved to 423; the movement
+  prediction (at least 12 of 19 within two steps) held, all 19.
+- **Still not Rarog's:** `TmEvalFloor`, `TmHardScale` and
+  `TmCyclicHardScale`, inert at `10+0.1`, keep their present values. They
+  need their own registration.
+
+## Seeds and directories (frozen)
 | Run | Seed | Directory |
 |---|---:|---|
 | Pilot | 2026112901 | `tools/results/d1134-pilot` |
