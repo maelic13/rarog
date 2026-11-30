@@ -102,9 +102,8 @@ struct UnmakeInfo {
 /// - `Board` is 264 bytes. The six-board variant would save 48 and neither
 ///   figure is near any cache boundary that matters, while the extra mask would
 ///   land on every `pieces()` call site, over a hundred of them in evaluation.
-/// - `UnmakeInfo` is bounded at 56 bytes: 24 of state and room for the
-///   derived keys unmake restores. A 240-ply search stack then costs under
-///   14 KiB and stays in L1; copying whole board state per ply instead
+/// - `UnmakeInfo` is 24 bytes, so a 240-ply search stack costs under 6 KiB
+///   and stays comfortably in L1. Copying whole board state per ply instead
 ///   would cost 240 x 264 = 62 KiB and leave it.
 ///
 /// Upper bounds, not equalities: padding may differ between supported targets,
@@ -114,8 +113,8 @@ const _: () = assert!(
     "Board grew past the 264 bytes 4.11b.14 measured; re-open the PLAN 4.11b.14 representation comparison before accepting the growth"
 );
 const _: () = assert!(
-    core::mem::size_of::<UnmakeInfo>() <= 56,
-    "UnmakeInfo grew past 56 bytes; a 240-ply stack no longer costs under 14 KiB and PLAN 4.11b.14's per-ply restoration argument needs re-checking"
+    core::mem::size_of::<UnmakeInfo>() <= 24,
+    "UnmakeInfo grew past 24 bytes; a 240-ply stack no longer costs under 6 KiB and PLAN 4.11b.14's per-ply restoration argument needs re-checking"
 );
 
 /// By piece type, the masks of the derived keys a piece's key enters: the
