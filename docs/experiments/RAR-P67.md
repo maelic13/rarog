@@ -115,6 +115,31 @@ the first form's screen (`board_v2`'s make/unmake column, clean rounds
   repeat decides nothing: the leaf is held and the research session told,
   since with nothing else running it would mean the host itself is disturbed.
 
+## Second amendment, before the third and final read (2026-12-01, committed before it runs)
+
+- **The repeat is set aside, unused,** as
+  `analysis/artifacts/d12-reads-2026-11-30/read-RAR-P67-noisy-2/` (00:02 to
+  00:08, both agent sessions silent, no engine, build or harness process,
+  CPU 0.1% to 0.6% before each cycle). It read +0.56%, interval +0.12% ..
+  +1.00%, six cycles, the harness's verdict "accepted"; by the measure fixed
+  above it is noisy: median run spread **1.0011%**, over the 1.0% limit
+  (90th percentile 2.58%, maximum 3.40%, 11 of 48 runs over 2%; by cycle
+  0.64%, 1.40%, 1.97%, 1.37%, 0.71%, 0.89%). The limit is not moved.
+- **Leads on the host, untested:** `SystemSettings.exe` started at 00:03:14,
+  in the noisy cycles, with no one at the PC; the time service logged event
+  158 at 00:03:28; Kernel-Power 566, a session state change (probably the
+  display going idle), came at 23:58:20, before both RAR-P67 reads, and
+  every clean read tonight ran before it.
+- **A third and final read:** the same pools and steps, the same noise
+  measure and limit (`run_spread.py`, a median over 1.0% is noisy), started
+  after `SystemSettings.exe` is gone and the host is quiet, with both
+  sessions silent. If clean, it decides by the frozen two-step rule,
+  whatever it shows.
+- **If it is noisy too:** no fourth read. Two plain reverts, `ce8ec5e` then
+  `51e378c`, so the tree holds only accepted code, and D.12.2.2 stays open
+  in PLAN, held for a valid read on a quiet host, all three reads on
+  record. That is neither `NO_CHANGE` nor an accept.
+
 ## Result
 
 Pending its screen and the maintainer's read.
