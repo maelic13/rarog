@@ -36,7 +36,7 @@ ms** of the period's 10 s, under 100 ms on 2,745 of 5,665 sides.
 - `TmCyclicHardScale` takes RAR-R36's 4.0.
 
 Checks on `c4fb29b`: `bench 13` 3,694,298 / EBF 2.324; debug 559 and
-release 560 tests passed, tune and texel library tests 305 and 307, fmt and
+release 561 tests passed, tune and texel library tests 305 and 307, fmt and
 clippy clean; the cyclic tests rewritten for the new budget, and a test that
 every moves-to-go count from 1 to 40 keeps the hard bound within the hard
 share of the clock.
