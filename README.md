@@ -39,24 +39,30 @@ a chess GUI or an engine-testing tool.
 - [Latest release](https://github.com/maelic13/rarog/releases/latest)
 - [All releases](https://github.com/maelic13/rarog/releases)
 
-Every release provides ready-to-run executables — no installation needed. Pick
-the one for your computer:
+Every release provides a ready-to-run archive for each system — no
+installation needed. Pick the one for your computer and extract it:
 
 | Your computer | Download |
 | --- | --- |
-| Windows, Intel or AMD processor | `rarog-{version}-windows-x64.exe` |
-| Linux, Intel or AMD processor | `rarog-{version}-linux-x64` |
-| Windows on ARM | `rarog-{version}-windows-arm64.exe` |
-| Linux on ARM | `rarog-{version}-linux-arm64` |
-| Mac with Apple silicon | `rarog-{version}-macos-arm64` |
+| Windows, Intel or AMD processor | `rarog-{version}-windows-x64.zip` |
+| Linux, Intel or AMD processor | `rarog-{version}-linux-x64.tar.gz` |
+| Windows on ARM | `rarog-{version}-windows-arm64.zip` |
+| Linux on ARM | `rarog-{version}-linux-arm64.tar.gz` |
+| Mac with Apple silicon | `rarog-{version}-macos-arm64.tar.gz` |
+
+Each archive holds one folder with the engine, its licence (`LICENSE`),
+Fathom's licence (`LICENSE-Fathom`), this README and the changelog.
 
 **One download for every Intel or AMD processor.** It holds builds for
 several processor generations and, when it starts, runs the fastest one your
 processor supports, so there is nothing to choose. Every build plays exactly
 the same moves; only the speed differs.
 
-Upgrading from 2.6 or earlier? Those releases had separate `x86-64`, `avx2`
-and `pext` downloads; from 2.7 the single `x64` download replaces all three.
+Upgrading from 2.7 or earlier? Those downloads were the bare executable;
+from 2.8 each download is an archive, so extract it and use the executable
+inside, which has the name the download used to have. Before 2.7 there were
+separate `x86-64`, `avx2` and `pext` downloads; the single `x64` download
+replaces all three.
 
 The Windows and Linux files carry everything they need, so they run on any
 64-bit Windows or Linux system; the Mac file needs macOS 11 or newer. Rarog
@@ -66,7 +72,8 @@ is 64-bit only — there is no 32-bit build.
 
 ## Use With A GUI
 
-1. Download the executable for your system, or build one from source.
+1. Download the archive for your system and extract it, or build the engine
+   from source.
 2. Add it as a UCI engine in your chess GUI.
 3. Set `Hash` to a comfortable amount of memory and `Threads` to the number of
    cores you want to use.
@@ -207,7 +214,7 @@ else says what it is. For example, on a Ryzen 9 5950X:
 | `cargo xtask build` | `rarog-dev-20261104-def5fd66-windows-x64-pext.exe` |
 | `cargo xtask build --nopgo` | `rarog-dev-20261104-def5fd66-windows-x64-pext-nopgo.exe` |
 | `cargo xtask build --universal` | `rarog-dev-20261104-def5fd66-windows-x64.exe` |
-| The 2.7.0 download | `rarog-2.7.0-windows-x64.exe` |
+| The executable in a download | `rarog-{version}-windows-x64.exe` |
 
 ### The universal binary
 
