@@ -8,7 +8,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
 - **Kind:** PLAN D.20's gate, gating case 2: a repair confined to the clock
   under `movestogo`. Sudden death is unchanged by construction (its branch
   of `time::budget` untouched, its tests as before, `bench 13` exact).
-- Disposition: stopped by the maintainer's decision 2026-11-30 — B (`40/1`) nElo −17.42 ± 34.05, passed; A (`40/10`) stopped at 1,355 games, −8.86 ± 18.74 at its last report (1,320); no time loss by either arm; the repair not adopted, the old budget kept.
+- Disposition: withdrawn — stopped by the maintainer's decision 2026-11-30; B (`40/1`) nElo −17.42 ± 34.05, passed; A (`40/10`) stopped at 1,355 games, −8.86 ± 18.74 at its last report (1,320); no time loss by either arm; the repair not adopted, the old budget kept.
 - **Exposure:** every move at a `movestogo` control (CCRL's 40/15); none at
   the rated pool's sudden-death controls.
 - **Inherits:** RAR-R36 (twelve time losses at `40/10`, each loser's period
