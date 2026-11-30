@@ -39,16 +39,27 @@ TM_LINE = re.compile(r"^info string tm (.*)$")
 DIAG_LINE = re.compile(r"^info string diag (\w+) (\d+)$")
 INFO_LINE = re.compile(r"^info depth \d+ .*? score \S+ \S+( lowerbound| upperbound)? .* time (\d+) ")
 COUNTERS = ("tm_mate_stop", "tm_fail_high_stop", "tm_first_iteration_guard", "root_iterations")
-# The seeds, in the engine's units (ten-thousandths).
-SEEDS = {
-    "TmNodesBase": 31_838,
-    "TmNodesFloor": 5_460,
-    "TmTrendLow": 7_214,
-    "TmTrendHigh": 14_031,
-    "TmPvFloor": 7_160,
-    "TmEvalFloor": 8_642,
-    "TmChangesBase": 11_500,
-}
+PARAMS_RS = ROOT / "src" / "search" / "params.rs"
+# The factors' ends this read compares against, in the engine's units
+# (ten-thousandths).
+SEED_NAMES = ("TmNodesBase", "TmNodesFloor", "TmTrendLow", "TmTrendHigh",
+              "TmPvFloor", "TmEvalFloor", "TmChangesBase")
+
+
+def read_seeds(source: Path = PARAMS_RS) -> dict[str, int]:
+    """The engine's defaults for SEED_NAMES, read from their one declaration
+    each in the search parameters, so a bake cannot leave a stale copy."""
+    text = source.read_text(encoding="utf-8")
+    seeds = {}
+    for name in SEED_NAMES:
+        found = re.findall(rf'^ *\w+ = ([0-9_]+), "{name}", ', text, re.M)
+        if len(found) != 1:
+            raise SystemExit(f"{source}: expected one `{name}` declaration, found {len(found)}")
+        seeds[name] = int(found[0].replace("_", ""))
+    return seeds
+
+
+SEEDS = read_seeds()
 INERT_SHARE = 0.90
 # The log prints four decimals.
 TOLERANCE = 6e-5
