@@ -419,7 +419,7 @@ pruning, is added as Phase D's last step, before the release.
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | D.11.3 | RESEARCH | I1 | After D.11.2 (decided 2026-11-27): the decision carried out in four sub-steps; D.11.3.1, D.11.3.2 and D.11.3.3 done 2026-11-27, D.11.3.4 open |
-| D.11.3.4 | GAME_GATE | R2 | 19 of the clock's 22 fitted and baked 2026-11-30 (RAR-R35, `6d73423`); the other three at values of Rarog's own choosing, registered as RAR-R36: harm reads at `3+0.03` and `40/10` (fastchess, Rarog's first `movestogo` games) and a `40/1` time-loss check, the maintainer's to run |
+| D.11.3.4 | RESEARCH | R2 | 19 of the clock's 22 fitted and baked 2026-11-30 (RAR-R35); the other three, RAR-R36: no harm at `3+0.03` or `40/10`, but its `40/10` read found D.20's defect, so nothing is baked; `TmEvalFloor` 8,500 and `TmHardScale` 7,000 wait for the maintainer's bake, `TmCyclicHardScale` for D.20 |
 | D.12.0 | RESEARCH | R3 | Added 2026-11-14 (maintainer: Basilisk's findings are hints, not Rarog's best answer); not started: Rarog's own board interactions mapped and its options ranked before any of D.12's leaves runs |
 | D.13 | RESEARCH | R2 | Moved from D.7.8.7 2026-11-20: opens after D.7.14; built only if one thread reproduces the fingerprint, then the NPS and four-thread reads |
 | D.14 | RESEARCH | R2 | Added 2026-11-20 (maintainer request): the donor's soft-stop vote on the new clock, after the fit and D.7.14, beside D.13; a four-thread withdrawal screen at zero games first, 2% floor |
@@ -427,6 +427,7 @@ pruning, is added as Phase D's last step, before the release.
 | D.15.2 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: the release notes as the section's summary and highlights, with a link to the full changelog; before the next release |
 | D.17 | RESEARCH | R2 | Added 2026-11-23 (maintainer request): not before the end of Phase D; a card on GitHub-hosted runners as a lane for self-play SPRTs and tunes, then a maintainer decision on the rules it changes |
 | D.19 | RESEARCH | R2 | Added 2026-11-27 (maintainer decision: kept so it is not lost, not urgent): a multi-thread `go depth` can run for minutes on bench position 15 (RAR-P62's four-thread cell); a zero-game card first, the fix before the release; its row ahead of D.18's, which stays Phase D's last step |
+| D.20 | RESEARCH | R2 | Added 2026-11-30 from RAR-R36: twelve time losses in 2,000 games at `40/10`, nine on the present defaults, at the ends of `movestogo` periods; a card, then the cyclic budget repaired, before the release |
 | D.18 | RESEARCH | R2 | Added 2026-11-26 (maintainer request): Phase D's last step, before the release; a card first: what stays tracked and why, what goes, the rules it touches, and the remote (delete refs only, rewrite history, or rebuild the history in a new repository), priced for the maintainer; foreign material found on the public remote: the `oracle/*` tags' Stockfish source, and Reckless and Stockfish patches on `master` |
 | D.12.1 | RESEARCH | R2 | Held 2026-11-23 (maintainer decision on E.0's packet): the board's work a node is level with Stockfish 16's; D.16.3.1's profile showed no board function above the donor's (2026-11-23); reopens when D.12.0 shows one |
 | D.12.1.1 | RESEARCH | I2 | Held 2026-11-23 with D.12.1 |
@@ -4864,6 +4865,10 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
           at `40/10` or `40/1` is a defect analysed first. `sprt.ps1` now
           plays a moves-per-period clock and a categorical read on one
           tune build.
+          *Read 2026-11-30:* A +1.0 [−6.5, +8.6] Elo at `3+0.03`, B +0.5
+          ± 8.2 at `40/10`, C −3.5 ± 20.9 at `40/1`: no harm. B's
+          twelve time losses, nine by the defaults, are a defect of
+          Rarog's `movestogo` budget (D.20), so nothing is baked yet.
     - **D.11.4 README's acknowledgements and licence — `M`, DONE 2026-11-27.**
       Short and for users, in the form Stockfish's and Reckless's READMEs
       use (maintainer decision 2026-11-27, replacing the disclosure on
@@ -5746,6 +5751,29 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
     widening) changes the fitted surface and is not this step's.
   - Until it lands `nps_read.py --smp` cannot read a cell on `bench 13`.
     A `CHANGELOG.md` entry as a fixed defect when it lands.
+
+- **D.20 The clock under `movestogo`: no time losses at cyclic controls — `R2` card, then `I1`/`V`.**
+  Added 2026-11-30 from RAR-R36 (rule 2): before the release, its register
+  row ahead of D.18's, which stays Phase D's last step. CCRL's 40/15 sends
+  `movestogo`, and Rarog's first games under it lost twelve of 2,000 on
+  time at `40/10` (fastchess), nine on the present defaults: at the ends
+  of 40-move periods, each loser's clock spent before its last moves, no
+  single move stalling. The likely mechanism, untested: the cyclic base is
+  the whole average share and the soft-limit factors, whose product
+  averages above one, multiply it; Stockfish's cyclic budget gives a move
+  0.88 of its share and caps the hard bound by the moves to go.
+  - *Card, zero games first:* each side's spend through a period in
+    RAR-R36 B's games, by move number, against the share; whether the
+    factors' product or the base drives the overspend; Stockfish's
+    `sf_19` cyclic form read as a mechanism.
+  - *Repair:* the cyclic budget only (`movestogo` > 0), so sudden death
+    stays bit-for-bit and `bench 13` exact; its constants Rarog's, with
+    `TmCyclicHardScale` read on the repaired budget (RAR-R36's chosen
+    40,000 or another).
+  - *Acceptance:* no time loss in 2,000 games at `40/10`, and a harm read
+    there against the present budget; Colosseum's moves-per-period control
+    (the maintainer's request of 2026-11-30) when it exists, fastchess
+    until then. A `CHANGELOG.md` entry as a fixed defect when it lands.
 
 ## Phase E — Classical checkpoint and release
 

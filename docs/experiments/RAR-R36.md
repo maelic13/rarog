@@ -10,7 +10,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   cannot see take values of Rarog's own choosing, each verified to cause no
   harm, and that `TmCyclicHardScale`, which only `movestogo` reaches, is
   read at such a control because CCRL's 40/15 sends it.
-- Disposition: registered.
+- Disposition: defect found — read 2026-11-30: A +1.0 [−6.5, +8.6] at `3+0.03`, B +0.5 ± 8.2 at `40/10`, C −3.5 ± 20.9 at `40/1`; no harm, but B's twelve time losses (nine by the defaults) are a defect of Rarog's `movestogo` budget, PLAN D.20; nothing baked.
 - **Inherits:** RAR-R35 (the activation read at `10000+100`: `TmEvalFloor`
   binds on 0.1% of iterations even two steps up, `TmHardScale` never ends a
   search, `TmCyclicHardScale` acts only under `movestogo`); D.9.3's record
@@ -83,3 +83,48 @@ records `bench 13` **3,694,298**. Every arm of the three reads is this binary:
 - **C:** at least one time loss in either arm (0.35).
 - **Most likely failure:** a time loss at `40/1` or `40/10` from the
   `movestogo` path, which no Rarog game has exercised.
+
+## Results (2026-11-30)
+
+| Part | Games | Elo, 95% | Pentanomial | Time losses |
+|---|---:|---|---|---|
+| A, `3+0.03` (`rar-r36-a`, Colosseum, host 2.2%) | 2,000 | **+1.0** [−6.5, +8.6] (from the pentanomial) | 16, 183, 594, 193, 14 | none |
+| B, `40/10` (fastchess, `sprt_d1134pick_vs_d1134baked_20261130_123920`) | 2,000 | **+0.5** ± 8.2 (fastchess) | 21, 208, 537, 215, 19 | **12**: 9 by `d1134baked`, 3 by `d1134pick` |
+| C, `40/1` (fastchess, `..._123737`) | 400 | −3.5 ± 20.9 (fastchess) | 8, 45, 98, 41, 8 | none |
+
+- **Rule 1 holds:** neither A's nor B's interval lies wholly below zero.
+- **Rule 2 fires.** B's twelve time losses (0.6% of its games) are a
+  defect of Rarog's `movestogo` path as it stands, not of the chosen
+  values: the defaults lose nine of them. Read from the PGN
+  (`period_use.py` in `analysis/artifacts/d1134-clock-2026-11-29/`):
+  - ten of the twelve fall in the last one to five moves of a 40-move
+    period (moves 37 to 40, 77 to 80, 119 to 120); the other two with
+    five and ten to go;
+  - each loser had spent 9.2 to 10.1 of the period's 10 seconds before
+    the move it lost on, and its last moves took ordinary times
+    (0.001 to 0.9 s): no stall, the clock ran dry;
+  - the likely mechanism, from the code: under `movestogo` the move's
+    base is the whole average share (`main / movestogo` plus three
+    quarters of the increment) and the five soft-limit factors, whose
+    product averages above one, multiply it, so the engine overspends
+    through the period. One loser averaged 0.32 s a move over 30 moves
+    against a share of 0.25. Stockfish's cyclic budget gives a move 0.88
+    of its share (`sf_19` `timeman.cpp`). Not yet tested by a change;
+  - a host contribution is not excluded (the losses come in bursts,
+    games 500 to 680, 982 to 989, 1,371 to 1,375), but none is needed to
+    explain them. C's 25 ms a move showed none, which the engine's fixed
+    reserves may explain (untested).
+- **Hard-limit stops, A** (`hard_stops_plain.py`, D.9.3's 65% rule without
+  python-chess, which the host's Python no longer has): `d1134pick` 100 in
+  145,865 moves (0.069%), `d1134baked` 108 in 145,819 (0.074%);
+  RAR-R35's `3+0.03` read gives 0.084% and 0.085% by the same count.
+- **Rule 4: nothing is baked.** The defect opens PLAN D.20, the clock under
+  `movestogo`, before the release. `TmCyclicHardScale` is read again on
+  the repaired budget; the two sudden-death values passed A and are the
+  maintainer's to bake now or with D.20.
+- **Calibration:** A's and B's Elo predictions held, and "kept" held by
+  rule 1. "No time loss in either arm at `40/10`" (0.75) failed; "at
+  least one at `40/1`" (0.35) did not happen. The miss is in mechanism:
+  the losses came at the longer cyclic control, from the budget's shape,
+  not from the short clock Stockfish's bug needed.
+

@@ -142,7 +142,7 @@ field, about 3,475 on CCRL's Blitz scale.
         - [x] **D.11.3.1** The Reckless patches and trace tooling untracked — DONE 2026-11-27
         - [x] **D.11.3.2** The rules without Reckless as a donor — DONE 2026-11-27
         - [x] **D.11.3.3** The code made Rarog's own — DONE 2026-11-27
-        - [ ] **D.11.3.4** The clock's constants fitted on Rarog — **GAME_GATE / R2**
+        - [ ] **D.11.3.4** The clock's constants fitted on Rarog — **RESEARCH / R2**
     - [x] **D.11.4** README's acknowledgements and licence — DONE 2026-11-27
 - [ ] **D.12** Board review and rebuild: the contract audited, each component read against the donors' boards, rebuilt where another form measures better — **R2**
     - [ ] **D.12.0** Rarog's own board interactions, and whether Basilisk's leads are Rarog's best options — **RESEARCH / R3**
@@ -167,6 +167,7 @@ field, about 3,475 on CCRL's Blitz scale.
 - [ ] **D.17** GitHub-hosted runners as a test lane for self-play SPRTs and tunes — **RESEARCH / R2**
 - [ ] **D.18** The repository pruned to the lean engine and the documents that matter — **RESEARCH / R2**
 - [ ] **D.19** The pool under a fixed depth: a multi-thread `go depth` that ends — **RESEARCH / R2**
+- [ ] **D.20** The clock under `movestogo`: no time losses at cyclic controls — **RESEARCH / R2**
 
 ## Phase E — Classical checkpoint and release
 
