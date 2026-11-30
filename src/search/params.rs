@@ -147,7 +147,7 @@ search_params! {
     tm_soft_rate = 390, "TmSoftRate", 193..=772;  // 0.0390
     /// The sudden-death hard bound's share of the main clock; past the
     /// whole of it the bound is the main clock.
-    tm_hard_scale = 7_281, "TmHardScale", 3641..=10000;  // 0.7281
+    tm_hard_scale = 7_000, "TmHardScale", 3641..=10000;  // 0.7000
     /// The share of the increment both bounds add.
     tm_increment_share = 7_684, "TmIncrementShare", 3750..=15000;  // 0.7684
     /// The hard bound's multiple of the per-move base under `movestogo`.
@@ -181,7 +181,7 @@ search_params! {
     /// Its fall per iteration the score has held.
     tm_eval_slope = 408, "TmEvalSlope", 0..=2000;  // 0.0408
     /// Its floor.
-    tm_eval_floor = 8_642, "TmEvalFloor", 5000..=10000;  // 0.8642
+    tm_eval_floor = 8_500, "TmEvalFloor", 5000..=10000;  // 0.8500
     /// The best-move change factor with no change in the iteration: `base +
     /// ln(1 + scale * changes)`.
     tm_changes_base = 11_620, "TmChangesBase", 7000..=18000;  // 1.1620
