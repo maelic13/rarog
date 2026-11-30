@@ -138,7 +138,9 @@
 .PARAMETER TC
     Clock time control "base+inc" in seconds. Default "3+0.03" (the unified
     SPSA/SPRT TC). Use "10+0.1" for the LTC phase-gate. Ignored if -MoveTime
-    is supplied.
+    is supplied. A moves-per-period clock, "40/10" or "40/10+0.1" (40 moves
+    in 10 s, repeating, as CCRL's 40/15), makes fastchess send `movestogo`;
+    Colosseum CLI 0.5.0 has no such control.
 
 .PARAMETER MoveTime
     Fixed seconds-per-move. Default 0 (use clock TC instead). Set 0.1 for the
@@ -427,10 +429,15 @@ if ($perEngine) {
     if ($limitA.Own -and $limitB.Own -and $shared.Count -gt 0) {
         throw "Both engines carry their own limit, so $($shared[0].Name) would be read by neither; remove it."
     }
-    foreach ($limit in @($limitA, $limitB)) {
-        if ($limit.Kind -eq 'clock' -and $limit.Arg -notmatch '^tc=\d+(\.\d+)?\+\d+(\.\d+)?$') {
-            throw "Clock '$($limit.Arg.Substring(3))' is not <seconds>+<increment seconds>."
-        }
+}
+# Every clock fastchess receives is one of two forms: sudden death with an
+# increment, or moves per period (sends movestogo), with an optional
+# increment. Anything else would reach fastchess unchecked.
+$clockForm = '^tc=(\d+/)?\d+(\.\d+)?\+\d+(\.\d+)?$|^tc=\d+/\d+(\.\d+)?$'
+foreach ($limit in @($limitA, $limitB)) {
+    if ($limit.Kind -eq 'clock' -and $limit.Arg -notmatch $clockForm) {
+        throw ("Clock '$($limit.Arg.Substring(3))' is neither <seconds>+<increment seconds> " +
+               "nor <moves>/<seconds>[+<increment seconds>].")
     }
 }
 $labelOf = @{ clock = 'clock'; nodes = 'fixed nodes/move; NO time management'; movetime = 'fixed time/move' }
