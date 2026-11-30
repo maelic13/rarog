@@ -553,10 +553,24 @@ fn crossed_trend_clamps_from_a_fit_do_not_panic() {
 
 #[test]
 fn the_clock_reads_the_score_trend_slope_it_is_given() {
-    assert_eq!(
-        seeds().tm_trend_slope,
-        SearchParams::default().tm_trend_slope
+    // A fall of two units, inside both clamps at either slope: the factor
+    // is the base plus the slope times the fall.
+    let runtime = limits(
+        0,
+        &SearchLimits {
+            white_time: Some(60_000),
+            ..SearchLimits::default()
+        },
     );
+    let trend = |slope: i32| {
+        let params = SearchParams {
+            tm_trend_slope: slope,
+            ..seeds()
+        };
+        soft_stop(&params, &runtime, signals(0.5, 2.0, 0, 0, 0)).score_trend
+    };
+    assert!(close(trend(1_000), 0.7426 + 0.1 * 2.0), "{}", trend(1_000));
+    assert!(close(trend(2_000), 0.7426 + 0.2 * 2.0), "{}", trend(2_000));
 }
 
 #[test]
