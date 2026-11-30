@@ -151,7 +151,13 @@ search_params! {
     /// The share of the increment both bounds add.
     tm_increment_share = 7_684, "TmIncrementShare", 3750..=15000;  // 0.7684
     /// The hard bound's multiple of the per-move base under `movestogo`.
-    tm_cyclic_hard_scale = 50_000, "TmCyclicHardScale", 25000..=100000;  // 5.0
+    tm_cyclic_hard_scale = 40_000, "TmCyclicHardScale", 25000..=100000;  // 4.0000
+    /// Under `movestogo`, the share of the period's clock a move's base takes
+    /// per move to go. Below one because the soft limit's factors multiply
+    /// the base and average above one: at the whole share the engine spent
+    /// 1.38 times it a move and reached a period's last move with a median
+    /// of 114 ms of 10 s.
+    tm_cyclic_share = 7_200, "TmCyclicShare", 3600..=14400;  // 0.7200
     /// The node-share factor at no share: `base - slope * share`.
     tm_nodes_base = 31_706, "TmNodesBase", 15000..=50000;  // 3.1706
     /// The node-share factor's fall per unit of the best move's share.

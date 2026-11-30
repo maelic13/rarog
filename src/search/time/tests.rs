@@ -31,6 +31,7 @@ fn seeds() -> SearchParams {
         tm_hard_scale: 7_281,
         tm_increment_share: 7_500,
         tm_cyclic_hard_scale: 50_000,
+        tm_cyclic_share: 7_200,
         ..SearchParams::default()
     }
 }
@@ -172,12 +173,15 @@ fn movestogo_gives_each_move_its_share_of_the_main_clock() {
         ..SearchLimits::default()
     };
     let lim = compute_runtime_limits(&options, &seeded_engine(), Color::Black, 0, 64);
-    // A tenth of the 9,990 ms main clock, and five times it, less 15 ms.
-    assert!(close(lim.optimum_ms, 999.0 - 15.0), "{}", lim.optimum_ms);
-    assert!(close(lim.maximum_ms, 4_995.0 - 15.0), "{}", lim.maximum_ms);
-    // On the last move before the control the budget allows the main
-    // clock and its increment (1,050 and 1,075 ms here), which passes the
-    // clock; the reserve holds both at `time - 2 * overhead`.
+    // The clock less eleven 10 ms answers is 9,890 ms; the base is 0.72 of
+    // a tenth of it, the hard bound five bases, each less 15 ms.
+    let base = 0.72 * 9_890.0 / 10.0;
+    assert!(close(lim.optimum_ms, base - 15.0), "{}", lim.optimum_ms);
+    let maximum = lim.maximum_ms;
+    assert!(close(maximum, 5.0 * base - 15.0), "{maximum}");
+    // On the last move before the control the base would pass the hard
+    // share: 0.7281 of the 980 ms main clock plus three quarters of the
+    // increment bounds the move, and the base, below it, is the optimum.
     let last = SearchLimits {
         black_time: Some(1_000),
         black_increment: 100,
@@ -185,8 +189,39 @@ fn movestogo_gives_each_move_its_share_of_the_main_clock() {
         ..SearchLimits::default()
     };
     let lim = compute_runtime_limits(&last, &seeded_engine(), Color::Black, 0, 64);
-    assert!(close(lim.maximum_ms, 980.0), "{}", lim.maximum_ms);
-    assert!(close(lim.optimum_ms, 980.0), "{}", lim.optimum_ms);
+    let base = 0.72 * 980.0 + 0.75 * 100.0;
+    let hard = 0.7281 * 980.0 + 0.75 * 100.0;
+    assert!(close(lim.maximum_ms, hard - 15.0), "{}", lim.maximum_ms);
+    assert!(close(lim.optimum_ms, base - 15.0), "{}", lim.optimum_ms);
+}
+
+#[test]
+fn a_period_keeps_each_later_moves_answer_and_no_move_takes_the_clock() {
+    let at = |movestogo: usize| {
+        compute_runtime_limits(
+            &SearchLimits {
+                white_time: Some(10_000),
+                movestogo,
+                ..SearchLimits::default()
+            },
+            &seeded_engine(),
+            Color::White,
+            0,
+            64,
+        )
+    };
+    // Forty moves to go keep forty-one 10 ms answers off the clock.
+    let first = at(40);
+    let optimum = first.optimum_ms;
+    assert!(close(optimum, 0.72 * 9_590.0 / 40.0 - 15.0), "{optimum}");
+    // At every count the hard bound stays within the hard share of the
+    // clock, so the last move of a period cannot spend it all.
+    for movestogo in 1..=40 {
+        let lim = at(movestogo);
+        let maximum = lim.maximum_ms;
+        assert!(maximum <= 0.7281 * 10_000.0, "{movestogo}: {maximum}");
+        assert!(lim.optimum_ms <= lim.maximum_ms);
+    }
 }
 
 #[test]
