@@ -118,6 +118,10 @@ records `bench 13` **3,694,298**. Every arm of the three reads is this binary:
   python-chess, which the host's Python no longer has): `d1134pick` 100 in
   145,865 moves (0.069%), `d1134baked` 108 in 145,819 (0.074%);
   RAR-R35's `3+0.03` read gives 0.084% and 0.085% by the same count.
+- **Baked later the same day by the maintainer's decision:** `TmEvalFloor`
+  8,500 and `TmHardScale` 7,000 (`1ea53c3`, `bench 13` unchanged), the two
+  sudden-death values, which A cleared; `TmCyclicHardScale` 4.0 entered
+  with D.20's repair (`c4fb29b`), read in RAR-R37.
 - **Rule 4: nothing is baked.** The defect opens PLAN D.20, the clock under
   `movestogo`, before the release. `TmCyclicHardScale` is read again on
   the repaired budget; the two sudden-death values passed A and are the

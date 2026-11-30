@@ -419,7 +419,7 @@ pruning, is added as Phase D's last step, before the release.
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | D.11.3 | RESEARCH | I1 | After D.11.2 (decided 2026-11-27): the decision carried out in four sub-steps; D.11.3.1, D.11.3.2 and D.11.3.3 done 2026-11-27, D.11.3.4 open |
-| D.11.3.4 | RESEARCH | R2 | 19 of the clock's 22 fitted and baked 2026-11-30 (RAR-R35); the other three, RAR-R36: no harm at `3+0.03` or `40/10`, but its `40/10` read found D.20's defect, so nothing is baked; `TmEvalFloor` 8,500 and `TmHardScale` 7,000 wait for the maintainer's bake, `TmCyclicHardScale` for D.20 |
+| D.11.3.4 | GAME_GATE | R2 | 19 of the clock's 22 fitted and baked 2026-11-30 (RAR-R35); `TmEvalFloor` 8,500 and `TmHardScale` 7,000 baked the same day (RAR-R36, `1ea53c3`); `TmCyclicHardScale` 4.0 in D.20's repair, closing with RAR-R37 |
 | D.12.0 | RESEARCH | R3 | Added 2026-11-14 (maintainer: Basilisk's findings are hints, not Rarog's best answer); not started: Rarog's own board interactions mapped and its options ranked before any of D.12's leaves runs |
 | D.13 | RESEARCH | R2 | Moved from D.7.8.7 2026-11-20: opens after D.7.14; built only if one thread reproduces the fingerprint, then the NPS and four-thread reads |
 | D.14 | RESEARCH | R2 | Added 2026-11-20 (maintainer request): the donor's soft-stop vote on the new clock, after the fit and D.7.14, beside D.13; a four-thread withdrawal screen at zero games first, 2% floor |
@@ -427,7 +427,7 @@ pruning, is added as Phase D's last step, before the release.
 | D.15.2 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: the release notes as the section's summary and highlights, with a link to the full changelog; before the next release |
 | D.17 | RESEARCH | R2 | Added 2026-11-23 (maintainer request): not before the end of Phase D; a card on GitHub-hosted runners as a lane for self-play SPRTs and tunes, then a maintainer decision on the rules it changes |
 | D.19 | RESEARCH | R2 | Added 2026-11-27 (maintainer decision: kept so it is not lost, not urgent): a multi-thread `go depth` can run for minutes on bench position 15 (RAR-P62's four-thread cell); a zero-game card first, the fix before the release; its row ahead of D.18's, which stays Phase D's last step |
-| D.20 | RESEARCH | R2 | Added 2026-11-30 from RAR-R36: twelve time losses in 2,000 games at `40/10`, nine on the present defaults, at the ends of `movestogo` periods; a card, then the cyclic budget repaired, before the release |
+| D.20 | GAME_GATE | R2 | Repaired 2026-11-30 (`c4fb29b`): the cyclic base 0.72 of the clock per move to go, each later move's answer kept, one move capped at the hard share; registered as RAR-R37, 2,000 games at `40/10` and 400 at `40/1`, the maintainer's to run |
 | D.18 | RESEARCH | R2 | Added 2026-11-26 (maintainer request): Phase D's last step, before the release; a card first: what stays tracked and why, what goes, the rules it touches, and the remote (delete refs only, rewrite history, or rebuild the history in a new repository), priced for the maintainer; foreign material found on the public remote: the `oracle/*` tags' Stockfish source, and Reckless and Stockfish patches on `master` |
 | D.12.1 | RESEARCH | R2 | Held 2026-11-23 (maintainer decision on E.0's packet): the board's work a node is level with Stockfish 16's; D.16.3.1's profile showed no board function above the donor's (2026-11-23); reopens when D.12.0 shows one |
 | D.12.1.1 | RESEARCH | I2 | Held 2026-11-23 with D.12.1 |
@@ -5774,6 +5774,16 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
     there against the present budget; Colosseum's moves-per-period control
     (the maintainer's request of 2026-11-30) when it exists, fastchess
     until then. A `CHANGELOG.md` entry as a fixed defect when it lands.
+  *Card read 2026-11-30* (`d20_period_spend.py` on RAR-R36 B's PGN): with
+  20 to 40 moves to go the engine spent 1.38 times the share a move, and
+  it reached a period's last move with a median of 114 ms of 10 s.
+  *Repaired 2026-11-30* (`c4fb29b`): the cyclic base `TmCyclicShare` 0.72
+  of the clock per move to go, the clock less one Move Overhead for each
+  move left, one move's hard bound capped at `TmHardScale` of the clock,
+  `TmCyclicHardScale` 4.0; sudden death untouched, `bench 13` exact.
+  Registered as RAR-R37. Owed with it: `tb_activation_budget_v1.json`
+  made again once `python-chess` is back on the host's Python (the
+  budget's source and `TmHardScale` changed; its test fails until then).
 
 ## Phase E — Classical checkpoint and release
 
