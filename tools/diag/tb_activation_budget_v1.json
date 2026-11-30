@@ -1,9 +1,9 @@
 {
  "what": "compute_runtime_limits' optimum as a diag build prints it, to 0.1 ms",
- "engine": "Rarog dev-20261130-ce96aab4",
+ "engine": "Rarog dev-20261130-fec8f22d",
  "recipe": "cargo build --release --features diag --bin rarog; python tools/diag/tb_activation_fixture.py --engine <exe>",
  "source": {
-  "budget_sha256": "91c549f82e817ccc547eec313df58e062c19714fb2c9c5c26f858f6c74a0e6be",
+  "budget_sha256": "fbf7a491cee78994873c2dec3af54c798271979eede8518cca870dcb06abc83d",
   "reserve_sha256": "ea4dbfe0ad56439d5454f91aa91c6455b25981104aea833cbcbebffe1f35d7e1"
  },
  "constants": {
