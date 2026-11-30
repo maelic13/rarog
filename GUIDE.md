@@ -150,12 +150,12 @@ field, about 3,475 on CCRL's Blitz scale.
         - [x] **D.12.1.1** Search replay with a verify mode and a stub control, and the engine screen — NO_CHANGE 2026-11-30
         - [x] **D.12.1.2** Two counts on the search's trace: SEE asks and capture generations repeated at a node — NO_CHANGE 2026-11-30
     - [ ] **D.12.2** Board review against Stockfish, Basilisk, Reckless and Triumviratus — **RESEARCH / R2**
-        - [ ] **D.12.2.1** SEE's king-legality test from aligned sliders — **RESEARCH / R2**
-        - [ ] **D.12.2.2** Unmake restoring the derived keys from its record — **READY_FOR_IMPLEMENTATION / I1**
+        - [x] **D.12.2.1** SEE's king-legality test from aligned sliders — NO_CHANGE 2026-11-30
+        - [ ] **D.12.2.2** Unmake restoring the derived keys from its record — **LOCAL_QUALIFIED / I1**
     - [ ] **D.12.3** Rebuild behind the board contract — **RESEARCH / I2**
     - [ ] **D.12.4** Board speed read and gate — **RESEARCH / V**
-    - [ ] **D.12.5** The exchange test asks its limit before it looks for a recapturer — **READY_FOR_IMPLEMENTATION / I1**
-    - [ ] **D.12.6** The minor-piece key removed — **READY_FOR_IMPLEMENTATION / I1**
+    - [ ] **D.12.5** The exchange test asks its limit before it looks for a recapturer — **LOCAL_QUALIFIED / I1**
+    - [ ] **D.12.6** The minor-piece key removed — **LOCAL_QUALIFIED / I1**
 - [ ] **D.13** Correction tables shared between threads — **RESEARCH / R2**
 - [ ] **D.14** The donor's thread vote on the new clock — **RESEARCH / R2**
 - [ ] **D.15** Release packaging from Basilisk 1.11.0 — **I1**
