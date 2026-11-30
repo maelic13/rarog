@@ -7,6 +7,21 @@ exact features, sum per-position counters, check exit status directly) are in
 `tools/results/`. Tool and fixture names are cited by ledger rows, so they do
 not change.
 
+## Python
+
+The Python tools run from the repository's own environment, `.venv`
+(ignored), never the system Python, whose packages change under them
+(maintainer decision 2026-11-30). Python 3.15; the third-party packages,
+pinned, are in `tools/requirements.txt`:
+
+```powershell
+py -3.15 -m venv .venv
+.venv\Scripts\python -m pip install -r tools/requirements.txt
+```
+
+Then run a tool as `.venv\Scripts\python tools/diag/<tool>.py`, or
+activate the environment first (`.venv\Scripts\Activate.ps1`).
+
 ## Games and harness
 
 Colosseum CLI is the main path; fastchess and weather-factory stay installed and
