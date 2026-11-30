@@ -8,7 +8,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
 - **Kind:** PLAN D.20's gate, gating case 2: a repair confined to the clock
   under `movestogo`. Sudden death is unchanged by construction (its branch
   of `time::budget` untouched, its tests as before, `bench 13` exact).
-- Disposition: registered.
+- Disposition: stopped by the maintainer's decision 2026-11-30 — B (`40/1`) nElo −17.42 ± 34.05, passed; A (`40/10`) stopped at 1,355 games, −8.86 ± 18.74 at its last report (1,320); no time loss by either arm; the repair not adopted, the old budget kept.
 - **Exposure:** every move at a `movestogo` control (CCRL's 40/15); none at
   the rated pool's sudden-death controls.
 - **Inherits:** RAR-R36 (twelve time losses at `40/10`, each loser's period
@@ -70,3 +70,23 @@ and 2 minutes. A read runs to its registered length.
   arm (0.75).
 - **Most likely failure:** the `TmHardScale` cap on a period's last five
   moves cuts a long think the old code needed, a small loss in A.
+
+## Results and the stop (2026-11-30)
+
+| Part | Games | nElo | Elo | Time losses |
+|---|---:|---|---|---|
+| B, `40/1` (`sprt_d20b_vs_d20base_20261130_164816`) | 400 | −17.42 ± 34.05 | −10.43 ± 20.42 | none |
+| A, `40/10` (`..._165001`), last report | 1,320 (stopped at 1,355 of 2,000) | −8.86 ± 18.74 | −4.47 ± 9.47 | none |
+
+- **B passed** its rule (the interval not wholly below zero).
+- **A was stopped by the maintainer before its registered length,** so
+  rule 2 is not read. While it ran, the time losses that had opened D.20
+  were traced to the host (RAR-R36, *The losses were the host's*): the
+  old budget had lost no game on time in 2,755 games since (RAR-R37's
+  1,360, this entry's 1,395). With no defect to buy back, the maintainer
+  chose the old budget over a repair that read level or slightly worse;
+  its last report lay above the −13 line.
+- `ce96aab` is not adopted. The old budget returns (`fec8f22`), with
+  `TmCyclicHardScale` 4.0 (RAR-R36), and D.20 closes `NO_CHANGE`.
+- **Calibration:** A's "kept" (0.85) not scored; B's prediction held;
+  `d20base` zero to five time losses held (none).

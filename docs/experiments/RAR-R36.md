@@ -10,7 +10,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   cannot see take values of Rarog's own choosing, each verified to cause no
   harm, and that `TmCyclicHardScale`, which only `movestogo` reaches, is
   read at such a control because CCRL's 40/15 sends it.
-- Disposition: defect found — read 2026-11-30: A +1.0 [−6.5, +8.6] at `3+0.03`, B +0.5 ± 8.2 at `40/10`, C −3.5 ± 20.9 at `40/1`; no harm, but B's twelve time losses (nine by the defaults) are a defect of Rarog's `movestogo` budget, PLAN D.20; nothing baked.
+- Disposition: retained — A +1.0 [−6.5, +8.6] Elo at `3+0.03`, B +0.5 ± 8.2 at `40/10`, C −3.5 ± 20.9 at `40/1`; B's twelve time losses were traced to the host (below), so D.20 closed `NO_CHANGE`; all three values baked (`TmEvalFloor` and `TmHardScale` in `1ea53c3`, `TmCyclicHardScale` 4.0 in `fec8f22`).
 - **Inherits:** RAR-R35 (the activation read at `10000+100`: `TmEvalFloor`
   binds on 0.1% of iterations even two steps up, `TmHardScale` never ends a
   search, `TmCyclicHardScale` acts only under `movestogo`); D.9.3's record
@@ -136,3 +136,25 @@ records `bench 13` **3,694,298**. Every arm of the three reads is this binary:
   the losses came at the longer cyclic control, from the budget's shape,
   not from the short clock Stockfish's bug needed.
 
+
+## The losses were the host's (2026-11-30)
+
+- B's twelve forfeits fall in bursts of independent games losing on
+  time within the same seconds (games' end times from the PGN): one at
+  13:03:12, two at 13:06:59, three at 13:10:53 to 13:10:59, two at
+  13:25:15 to 13:25:23, two at 13:43:08 to 13:43:24, one each at
+  13:47:48 and 14:05:16 (UTC+1). Fourteen games on separate cores
+  forfeiting together is a host-wide stall, not an engine's budget.
+- Windows' logs show the host busy through the run: Windows Update
+  (12:57 to 12:58), 1,422 Restart Manager events at 13:04, about 260
+  Windows Installer actions from 13:14 to 13:19 (the maintainer
+  uninstalling Python 3.11 and 3.12, which also removed `python-chess`),
+  and System Restore points at 13:14, 13:16 and 13:18.
+- Since then the old budget lost no game on time in 2,755 games (RAR-R37,
+  RAR-R38), the host in ordinary use. What the budget does own is a thin
+  margin: it ends a period with little clock, so a host stall then
+  forfeits. It is not a defect on a quiet host. Rule 2's reading above
+  is superseded; the hold on the bake is lifted, and the three values are
+  Rarog's (Disposition).
+- Lesson for unattended reads: no installs or updates on the host while
+  a gate plays, and Windows Update and Defender checked idle first.

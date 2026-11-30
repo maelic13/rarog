@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: D.11.3** (`I1`): The decision carried out.
+**Now: D.12.0** (`R3`): Rarog's own board interactions, and whether Basilisk's leads are Rarog's best options.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -135,14 +135,14 @@ field, about 3,475 on CCRL's Blitz scale.
     - [x] **D.9.3** The search explosion with tables loaded — NO_CHANGE 2026-11-26
     - [x] **D.9.4** RAR-S93's activation read with tables in the release qualification — DONE 2026-11-27
 - [x] **D.10** Large pages on Linux: transparent huge pages for the big tables — DONE 2026-11-27
-- [ ] **D.11** Originality disclosure before the release cut: the donor material named, the licence settled, the notices shipped with the binaries — **R2**
+- [x] **D.11** Originality disclosure before the release cut: the donor material named, the licence settled, the notices shipped with the binaries — DONE 2026-11-30
     - [x] **D.11.1** The donor inventory by licence, on the release head — DONE 2026-11-27
     - [x] **D.11.2** The licence decision — DONE 2026-11-27
-    - [ ] **D.11.3** The decision carried out — **RESEARCH / I1**
+    - [x] **D.11.3** The decision carried out — DONE 2026-11-30
         - [x] **D.11.3.1** The Reckless patches and trace tooling untracked — DONE 2026-11-27
         - [x] **D.11.3.2** The rules without Reckless as a donor — DONE 2026-11-27
         - [x] **D.11.3.3** The code made Rarog's own — DONE 2026-11-27
-        - [ ] **D.11.3.4** The clock's constants fitted on Rarog — **GAME_GATE / R2**
+        - [x] **D.11.3.4** The clock's constants fitted on Rarog — DONE 2026-11-30
     - [x] **D.11.4** README's acknowledgements and licence — DONE 2026-11-27
 - [ ] **D.12** Board review and rebuild: the contract audited, each component read against the donors' boards, rebuilt where another form measures better — **R2**
     - [ ] **D.12.0** Rarog's own board interactions, and whether Basilisk's leads are Rarog's best options — **RESEARCH / R3**
@@ -167,7 +167,7 @@ field, about 3,475 on CCRL's Blitz scale.
 - [ ] **D.17** GitHub-hosted runners as a test lane for self-play SPRTs and tunes — **RESEARCH / R2**
 - [ ] **D.18** The repository pruned to the lean engine and the documents that matter — **RESEARCH / R2**
 - [ ] **D.19** The pool under a fixed depth: a multi-thread `go depth` that ends — **RESEARCH / R2**
-- [ ] **D.20** The clock under `movestogo`: no time losses at cyclic controls — **GAME_GATE / R2**
+- [x] **D.20** The clock under `movestogo`: no time losses at cyclic controls — NO_CHANGE 2026-11-30
 
 ## Phase E — Classical checkpoint and release
 
