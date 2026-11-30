@@ -1,0 +1,85 @@
+# RAR-R36 — D.11.3.4: the clock's three inert constants at values of Rarog's own choosing (`TmEvalFloor` 8,500, `TmHardScale` 7,000, `TmCyclicHardScale` 40,000), read for harm at `3+0.03` and, for the first time, at a `movestogo` control (`40/10`, and `40/1` for time losses), on one tune build of `6ec971d` — REGISTERED 2026-11-30, before any game
+
+Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
+
+- **Date / owner:** registered 2026-11-30 by the agent, before any game.
+  The maintainer runs the three reads from their own terminal.
+- **Kind:** PLAN D.11.3.4's remainder, after RAR-R35 fitted and baked the
+  clock's other 19. Three harm reads and a time-loss check, not a fit: the
+  maintainer decided on 2026-11-30 that the three constants a game tune
+  cannot see take values of Rarog's own choosing, each verified to cause no
+  harm, and that `TmCyclicHardScale`, which only `movestogo` reaches, is
+  read at such a control because CCRL's 40/15 sends it.
+- Disposition: registered.
+- **Inherits:** RAR-R35 (the activation read at `10000+100`: `TmEvalFloor`
+  binds on 0.1% of iterations even two steps up, `TmHardScale` never ends a
+  search, `TmCyclicHardScale` acts only under `movestogo`); D.9.3's record
+  (`analysis/d9_tablebase_policy_2026-11-25.md`, *The cost in games so
+  far*: hard-limit stops on about 0.1% of the kernel's moves at `3+0.03`);
+  Stockfish `4d65257b` (2026-09, cyclic-control time losses: 557 at `40/1`
+  and 116 at `40/10` before its fix).
+
+## The values (chosen, not fitted)
+
+| Constant | Present | Chosen | Why this value |
+|---|---:|---:|---|
+| `TmEvalFloor` | 8,642 (0.8642) | **8,500** (0.85) | The score-stability factor reaches its floor only after the score has held for about eleven iterations (1.2990 − 0.0408·k), which no search at `10+0.1` did; it acts at long controls. A round value, 1.6% lower, inert where it is read. |
+| `TmHardScale` | 7,281 (0.7281) | **7,000** (0.70) | The sudden-death hard bound's share of the clock. No ordinary search comes near it (the mean `10+0.1` search spent 335 ms against about 7 s); it ends the rare search that stalls (D.9.3's class), where a lower cap costs that move less of the clock. |
+| `TmCyclicHardScale` | 50,000 (5.0) | **40,000** (4.0) | Under `movestogo` the hard bound is this multiple of the move's base, capped by the clock; at 4.0 it reaches the whole remaining clock only in the last four moves of a period, not five. |
+
+## Binary
+
+`tools/test_engines/rarog-d1134b-tune.exe`, built by `./tools/build_test.ps1
+-Suffix d1134b -Tune` from the clean tree at `6ec971d` (engine source
+`6d73423`, RAR-R35's baked clock), `cargo xtask build --tier pext --nopgo
+--features tune`; `id name Rarog dev-20261130-6ec971dc`; SHA-256
+`c5f0cf53562d87de01b1190901074593e6c60bb0250864b06fb168becfc2833b`; its sidecar
+records `bench 13` **3,694,298**. Every arm of the three reads is this binary:
+`d1134pick` plays the chosen values, `d1134baked` the defaults.
+
+## The reads
+
+| Part | Runner | Control | Games | Arm A options | Seed | Directory |
+|---|---|---|---:|---|---:|---|
+| A | Colosseum, `-CategoricalTuneBuild` | `3+0.03` | 2,000 | `TmEvalFloor=8500`, `TmHardScale=7000` | 2026113001 | `tools/results/rar-r36-a` |
+| B | fastchess (`tools/sprt.ps1 -Mode fixed -CategoricalTuneBuild`) | `40/10` | 2,000 | the three | 2026113002 | `tools/results/sprt_d1134pick_vs_d1134baked_<stamp>.*` |
+| C | fastchess, as B | `40/1` | 400 | the three | 2026113003 | as B |
+
+- Hash 64, one thread, the UHO book, no adjudication, each runner's 20 ms
+  margin. A is `3+0.03` because the hard bound binds most at short clocks;
+  `TmCyclicHardScale` is not set in A, where it cannot act.
+- **B and C are the first `movestogo` games Rarog has played.** Colosseum CLI
+  0.5.0 has no moves-per-period clock (a feature request is the
+  maintainer's); fastchess sends `movestogo` (a two-game `40/1` smoke on
+  2026-11-30: `go wtime 1000 btime 1000 movestogo 40`, counting down).
+- **Hours:** A about 25 minutes; B about 1.5 hours (the kernel's games run
+  about 73 moves a side, so about 18 s a side at `40/10`, 14 games at a
+  time); C a few minutes.
+
+## Rules (frozen)
+
+1. **Harm, A and B:** the chosen values are kept unless the 95% interval of
+   either read lies wholly below zero. That is RAR-R35's keep rule; it
+   catches a true −15 Elo about nine times in ten. "Kept" means no harm
+   shown, not a gain; with constants this rarely active, both reads are
+   expected near zero.
+2. **Time losses, B and C:** any time loss is a defect and is analysed
+   before anything is baked. A loss by `d1134baked` is a defect of Rarog's
+   `movestogo` path as it stands; it opens a repair step before the release
+   whatever the values do. C judges no value: it is Stockfish's failing
+   control, read for time losses only.
+3. **Hard-limit stops, A:** each arm's moves that spent 65% or more of a
+   clock of at least 500 ms (`analysis/artifacts/d93v-2026-11-26/scripts/hard_stops.py`),
+   reported beside the Elo; they decide nothing.
+4. If rules 1 and 2 hold, the three values are baked into the defaults and
+   D.11.3.4 closes.
+
+## Prediction (frozen 2026-11-30, before any game)
+
+- **A:** 0 Elo, 80% band [−6, +6]; kept (0.9). Hard-limit stops about 0.1%
+  of moves in each arm, the difference not resolved.
+- **B:** 0 Elo, 80% band [−8, +8]; kept (0.85). No time loss in either arm
+  (0.75).
+- **C:** at least one time loss in either arm (0.35).
+- **Most likely failure:** a time loss at `40/1` or `40/10` from the
+  `movestogo` path, which no Rarog game has exercised.

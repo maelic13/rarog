@@ -419,7 +419,7 @@ pruning, is added as Phase D's last step, before the release.
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | D.11.3 | RESEARCH | I1 | After D.11.2 (decided 2026-11-27): the decision carried out in four sub-steps; D.11.3.1, D.11.3.2 and D.11.3.3 done 2026-11-27, D.11.3.4 open |
-| D.11.3.4 | RESEARCH | R2 | 19 of the clock's 22 fitted and baked 2026-11-30 (RAR-R35, `6d73423`); left: `TmEvalFloor`, `TmHardScale` and `TmCyclicHardScale`, values of Rarog's own choosing read for harm, the cyclic one at a `movestogo` control on fastchess (maintainer decision 2026-11-30) |
+| D.11.3.4 | GAME_GATE | R2 | 19 of the clock's 22 fitted and baked 2026-11-30 (RAR-R35, `6d73423`); the other three at values of Rarog's own choosing, registered as RAR-R36: harm reads at `3+0.03` and `40/10` (fastchess, Rarog's first `movestogo` games) and a `40/1` time-loss check, the maintainer's to run |
 | D.12.0 | RESEARCH | R3 | Added 2026-11-14 (maintainer: Basilisk's findings are hints, not Rarog's best answer); not started: Rarog's own board interactions mapped and its options ranked before any of D.12's leaves runs |
 | D.13 | RESEARCH | R2 | Moved from D.7.8.7 2026-11-20: opens after D.7.14; built only if one thread reproduces the fingerprint, then the NPS and four-thread reads |
 | D.14 | RESEARCH | R2 | Added 2026-11-20 (maintainer request): the donor's soft-stop vote on the new clock, after the fit and D.7.14, beside D.13; a four-thread withdrawal screen at zero games first, 2% floor |
@@ -4858,6 +4858,12 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
           maintainer chose values of Rarog's own choosing, each read for
           harm, `TmCyclicHardScale` at a `movestogo` control on fastchess
           (Colosseum has no such control yet; requested 2026-11-30).
+          *Registered 2026-11-30* as RAR-R36: `TmEvalFloor` 8,500,
+          `TmHardScale` 7,000 and `TmCyclicHardScale` 40,000, kept unless a
+          harm read's interval lies wholly below zero, and any time loss
+          at `40/10` or `40/1` is a defect analysed first. `sprt.ps1` now
+          plays a moves-per-period clock and a categorical read on one
+          tune build.
     - **D.11.4 README's acknowledgements and licence — `M`, DONE 2026-11-27.**
       Short and for users, in the form Stockfish's and Reckless's READMEs
       use (maintainer decision 2026-11-27, replacing the disclosure on
