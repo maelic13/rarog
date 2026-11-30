@@ -8,7 +8,7 @@
 //! positions. SEE's own material scale (P/N/B/R/Q = 100/320/330/500/900) is
 //! replicated here so the two agree on value.
 
-use rarog::board::{Board, Move, Piece, Square};
+use rarog::board::{Board, Move, PRODUCTION_SEE_VALUES, Piece, Square};
 
 fn see_value(piece: Piece) -> i32 {
     match piece {
@@ -79,6 +79,29 @@ fn check(fen: &str, uci: &str) -> i32 {
     see
 }
 
+/// Assert the exchange test that plays a quiet move through the exchange
+/// agrees with the oracle: it passes at the oracle's value and fails one
+/// above. A quiet move wins nothing, so its value is what the piece it
+/// moved is lost for.
+fn check_exchange(fen: &str, uci: &str) -> i32 {
+    let mut board = Board::from_fen(fen).unwrap_or_else(|e| panic!("{fen}: {e}"));
+    let mv = board
+        .generate_legal_moves()
+        .into_iter()
+        .find(|m| m.to_string() == uci)
+        .unwrap_or_else(|| panic!("{uci} not legal in {fen}"));
+    let oracle = oracle_see(&mut board, mv);
+    assert!(
+        board.see_ge_exchange_with_values(mv, oracle, PRODUCTION_SEE_VALUES),
+        "{fen}: {uci} fails the exchange test at the oracle's {oracle}"
+    );
+    assert!(
+        !board.see_ge_exchange_with_values(mv, oracle + 1, PRODUCTION_SEE_VALUES),
+        "{fen}: {uci} passes the exchange test above the oracle's {oracle}"
+    );
+    oracle
+}
+
 // ---- A pinned recapturer must not defend the square ------
 
 #[test]
@@ -130,6 +153,46 @@ fn a_queen_defended_along_its_file() {
     // defends along the file. Oracle and SEE must agree through the
     // whole sequence.
     check("4k3/4r3/4q3/8/4R3/8/8/4K2R w - - 0 1", "e4e6");
+}
+
+// ---- a check the previous capture uncovered refuses a recapture -----------
+
+#[test]
+fn a_root_capture_that_uncovers_check_refuses_the_recapture() {
+    // Bxd5 uncovers the rook on e1 against the king on e8. The c6 pawn
+    // defends d5 but is not pinned: it may not take only because its king
+    // is in check, so the bishop wins the pawn.
+    assert_eq!(check("4k3/8/2p5/3p4/4B3/8/8/4R2K w - - 0 1", "e4d5"), 100);
+}
+
+#[test]
+fn a_recapture_that_uncovers_check_refuses_the_next_one() {
+    // exd5 takes the knight. Bxd5 takes back and uncovers the rook on e8
+    // against the king on e1, so the rook on d1 may not take the bishop:
+    // 320 - 100.
+    assert_eq!(check("4r2k/8/4b3/3n4/4P3/8/8/3RK3 w - - 0 1", "e4d5"), 220);
+}
+
+// ---- a root move that resolves a check -------------------------------------
+
+#[test]
+fn a_root_capture_of_the_checking_knight() {
+    // The knight on d3 checks the king on e1 and cxd3 takes it. The
+    // captured knight no longer counts against the king, so after Bxd3
+    // the rook on d1 may take the bishop, and black does not start it.
+    assert_eq!(check("4k3/8/8/5b2/8/3n4/2P5/3RK3 w - - 0 1", "c2d3"), 320);
+}
+
+#[test]
+fn a_root_interposition_against_the_checking_rook() {
+    // The rook on e8 checks the king on e1 and Be5 blocks it. Rxe5 takes
+    // the bishop and checks again from the square; fxe5 takes the
+    // checker, which is legal, so black loses the rook for the bishop and
+    // does not take: the block is safe.
+    assert_eq!(
+        check_exchange("k3r3/8/8/8/5P2/2B5/8/4K3 w - - 0 1", "c3e5"),
+        0
+    );
 }
 
 // ---- baselines the pin logic must not disturb ------------------------------
