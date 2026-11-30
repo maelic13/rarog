@@ -3,11 +3,6 @@
 
 use super::*;
 
-/// Whether unmake's piece changes toggle the derived keys as make's do.
-/// Unmake restores the keys from its record; debug builds also recompute
-/// them and check the record against the recomputation.
-const UNMAKE_RECOMPUTES_KEYS: bool = cfg!(debug_assertions);
-
 impl Board {
     /// Apply a move in-place, computing the new checker set from scratch. The
     /// move must be legal.
@@ -52,8 +47,6 @@ impl Board {
         self.plies_from_null = self.plies_from_null.saturating_add(1);
         let old_hash = self.hash;
         let old_checkers = self.checkers;
-        let old_pawn_hash = self.pawn_hash;
-        let old_non_pawn_hash = self.non_pawn_hash;
         let mut captured = 255;
 
         // Halfmove clock: reset on pawn move or capture; increment otherwise.
@@ -72,7 +65,7 @@ impl Board {
             // Fused ordinary relocation. `to` is empty and the piece
             // keeps its identity, so one from/to mask and one paired key
             // reproduce remove_piece(from) + add_piece(to) exactly.
-            self.move_piece::<true>(us, moving_piece, from, to);
+            self.move_piece(us, moving_piece, from, to);
             self.hash ^= zob.piece(us, moving_piece, from) ^ zob.piece(us, moving_piece, to);
             if moving_piece == Piece::Pawn {
                 self.halfmove_clock = 0;
@@ -81,7 +74,7 @@ impl Board {
             }
         } else {
             // Remove moving piece from origin
-            self.remove_piece::<true>(us, moving_piece, from);
+            self.remove_piece(us, moving_piece, from);
             self.hash ^= zob.piece(us, moving_piece, from);
 
             // Handle en passant capture
@@ -92,7 +85,7 @@ impl Board {
                     Square(to.0 + 8)
                 };
                 captured = encode_piece(them, Piece::Pawn);
-                self.remove_piece::<true>(them, Piece::Pawn, ep_cap_sq);
+                self.remove_piece(them, Piece::Pawn, ep_cap_sq);
                 self.hash ^= zob.piece(them, Piece::Pawn, ep_cap_sq);
                 self.halfmove_clock = 0;
             } else if flags == CAPTURE || flags >= PROMO_CAPTURE_KNIGHT {
@@ -100,7 +93,7 @@ impl Board {
                 debug_assert!(self.mailbox[to.index()] < 12);
                 let captured_piece = self.occupant_type(to);
                 captured = encode_piece(them, captured_piece);
-                self.remove_piece::<true>(them, captured_piece, to);
+                self.remove_piece(them, captured_piece, to);
                 self.hash ^= zob.piece(them, captured_piece, to);
                 self.halfmove_clock = 0;
             } else if moving_piece == Piece::Pawn {
@@ -112,10 +105,10 @@ impl Board {
             // Place moving piece on destination (or promotion piece)
             if flags >= PROMO_KNIGHT {
                 let promo = mv.promo_piece();
-                self.add_piece::<true>(us, promo, to);
+                self.add_piece(us, promo, to);
                 self.hash ^= zob.piece(us, promo, to);
             } else {
-                self.add_piece::<true>(us, moving_piece, to);
+                self.add_piece(us, moving_piece, to);
                 self.hash ^= zob.piece(us, moving_piece, to);
             }
         }
@@ -128,9 +121,9 @@ impl Board {
                 } else {
                     (Square::H8, Square::F8)
                 };
-                self.remove_piece::<true>(us, Piece::Rook, rook_from);
+                self.remove_piece(us, Piece::Rook, rook_from);
                 self.hash ^= zob.piece(us, Piece::Rook, rook_from);
-                self.add_piece::<true>(us, Piece::Rook, rook_to);
+                self.add_piece(us, Piece::Rook, rook_to);
                 self.hash ^= zob.piece(us, Piece::Rook, rook_to);
             }
             CASTLE_QUEENSIDE => {
@@ -139,9 +132,9 @@ impl Board {
                 } else {
                     (Square::A8, Square::D8)
                 };
-                self.remove_piece::<true>(us, Piece::Rook, rook_from);
+                self.remove_piece(us, Piece::Rook, rook_from);
                 self.hash ^= zob.piece(us, Piece::Rook, rook_from);
-                self.add_piece::<true>(us, Piece::Rook, rook_to);
+                self.add_piece(us, Piece::Rook, rook_to);
                 self.hash ^= zob.piece(us, Piece::Rook, rook_to);
             }
             DOUBLE_PUSH => {
@@ -189,8 +182,6 @@ impl Board {
             fullmove: old_fullmove,
             plies_from_null: old_plies_from_null,
             hash: old_hash,
-            pawn_hash: old_pawn_hash,
-            non_pawn_hash: old_non_pawn_hash,
             checkers: old_checkers,
         });
         self.checkers = match check_hint {
@@ -249,8 +240,6 @@ impl Board {
             fullmove: old_fullmove,
             plies_from_null: old_plies_from_null,
             hash: old_hash,
-            pawn_hash: self.pawn_hash,
-            non_pawn_hash: self.non_pawn_hash,
             checkers: old_checkers,
         });
         self.checkers = Bitboard::EMPTY;
@@ -301,21 +290,21 @@ impl Board {
             // Fused ordinary relocation; mirrors the make-side path.
             debug_assert!(self.mailbox[to.index()] < 12);
             let p = self.occupant_type(to);
-            self.move_piece::<UNMAKE_RECOMPUTES_KEYS>(us, p, to, from);
+            self.move_piece(us, p, to, from);
         } else {
             let moved_piece = if flags >= PROMO_KNIGHT {
                 // Promotion: remove the promo piece, restore a pawn
                 let promo = mv.promo_piece();
-                self.remove_piece::<UNMAKE_RECOMPUTES_KEYS>(us, promo, to);
+                self.remove_piece(us, promo, to);
                 Piece::Pawn
             } else {
                 debug_assert!(self.mailbox[to.index()] < 12);
                 let p = self.occupant_type(to);
-                self.remove_piece::<UNMAKE_RECOMPUTES_KEYS>(us, p, to);
+                self.remove_piece(us, p, to);
                 p
             };
 
-            self.add_piece::<UNMAKE_RECOMPUTES_KEYS>(us, moved_piece, from);
+            self.add_piece(us, moved_piece, from);
         }
 
         // Restore captured piece
@@ -335,7 +324,7 @@ impl Board {
             } else {
                 to
             };
-            self.add_piece::<UNMAKE_RECOMPUTES_KEYS>(cap_color, cap_piece, cap_sq);
+            self.add_piece(cap_color, cap_piece, cap_sq);
         }
 
         // Undo castling rook move
@@ -346,8 +335,8 @@ impl Board {
                 } else {
                     (Square::H8, Square::F8)
                 };
-                self.remove_piece::<UNMAKE_RECOMPUTES_KEYS>(us, Piece::Rook, rook_to);
-                self.add_piece::<UNMAKE_RECOMPUTES_KEYS>(us, Piece::Rook, rook_from);
+                self.remove_piece(us, Piece::Rook, rook_to);
+                self.add_piece(us, Piece::Rook, rook_from);
             }
             CASTLE_QUEENSIDE => {
                 let (rook_from, rook_to) = if us == Color::White {
@@ -355,18 +344,11 @@ impl Board {
                 } else {
                     (Square::A8, Square::D8)
                 };
-                self.remove_piece::<UNMAKE_RECOMPUTES_KEYS>(us, Piece::Rook, rook_to);
-                self.add_piece::<UNMAKE_RECOMPUTES_KEYS>(us, Piece::Rook, rook_from);
+                self.remove_piece(us, Piece::Rook, rook_to);
+                self.add_piece(us, Piece::Rook, rook_from);
             }
             _ => {}
         }
-
-        debug_assert!(
-            self.pawn_hash == info.pawn_hash && self.non_pawn_hash == info.non_pawn_hash,
-            "unmake of {mv}: the recomputed derived keys differ from the undo record's"
-        );
-        self.pawn_hash = info.pawn_hash;
-        self.non_pawn_hash = info.non_pawn_hash;
     }
 
     /// Toggle `key` into the pawn or non-pawn key a piece of type `piece`
@@ -379,34 +361,24 @@ impl Board {
         self.non_pawn_hash[color as usize] ^= key & non_pawn;
     }
 
-    /// Place a piece; `KEYS` toggles the derived keys too.
     #[inline(always)]
-    pub(super) fn add_piece<const KEYS: bool>(&mut self, color: Color, piece: Piece, sq: Square) {
+    pub(super) fn add_piece(&mut self, color: Color, piece: Piece, sq: Square) {
         let bb = Bitboard::from(sq);
         self.mailbox[sq.index()] = encode_piece(color, piece);
         self.pieces[color as usize * 6 + piece as usize] |= bb;
         self.occupancy[color as usize] |= bb;
         self.all_occ |= bb;
-        if KEYS {
-            let piece_key = ZOBRIST.piece(color, piece, sq);
-            self.toggle_derived_keys(color, piece, piece_key);
-        }
+        let piece_key = ZOBRIST.piece(color, piece, sq);
+        self.toggle_derived_keys(color, piece, piece_key);
     }
 
     /// Fused ordinary relocation of `piece` from `from` to `to`.
     ///
     /// Only valid when `to` is empty and the piece keeps its identity, i.e. for
     /// `QUIET` moves. The combined from/to mask and paired key are exactly the
-    /// XOR of [`Board::remove_piece`] and [`Board::add_piece`]. `KEYS` toggles
-    /// the derived keys too.
+    /// XOR of [`Board::remove_piece`] and [`Board::add_piece`].
     #[inline(always)]
-    fn move_piece<const KEYS: bool>(
-        &mut self,
-        color: Color,
-        piece: Piece,
-        from: Square,
-        to: Square,
-    ) {
+    fn move_piece(&mut self, color: Color, piece: Piece, from: Square, to: Square) {
         debug_assert!(self.mailbox[to.index()] == NO_PIECE);
         debug_assert!(from != to);
         let mask = Bitboard::from(from) | Bitboard::from(to);
@@ -415,24 +387,19 @@ impl Board {
         self.pieces[color as usize * 6 + piece as usize] ^= mask;
         self.occupancy[color as usize] ^= mask;
         self.all_occ ^= mask;
-        if KEYS {
-            let key = ZOBRIST.piece(color, piece, from) ^ ZOBRIST.piece(color, piece, to);
-            self.toggle_derived_keys(color, piece, key);
-        }
+        let key = ZOBRIST.piece(color, piece, from) ^ ZOBRIST.piece(color, piece, to);
+        self.toggle_derived_keys(color, piece, key);
     }
 
-    /// Lift a piece; `KEYS` toggles the derived keys too.
     #[inline(always)]
-    fn remove_piece<const KEYS: bool>(&mut self, color: Color, piece: Piece, sq: Square) {
+    fn remove_piece(&mut self, color: Color, piece: Piece, sq: Square) {
         let bb = Bitboard::from(sq);
         self.mailbox[sq.index()] = NO_PIECE;
         self.pieces[color as usize * 6 + piece as usize] ^= bb;
         self.occupancy[color as usize] ^= bb;
         self.all_occ ^= bb;
-        if KEYS {
-            let piece_key = ZOBRIST.piece(color, piece, sq);
-            self.toggle_derived_keys(color, piece, piece_key);
-        }
+        let piece_key = ZOBRIST.piece(color, piece, sq);
+        self.toggle_derived_keys(color, piece, piece_key);
     }
 
     /// The type of the piece on `sq`, which must be occupied: debug builds
