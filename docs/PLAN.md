@@ -5788,8 +5788,9 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
   `c4fb29b` (`40/10` nElo -32.05 +/- 18.47 at 1,360 games; `40/1`
   -278.74 +/- 34.05 at 400 games; note `arm_longest.py` and the other
   read-only PGN scripts split `timed[0::2]` as White without reading
-  `[FEN]`, which caused the apparent `d20cand` >3-share anomaly — with FEN
-  side-to-move fixed, `d20cand` never exceeded 2.81 shares). The second
+  `[FEN]`, which mixed the arms in 593 of 1,363 games; with the sides from
+  `[FEN]`, `d20cand` went past three shares on 0.22% of moves with ten
+  or more to go against `d20base`'s 12.38%, RAR-R37). The second
   repair restores `1ea53c3`'s cyclic base (`main / movestogo +
   TmIncrementShare * inc`, `main = max(time - overhead, 0)`) and soft bound,
   removes `TmCyclicShare`, keeps `TmCyclicHardScale` at 4.0, and guards the
@@ -5817,6 +5818,17 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
   3,694,298 / EBF 2.324; debug 559, release 561, tune 305, texel 307 tests
   passed; fmt and clippy clean; `tb_activation_budget_v1.json` regenerated
   (`f0b11af`, 5/5 `test_tb_activation.py` tests pass).
+  *Reviewed 2026-11-30* (an independent session): the change matches the
+  design; every check reproduced on `87f0cba` (`bench 13` 3,694,298 / EBF
+  2.324; debug 559, release 561, tune 305, texel 307; fmt, clippy, both
+  clock-tool tests; CRLF, no attribution). Pinned probes on bench
+  position 15 agree: `wtime 5273 movestogo 11` 1,900 ms against
+  `1ea53c3`'s 1,779 to 1,799; `wtime 400 movestogo 3` 259 against 375;
+  `wtime 100 movestogo 4` 30 against 69 to 73; `wtime 10000 movestogo 40`
+  984 against 1,234, the difference there `TmCyclicHardScale` 4.0 against
+  5.0, which RAR-R36 B read harmless. The `TmHardScale` cap changes the
+  last five moves of a period against the old code by design. Ready for
+  its gate.
 
 ## Phase E — Classical checkpoint and release
 

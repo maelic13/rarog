@@ -9,7 +9,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   construction (the sudden-death branch of `time::budget` is untouched,
   its tests pass as before, `bench 13` exact), so the read is played where
   the repair acts.
-- Disposition: registered.
+- Disposition: rejected — `40/10` nElo −32.05 ± 18.47 at 1,360 games, `40/1` −278.74 ± 34.05 at 400, no time loss by either arm; the cut long thinks cost strength.
 - **Exposure:** every move of every game at a `movestogo` control (CCRL's
   40/15); none at the rated pool's sudden-death controls.
 
@@ -84,3 +84,35 @@ at a time. About 1.5 hours and 2 minutes.
 - **B:** no time loss in either arm (0.6).
 - **Most likely failure:** the share overcorrects and the engine banks
   clock it never uses, a small loss in A without time losses.
+
+## Results (2026-11-30): rejected
+
+| Part | Games | nElo | Elo | Time losses |
+|---|---:|---|---|---|
+| A, `40/10` (`sprt_d20cand_vs_d20base_20261130_145041`) | 1,360 of 2,000, stopped before its registered length | **−32.05 ± 18.47** | −18.15 ± 10.48 | none |
+| B, `40/1` (`..._144911`) | 400 | **−278.74 ± 34.05** | −177.22 ± 25.68 | none |
+
+- **Rule 1 holds, rule 2 fails at both controls:** no time loss by
+  either arm, but both nElo point estimates lie far below −13. The repair
+  is rejected and D.20 returns to its card.
+- **Why, measured** (`recheck_fen.py` in
+  `analysis/artifacts/d1134-clock-2026-11-29/`, each game's sides from its
+  `[FEN]`): with ten or more moves to go `d20cand` went past three shares
+  on 0.22% of moves and past four on 0.13%, against `d20base`'s 12.38% and
+  8.51%; 244 against 260 ms a move, depth 21.90 against 21.87. The share
+  of 0.72 and the hard bound of 4.0 bases cut the long thinks on the
+  moves that need them. At `40/1` the reserve of one Move Overhead for
+  each move left kept 410 of the period's 1,000 ms off the clock.
+- **Correction:** per-arm figures read during the run from the first
+  versions of these scripts (equal spend, depth and tails in both arms)
+  were void: they took the first comment as White's, and 593 of the
+  1,363 games open with Black to move, so they mixed the arms.
+- **Calibration:** A's +10 [−5, +30] failed in sign and size; the miss
+  is in mechanism (the long thinks, not the period's end, carry the
+  strength). "`d20base` at least five time losses" (0.8) failed: none in
+  1,360 games, so RAR-R36's twelve probably included host stalls. B's
+  "no time loss" (0.6) held. The clock's median before a period's last
+  move was not read.
+- **Next:** D.20's second repair (`ce96aab`), which keeps the old
+  allocation and guards only the hard bound; its gate is a new entry.
+

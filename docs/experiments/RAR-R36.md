@@ -97,12 +97,14 @@ records `bench 13` **3,694,298**. Every arm of the three reads is this binary:
   defect of Rarog's `movestogo` path as it stands, not of the chosen
   values: the defaults lose nine of them. Read from the PGN
   (`period_use.py` in `analysis/artifacts/d1134-clock-2026-11-29/`):
-  - ten of the twelve fall in the last one to five moves of a 40-move
-    period (moves 37 to 40, 77 to 80, 119 to 120); the other two with
-    five and ten to go;
-  - each loser had spent 9.2 to 10.1 of the period's 10 seconds before
-    the move it lost on, and its last moves took ordinary times
-    (0.001 to 0.9 s): no stall, the clock ran dry;
+  - each loser had spent the whole period, 10.02 to 10.19 s of its 10,
+    eleven of the twelve with one to four moves to go and one with nine;
+    its last moves took ordinary times (0.001 to 1.05 s): no stall, the
+    clock ran dry. (Corrected 2026-11-30: the first reading,
+    `period_use.py`, took each game's first comment as White's and 910 of
+    the 2,000 games open with Black to move; `recheck_fen.py` reads the
+    sides from `[FEN]`. It had read "ten of the twelve in the last one to
+    five moves, 9.2 to 10.1 s".)
   - the likely mechanism, from the code: under `movestogo` the move's
     base is the whole average share (`main / movestogo` plus three
     quarters of the increment) and the five soft-limit factors, whose
@@ -116,7 +118,9 @@ records `bench 13` **3,694,298**. Every arm of the three reads is this binary:
     reserves may explain (untested).
 - **Hard-limit stops, A** (`hard_stops_plain.py`, D.9.3's 65% rule without
   python-chess, which the host's Python no longer has): `d1134pick` 100 in
-  145,865 moves (0.069%), `d1134baked` 108 in 145,819 (0.074%);
+  145,853 moves (0.069%), `d1134baked` 108 in 145,831 (0.074%), counts
+  corrected 2026-11-30 with the sides from `[FEN]` (884 of A's games
+  open with Black to move; the stops and rates were unchanged);
   RAR-R35's `3+0.03` read gives 0.084% and 0.085% by the same count.
 - **Baked later the same day by the maintainer's decision:** `TmEvalFloor`
   8,500 and `TmHardScale` 7,000 (`1ea53c3`, `bench 13` unchanged), the two
