@@ -50,7 +50,7 @@ impl Board {
                     return Err("pawns are not legal on the first or eighth rank".to_string());
                 }
                 for sq in set {
-                    board.add_piece::<true>(color, piece, sq);
+                    board.add_piece(color, piece, sq);
                     board.hash ^= ZOBRIST.piece(color, piece, sq);
                 }
             }
@@ -122,7 +122,7 @@ impl Board {
                         return Err("pawns are not legal on the first or eighth rank".to_string());
                     }
                     let sq = Square(rank * 8 + file);
-                    board.add_piece::<true>(color, piece, sq);
+                    board.add_piece(color, piece, sq);
                     board.hash ^= ZOBRIST.piece(color, piece, sq);
                     file += 1;
                 }

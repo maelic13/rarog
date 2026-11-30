@@ -90,11 +90,6 @@ struct UnmakeInfo {
     fullmove: u16,
     plies_from_null: u16,
     hash: u64,
-    /// The derived keys before the move, which unmake restores rather
-    /// than recomputes.
-    pawn_hash: u64,
-    minor_hash: u64,
-    non_pawn_hash: [u64; 2],
     checkers: Bitboard,
 }
 
