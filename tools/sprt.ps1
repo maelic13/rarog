@@ -175,6 +175,15 @@
     Equal nodes are not equal work across engines that count nodes
     differently; that is what the per-engine budget is for.
 
+.PARAMETER CategoricalTuneBuild
+    A categorical A/B on ONE tune build: the same executable on both sides,
+    differing only by UCI options (which exist only under `tune`). Waives the
+    rule that a gate binary is a PGO build, because a same-binary comparison
+    carries no build offset; -Mode fixed only, and both sidecars must still be
+    bench-verified tune builds. The manifest records the waiver. As
+    colosseum.ps1's switch of the same name, for the controls only fastchess
+    plays (a moves-per-period clock).
+
 .PARAMETER TimeMargin
     fastchess timeout margin in milliseconds. Default 20. This prevents small
     Windows scheduler / process IO jitter from being counted as a time
@@ -266,6 +275,7 @@ param(
     [switch]$Adjudicate,
     [switch]$NoAdjudication,
     [switch]$AllowDirtyTree,
+    [switch]$CategoricalTuneBuild,
     [string]$ExpectRevision = "",
     [string]$Book = "$PSScriptRoot\books\UHO_Lichess_4852_v1.epd",
     [string]$FastchessPath = "$PSScriptRoot\bin\fastchess.exe"
@@ -501,6 +511,15 @@ if ($Mode -ne "calibrate" -and $shaA -eq $shaB) {
     Write-Host "NOTE: same binary on both sides, differing only by UCI options -" -ForegroundColor Yellow
     Write-Host "      A: $($OptionsA -join ', ')   B: $($OptionsB -join ', ')" -ForegroundColor Yellow
 }
+if ($CategoricalTuneBuild) {
+    if ($Mode -ne "fixed") { throw "-CategoricalTuneBuild is for -Mode fixed only: a categorical is a fixed-length read, never a gate." }
+    if ($EngineA -ne $EngineB) {
+        throw ("-CategoricalTuneBuild requires ONE binary on both sides (a same-binary A/B carries no build offset); " +
+               "got $EngineA and $EngineB.")
+    }
+    if (($OptionsA -join '|') -eq ($OptionsB -join '|')) { throw "-CategoricalTuneBuild needs the two sides to differ by UCI options." }
+    Write-Host "  Categorical A/B on one tune build: the PGO-gate rule is waived and recorded." -ForegroundColor Yellow
+}
 $fcInfo = Assert-AffinityFastchess -Path $fastchess
 
 # Book format auto-detected from the extension (.epd -> format=epd, else pgn),
@@ -521,7 +540,8 @@ $manifestPath = [System.IO.Path]::ChangeExtension($pgnOut, ".manifest.txt")
 # Local-only: tools/results/ is gitignored; nothing here reaches a release.
 $engineManifests = @{}
 foreach ($pair in @(@($EngineA, $NameA), @($EngineB, $NameB))) {
-    $manifestData = Assert-EngineProvenance -Path $pair[0] -Label $pair[1] -Kind gate `
+    $kind = if ($CategoricalTuneBuild) { "tune" } else { "gate" }
+    $manifestData = Assert-EngineProvenance -Path $pair[0] -Label $pair[1] -Kind $kind `
         -AllowDirtyTree:$AllowDirtyTree -ExpectRevision $ExpectRevision
     if ($null -eq $manifestData) { continue }
     $engineManifests[$pair[1]] = $manifestData
@@ -543,6 +563,7 @@ if (-not $repoSha) { $repoSha = "n/a" } else { $repoSha = $repoSha.Trim() }
     "engineB:         $NameB = $EngineB"
     "engineB_sha256:  $shaB"
     "repo_revision:   $repoSha"
+    "categorical:     $(if ($CategoricalTuneBuild) { 'one tune build on both sides, options A vs B (-CategoricalTuneBuild)' } else { 'no' })"
     "test_design:     $(if ($Mode -eq 'calibrate') { "fixed ${Games}-game null; tolerance +/-${CalibrationTolerance} nElo" } elseif ($Mode -eq 'fixed') { "fixed ${Games}-game match; no stop rule" } else { "SPRT elo0=$Elo0 elo1=$Elo1 alpha=$Alpha beta=$Beta model=normalized" })"
     "game_budget:     $(if ($Mode -eq 'calibrate' -or $Mode -eq 'fixed') { $Games } else { $MaxGames })"
     "time_control:    $tcLabel; timemargin=${TimeMargin}ms"
