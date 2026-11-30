@@ -206,7 +206,7 @@ if (-not $LaunchOnly) {
         $wfCuteContent -notmatch [regex]::Escape("-use-affinity $expectedAffinityCpus ")) {
         throw "weather-factory is not carrying the verified Rarog affinity patch; run tools/setup_tools.ps1."
     }
-    python -m py_compile $wfCute
+    & (Get-RarogPython) -m py_compile $wfCute
     if ($LASTEXITCODE -ne 0) { throw "weather-factory Python syntax validation failed: $wfCute" }
     $wfSpsaPy = Join-Path $wfRoot "spsa.py"
     if ((Get-Content $wfSpsaPy -Raw) -notmatch 'RAROG_SCHEDULE_FIX_V1') {
@@ -442,7 +442,7 @@ if ($launchCuteContent -notmatch 'RAROG_AFFINITY_PATCH_V2' -or
     $launchCuteContent -notmatch [regex]::Escape("-use-affinity $expectedAffinityCpus ")) {
     throw "weather-factory is not carrying the verified Rarog affinity patch; run tools/setup_tools.ps1."
 }
-python -m py_compile $launchCute
+& (Get-RarogPython) -m py_compile $launchCute
 if ($LASTEXITCODE -ne 0) { throw "weather-factory Python syntax validation failed: $launchCute" }
 $launchSpsaPy = Join-Path $wfRoot "spsa.py"
 if ((Get-Content $launchSpsaPy -Raw) -notmatch 'RAROG_SCHEDULE_FIX_V1') {
@@ -512,7 +512,7 @@ if (Test-Path $statePathLaunch) {
 }
 $env:RAROG_MAX_ITERS = "$StopAfter"
 
-Write-Host "SPSA ($ConfigGroup): python main.py | watch.ps1"
+Write-Host "SPSA ($ConfigGroup): $(Get-RarogPython) main.py | watch.ps1"
 Write-Host "  Log: $LogFile$(if ($resuming) { '  (APPENDING — previous sessions preserved)' })"
 Write-Host "  State saved every 10 iterations -> tuner\state.json"
 if ($doneIters -gt 0) {
@@ -542,7 +542,7 @@ try {
     # process): a script's process{} block only receives piped input when it runs
     # in THIS session — a separate pwsh silently drops the stream (empty console
     # + empty log).
-    python main.py 2>&1 | & $watch -LogFile $LogFile -Append:$resuming
+    & (Get-RarogPython) main.py 2>&1 | & $watch -LogFile $LogFile -Append:$resuming
 } finally {
     Pop-Location
     $env:PATH = $savedPath

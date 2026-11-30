@@ -154,7 +154,7 @@ try {
     if ($Concurrency -gt 0) { $datagenArgs += @("-Concurrency", [string]$Concurrency) }
     Invoke-Checked "generate fresh self-play WDL" "pwsh" $datagenArgs
 
-    Invoke-Checked "extract independent phase-balanced confirmation" "python" @(
+    Invoke-Checked "extract independent phase-balanced confirmation" (Get-RarogPython) @(
         "tools/texel/extract_parallel.py", $pgn,
         "--out-dir", $datasetDir,
         "--target-train", "127778",

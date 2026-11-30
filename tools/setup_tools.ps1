@@ -273,7 +273,7 @@ if (Test-Path $wfCute) {
     $c = $c.Replace($anchor, $patch)
     Set-Content -Path $wfCute -Value $c -Encoding utf8
 
-    python -m py_compile $wfCute
+    & (Get-RarogPython) -m py_compile $wfCute
     if ($LASTEXITCODE -ne 0) {
         throw "weather-factory affinity patch failed Python syntax validation: $wfCute"
     }
@@ -315,7 +315,7 @@ if (Test-Path $wfCute) {
             'f"option.Hash={self.hash_size} {fixed}{'' ''.join(params_b)} "')
 
         Set-Content -Path $wfCute -Value $c -Encoding utf8
-        python -m py_compile $wfCute
+        & (Get-RarogPython) -m py_compile $wfCute
         if ($LASTEXITCODE -ne 0) {
             throw "weather-factory fixed-option patch failed Python syntax validation: $wfCute"
         }
@@ -377,7 +377,7 @@ if (Test-Path $wfCuteAdj) {
         $a = [regex]::Replace($a, $drawPattern, '')
         Set-Content -Path $wfCuteAdj -Value $a -Encoding utf8
 
-        python -m py_compile $wfCuteAdj
+        & (Get-RarogPython) -m py_compile $wfCuteAdj
         if ($LASTEXITCODE -ne 0) {
             throw "weather-factory adjudication patch failed Python syntax validation: $wfCuteAdj"
         }
@@ -410,7 +410,7 @@ if (Test-Path $wfSpsa) {
         $s = $s.Replace($anchorC, 'c_t = self.spsa.c / it ** self.spsa.gamma')
         Set-Content -Path $wfSpsa -Value $s -Encoding utf8
 
-        python -m py_compile $wfSpsa
+        & (Get-RarogPython) -m py_compile $wfSpsa
         if ($LASTEXITCODE -ne 0) {
             throw "weather-factory schedule patch failed Python syntax validation: $wfSpsa"
         }
@@ -467,7 +467,7 @@ if (Test-Path $wfSpsa) {
     }
 
     if ((Get-Content $wfSpsa -Raw) -match 'RAROG_TRANSACTIONAL_STEP_V2') {
-        python -m py_compile $wfSpsa
+        & (Get-RarogPython) -m py_compile $wfSpsa
         if ($LASTEXITCODE -ne 0) {
             throw "weather-factory transactional-step patch failed Python syntax validation: $wfSpsa"
         }
@@ -505,7 +505,7 @@ if (Test-Path $wfMain) {
         $m = $m.Replace('(spsa.t - start_t)', 'max(1, spsa.t - start_t)')
         Set-Content -Path $wfMain -Value $m -Encoding utf8
 
-        python -m py_compile $wfMain
+        & (Get-RarogPython) -m py_compile $wfMain
         if ($LASTEXITCODE -ne 0) {
             throw "weather-factory main.py patch failed Python syntax validation: $wfMain"
         }

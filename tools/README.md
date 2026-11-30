@@ -9,18 +9,24 @@ not change.
 
 ## Python
 
-The Python tools run from the repository's own environment, `.venv`
-(ignored), never the system Python, whose packages change under them
-(maintainer decision 2026-11-30). Python 3.15; the third-party packages,
-pinned, are in `tools/requirements.txt`:
+The Python tools run from an environment of their own, never the system
+Python, whose packages change under them (maintainer decision
+2026-11-30). `pyproject.toml` states the interpreter (3.15) and the pinned
+packages in two groups: `tools` for every tracked tool and its tests, and
+`backup` for weather-factory. The environment is never committed.
 
 ```powershell
 py -3.15 -m venv .venv
-.venv\Scripts\python -m pip install -r tools/requirements.txt
+.venv\Scripts\python -m pip install --group tools
+.venv\Scripts\python -m pip install --group backup
 ```
 
-Then run a tool as `.venv\Scripts\python tools/diag/<tool>.py`, or
-activate the environment first (`.venv\Scripts\Activate.ps1`).
+`uv sync --group tools` makes the same `.venv`. Every `.ps1` driver finds
+the interpreter through `Get-RarogPython` (`harness_common.ps1`): an
+activated environment of any name (venv, uv or conda) first, else the
+repository's `.venv`, else a refusal that says how to make one. To run a
+tool by hand, activate the environment (`.venv\Scripts\Activate.ps1`) or
+call `.venv\Scripts\python tools/diag/<tool>.py`.
 
 ## Games and harness
 

@@ -18,7 +18,7 @@
 
 .EXAMPLE
     # SPSA — filter weather-factory's console, keep a full log:
-    python main.py 2>&1 | pwsh ../watch.ps1 -LogFile ..\results\spsa_see.log
+    ..\..\.venv\Scripts\python main.py 2>&1 | pwsh ../watch.ps1 -LogFile ..\results\spsa_see.log
 
 .PARAMETER LogFile
     Path for the full (unfiltered) log. Created if its directory is missing.

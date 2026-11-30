@@ -53,6 +53,8 @@ function Parse-Double {
 }
 
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "../.."))
+. (Join-Path $repo "tools\harness_common.ps1")
+$python = Get-RarogPython
 Set-Location -LiteralPath $repo
 $gitRoot = (& git rev-parse --show-toplevel).Trim()
 if ($LASTEXITCODE -ne 0 -or [IO.Path]::GetFullPath($gitRoot) -ne $repo) {
@@ -398,8 +400,8 @@ try {
                     "--target-train", [string]$TargetTrain,
                     "--jobs", [string]$Jobs
                 )
-                [void](Invoke-Logged "dataset-audit" "python" ($extractArgs + "--audit-only"))
-                [void](Invoke-Logged "dataset-publish" "python" $extractArgs)
+                [void](Invoke-Logged "dataset-audit" $python ($extractArgs + "--audit-only"))
+                [void](Invoke-Logged "dataset-publish" $python $extractArgs)
             }
             # Validate both reused and freshly published corpora through the same
             # path. Publication success is not a substitute for checking what was
@@ -702,7 +704,7 @@ try {
     }
     [void](Invoke-Logged "trace-verify-final-vector" $tuner @("--verify", $validation, "--weights", $final))
 
-    [void](Invoke-Logged "bake-final-vector" "python" @("tools/texel/bake_params.py", $final))
+    [void](Invoke-Logged "bake-final-vector" $python @("tools/texel/bake_params.py", $final))
     if (@(Get-ChangedSources).Count -eq 0) { throw "final vector baked no source movement" }
     [void](Invoke-Logged "format-candidate" "cargo" @("fmt"))
     [void](Invoke-Logged "format-check-candidate" "cargo" @("fmt", "--check"))

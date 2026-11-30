@@ -41,11 +41,11 @@ New-Item -ItemType Directory -Path $scratch | Out-Null
 # suite generates one for d76fit inside the ignored tools/results, where the
 # run file's relative path to the tune policy resolves, and checks it there.
 $surfaceScratch = Join-Path $repo ("tools\results\guards-surface-" + [guid]::NewGuid())
-python (Join-Path $repo "tools\spsa_config_to_colosseum.py") d76fit --rule7c --ceiling 6000 --out $surfaceScratch | Out-Null
+& (Get-RarogPython) (Join-Path $repo "tools\spsa_config_to_colosseum.py") d76fit --rule7c --ceiling 6000 --out $surfaceScratch | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Could not generate the rule 7c surface the tune cases need." }
 # A block-form conversion of the same surface, which a tune must refuse.
 $blockScratch = Join-Path $repo ("tools\results\guards-block-" + [guid]::NewGuid())
-python (Join-Path $repo "tools\spsa_config_to_colosseum.py") d76fit --iterations 2000 --out $blockScratch | Out-Null
+& (Get-RarogPython) (Join-Path $repo "tools\spsa_config_to_colosseum.py") d76fit --iterations 2000 --out $blockScratch | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Could not generate the block-form surface." }
 
 function Merge-Arguments {
