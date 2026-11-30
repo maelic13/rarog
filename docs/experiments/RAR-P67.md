@@ -5,7 +5,9 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Date / owner:** registered 2026-11-30 by the agent, after the code and
   its deterministic qualification and before any timing of it; the screen
   is the agent's and the read the maintainer's, both on an idle host.
-- Disposition: open
+- Disposition: deferred — no valid read in three: each was noisy by the
+  measure fixed before the repeats. Both commits are reverted and
+  D.12.2.2 is held for one valid read of the kept pools on a quiet host.
 - **Kind:** performance qualification of a behaviour-neutral change (PLAN
   D.12.2.2, its second and last form). Evidence layer: `board_v2`'s
   make/unmake column, then pooled-PGO `bench 13` nodes a second. Not Elo.
@@ -140,6 +142,38 @@ the first form's screen (`board_v2`'s make/unmake column, clean rounds
   in PLAN, held for a valid read on a quiet host, all three reads on
   record. That is neither `NO_CHANGE` nor an accept.
 
-## Result
+## Result (2026-12-01)
 
-Pending its screen and the maintainer's read.
+- **Screen:** passed (the first amendment above).
+- **Three reads, none valid** (`run_spread.py`'s median over 1.0% is
+  noisy):
+
+  | Read | Time | Delta, 95% interval | Median run spread | Tool's verdict |
+  |---|---|---|---|---|
+  | `analysis/artifacts/d12-reads-2026-11-30/read-RAR-P67-noisy-1/` | 11-30 23:55 to 23:57 | +1.19%, −0.37% .. +2.75% (2 cycles) | 2.09% | accepted by step 1 |
+  | `analysis/artifacts/d12-reads-2026-11-30/read-RAR-P67-noisy-2/` | 12-01 00:02 to 00:08 | +0.56%, +0.12% .. +1.00% (6 cycles) | 1.0011% | accepted |
+  | `analysis/artifacts/d12-reads-2026-11-30/read-RAR-P67/` | 12-01 00:41 to 00:47 | +0.76%, +0.42% .. +1.10% (6 cycles) | 1.48% | accepted |
+
+  The third ran with both agent sessions silent, nothing else running,
+  host CPU 0.2% to 0.6% before each cycle and `SystemSettings.exe`
+  present with all 62 threads suspended (0 ms of CPU over a minute);
+  its spread stayed near 1.5% in every cycle (1.63%, 1.80%, 1.73%,
+  1.30%, 1.37%, 1.30%), against 0.44% to 0.58% for tonight's clean
+  reads before 23:58. None of the tool's verdicts is used. All three
+  leaned the candidate's way: an observation, not a result.
+- **The host, an untested lead:** the first read's noise is put down to
+  the agent sessions, active during it (the first amendment). The second
+  and third, with the sessions silent, both came after Kernel-Power event
+  566 at 23:58:20, a session state change (probably the display going
+  idle); every read before 23:55 was clean once the browser was closed,
+  and the harness's CPU figure stayed under 1% throughout.
+- **Applied by the second amendment's rule:** no fourth read. `a4de92b`
+  reverts `ce8ec5e` and `6c2df60` reverts `51e378c`, so the tree holds
+  only accepted code (its engine inputs equal `9a78e04`'s). The pools
+  and the screen binaries are kept.
+- **Calibration:** none; no valid read.
+- **Disposition: deferred.** D.12.2.2 is held, neither `NO_CHANGE` nor
+  accepted. Resume condition: one read of `pool-ce8ec5e` against
+  `pool-b7c06c0` on a quiet host whose median run spread is at most
+  1.0%, decided by the frozen two-step rule; an accept re-applies
+  `51e378c` and `ce8ec5e`. The maintainer schedules it.

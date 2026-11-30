@@ -5,7 +5,9 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Date / owner:** registered 2026-11-30 by the agent, after the leaf's
   first screen and before any pool is built; the read is the maintainer's,
   on an idle host.
-- Disposition: open
+- Disposition: observation — read 2026-11-30: +1.07% (95% +0.71% .. +1.43%)
+  against `a632ed3`, accepted by step 1; the change is not in the tree,
+  reverted with D.12.6 by RAR-P65's rule.
 - **Kind:** performance qualification of a behaviour-neutral change (PLAN
   D.12.2.2). Evidence layer: pooled-PGO `bench 13` nodes a second. Not Elo.
 - **Baseline / candidate:** `a632ed3` (D.12.6) against `9f3c512`. The
@@ -53,6 +55,20 @@ more with the lower bound above zero, otherwise `NO_CHANGE`. A disturbed
 step is repeated by the harness's rule. `NO_CHANGE` reverts `9f3c512` and
 then `5793e9a`, two plain reverts.
 
-## Result
+## Result (read 2026-11-30, 23:36 to 23:38)
 
-Pending the maintainer's read.
+- **Step 1:** **+1.07%**, 95% t-interval **+0.71% .. +1.43%**, two
+  cycles, none disturbed (`analysis/artifacts/d12-reads-2026-11-30/read-RAR-P66/`), "accepted by step 1".
+  Host CPU 0.2% to 0.3%; median run spread 0.44%. Per-build medians:
+  base (`a632ed3`) 2,657,773, 2,673,154, 2,662,566, 2,667,368;
+  candidate (`9f3c512`) 2,697,556, 2,693,636, 2,687,756, 2,695,587.
+- **It stands as a measurement against `a632ed3` only.** RAR-P65's rule
+  reverted D.12.6, and with it this form (`9e4d649`, `afef6aa`), whose
+  record was sized without the minor-piece key.
+- **Observation:** above the prediction (−0.2% to +0.5%) and above its
+  own 0.56% ceiling. Its base pool is RAR-P65's candidate, whose four
+  builds all read below the commit before it; a slow middle arm would
+  explain both reads' misses (RAR-P65's result).
+- **Calibration:** predicted −0.2% to +0.5%; missed high, on a base the
+  chain's other read found slow.
+- The leaf went on in a second form, which keeps the key: RAR-P67.
