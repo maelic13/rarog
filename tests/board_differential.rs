@@ -1,12 +1,12 @@
 //! Seeded random-walk differential test.
 //!
 //! `Board` keeps five redundant representations of one position: the 12 piece
-//! bitboards, the two occupancies, `all_occ`, the mailbox, and four Zobrist
+//! bitboards, the two occupancies, `all_occ`, the mailbox, and five Zobrist
 //! keys. A `to_fen()`, `hash`, `is_in_check()` and `checkers` comparison
 //! covers only some of them, and `to_fen()` reads the MAILBOX, so the FEN
 //! comparison validates the mailbox and nothing else.
 //!
-//! The rest is the dangerous half. `pawn_key` and the two
+//! The rest is the dangerous half. `pawn_key`, `minor_key` and the two
 //! `non_pawn_key`s are CACHE KEYS — they index the pawn cache, correction
 //! history and pawn history. A drifted key does not crash; it silently
 //! returns another position's cached evaluation, which surfaces much later as
@@ -64,6 +64,7 @@ struct FullState {
     fen: String,
     hash: u64,
     pawn_key: u64,
+    minor_key: u64,
     non_pawn: [u64; 2],
     checkers: u64,
     all_occ: u64,
@@ -90,6 +91,7 @@ impl FullState {
             fen: board.to_fen(),
             hash: board.hash(),
             pawn_key: board.pawn_key(),
+            minor_key: board.minor_key(),
             non_pawn: [
                 board.non_pawn_key(Color::White),
                 board.non_pawn_key(Color::Black),

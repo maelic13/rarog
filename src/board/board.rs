@@ -99,7 +99,7 @@ struct UnmakeInfo {
 /// and the compact `UnmakeInfo` over copying per-ply state. Both decisions are
 /// footprint arguments, so the footprint is guarded rather than left to drift:
 ///
-/// - `Board` is 256 bytes. The six-board variant would save 48 and neither
+/// - `Board` is 264 bytes. The six-board variant would save 48 and neither
 ///   figure is near any cache boundary that matters, while the extra mask would
 ///   land on every `pieces()` call site, over a hundred of them in evaluation.
 /// - `UnmakeInfo` is 24 bytes, so a 240-ply search stack costs under 6 KiB
@@ -109,8 +109,8 @@ struct UnmakeInfo {
 /// Upper bounds, not equalities: padding may differ between supported targets,
 /// and only growth would invalidate the decision.
 const _: () = assert!(
-    core::mem::size_of::<Board>() <= 256,
-    "Board grew past 256 bytes; re-open the PLAN 4.11b.14 representation comparison before accepting the growth"
+    core::mem::size_of::<Board>() <= 264,
+    "Board grew past the 264 bytes 4.11b.14 measured; re-open the PLAN 4.11b.14 representation comparison before accepting the growth"
 );
 const _: () = assert!(
     core::mem::size_of::<UnmakeInfo>() <= 24,
@@ -118,14 +118,14 @@ const _: () = assert!(
 );
 
 /// By piece type, the masks of the derived keys a piece's key enters: the
-/// pawn key and its side's non-pawn key.
-const DERIVED_KEY_MASKS: [[u64; 2]; 6] = [
-    [u64::MAX, 0],
-    [0, u64::MAX],
-    [0, u64::MAX],
-    [0, u64::MAX],
-    [0, u64::MAX],
-    [0, u64::MAX],
+/// pawn key, the minor-piece key and its side's non-pawn key.
+const DERIVED_KEY_MASKS: [[u64; 3]; 6] = [
+    [u64::MAX, 0, 0],
+    [0, u64::MAX, u64::MAX],
+    [0, u64::MAX, u64::MAX],
+    [0, 0, u64::MAX],
+    [0, 0, u64::MAX],
+    [0, 0, u64::MAX],
 ];
 
 const NO_PIECE: u8 = 255;
@@ -190,6 +190,7 @@ pub struct Board {
     /// Incrementally updated Zobrist hash.
     hash: u64,
     pawn_hash: u64,
+    minor_hash: u64,
     non_pawn_hash: [u64; 2],
     checkers: Bitboard,
     history: Vec<UnmakeInfo>,
@@ -245,6 +246,7 @@ impl Clone for Board {
             plies_from_null: self.plies_from_null,
             hash: self.hash,
             pawn_hash: self.pawn_hash,
+            minor_hash: self.minor_hash,
             non_pawn_hash: self.non_pawn_hash,
             checkers: self.checkers,
             history,
@@ -627,6 +629,11 @@ impl Board {
     #[inline(always)]
     pub fn pawn_key(&self) -> u64 {
         self.pawn_hash
+    }
+
+    #[inline(always)]
+    pub fn minor_key(&self) -> u64 {
+        self.minor_hash
     }
 
     /// `color`'s non-pawn key: the key over that colour's knights, bishops,

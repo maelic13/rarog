@@ -351,13 +351,14 @@ impl Board {
         }
     }
 
-    /// Toggle `key` into the pawn or non-pawn key a piece of type `piece`
-    /// belongs to. A mask per type, not a branch: the moving piece's type is
-    /// as unpredictable as the move.
+    /// Toggle `key` into the pawn, minor-piece and non-pawn keys a piece of
+    /// type `piece` belongs to. A mask per type, not a branch: the moving
+    /// piece's type is as unpredictable as the move.
     #[inline(always)]
     fn toggle_derived_keys(&mut self, color: Color, piece: Piece, key: u64) {
-        let [pawn, non_pawn] = DERIVED_KEY_MASKS[piece as usize];
+        let [pawn, minor, non_pawn] = DERIVED_KEY_MASKS[piece as usize];
         self.pawn_hash ^= key & pawn;
+        self.minor_hash ^= key & minor;
         self.non_pawn_hash[color as usize] ^= key & non_pawn;
     }
 

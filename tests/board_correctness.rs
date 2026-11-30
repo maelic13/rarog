@@ -653,6 +653,7 @@ struct Snapshot {
     in_check: bool,
     checkers: Bitboard,
     pawn_key: u64,
+    minor_key: u64,
     non_pawn_keys: [u64; 2],
 }
 
@@ -663,9 +664,10 @@ impl Snapshot {
             hash: board.hash(),
             in_check: board.is_in_check(),
             checkers: board.checkers(),
-            // These three are incrementally maintained CACHE KEYS (pawn cache,
+            // These four are incrementally maintained CACHE KEYS (pawn cache,
             // correction history, pawn history) that `to_fen()` cannot express.
             pawn_key: board.pawn_key(),
+            minor_key: board.minor_key(),
             non_pawn_keys: [
                 board.non_pawn_key(Color::White),
                 board.non_pawn_key(Color::Black),
@@ -690,6 +692,11 @@ impl Snapshot {
             board.pawn_key(),
             self.pawn_key,
             "{context} changed pawn key"
+        );
+        assert_eq!(
+            board.minor_key(),
+            self.minor_key,
+            "{context} changed minor key"
         );
         assert_eq!(
             [
