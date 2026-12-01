@@ -68,8 +68,10 @@ impl Searcher {
             }
         }
 
+        // In check there is no stand pat and no exchange test, so neither the
+        // evaluation nor its correction is read.
         let (raw, eval, correction) = if in_check {
-            (VALUE_NONE, VALUE_NONE, self.compact_correction(board, ply))
+            (VALUE_NONE, VALUE_NONE, None)
         } else {
             let raw = if ev.raw_static_eval == VALUE_NONE {
                 bounded_raw(self.raw_eval(board))
@@ -78,7 +80,8 @@ impl Searcher {
             };
             let material = kernel_material(board, self.exchange_values());
             let (eval, correction) = self.compact_eval(board, raw, material, ply);
-            (raw, eval, correction)
+            debug_assert_ne!(eval, VALUE_NONE);
+            (raw, eval, Some(correction))
         };
         let mut best_score = rules::stand_pat(in_check, NODE::PV, eval, ev.score, ev.bound);
         probe!(self, QStandPat, best_score >= beta);
@@ -151,12 +154,13 @@ impl Searcher {
                         board.captured_piece(mv),
                     )
                 };
-                let see_prune = eval != VALUE_NONE
-                    && !board.see_ge_exchange_with_values(
+                let see_prune = correction.is_some_and(|correction| {
+                    !board.see_ge_exchange_with_values(
                         mv,
                         rules::q_see_threshold(self.seeds(), alpha, eval, correction, history),
                         self.exchange_values(),
-                    );
+                    )
+                });
                 probe!(self, QSee, see_prune);
                 if see_prune {
                     #[cfg(feature = "pricing")]
