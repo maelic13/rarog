@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use super::*;
 use crate::board::{Move, Piece};
 use crate::score::TB_WIN_SCORE;
@@ -134,4 +136,71 @@ fn corrected_eval_stays_out_of_the_tablebase_band() {
     let raw = crate::search::compact::bounded_raw(TB_WIN_SCORE);
     let (eval, _) = searcher.compact_eval(&board, raw, 8_000, 0);
     assert!(eval < TB_WIN_SCORE);
+}
+
+/// The threads of one search hold one set of keyed tables: what one
+/// trains, the other reads, in both directions.
+#[test]
+fn the_keyed_tables_are_one_set_for_every_thread() {
+    let mut main = Searcher::default();
+    let mut helper = Searcher::helper(Arc::clone(&main.shared.corr));
+    let board = Board::from_fen(FEN).expect("valid FEN");
+    assert_eq!(helper.compact_correction(&board, 0), 0);
+    for _ in 0..20 {
+        main.compact_train_correction(&board, 0, 600);
+    }
+    let trained = main.compact_correction(&board, 0);
+    assert!(trained > 0, "{trained}");
+    assert_eq!(helper.compact_correction(&board, 0), trained);
+    for _ in 0..200 {
+        helper.compact_train_correction(&board, 0, -4_000);
+    }
+    let retrained = helper.compact_correction(&board, 0);
+    assert!(retrained < 0, "{retrained}");
+    assert_eq!(main.compact_correction(&board, 0), retrained);
+}
+
+/// The continuation table stays each thread's own, since the moves that
+/// key it are that thread's line: training it on one thread leaves the
+/// other's untouched, while the keyed part both read moves for both.
+#[test]
+fn the_continuation_table_is_each_threads_own() {
+    let mut main = Searcher::default();
+    let mut helper = Searcher::helper(Arc::clone(&main.shared.corr));
+    let board = Board::from_fen(FEN).expect("valid FEN");
+    for searcher in [&mut main, &mut helper] {
+        searcher.td.stack[3].mv = Move::from_uci("e7e5").expect("valid move");
+        searcher.td.stack[3].piece = Piece::Pawn;
+        searcher.td.stack[2].mv = Move::from_uci("g1f3").expect("valid move");
+        searcher.td.stack[2].cont_key = 1234 * super::super::history::PIECE_TO_SIZE;
+    }
+    let slot = main.compact_correction_slots(&board, 4).continuation[0].expect("both moves exist");
+    for _ in 0..20 {
+        main.compact_train_correction(&board, 4, 600);
+    }
+    assert!(main.td.corr.continuation_2[slot] > 0);
+    assert_eq!(helper.td.corr.continuation_2[slot], 0);
+    let (on_main, on_helper) = (
+        main.compact_correction(&board, 4),
+        helper.compact_correction(&board, 4),
+    );
+    assert!(
+        0 < on_helper && on_helper < on_main,
+        "{on_helper} {on_main}"
+    );
+}
+
+/// A new game clears the keyed tables once, for every thread that holds
+/// them.
+#[test]
+fn a_new_game_clears_the_keyed_tables_for_every_thread() {
+    let mut main = Searcher::default();
+    let helper = Searcher::helper(Arc::clone(&main.shared.corr));
+    let board = Board::from_fen(FEN).expect("valid FEN");
+    for _ in 0..20 {
+        main.compact_train_correction(&board, 0, 600);
+    }
+    assert!(helper.compact_correction(&board, 0) > 0);
+    main.new_game();
+    assert_eq!(helper.compact_correction(&board, 0), 0);
 }
