@@ -16,7 +16,7 @@ fn drain_with(
     let threats = board.threats();
     let mut picker = CompactPicker::new(tt_move, None, 0);
     let mut out = Vec::new();
-    while let Some(mv) = picker.next(searcher, board, &threats, skip_quiets) {
+    while let Some(mv) = picker.next(searcher, board, &threats, skip_quiets, &mut None) {
         out.push((mv, picker.stage()));
     }
     out
@@ -236,7 +236,7 @@ fn picker_perft(searcher: &Searcher, board: &mut Board, depth: u32, ply: usize) 
     let mut picker = CompactPicker::new(tt_move(board), None, ply);
     let mut seen = Vec::new();
     let mut leaves = 0;
-    while let Some(mv) = picker.next(searcher, board, &threats, false) {
+    while let Some(mv) = picker.next(searcher, board, &threats, false, &mut None) {
         assert_eq!(board.legal_move(mv), Some(mv), "{}: {mv}", board.to_fen());
         assert!(!seen.contains(&mv), "{}: {mv} twice", board.to_fen());
         seen.push(mv);

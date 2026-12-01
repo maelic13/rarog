@@ -578,10 +578,13 @@ impl Searcher {
             tt_quiet,
         });
         probe!(self, ProbcutGate, probcut);
+        // The node's check masks, built by the first reader: the move loop's
+        // direct-check test or the quiet stage's context.
+        let mut check_info: Option<CheckInfo> = None;
         if probcut && !pricing_off!(self, ply, ProbCut) {
             let bar = rules::probcut_see_bar(self.seeds(), probcut_beta, eval);
             let mut picker = CompactPicker::new(Move::NULL, Some(bar), ply);
-            while let Some(mv) = picker.next(self, board, &threats, true) {
+            while let Some(mv) = picker.next(self, board, &threats, true, &mut check_info) {
                 if picker.stage() == Stage::BadNoisy {
                     break;
                 }
@@ -784,7 +787,6 @@ impl Searcher {
         if let Moves::Root(picker) = &mut moves {
             self.compact_root_moves(board, &threats, tt_move, picker.scored_mut());
         }
-        let mut check_info: Option<CheckInfo> = None;
         let mut bound = Bound::Upper;
         let mut best_move = Move::NULL;
         let mut best_score = -INF_SCORE;
@@ -803,10 +805,12 @@ impl Searcher {
                     Some(picked) => (picked.mv, false),
                     None => break,
                 },
-                Moves::Staged(picker) => match picker.next(self, board, &threats, skip_quiets) {
-                    Some(mv) => (mv, picker.stage() == Stage::BadNoisy),
-                    None => break,
-                },
+                Moves::Staged(picker) => {
+                    match picker.next(self, board, &threats, skip_quiets, &mut check_info) {
+                        Some(mv) => (mv, picker.stage() == Stage::BadNoisy),
+                        None => break,
+                    }
+                }
             };
             if mv == excluded {
                 continue;

@@ -88,7 +88,7 @@ fn node(
     let mut tt_pending = !tt_move.is_null();
     let mut seen = Vec::new();
     let mut leaves = 0;
-    while let Some(mv) = picker.next(searcher, board, &threats, false) {
+    while let Some(mv) = picker.next(searcher, board, &threats, false, &mut None) {
         let source = if tt_pending {
             tt_pending = false;
             Source::TtMove

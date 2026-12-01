@@ -113,6 +113,7 @@ impl Searcher {
             board,
             &threats,
             !in_check || best_score > -crate::score::TB_WIN_SCORE,
+            &mut check_info,
         ) {
             self.shared.tt.prefetch(board.key_after_hint(mv));
             move_count += 1;
