@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: D.13** (`R2`): Correction tables shared between threads.
+**Now: D.15.1** (`I1`): Each download an archive.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -144,19 +144,19 @@ field, about 3,475 on CCRL's Blitz scale.
         - [x] **D.11.3.3** The code made Rarog's own — DONE 2026-11-27
         - [x] **D.11.3.4** The clock's constants fitted on Rarog — DONE 2026-11-30
     - [x] **D.11.4** README's acknowledgements and licence — DONE 2026-11-27
-- [ ] **D.12** Board review and rebuild: the contract audited, each component read against the donors' boards, rebuilt where another form measures better — **R2**
+- [x] **D.12** Board review and rebuild: the contract audited, each component read against the donors' boards, rebuilt where another form measures better — CLOSED 2026-12-01
     - [x] **D.12.0** Rarog's own board interactions, and whether Basilisk's leads are Rarog's best options — DONE 2026-11-30
     - [x] **D.12.1** Board contract audit and instruments — NO_CHANGE 2026-12-01
         - [x] **D.12.1.1** Search replay with a verify mode and a stub control, and the engine screen — NO_CHANGE 2026-11-30
         - [x] **D.12.1.2** Two counts on the search's trace: SEE asks and capture generations repeated at a node — NO_CHANGE 2026-11-30
-    - [ ] **D.12.2** Board review against Stockfish, Basilisk, Reckless and Triumviratus — **RESEARCH / R2**
+    - [x] **D.12.2** Board review against Stockfish, Basilisk, Reckless and Triumviratus — CLOSED 2026-12-01
         - [x] **D.12.2.1** SEE's king-legality test from aligned sliders — NO_CHANGE 2026-11-30
-        - [ ] **D.12.2.2** Unmake restoring the derived keys from its record — **LOCAL_QUALIFIED / I1**
+        - [x] **D.12.2.2** Unmake restoring the derived keys from its record — DONE 2026-12-01
     - [x] **D.12.3** Rebuild behind the board contract — NO_CHANGE 2026-12-01
     - [x] **D.12.4** Board speed read and gate — NO_CHANGE 2026-12-01
     - [x] **D.12.5** The exchange test asks its limit before it looks for a recapturer — DONE 2026-12-01
     - [x] **D.12.6** The minor-piece key removed — CLOSED 2026-12-01
-- [ ] **D.13** Correction tables shared between threads — **RESEARCH / R2**
+- [x] **D.13** Correction tables shared between threads — CLOSED 2026-12-01
 - [x] **D.14** The donor's thread vote on the new clock — NO_CHANGE 2026-12-01
 - [ ] **D.15** Release packaging from Basilisk 1.11.0 — **I1**
     - [ ] **D.15.1** Each download an archive — **LOCAL_QUALIFIED / I1**
@@ -172,6 +172,7 @@ field, about 3,475 on CCRL's Blitz scale.
 - [x] **D.20** The clock under `movestogo`: no time losses at cyclic controls — NO_CHANGE 2026-11-30
 - [ ] **D.21** Work the search does and never reads: the quiet stage first — **RESEARCH / R2**
 - [ ] **D.22** Strength under a cyclic control against the field, beside plain increment: Rarog and Basilisk in one test — **RESEARCH / R2**
+- [ ] **D.23** More of the search's tables shared between threads — **RESEARCH / R2**
 
 ## Phase E — Classical checkpoint and release
 

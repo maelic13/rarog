@@ -54,7 +54,8 @@ pub(super) struct ThreadData {
     pub(super) multipv_line: usize,
     /// Move-ordering histories.
     pub(super) hist: HistoryTables,
-    /// Static-evaluation correction tables.
+    /// This thread's continuation correction; the keyed tables are the
+    /// search's, in its shared state.
     pub(super) corr: CorrectionTables,
     pub(super) root_move_offset: usize,
     /// 0 = main thread, 1.. = helper index.
