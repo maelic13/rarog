@@ -82,6 +82,29 @@ NUMA node, so a replicated form could not be read here.
   **37,752,832 less, 12.6 MB a helper**; Threads=1 the same on both
   (48.0 MB). Not timed, not a read.
 
+## Amendment before tonight's read (2026-12-01, committed before it runs)
+
+- **The host, an observation:** three self pairs, two four-build pools of
+  `b7c06c0` (`pool-b7c06c0` and `pool-b7c06c0-b`, the harness refusing one
+  pool on both arms), two cycles each, in
+  `analysis/artifacts/d13-reads-2026-12-01/selfpair-1` to `-3`: median run
+  spread **1.87%**, **1.92%** and **1.23%**, deltas **−0.31%**, **−3.03%**
+  and **−0.40%**, with no engine, build or browser running and the
+  harness's processor figure under 4%. Two leads were tested by the
+  research session: the display held on (the second pair) and, with it,
+  input every 20 seconds (the third). Neither met the limit. The session is
+  locked and stays so tonight.
+- **The 1.0% limit stays,** so no read tonight can give the registered
+  no-regression verdict.
+- **Tonight's read is a provisional screen for a gross loss only:** one
+  read, `pool-b7c06c0` against `pool-e870ba9`, six cycles whatever step 1
+  shows. A gross loss is a six-cycle 95% interval wholly below −0.9%: then
+  D.13 stops before any game. Anything else is "no gross loss,
+  provisional", and the four-thread gate may start.
+- **The registered verdict is still owed,** from a read whose median run
+  spread is 1.0% or under, with the maintainer at the PC; D.13 cannot close
+  before it.
+
 ## Result
 
 Pending the timed window.
