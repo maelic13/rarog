@@ -159,8 +159,8 @@ field, about 3,475 on CCRL's Blitz scale.
 - [ ] **D.13** Correction tables shared between threads — **RESEARCH / R2**
 - [ ] **D.14** The donor's thread vote on the new clock — **RESEARCH / R2**
 - [ ] **D.15** Release packaging from Basilisk 1.11.0 — **I1**
-    - [ ] **D.15.1** Each download an archive — **READY_FOR_IMPLEMENTATION / I1**
-    - [ ] **D.15.2** Release notes as a summary and highlights — **READY_FOR_IMPLEMENTATION / I1**
+    - [ ] **D.15.1** Each download an archive — **LOCAL_QUALIFIED / I1**
+    - [x] **D.15.2** Release notes as a summary and highlights — DONE 2026-12-01
 - [x] **D.16** Speed read on game positions: the bench read checked against play, and one more speed pass on the compact kernel if they disagree — DONE 2026-11-24
     - [x] **D.16.1** The game-position speed read — DONE 2026-11-23
     - [x] **D.16.2** The bench read against play — DONE 2026-11-24

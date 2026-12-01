@@ -420,8 +420,7 @@ pruning, is added as Phase D's last step, before the release.
 |---|---|---|---|
 | D.13 | RESEARCH | R2 | Moved from D.7.8.7 2026-11-20: opens after D.7.14; built only if one thread reproduces the fingerprint, then the NPS and four-thread reads |
 | D.14 | RESEARCH | R2 | Added 2026-11-20 (maintainer request): the donor's soft-stop vote on the new clock, after the fit and D.7.14, beside D.13; a four-thread withdrawal screen at zero games first, 2% floor |
-| D.15.1 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: each download a `.zip` or `.tar.gz` with the binary, the licences, the README and the changelog, where D.11's notices ship; before the next release |
-| D.15.2 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: the release notes as the section's summary and highlights, with a link to the full changelog; before the next release |
+| D.15.1 | LOCAL_QUALIFIED | I1 | Implemented 2026-12-01 (`21d36f4`, `0501e34`, `52220ed`) and locally qualified: each download a `.zip` or `.tar.gz` with the binary, the licences, the README and the changelog; not done until the maintainer's release-candidate run lists each archive's contents (a push); before the next release |
 | D.21 | RESEARCH | R2 | Added 2026-11-30 (maintainer decision): after D.15.2 since 2026-11-30 (maintainer decision: D.21 and D.22 wait; first placed directly after D.12); the work the search does and never reads, the quiet stage first (14.5% of the samples, about one scored quiet in eight handed over, not yet counted); a zero-game count, then its card |
 | D.22 | RESEARCH | R2 | Added 2026-11-30 (maintainer request): Rarog's strength under a cyclic control against the field, beside `3+0.03`, in one test with Basilisk's build; the registration at any time, the match held until Basilisk's build is ready |
 | D.17 | RESEARCH | R2 | Added 2026-11-23 (maintainer request): not before the end of Phase D; a card on GitHub-hosted runners as a lane for self-play SPRTs and tunes, then a maintainer decision on the rules it changes |
@@ -434,7 +433,7 @@ pruning, is added as Phase D's last step, before the release.
 
 | Item | Value |
 |---|---|
-| Next release | Unscheduled. A kernel D.7 adopts releases as 2.8.0; later classical gains (E.4, F.4.1) release as 2.8.0 onward under Phase F's rule, and 3.0.0 is reserved for the first NNUE release, F.9 (maintainer decision 2026-10-22). It waits for the originality disclosure (**D.11**), whose hold was lifted for 2.7.0 only (maintainer decision 2026-11-13), and for **D.15**'s packaging from Basilisk 1.11.0: each download an archive carrying D.11's notices, and the release notes cut to a summary and highlights (added 2026-11-21) |
+| Next release | Unscheduled. A kernel D.7 adopts releases as 2.8.0; later classical gains (E.4, F.4.1) release as 2.8.0 onward under Phase F's rule, and 3.0.0 is reserved for the first NNUE release, F.9 (maintainer decision 2026-10-22). It waits for the originality disclosure (**D.11**), whose hold was lifted for 2.7.0 only (maintainer decision 2026-11-13), and for **D.15**'s packaging from Basilisk 1.11.0: each download an archive carrying the licences, and the release notes cut to a summary and highlights (added 2026-11-21; D.15.2 done 2026-12-01, D.15.1 implemented and waiting for the maintainer's release-candidate run) |
 | Released baseline | **2.7.0** on `master`, released 2026-11-13 from the `v2.7.0` tag, an unscheduled release cut before D.7; fingerprint **9,077,016 / EBF 2.481**. Against 2.6.0 (RAR-M87): G −7.6 Elo [−14.4, −0.7] against a five-engine field, a loss by its rule, and +10.1 ± 8.7 head to head; shipped for its fixes by the maintainer's decision after the result. 2.6.0 (2026-10-22, 13,987,223 / EBF 2.565) was +153.4 ± 10.7 over 2.5.0 at `3+0.03` (RAR-M76); 2.5.0 (2026-10-05, 11,171,726 / EBF 2.512) +272.4 over 2.4.0 (RAR-M64) |
 | Development head | `master` at `7b9e9d8` ("Make the search code and the clock Rarog's own", PR #25, 2026-11-30: `d11`, D.11 and D.20, squashed, its commits kept as the pull request's; before it `db51df6`, "Repair the tablebase options and use huge pages on Linux", PR #24, 2026-11-27: D.9 and D.10; before it `70ac02e`, "Simplification programme", PR #23, 2026-11-24: D.8; before it `9195663`, "Measure where the remaining strength is", PR #22, 2026-11-24: E.0, D.16 and E.4.0 with the donor-evaluation instrument; before it `b862256`, "Raise the ply cap and score stalemates in quiescence", PR #21, 2026-11-23, and `94d7f72`, "Rebuild the search as a compact kernel", PR #20, 2026-11-22), and `d12` from it for D.12.0: D.7.4's compact kernel, the only search since D.7.7 deleted the classic kernel (`d23b9cf`, 2026-11-19), with D.7.3's instrument; fingerprint **3,694,298 / EBF 2.324** on `master` since D.6.29 scored a stalemate in quiescence (`64993ff`, kept by RAR-S139 on the maintainer's decision; 3,374,901 / EBF 2.316 since D.6.7 raised the ply cap to 240, `91bc561`, kept by RAR-S138; 3,390,842 / EBF 2.317 since D.7.11.8 baked RAR-S135's centres at 2,000, `16f93cb`; 3,320,355 / 2.317 since D.7.8.3 ordered the root by the kernel's own scorer, `4271031`, RAR-S132 kept it; 3,348,508 / 2.329 since D.7.8.2 stored quiescence and evaluation-only entries at the donor's depth, `e363908`, RAR-S131 kept it; 3,278,226 / 2.313 since D.7.8.1 put ProbCut's exchange bar at the donor's scale, `e63b652`, RAR-S130; 3,488,485 / 2.336 since D.7.6.2 baked RAR-S128's centres at 2,000, `73966eb`; 7,543,485 / 2.422 since D.7.4.1's fold, `8489e46`; 7,606,256 / 2.433 at `a344748`); the classic kernel's last 9,067,595 / EBF 2.479 at `29f32fb`, archived as `d7classic`. Before it `basilisk-check` from `master` at `3c57a89` ("Release 2.7.0", PR #19, 2026-11-13, tagged `v2.7.0`; `638b56d`: the Rust 1.100.0 build, D.6.8, the SPSA rule and the 2.7.0 read, "Rust 1.100.0, count each position once and new SPSA tune", PR #18, 2026-11-13; `89b4a92`: D.6.1 to D.6.7, the donor-search reads and the roadmap rework, "Fix castling and queen promotions in the search and bound long lines", PR #17, 2026-11-13; D.5's behaviour-neutral repairs, `b202174`, "Repair the engine review's findings without changing play", PR #16, 2026-11-08; D.4's instruments and the roadmap's order, "Add the search instruments and put the roadmap in working order", PR #15, 2026-11-06; E.3.2's build names and E.3.3's universal binary are `5efe16f`, PR #14; D.2 and D.3, "Harden the UCI protocol and keep draw verdicts", PR #13, 2026-11-04; D.1 is `703fe78`, PR #12; the 2.6.0 release is `0127e58`, PR #11), version **2.8.0-dev** (a build reports `dev-<date>-<hash>`): the 2.5.0 search with Phase C's evaluation, C.12's speed pass and large pages, C.10's search tune and D.1's clock; D.3's protocol and shell repairs, D.6.1's castling class, D.6.2's queen promotion in quiescence, D.6.7's line bound, D.6.15's draw verdicts and D.5.24's physical-memory `Hash` bound; build names, a statically linked runtime and one universal x64 release binary; one PGO-trained kernel for every thread (`e057d84`); the classical evaluation frozen at engine source `9fb525e`; fingerprint **9,067,595 / EBF 2.479** since D.6.31 (`9d7b42f`, RAR-S125: a count is a move made, the null move not counted; 8,935,848 / EBF 2.480 since D.6.30, `0814689`: a proven win kept, repair case 1; 9,077,016 / EBF 2.481 since D.6.8, `ba1d2cd`, RAR-S124: each position counted once; 11,477,040 / EBF 2.537 since D.6.7, `aee0b3b`, RAR-S122; 13,038,236 / EBF 2.540 since D.6.2, `ee0b3e4`, RAR-S108; 11,946,003 / EBF 2.547 since D.6.1, `72c4e60`, RAR-S107; 15,625,852 / EBF 2.563 since D.5.5, `1450340`, RAR-S106; 14,749,043 / EBF 2.564 since D.6.15, `3a16fbb`; 13,987,223 / EBF 2.565 before); `rustc 1.100.0` since 2026-11-13 (RAR-P58: −0.24% pooled PGO NPS at the same fingerprint; 1.99.1 cost 1.63%, RAR-P36–P38). A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md`, `docs/archive/PLAN-phaseD-done-2026-11-04.md`, `docs/archive/PLAN-closed-2026-10-22.md` |
 | Pool position, `3+0.03` 1T | **3,428.8 ± 19.2** (RAR-M73, the C head, 2026-10-21), **+142.3 ± 24.8 over the B.9 head's 3,286.5 ± 15.7** (RAR-M64; 2.4.0 rates 3,001): Houdini 3 +172.8, Critter 1.6a +231.5, Fritz 16 +256.2, Rybka 4.1 +330.2, so all four E.2 targets pass at 1T; Rarog 2.4.0 +363.2 |
@@ -454,6 +453,7 @@ pruning, is added as Phase D's last step, before the release.
 | Originality, resolved 2026-11-30 (D.11 done): what Rarog took from Reckless (AGPL-3.0 since 2026-01-26) is kept as ideas by maintainer decision 2026-11-27 (PLAN D.11.2); Reckless is not a donor or named as one in the code or the documents, and README credits it for ideas. The code is Rarog's (D.11.3.3, `43e6b35`), the patches and trace tool left the tree (D.11.3.1), and 22 of the clock's 23 constants differ from the values taken (D.11.3.4; `TmOverheadMs` 15 is the fit's own optimum). The published history still holds the untracked patches | **D.15.1** ships `LICENSE` and Fathom's MIT notice in the archives; **D.18** prunes the historical records and the public history that study Reckless | The release after 2.7.0 |
 | Constants not fitted on Rarog after D.7.11 (`analysis/d711_fit_2026-11-20.md`, *What stays unfitted*): the clock's twenty-three (Rarog's since 2026-11-30: nineteen fitted, RAR-R35, three chosen and read, RAR-R36); the two thread spreads; `LazyMargin` against the new kernel; sixteen whole-unit seeds, fitted once in whole units. PROCESS's margin block is restated in the kernel's options (D.7.14, 2026-11-21) | Each at its owner step, where it is noted: the clock done at D.11.3.4 (2026-11-30); the spreads at **G.1**, on a four-thread deficit; `LazyMargin` at the next evaluation change (**E.4**, then **F.4.1**) through the margin block (69 coordinates since **D.7.14**); the whole-unit seeds at **F.6**; the eight seeds no bench reaches at **D.8.21**, open since D.7.14, which asks whether any is removed | The margin block before any evaluation change is registered; the others at their steps |
 | D.12.2.2, unmake restoring the four derived keys from its record: implemented and exact (`51e378c`, `ce8ec5e`), its screen passed, no valid pooled read in three (RAR-P67, the host noisy by the measure fixed before the repeats); both commits reverted (`a4de92b`, `6c2df60`) on 2026-12-01 | One read of `pool-ce8ec5e` against `pool-b7c06c0` (kept in `analysis/artifacts/d12-reads-2026-11-30/`) on a quiet host whose median run spread is at most 1.0%, by RAR-P67's frozen rule; an accept re-applies both commits; the maintainer schedules it | No step waits for it |
+| D.15.1's release-candidate run: implemented and locally qualified 2026-12-01 (`21d36f4`, `0501e34`, `52220ed`); its own check needs a push | The maintainer pushes `d15` and opens the pull request to `master` (or `gh workflow run release.yml --ref d15`); the run's collect job lists five archives, each one folder with the five files, and shows what only a runner proves: the executable bit in the Linux and macOS archives, and no `._` metadata entries in the macOS one | The release after 2.7.0 |
 | D.22's match: Rarog and Basilisk against one field under a cyclic control and under `3+0.03` | Basilisk's build is ready (the maintainer syncs the two engines); Rarog's registration is prepared before then | No step waits for it |
 
 Follow the earliest unblocked leaf in the register's order, which the board's Now shows. Since 2026-11-13 (maintainer decision) that order leaves the numbering in two places: D.6.8 first (done 2026-11-13), then D.7 ahead of the other open D.6 leaves, each of which is asked first whether it is still an issue on the kernel D.7 leaves behind. 2.7.0, an unscheduled release with no step, was cut 2026-11-13 before D.7; the Basilisk check for new ports ran the same day (`analysis/basilisk_check_2026-11-13.md`: D.6.29, D.6.30, evidence for D.6.28, inputs to D.7.0). Held items stay unticked in place. Since 2026-11-19 (maintainer decisions, `analysis/d7_audit_2026-11-19.md`) D.7's open steps run in ascending order, D.7.7 to D.7.15, one at a time, and the review of every D.6 step on the new kernel follows D.7 in the next pull request. Since 2026-11-22 (maintainer decision) E.0, the research on where the remaining strength is, runs right after that review and ahead of D.8, and may reorder what follows it.
@@ -464,7 +464,7 @@ Follow the earliest unblocked leaf in the register's order, which the board's No
 2. **E.4.0**, the evaluation's donor and form: E.4.0.1 (the donor's evaluation inside the kernel), then E.4.0's decision.
 3. **D.8** to **D.11** in ascending order.
 4. **D.12.0** (done 2026-11-30), then the rest of D.12 where the time is useful (maintainer decision 2026-11-30): D.12.5 done, D.12.6 rejected, D.12.2.1 `NO_CHANGE`, D.12.2.2 held (the table above); D.12.1, D.12.2's packet, D.12.3 and D.12.4 closed `NO_CHANGE` 2026-12-01. D.12 closed 2026-12-01 with D.12.2.2 held.
-5. **D.13**, **D.14**, **D.15** (D.15.1, D.15.2).
+5. **D.13**, **D.14**, **D.15** (D.15.2 done 2026-12-01; D.15.1 implemented, waiting for the maintainer's release-candidate run).
 6. **D.21**, the work the search does and never reads, and **D.22**, its registration and then its match when Basilisk's build is ready: both after D.15 (maintainer decision 2026-11-30; first placed directly after D.12; neither depends on D.13 to D.15).
 7. **D.17**, **D.19**, then **D.18**, the repository's pruning, before the release (maintainer request 2026-11-26; the order otherwise stands, E.4's units after the release).
 8. **Phase E** as numbered: E.1, E.2, E.3, then E.4.1 onward, and **E.5** after E.4.4's gate.
@@ -5755,15 +5755,32 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
       Each release asset becomes a `.zip` (Windows) or a `.tar.gz` (Linux,
       macOS; the executable bit kept) holding one folder
       `rarog-<ver>-<os>-<arch>/` with the binary, `LICENSE`, Fathom's
-      licence (`vendor/fathom/LICENSE`), D.11.4's notices file,
+      licence (`vendor/fathom/LICENSE`, shipped as `LICENSE-Fathom`),
       `README.md` and `CHANGELOG.md`,
       as Basilisk's (`87de6fa`) and Stockfish's releases do. It is where
-      D.11's notices ship with the binaries. The workflow's publish step,
+      D.11's licences ship with the binaries. The workflow's publish step,
       the README's download table and an upgrade note for the renamed
       downloads change with it; the smoke and fingerprint checks run on
       the binary taken out of each archive. Checked by a release-candidate
       run that lists each archive's contents.
-    - **D.15.2 Release notes as a summary and highlights — `I1`.**
+      *Corrected 2026-12-01 against D.11.4* (DONE 2026-11-27): the step
+      listed "D.11.4's notices file", but D.11.4 decided there is none;
+      the licences shipped are `LICENSE` and Fathom's notice, so each
+      archive holds five files.
+      *Decision 2026-12-01:* the archives are made by the system's tar
+      (Windows' own bsdtar for the zip) through `cargo xtask package`,
+      and xtask takes no dependency.
+      *Implemented 2026-12-01* (`21d36f4`, `0501e34`, `52220ed`;
+      documentation `7d8284b`, `92f5a12`) and locally qualified: xtask's
+      tests, dry runs of `package` and `unpack` and of the collect job's
+      listing loop, and the workflow parsed as YAML. *Not done:* its own
+      check, a release-candidate run that lists each archive's contents,
+      needs a push and is the maintainer's (the pull request to `master`
+      runs it, as does `gh workflow run release.yml --ref d15`). Only
+      that run proves the executable bit in the Linux and macOS archives
+      and the guard against macOS metadata entries (`COPYFILE_DISABLE`);
+      a Windows host has no mode to stage.
+    - **D.15.2 Release notes as a summary and highlights — `I1`, DONE 2026-12-01.**
       The release notes become the changelog section's opening summary
       and a `### Highlights` list, each paragraph joined into one line
       (GitHub renders every newline as a break), with a link to the full
@@ -5772,6 +5789,14 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
       section, 4,300 words). `cargo xtask release-check --notes` writes
       them; its tests and a run on a dated section are the check. PROCESS
       *Release* and the changelog's convention change with it.
+      *Done 2026-12-01* (`21d36f4`; PROCESS, README and the changelog's
+      convention in `7d8284b`): xtask's tests (summary only, highlights
+      only, both, neither refused, paragraph joining) and a run on 2.7.0's
+      dated section were made. One deliberate difference from Basilisk: a
+      summary alone or a highlights list alone is accepted, and a section
+      with neither is refused (Basilisk refuses either one missing). The
+      `[Unreleased]` section gets its summary and highlights when the
+      release closes it.
 - **D.16 Speed read on game positions: the bench read checked against play, and one more speed pass on the compact kernel if they disagree — `I1`, then `V`; `R2` card for the pass, DONE 2026-11-24.**
   Added 2026-11-23 (maintainer request: more speed work on the compact
   kernel is coming) from Trinity's record
