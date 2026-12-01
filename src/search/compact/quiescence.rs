@@ -122,11 +122,12 @@ impl Searcher {
             move_count += 1;
             let piece = board.moving_piece(mv);
             if best_score > -crate::score::TB_WIN_SCORE {
-                let direct_check = check_info
-                    .get_or_insert_with(|| board.check_info())
-                    .direct_check_squares(piece)
-                    .contains(mv.to_sq());
-                let stops = rules::q_stops(self.seeds(), move_count, direct_check);
+                let stops = rules::q_stops(self.seeds(), move_count, || {
+                    check_info
+                        .get_or_insert_with(|| board.check_info())
+                        .direct_check_squares(piece)
+                        .contains(mv.to_sq())
+                });
                 probe!(self, QLmp, stops);
                 if stops {
                     #[cfg(feature = "pricing")]

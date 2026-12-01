@@ -2066,10 +2066,10 @@ pub(crate) fn q_tail_value(s: &Seeds, best_score: i32, beta: i32) -> i32 {
 }
 
 /// Whether quiescence stops at this move: from the move-count limit on,
-/// unless the move gives direct check.
+/// unless the move gives direct check, which is asked only from the limit on.
 #[inline(always)]
-pub(crate) fn q_stops(s: &Seeds, move_count: i32, direct_check: bool) -> bool {
-    move_count >= s.q_move_limit && !direct_check
+pub(crate) fn q_stops(s: &Seeds, move_count: i32, direct_check: impl FnOnce() -> bool) -> bool {
+    move_count >= s.q_move_limit && !direct_check()
 }
 
 /// The SEE a quiescence move must reach, in exchange units: a share of
