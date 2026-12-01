@@ -13,6 +13,8 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Baseline / candidate:** `efbd651`, the base of `d13`, whose engine
   inputs equal `b7c06c0`'s, against the commit that shares the tables
   (named here when it is made). The pools are named before the read.
+  *Named 2026-12-01:* the candidate is `e870ba9`, one engine commit on
+  `3ec07cd`, this registration.
 
 ## Mechanism
 
@@ -59,6 +61,27 @@ NUMA node, so a replicated form could not be read here.
 - A moved one-thread fingerprint returns D.13 to `RESEARCH` before any
   timed read or game (PLAN D.13, maintainer decision 2026-11-20).
 
+## Implementation (2026-12-01, `e870ba9`), before any timing
+
+- `bench 13` **3,694,298 / EBF 2.324** at one thread on the PEXT and the
+  magic backend: the prediction's first line holds, so the leaf goes on.
+- Debug 566 and release 568 tests pass, the allocation guard
+  (`tests/allocation_guard.rs`, Threads 1 and 4) among them; `cargo fmt
+  --check` clean; `cargo clippy --all-features --all-targets` 0 warnings,
+  which builds the texel, tune and pricing forms.
+- Construct tests: training through one thread's handle is read through
+  the other's, both ways; the continuation table stays each thread's;
+  a new game clears the set for every holder; a pool at Threads=4 holds
+  one set with four handles, and at Threads=1 one. Live: with a helper
+  given its own tables, three of them fail.
+- Four-thread smoke, the PEXT build over UCI: `go depth 14`, `go
+  movetime 2000`, `go nodes 2000000`, a clock after `ucinewgame` and `go
+  depth 20` in a pawn ending each returned a move; `quit` exit 0.
+- Memory, private bytes after `isready` at Hash 16: three helpers took
+  95,653,888 bytes on the base and 57,901,056 on the candidate,
+  **37,752,832 less, 12.6 MB a helper**; Threads=1 the same on both
+  (48.0 MB). Not timed, not a read.
+
 ## Result
 
-Pending the implementation and the timed window.
+Pending the timed window.

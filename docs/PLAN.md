@@ -418,7 +418,7 @@ pruning, is added as Phase D's last step, before the release.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.13 | READY_FOR_IMPLEMENTATION | I1 | Ready 2026-12-01 (the research session's brief, under the maintainer's delegation of 2026-11-30): the pawn and both non-pawn correction tables shared between one search's threads; `bench 13` exact at one thread, then RAR-P68's no-regression read at one thread, then a four-thread read registered after it |
+| D.13 | LOCAL_QUALIFIED | I1 | Implemented 2026-12-01 (`e870ba9`): the pawn and both non-pawn correction tables shared between one search's threads; `bench 13` exact at one thread on both backends, three helpers 12.6 MB lighter each; waits on RAR-P68's no-regression read at one thread when the research session opens a timed window, then a four-thread read registered after it |
 | D.14 | RESEARCH | R2 | Added 2026-11-20 (maintainer request): the donor's soft-stop vote on the new clock, after the fit and D.7.14, beside D.13; a four-thread withdrawal screen at zero games first, 2% floor |
 | D.15.1 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: each download a `.zip` or `.tar.gz` with the binary, the licences, the README and the changelog, where D.11's notices ship; before the next release |
 | D.15.2 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: the release notes as the section's summary and highlights, with a link to the full changelog; before the next release |
@@ -5708,6 +5708,13 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
   −0.5%, a read with a median run spread over 1.0% unused); a moved
   one-thread fingerprint returns the step to `RESEARCH`. The
   four-thread read is registered after it.
+  *Implemented 2026-12-01* (`e870ba9`): `bench 13` 3,694,298 / EBF
+  2.324 at one thread on the PEXT and the magic backend, so the step
+  goes on; the suites, the allocation guard at one and four threads,
+  and construct tests that two threads share the keyed set and not the
+  continuation table (live: a helper with its own set fails three); a
+  four-thread smoke over UCI; three helpers 37.75 MB lighter, 12.6 MB
+  each. Next: RAR-P68's read, in a window the research session opens.
 - **D.14 The donor's thread vote on the new clock — `R2` screen, then `I1`/`V`.**
   (maintainer request 2026-11-20) D.7.9.1 took Reckless's time manager
   whole except its soft-stop vote, which stayed Rarog's. Rarog's is a
