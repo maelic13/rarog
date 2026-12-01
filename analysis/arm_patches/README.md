@@ -35,6 +35,7 @@ any prune while those bases were on a ref.
 | `1bbab9f-d7811-root-rescore` | D.7.8.11 | `1bbab9f` | never an arm: the donor's live re-scoring of the root, its screen `NO_CHANGE` (`analysis/d7811_root_rescore_2026-11-20.md`), kept for the step's retry trigger; `1bbab9f` is on `d7-kernel`; proved 2026-11-20 to apply and reproduce the diff (SHA-256 `134aab10…d98e`), `bench 13` 3,369,926 |
 | `7703768` | RAR-R27 | `6253027` | the LMR correction term capped at one ply as the search default, version `2.7.0-dev+d16gate3`; reproduces the arm's tree (`f82869d2…`); the throwaway branch `d16-gate3` is deleted |
 | `d120-rar-p63-counts` | RAR-P63 | `f5430b3` | never an arm: D.12.0's census, 46 counters behind `diag` at the kernel's board call sites (makes, check masks, exchange tests, generations by site; the recapturer searches that cannot change an exchange answer); `f5430b3` is on `d12`; proved 2026-11-30 through a temporary index to apply and give the tree `4db6f8cd…` (SHA-256 `b7dc557e…f552`) |
+| `d14-rar-r39-screen` | RAR-R39 | `6c2df60` | never an arm: D.14's screen, six counters behind `diag` at the root's soft-stop vote (searches at four threads under a clock, those with a vote, those in which a thread that voted would have withdrawn, the events, the votes, the stops that rested on such a vote); proved 2026-12-01 through a temporary index to apply and give the tree `c5b56ffe…` (SHA-256 `cfe9fa29…dd9c`) |
 
 **Added 2026-11-04 (D.1's gate arms):** the six rows from `082a780` to
 `7703768` are D.1's arms, whose patches were written when each arm was
