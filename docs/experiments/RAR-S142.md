@@ -197,4 +197,27 @@ likely failure: an effect too small for the cap.
 
 ## Result
 
-Pending; the run starts after the smoke.
+Pending. **The run is open.**
+
+- **Started** 2026-12-01 at 04:43:53 local (`started_utc 2026-12-01
+  03:43:53Z`, manifest
+  `colosseum_sprt_rar-s142-gate_20261201_044352`), on the first attempt,
+  after the 3-pair smoke (6 games, no fault, no time loss).
+- **Interrupted** 2026-12-01 at about 08:53 local on the maintainer's
+  instruction ("stop now"), by one Ctrl-C in its terminal. The runner
+  let the games in flight finish and exited; no runner or engine
+  process was left. The checkpoint (`checkpoint.json`, written 08:53:21)
+  holds **2,251 committed pairs, 4,502 games**; `games.jsonl` and
+  `games.pgn` hold 4,506 games, every one with a normal termination.
+  The manifest has no `exit_code` or `run_status` line, because the
+  launcher was stopped with the runner.
+- **Resumable** with the same launcher, seed 2026120143 and directory
+  `tools/results/rar-s142-gate`; the launcher checks both SHA-256
+  again and resumes the run from its checkpoint:
+
+  ```
+  pwsh -NoProfile -File D:\code\rarog\analysis\artifacts\d14-gate-2026-12-01\run_s142.ps1
+  ```
+
+- **Nothing is read from the partial run:** no result, estimate or
+  forecast. Bounds, cap, book and adjudication stay as registered.
