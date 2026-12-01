@@ -5,17 +5,14 @@
 //! after the binary (`rarog-<name>-<os>-<arch>/`) holding the binary, the
 //! engine's licence, Fathom's, the README and the changelog. Windows gets a
 //! `.zip`; Linux and macOS a `.tar.gz`, which keeps the executable bit. The
-//! release workflow packages each binary on the runner that built it, takes it
-//! back out with `unpack` and runs its checks on that copy, so what is
-//! checked is what a user extracts.
-use std::fs::{self, File};
-use std::io::{self, Read, Write};
+//! archive is made by the system's `tar`, so xtask carries no archive code and
+//! no dependency; Windows ships bsdtar, which writes zip. The release workflow
+//! packages each binary on the runner that built it, takes it back out with
+//! `unpack` and runs its checks on that copy, so what is checked is what a
+//! user extracts.
+use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
-
-use flate2::Compression;
-use flate2::read::GzDecoder;
-use flate2::write::GzEncoder;
+use std::process::Command;
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -28,16 +25,12 @@ const COMPANIONS: [(&str, &str); 4] = [
     ("CHANGELOG.md", "CHANGELOG.md"),
 ];
 
-const EXECUTABLE: u32 = 0o755;
-const PLAIN: u32 = 0o644;
-
-/// One file in an archive, as a reader sees it.
+/// One file in an archive, as `tar -tvf` lists it.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Entry {
     /// The full path inside the archive, `/`-separated.
     pub path: String,
     pub executable: bool,
-    pub size: u64,
 }
 
 /// The archive's kind follows its extension.
@@ -63,133 +56,159 @@ fn archive_names(binary_name: &str) -> Result<(String, String)> {
     Ok((folder.to_string(), format!("{folder}.{ext}")))
 }
 
-/// Writes the archive for `binary` into `out`, reads it back and refuses it
-/// unless it holds exactly the folder and its five files. Returns its path
-/// and listing.
-pub fn package(binary: &Path, root: &Path, out: &Path) -> Result<(PathBuf, Vec<Entry>)> {
-    let binary_name = binary
-        .file_name()
-        .and_then(|n| n.to_str())
-        .ok_or_else(|| format!("`{}` has no file name", binary.display()))?;
-    let (folder, archive_name) = archive_names(binary_name)?;
-    let mut files: Vec<(Vec<u8>, String, u32)> =
-        vec![(read(binary)?, binary_name.to_string(), EXECUTABLE)];
-    for (source, name) in COMPANIONS {
-        files.push((read(&root.join(source))?, name.to_string(), PLAIN));
-    }
-    fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
-    let archive = out.join(&archive_name);
-    let file = File::create(&archive).map_err(|e| format!("{}: {e}", archive.display()))?;
-    let mtime = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
-    if is_zip(&archive) {
-        write_zip(file, &folder, &files)?;
+/// The tar that handles the archive. A zip on Windows needs the bsdtar Windows
+/// ships, by its full path: the first `tar` on a PATH may be GNU tar, which
+/// cannot write zip. Everything else is the `tar` on the PATH.
+fn tar_for(archive: &Path) -> PathBuf {
+    if cfg!(windows) && is_zip(archive) {
+        let root = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+        Path::new(&root).join("System32").join("tar.exe")
     } else {
-        write_tar_gz(file, &folder, &files, mtime)?;
+        PathBuf::from("tar")
     }
+}
+
+/// Runs `tar` with `args` in `cwd` and returns its stdout. A tool that is
+/// missing or exits non-zero is an error naming the command, never a fallback.
+/// Archives are named relative to `cwd`: a GNU tar on Windows reads `C:\x` as
+/// a host.
+fn run_tar(tar: &Path, cwd: &Path, args: &[&str]) -> Result<String> {
+    let shown = format!("{} {}", tar.display(), args.join(" "));
+    let output = Command::new(tar)
+        .args(args)
+        .current_dir(cwd)
+        .output()
+        .map_err(|e| format!("cannot run `{shown}`: {e}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "`{shown}` failed in {} ({}): {}",
+            cwd.display(),
+            output.status,
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+fn file_name(path: &Path) -> Result<&str> {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| format!("`{}` has no file name", path.display()))
+}
+
+/// The directory holding `path`, absolute, so a child's working directory
+/// can be it.
+fn parent_of(path: &Path) -> Result<PathBuf> {
+    let absolute = std::path::absolute(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    absolute
+        .parent()
+        .map(Path::to_path_buf)
+        .ok_or_else(|| format!("`{}` has no parent folder", path.display()))
+}
+
+/// Stages the folder in `out`, archives it with tar, reads the archive back
+/// with the same tar and refuses it unless it holds exactly the folder's five
+/// files. Returns its path and listing.
+pub fn package(binary: &Path, root: &Path, out: &Path) -> Result<(PathBuf, Vec<Entry>)> {
+    let binary_name = file_name(binary)?;
+    let (folder, archive_name) = archive_names(binary_name)?;
+    fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    let out = std::path::absolute(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    let stage = out.join(&folder);
+    if stage.exists() {
+        return Err(format!("{} already exists", stage.display()));
+    }
+    let archive = out.join(&archive_name);
+    let result = stage_and_archive(binary, binary_name, root, &stage, &out, &folder, &archive);
+    let _ = fs::remove_dir_all(&stage);
+    if result.is_err() {
+        let _ = fs::remove_file(&archive);
+    }
+    result?;
     let entries = list(&archive)?;
-    let mut expected: Vec<String> = files
+    let mut expected: Vec<String> = COMPANIONS
         .iter()
-        .map(|(_, name, _)| format!("{folder}/{name}"))
+        .map(|(_, name)| format!("{folder}/{name}"))
+        .chain([format!("{folder}/{binary_name}")])
         .collect();
     let mut found: Vec<String> = entries.iter().map(|e| e.path.clone()).collect();
     expected.sort();
     found.sort();
     if found != expected {
+        let _ = fs::remove_file(&archive);
         return Err(format!(
             "{} holds {found:?}, expected {expected:?}",
             archive.display()
         ));
     }
+    // A tar keeps the mode the stage gave it; Windows has no mode to give, and
+    // only a zip is made there.
+    if cfg!(unix) && !is_zip(&archive) {
+        let binary_path = format!("{folder}/{binary_name}");
+        let runnable = entries
+            .iter()
+            .any(|e| e.path == binary_path && e.executable);
+        if !runnable {
+            let _ = fs::remove_file(&archive);
+            return Err(format!(
+                "the binary in {} is not executable",
+                archive.display()
+            ));
+        }
+    }
     Ok((archive, entries))
 }
 
-fn read(path: &Path) -> Result<Vec<u8>> {
-    fs::read(path).map_err(|e| format!("{}: {e}", path.display()))
-}
-
-fn write_tar_gz(
-    file: File,
+fn stage_and_archive(
+    binary: &Path,
+    binary_name: &str,
+    root: &Path,
+    stage: &Path,
+    out: &Path,
     folder: &str,
-    files: &[(Vec<u8>, String, u32)],
-    mtime: u64,
+    archive: &Path,
 ) -> Result<()> {
-    let err = |e: io::Error| format!("tar.gz: {e}");
-    let mut builder = tar::Builder::new(GzEncoder::new(file, Compression::best()));
-    for (bytes, name, mode) in files {
-        let mut header = tar::Header::new_gnu();
-        header.set_size(bytes.len() as u64);
-        header.set_mode(*mode);
-        header.set_mtime(mtime);
-        builder
-            .append_data(&mut header, format!("{folder}/{name}"), bytes.as_slice())
-            .map_err(err)?;
+    fs::create_dir(stage).map_err(|e| format!("{}: {e}", stage.display()))?;
+    let copy = |from: &Path, name: &str| {
+        let to = stage.join(name);
+        fs::copy(from, &to).map_err(|e| format!("{} to {}: {e}", from.display(), to.display()))
+    };
+    copy(binary, binary_name)?;
+    for (source, name) in COMPANIONS {
+        copy(&root.join(source), name)?;
     }
-    builder
-        .into_inner()
-        .map_err(err)?
-        .finish()
-        .map_err(err)?
-        .flush()
-        .map_err(err)
-}
-
-fn write_zip(file: File, folder: &str, files: &[(Vec<u8>, String, u32)]) -> Result<()> {
-    let err = |e: zip::result::ZipError| format!("zip: {e}");
-    let mut writer = zip::ZipWriter::new(file);
-    for (bytes, name, mode) in files {
-        let options = zip::write::SimpleFileOptions::default()
-            .compression_method(zip::CompressionMethod::Deflated)
-            .unix_permissions(*mode);
-        writer
-            .start_file(format!("{folder}/{name}"), options)
-            .map_err(err)?;
-        writer.write_all(bytes).map_err(|e| format!("zip: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let path = stage.join(binary_name);
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755))
+            .map_err(|e| format!("{}: {e}", path.display()))?;
     }
-    writer.finish().map_err(err)?;
+    let name = file_name(archive)?;
+    let args: &[&str] = if is_zip(archive) {
+        &["-a", "-c", "-f", name, folder]
+    } else {
+        &["-czf", name, folder]
+    };
+    run_tar(&tar_for(archive), out, args)?;
     Ok(())
 }
 
-/// Every file an archive holds, in archive order. A directory entry is not
-/// listed.
+/// Every file an archive holds, as the tar that reads it lists it; a
+/// directory entry is not listed.
 pub fn list(archive: &Path) -> Result<Vec<Entry>> {
-    let file = File::open(archive).map_err(|e| format!("{}: {e}", archive.display()))?;
-    if is_zip(archive) {
-        let mut zip = zip::ZipArchive::new(file).map_err(|e| format!("zip: {e}"))?;
-        let mut entries = Vec::new();
-        for i in 0..zip.len() {
-            let entry = zip.by_index(i).map_err(|e| format!("zip: {e}"))?;
-            if entry.is_dir() {
-                continue;
-            }
-            entries.push(Entry {
-                path: entry.name().to_string(),
-                executable: entry.unix_mode().is_some_and(|m| m & 0o111 != 0),
-                size: entry.size(),
-            });
-        }
-        return Ok(entries);
-    }
-    let mut tar = tar::Archive::new(GzDecoder::new(file));
+    let name = file_name(archive)?;
+    let listing = run_tar(&tar_for(archive), &parent_of(archive)?, &["-tvf", name])?;
     let mut entries = Vec::new();
-    for entry in tar.entries().map_err(|e| format!("tar.gz: {e}"))? {
-        let mut entry = entry.map_err(|e| format!("tar.gz: {e}"))?;
-        if !entry.header().entry_type().is_file() {
+    for line in listing.lines().filter(|l| !l.trim().is_empty()) {
+        let mode = line.split_whitespace().next().unwrap_or("");
+        let path = line.split_whitespace().last().unwrap_or("");
+        if mode.starts_with('d') || path.ends_with('/') {
             continue;
         }
-        let path = entry
-            .path()
-            .map_err(|e| format!("tar.gz: {e}"))?
-            .to_string_lossy()
-            .replace('\\', "/");
-        let mode = entry.header().mode().map_err(|e| format!("tar.gz: {e}"))?;
-        // Drain the entry so the stream's own size and checksum checks run.
-        io::copy(&mut entry, &mut io::sink()).map_err(|e| format!("tar.gz: {e}"))?;
         entries.push(Entry {
-            path,
-            executable: mode & 0o111 != 0,
-            size: entry.header().size().unwrap_or(0),
+            path: path.to_string(),
+            executable: mode.as_bytes().get(3) == Some(&b'x'),
         });
     }
     Ok(entries)
@@ -202,23 +221,15 @@ pub fn unpack(archive: &Path, dest: &Path) -> Result<()> {
         return Err(format!("{} is not empty", dest.display()));
     }
     fs::create_dir_all(dest).map_err(|e| format!("{}: {e}", dest.display()))?;
-    let mut file = File::open(archive).map_err(|e| format!("{}: {e}", archive.display()))?;
-    if is_zip(archive) {
-        let mut zip = zip::ZipArchive::new(file).map_err(|e| format!("zip: {e}"))?;
-        return zip.extract(dest).map_err(|e| format!("zip: {e}"));
-    }
-    // A short read of the magic number would otherwise surface as a gzip error
-    // on the first entry; name the likely mistake.
-    let mut magic = [0u8; 2];
-    file.read_exact(&mut magic)
-        .map_err(|e| format!("{}: {e}", archive.display()))?;
-    if magic != [0x1f, 0x8b] {
-        return Err(format!("{} is not a gzip file", archive.display()));
-    }
-    let file = File::open(archive).map_err(|e| format!("{}: {e}", archive.display()))?;
-    tar::Archive::new(GzDecoder::new(file))
-        .unpack(dest)
-        .map_err(|e| format!("tar.gz: {e}"))
+    let name = file_name(archive)?;
+    let dest = std::path::absolute(dest).map_err(|e| format!("{}: {e}", dest.display()))?;
+    let dest = dest.to_string_lossy();
+    let args: &[&str] = if is_zip(archive) {
+        &["-x", "-f", name, "-C", &dest]
+    } else {
+        &["-xzf", name, "-C", &dest]
+    };
+    run_tar(&tar_for(archive), &parent_of(archive)?, args).map(|_| ())
 }
 
 #[cfg(test)]
@@ -269,9 +280,10 @@ mod tests {
     }
 
     #[test]
-    fn a_linux_asset_is_a_tar_gz_with_one_folder_and_an_executable_binary() {
+    fn a_linux_asset_is_a_tar_gz_with_one_folder_and_the_binary() {
         let (scratch, binary) = tree("rarog-2.8.0-linux-x64");
-        let (archive, entries) = package(&binary, &scratch.0, &scratch.0.join("out")).unwrap();
+        let out = scratch.0.join("out");
+        let (archive, entries) = package(&binary, &scratch.0, &out).unwrap();
         assert_eq!(archive.file_name().unwrap(), "rarog-2.8.0-linux-x64.tar.gz");
         let dir = "rarog-2.8.0-linux-x64";
         assert_eq!(
@@ -284,24 +296,13 @@ mod tests {
                 format!("{dir}/{dir}"),
             ]
         );
+        // The stage is gone: the folder holds only the archive.
+        assert_eq!(fs::read_dir(&out).unwrap().count(), 1);
+        // Windows has no mode to stage, so the bit is checked where there is one.
+        #[cfg(unix)]
         for entry in &entries {
-            assert_eq!(
-                entry.executable,
-                entry.path == format!("{dir}/{dir}"),
-                "{}",
-                entry.path
-            );
+            assert_eq!(entry.executable, entry.path == format!("{dir}/{dir}"));
         }
-        // An independent reader sees the same: the bit is in the tar header.
-        let mut tar = tar::Archive::new(GzDecoder::new(File::open(&archive).unwrap()));
-        let binary_mode = tar
-            .entries()
-            .unwrap()
-            .map(|e| e.unwrap())
-            .find(|e| e.path().unwrap().ends_with(dir))
-            .map(|e| e.header().mode().unwrap())
-            .unwrap();
-        assert_eq!(binary_mode & 0o777, 0o755);
     }
 
     #[test]
@@ -312,23 +313,8 @@ mod tests {
             archive.file_name().unwrap(),
             "rarog-2.8.0-windows-arm64.zip"
         );
-        let dir = "rarog-2.8.0-windows-arm64";
-        assert_eq!(entries.len(), 5);
-        assert!(
-            entries
-                .iter()
-                .all(|e| e.path.starts_with(&format!("{dir}/")))
-        );
-        assert!(
-            entries
-                .iter()
-                .any(|e| e.path == format!("{dir}/{dir}.exe") && e.size == 27)
-        );
-        let zip = zip::ZipArchive::new(File::open(&archive).unwrap()).unwrap();
-        let mut names: Vec<&str> = zip.file_names().collect();
-        names.sort_unstable();
         assert_eq!(
-            names,
+            sorted_paths(&entries),
             [
                 "rarog-2.8.0-windows-arm64/CHANGELOG.md",
                 "rarog-2.8.0-windows-arm64/LICENSE",
@@ -365,7 +351,7 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn the_unpacked_tar_binary_runs() {
+    fn the_unpacked_tar_binary_is_executable() {
         use std::os::unix::fs::PermissionsExt;
         let (scratch, binary) = tree("rarog-2.8.0-linux-arm64");
         let (archive, _) = package(&binary, &scratch.0, &scratch.0.join("out")).unwrap();
@@ -382,8 +368,11 @@ mod tests {
     fn a_missing_companion_or_a_foreign_name_is_refused() {
         let (scratch, binary) = tree("rarog-2.8.0-linux-x64");
         fs::remove_file(scratch.0.join("vendor/fathom/LICENSE")).unwrap();
-        let err = package(&binary, &scratch.0, &scratch.0.join("out")).unwrap_err();
+        let out = scratch.0.join("out");
+        let err = package(&binary, &scratch.0, &out).unwrap_err();
         assert!(err.contains("LICENSE"), "{err}");
+        // Nothing half-made is left behind.
+        assert_eq!(fs::read_dir(&out).unwrap().count(), 0);
 
         let (scratch, binary) = tree("basilisk-1.0.0-linux-x64");
         assert!(package(&binary, &scratch.0, &scratch.0.join("out")).is_err());
@@ -392,10 +381,16 @@ mod tests {
     }
 
     #[test]
-    fn a_file_that_is_not_gzip_is_not_unpacked() {
+    fn a_file_that_is_not_an_archive_names_the_command_that_refused_it() {
         let scratch = Scratch::new();
-        let fake = scratch.0.join("rarog-2.8.0-linux-x64.tar.gz");
-        fs::write(&fake, b"plain text").unwrap();
-        assert!(unpack(&fake, &scratch.0.join("unpacked")).is_err());
+        for name in [
+            "rarog-2.8.0-linux-x64.tar.gz",
+            "rarog-2.8.0-windows-x64.zip",
+        ] {
+            let fake = scratch.0.join(name);
+            fs::write(&fake, b"plain text").unwrap();
+            let err = unpack(&fake, &scratch.0.join(format!("unpacked-{name}"))).unwrap_err();
+            assert!(err.contains("tar") && err.contains(name), "{err}");
+        }
     }
 }

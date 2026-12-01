@@ -5,9 +5,3 @@ edition = "2024"
 publish = false
 
 [dependencies]
-# Release archives: .tar.gz (tar, flate2) and .zip, written and read by the
-# same code on every runner, whatever archive tools it ships. Only the
-# pure-Rust deflate backend.
-flate2 = "1"
-tar = { version = "0.4", default-features = false }
-zip = { version = "6", default-features = false, features = ["deflate"] }

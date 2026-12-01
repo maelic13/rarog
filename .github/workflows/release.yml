@@ -339,14 +339,15 @@ jobs:
           test "$(wc -l <<<"$nodes")" -eq 1 || { echo "::error::the assets disagree on bench 13: $nodes"; exit 1; }
           test "$nodes" = '${{ needs.prepare.outputs.expected_nodes }}'
           rm -f *.nodes
-          # What each archive holds, listed by the system's own tools rather
-          # than xtask's: one folder named after the archive with exactly the
-          # binary, the two licences, the README and the changelog, and a
-          # tar's binary executable.
+          # What each archive holds, listed again here (a zip with unzip, not
+          # the tar xtask used): one folder named after the archive with
+          # exactly the binary, the two licences, the README and the changelog
+          # (a directory entry aside), and a tar's binary executable.
           for f in "${expected[@]}"; do
             folder="${f%.zip}"; folder="${folder%.tar.gz}"
             bin="$folder"; if [[ "$f" == *.zip ]]; then bin="$folder.exe"; fi
             if [[ "$f" == *.zip ]]; then listing="$(unzip -Z1 "$f")"; else listing="$(tar -tzf "$f")"; fi
+            listing="$(grep -v '/$' <<<"$listing")"
             echo "== $f"; echo "$listing"
             want="$(printf '%s\n' "$folder/$bin" "$folder/LICENSE" "$folder/LICENSE-Fathom" "$folder/README.md" "$folder/CHANGELOG.md" | sort)"
             test "$(sort <<<"$listing")" = "$want" \

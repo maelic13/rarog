@@ -188,8 +188,7 @@ fn parse_args() -> Result<Config> {
         println!("{}", archive.display());
         for entry in entries {
             println!(
-                "  {:>10}  {}{}",
-                entry.size,
+                "  {}{}",
                 entry.path,
                 if entry.executable {
                     "  (executable)"
