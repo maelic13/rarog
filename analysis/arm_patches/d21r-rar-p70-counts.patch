@@ -1,0 +1,155 @@
+diff --git a/src/diag.rs b/src/diag.rs
+index 5036aa4..35cc0c9 100644
+--- a/src/diag.rs
++++ b/src/diag.rs
+@@ -135,7 +135,29 @@ pub mod counters {
+         board_unmake_null_calls,
+         board_history_pushes,
+         board_history_growths,
++        // RAR-P70 (D.21's review), throwaway: the node's threat maps at nodes
++        // that return before anything but reverse futility reads them.
++        d21r_node_builds,
++        d21r_razor_exit,
++        d21r_rfp_at_razor,
++        d21r_rfp_band,
++        d21r_rfp_exit,
++        d21r_rfp_exit_band,
++        d21r_rfp_exit_free,
++        d21r_nmp_tried,
++        d21r_nmp_cut,
++        d21r_nmp_verify,
++        d21r_nmp_verified,
++        d21r_nmp_exit_band,
++        d21r_nmp_exit_free,
+     );
++
++    /// RAR-P70's positive control: with `RAROG_D21R_CONTROL` set, a node's
++    /// poisoned threat slot is never restored, so its children read it.
++    pub fn d21r_control() -> bool {
++        static CONTROL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++        *CONTROL.get_or_init(|| std::env::var_os("RAROG_D21R_CONTROL").is_some())
++    }
+ }
+ 
+ /// Count one evaluation against the reference-family table.
+diff --git a/src/search/compact/node.rs b/src/search/compact/node.rs
+index ddcf87f..5140340 100644
+--- a/src/search/compact/node.rs
++++ b/src/search/compact/node.rs
+@@ -249,6 +249,11 @@ impl Searcher {
+ 
+         let threats = board.threats();
+         self.td.stack[ply].threats = threats.all;
++        crate::diag_count!(d21r_node_builds);
++        #[cfg(feature = "diag")]
++        if !has_excluded {
++            self.td.stack[ply].threats = !threats.all;
++        }
+         // Read by the evaluation and the null-move gate.
+         let material = kernel_material(board, self.exchange_values());
+         let (raw, eval, correction) = if in_check {
+@@ -399,6 +404,11 @@ impl Searcher {
+             );
+         }
+         if razor && !pricing_off!(self, ply, Razor) {
++            crate::diag_count!(d21r_razor_exit);
++            #[cfg(feature = "diag")]
++            if rules::rfp_cuts(self.seeds(), &rfp_input(board)) {
++                crate::diag_count!(d21r_rfp_at_razor);
++            }
+             let score = self.compact_quiescence::<NonPv, _>(board, alpha, beta, ply, poll);
+             #[cfg(feature = "pricing")]
+             self.compact_price_cut::<NODE, _>(
+@@ -418,7 +428,37 @@ impl Searcher {
+             return score;
+         }
+         let rfp_cuts = rules::rfp_cuts(self.seeds(), &rfp_input(board));
++        // Whether the cut depends on the threat bit: the two values disagree.
++        #[cfg(feature = "diag")]
++        let d21r_band = {
++            let real = rfp_input(board);
++            let with = rules::rfp_cuts(
++                self.seeds(),
++                &rules::RfpInput {
++                    unthreatened: true,
++                    ..real
++                },
++            );
++            let without = rules::rfp_cuts(
++                self.seeds(),
++                &rules::RfpInput {
++                    unthreatened: false,
++                    ..real
++                },
++            );
++            if with != without {
++                crate::diag_count!(d21r_rfp_band);
++            }
++            with != without
++        };
+         if rfp_cuts && !pricing_off!(self, ply, ReverseFutility) {
++            crate::diag_count!(d21r_rfp_exit);
++            #[cfg(feature = "diag")]
++            if d21r_band {
++                crate::diag_count!(d21r_rfp_exit_band);
++            } else {
++                crate::diag_count!(d21r_rfp_exit_free);
++            }
+             let value = rules::rfp_value(self.seeds(), estimate, beta);
+             #[cfg(feature = "pricing")]
+             self.compact_price_cut::<NODE, _>(
+@@ -436,6 +476,7 @@ impl Searcher {
+         }
+         let null_move = rules::nmp_gate(self.seeds(), &null_input(board));
+         if null_move && !pricing_off!(self, ply, NullMove) {
++            crate::diag_count!(d21r_nmp_tried);
+             debug_assert!(!parent.mv.is_null(), "a null move after a null move");
+             let reduction = rules::nmp_reduction(self.seeds(), improving, depth, estimate, beta);
+             probe!(self, NmpR, true);
+@@ -475,6 +516,13 @@ impl Searcher {
+             match outcome {
+                 rules::NullOutcome::Fail => {}
+                 rules::NullOutcome::Cut => {
++                    crate::diag_count!(d21r_nmp_cut);
++                    #[cfg(feature = "diag")]
++                    if d21r_band {
++                        crate::diag_count!(d21r_nmp_exit_band);
++                    } else {
++                        crate::diag_count!(d21r_nmp_exit_free);
++                    }
+                     #[cfg(feature = "pricing")]
+                     self.compact_price_cut::<NODE, _>(
+                         board,
+@@ -490,6 +538,7 @@ impl Searcher {
+                     return score;
+                 }
+                 rules::NullOutcome::Verify(verify_depth) => {
++                    crate::diag_count!(d21r_nmp_verify);
+                     self.td.nmp_min_ply = infra::to_i32(ply) + 3 * verify_depth / 4;
+                     #[cfg(test)]
+                     {
+@@ -511,6 +560,13 @@ impl Searcher {
+                         return 0;
+                     }
+                     if verified >= beta {
++                        crate::diag_count!(d21r_nmp_verified);
++                        #[cfg(feature = "diag")]
++                        if d21r_band {
++                            crate::diag_count!(d21r_nmp_exit_band);
++                        } else {
++                            crate::diag_count!(d21r_nmp_exit_free);
++                        }
+                         #[cfg(feature = "pricing")]
+                         self.compact_price_cut::<NODE, _>(
+                             board,
+@@ -529,6 +585,10 @@ impl Searcher {
+             }
+         }
+ 
++        #[cfg(feature = "diag")]
++        if !crate::diag::counters::d21r_control() {
++            self.td.stack[ply].threats = threats.all;
++        }
+         let mut probcut_beta = rules::probcut_beta(self.seeds(), beta, improving);
+         let probcut = rules::probcut_gate(&rules::ProbcutGateInput {
+             cut_node,
