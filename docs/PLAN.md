@@ -419,7 +419,7 @@ pruning, is added as Phase D's last step, before the release.
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | D.13 | RESEARCH | R2 | Moved from D.7.8.7 2026-11-20: opens after D.7.14; built only if one thread reproduces the fingerprint, then the NPS and four-thread reads |
-| D.14 | LOCAL_QUALIFIED | I1 | Implemented 2026-12-01 (`d4f504a`, the `vote-withdrawal` feature, off by default): a voted thread whose soft target is no longer met takes its vote back while the pool searches; `bench 13` exact at one thread with the arm off and on, both backends; owed: the ARM ordering check and the four-thread gate, neither registered, for the maintainer with D.13's |
+| D.14 | LOCAL_QUALIFIED | I1 | Implemented 2026-12-01 (`d4f504a`, the `vote-withdrawal` feature, off by default): a voted thread whose soft target is no longer met takes its vote back while the pool searches; `bench 13` exact at one thread with the arm off and on, both backends; the four-thread gate registered as RAR-S142 (`[0,5]`, cap 10,000 pairs; the cap undecided holds it behind the feature); the ARM ordering check owed before a release |
 | D.15.1 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: each download a `.zip` or `.tar.gz` with the binary, the licences, the README and the changelog, where D.11's notices ship; before the next release |
 | D.15.2 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: the release notes as the section's summary and highlights, with a link to the full changelog; before the next release |
 | D.21 | RESEARCH | R2 | Added 2026-11-30 (maintainer decision): after D.15.2 since 2026-11-30 (maintainer decision: D.21 and D.22 wait; first placed directly after D.12); the work the search does and never reads, the quiet stage first (14.5% of the samples, about one scored quiet in eight handed over, not yet counted); a zero-game count, then its card |
@@ -5776,6 +5776,19 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
     sizing meets the same limit as D.13's (RAR-S141: `[0,5]` resolves
     only about +6 nElo or more inside a 20,000-game cap), so it goes to
     the maintainer with D.13's.
+  - *2026-12-01, the gate registered* as **RAR-S142** (the research
+    session's decision, under the maintainer's delegation): `d14vote`
+    (`737d2ef` with `vote-withdrawal`) against `d14base` (the same
+    commit without it), SPRT `[0,5]` at `3+0.03`, four threads, the
+    explicit placement, cap 10,000 pairs, the same shape as RAR-S141.
+    The prior is not large (about 3% of searches change their stop), so
+    the gate asks whether withdrawal is worth about +5; inside the cap
+    it resolves H1 only at about +6 or more and H0 only near −1 or
+    below. The base lacks D.13; the two are read separately against
+    `efbd651`, and their interaction is unmeasured. H1 makes
+    withdrawal unconditional; H0 reverts `d4f504a` and closes D.14
+    `NO_CHANGE`; the cap undecided holds it behind the feature, off by
+    default. The ARM ordering check stays owed before a release.
 
 - **D.15 Release packaging from Basilisk 1.11.0 — `I1`.**
   Added 2026-11-21 (maintainer request) from Basilisk's release work
