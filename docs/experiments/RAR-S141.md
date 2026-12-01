@@ -7,7 +7,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   of 2026-11-30. The agent starts the run when the research session says
   so, after D.14's builds have stopped; the maintainer, back at about
   08:00, decides whether a run still open continues.
-- Disposition: open
+- Disposition: accepted — H1 at 2,468 games (LLR 2.946), W/D/L 648/1291/529, no fault or time loss; D.13 accepted at four threads; it does not close before RAR-P68's one-thread verdict.
 - **Kind:** PLAN D.13's playing-strength gate at four threads, the read the
   card of 2026-11-19 priced. Evidence layer: games, nElo.
 - **What it compares:** `d13shared`, the three keyed correction tables
@@ -174,4 +174,58 @@ but small gain the cap cannot resolve.
 
 ## Result
 
-Pending; the run starts when the research session says so.
+Read 2026-12-01 from the files, by the agent; the research session read
+them first. The run started at 02:16:37 local (`started_utc
+2026-12-01 01:16:37Z`) and stopped at the boundary at 04:30:59 local
+(`completed_utc 2026-12-01 03:30:59Z`; the launcher's log stamps local
+time with a `Z`). Manifest
+`tools/results/colosseum_sprt_rar-s141-gate_20261201_021636.manifest.txt`:
+
+```
+exit_code:        0 (H1 accepted)
+run_status:       completed
+scored_games:     2468
+completed_pairs:  1234 (2468 paired games)
+pentanomial:      10, 244, 617, 343, 20 (recount of games.pgn agrees)
+faults:           time: 0-0; other: 0-0; 0 of 12 allowed
+time_losses:      d13shared 0, d13base 0
+test_design:      SPRT elo0=0 elo1=5 alpha=0.05 beta=0.05 model=normalized
+placement:        explicit (2,4,6,8,16,18,20,22,24,26,28,30), one logical CPU per physical core
+```
+
+The runner's closing lines (`run_s141.log`):
+
+```
+SPRT [0.00, 5.00] completed - H1 accepted: the gain is at least 5.00 normalized Elo
+official sample: 2468 games; post-terminal: 4 games
+LLR 2.945592 in [-2.944439, 2.944439]
+```
+
+- **H1 accepted** at 2,468 games: W/D/L 648/1291/529 for `d13shared`,
+  pentanomial `[10, 244, 617, 343, 20]`. The 4 games played past the
+  boundary are kept as evidence and excluded from the sample.
+- **Validity held:** every game ended in a rules result (Checkmate
+  1,177, Threefold 833, InsufficientMaterial 247, FiftyMove 186,
+  Stalemate 25), no fault, no time loss by either arm, exit 0, the
+  registered placement and design. `results.txt` SHA-256
+  `62497eab…`, `games.pgn` `59c31de3…`.
+- **Size:** the runner's estimate at the stop, nElo +31.6 ± 13.7 (Elo
+  +16.8 ± 7.3), is the estimate of a stopped SPRT. The stopping rule
+  biases it high. It is not D.13's size, which this gate does not
+  measure: the gate shows a gain of at least about +5 nElo at four
+  threads.
+- **Reported only, not Elo:** in the games `d13shared` searched 8.59 M
+  nodes a second against `d13base`'s 8.50 M, 548,102 nodes a move
+  against 542,780, and 19.01 plies deep without mate scores against
+  19.11.
+- **The prediction** (+1 to +6 nElo; H1 within the cap about 0.35; the
+  cap undecided the likeliest) **missed on its likeliest outcome.** The
+  gate decided at 2,468 games, well under the about 9,500 the RAR-M10
+  table gives at +10. That is evidence of an effect above the
+  predicted range, though how far above is not measured, for the
+  reason above.
+
+**Use, as frozen:** D.13 is accepted at four threads. It does not close:
+RAR-P68's registered one-thread verdict is still owed from a clean read,
+and its provisional screen (no gross loss, −0.49% [−1.03%, +0.05%] on a
+noisy host) stands as recorded.
