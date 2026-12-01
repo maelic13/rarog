@@ -418,7 +418,7 @@ pruning, is added as Phase D's last step, before the release.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.13 | RESEARCH | R2 | Moved from D.7.8.7 2026-11-20: opens after D.7.14; built only if one thread reproduces the fingerprint, then the NPS and four-thread reads |
+| D.13 | READY_FOR_IMPLEMENTATION | I1 | Ready 2026-12-01 (the research session's brief, under the maintainer's delegation of 2026-11-30): the pawn and both non-pawn correction tables shared between one search's threads; `bench 13` exact at one thread, then RAR-P68's no-regression read at one thread, then a four-thread read registered after it |
 | D.14 | RESEARCH | R2 | Added 2026-11-20 (maintainer request): the donor's soft-stop vote on the new clock, after the fit and D.7.14, beside D.13; a four-thread withdrawal screen at zero games first, 2% floor |
 | D.15.1 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: each download a `.zip` or `.tar.gz` with the binary, the licences, the README and the changelog, where D.11's notices ship; before the next release |
 | D.15.2 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: the release notes as the section's summary and highlights, with a link to the full changelog; before the next release |
@@ -5696,6 +5696,18 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
   sharing the tables is the idea under test, and the design is written
   from Rarog's own tables, with Stockfish's form, where it has one, the
   reference.
+  *Ready for implementation 2026-12-01* (the research session's brief,
+  under the maintainer's delegation of 2026-11-30). The pawn and both
+  non-pawn tables move to the search's shared state as `AtomicI16`,
+  read and trained by relaxed loads and stores through the reference a
+  node already holds; the continuation correction stays per thread; a
+  new game clears them once; every other owner of a search keeps
+  exactly one set. No copy per NUMA node: this host has one node. The
+  one-thread read is registered as **RAR-P68** before any build
+  (prediction −0.4% to +0.2%, PROCESS's no-regression check against
+  −0.5%, a read with a median run spread over 1.0% unused); a moved
+  one-thread fingerprint returns the step to `RESEARCH`. The
+  four-thread read is registered after it.
 - **D.14 The donor's thread vote on the new clock — `R2` screen, then `I1`/`V`.**
   (maintainer request 2026-11-20) D.7.9.1 took Reckless's time manager
   whole except its soft-stop vote, which stayed Rarog's. Rarog's is a

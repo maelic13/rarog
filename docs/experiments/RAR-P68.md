@@ -1,0 +1,64 @@
+# RAR-P68 — D.13's one-thread speed read: the pawn and non-pawn correction tables shared between a search's threads — REGISTERED 2026-12-01, before any build
+
+Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
+
+- **Date / owner:** registered 2026-12-01 by the agent, before the code is
+  written and before any build; the read runs when the research session
+  opens a timed window, on an idle host.
+- Disposition: open
+- **Kind:** performance qualification at one thread (PLAN D.13) of a change
+  that plays the same at one thread. Evidence layer: pooled-PGO `bench 13`
+  nodes a second at one thread. Not Elo. Its four-thread strength is a
+  separate read, registered after this one.
+- **Baseline / candidate:** `efbd651`, the base of `d13`, whose engine
+  inputs equal `b7c06c0`'s, against the commit that shares the tables
+  (named here when it is made). The pools are named before the read.
+
+## Mechanism
+
+The pawn table and the two non-pawn tables move from each thread's data to
+the search's shared state, their entries `AtomicI16`; the continuation
+correction stays per thread. A node reads and trains them through the
+reference it already holds to the shared state: no reference count, no
+lock, no allocation per node. Training is the same gravity formula as a
+relaxed load and a relaxed store, so a racing update may be lost, never
+torn. A new game clears them once, not once a thread. Every other owner of
+a search (bench, datagen, the texel and tune builds, a one-thread search
+with no pool) still owns exactly one set.
+
+**Per-node exception** (`docs/rules/engine.md`): the node reads and trains
+the three tables through the search's shared state, one pointer load more a
+node, so that the threads of one search learn from one another's
+evaluation residuals; the atomics signal those residuals to every thread of
+that one search and belong to it alone.
+
+**Not built:** one copy of the tables per NUMA node. This host has a single
+NUMA node, so a replicated form could not be read here.
+
+## Prediction (frozen here, before any build)
+
+- `bench 13` exact at one thread: **3,694,298 / EBF 2.324** on the PEXT and
+  the magic backend. On x86-64 a relaxed 16-bit load or store is the same
+  instruction as today's.
+- Pooled-PGO NPS at one thread: **−0.4% to +0.2%**, the cost an extra
+  pointer load a node. Probability the read passes: 0.85. Most likely
+  failure: code placement moving the node's hot path, not the load itself.
+- Memory: 12 MB less for each helper thread (three tables of 4 MiB each).
+
+## Rule (frozen here)
+
+- **PROCESS's no-regression check against −0.5%**, `tools/nps_read.py
+  --no-regression`: step 1 passes at −0.1% or above and fails at −0.9% or
+  below; between, step 2 (`--extend`, six cycles in all) passes above
+  −0.5% and otherwise fails. A fail returns D.13 to `RESEARCH` with the
+  change reverted.
+- **Validity, fixed beforehand:** the median, over every build and cycle, of
+  the spread of a cycle's three runs within a build
+  (`analysis/artifacts/d12-reads-2026-11-30/run_spread.py`). Over 1.0% the
+  read is noisy and unused; the research session decides what follows.
+- A moved one-thread fingerprint returns D.13 to `RESEARCH` before any
+  timed read or game (PLAN D.13, maintainer decision 2026-11-20).
+
+## Result
+
+Pending the implementation and the timed window.
