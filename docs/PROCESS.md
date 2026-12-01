@@ -1011,8 +1011,11 @@ archive of its own, `rarog-X.Y.Z-<os>-<arch>.zip` (Windows) or `.tar.gz`
 (Linux, macOS; the executable bit kept), holding one folder of that name with
 the binary, `LICENSE`, `LICENSE-Fathom` (`vendor/fathom/LICENSE`),
 `README.md` and `CHANGELOG.md`. `cargo xtask package --binary <file> --out
-<dir>` writes one and lists it, `cargo xtask unpack <archive> <dir>` takes the
-files out; the workflow packages each binary on the runner that built it and
+<dir>` stages the folder and has the system's `tar` write the archive (on
+Windows the bsdtar in `System32`, by its full path: the first `tar` on a PATH
+may be GNU tar, which cannot write zip), then checks and lists it; `cargo xtask
+unpack <archive> <dir>` takes the files out with the same tar, and xtask has no
+dependency for either. The workflow packages each binary on the runner that built it and
 runs the ISA, smoke and fingerprint checks on the copy taken out of the
 archive, so a checked binary is the one a user extracts. The universal
 binary (`cargo xtask build --universal`) holds the four tiers' PGO builds,
