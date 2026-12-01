@@ -5,9 +5,11 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Date / owner:** registered 2026-11-30 by the agent, after the code and
   its deterministic qualification and before any timing of it; the screen
   is the agent's and the read the maintainer's, both on an idle host.
-- Disposition: deferred — no valid read in three: each was noisy by the
-  measure fixed before the repeats. Both commits are reverted and
-  D.12.2.2 is held for one valid read of the kept pools on a quiet host.
+- Disposition: accepted — the resume read on a quiet host (2026-12-01),
+  +0.58% (+0.25% .. +0.92%), six cycles, median run spread 0.44%,
+  accepted by the frozen two-step rule; under +1%, so possibly code
+  layout. Both commits are re-applied (`afb2ca3`, `2a17472`). Deferred
+  before it, after three reads that were each noisy (the Result below).
 - **Kind:** performance qualification of a behaviour-neutral change (PLAN
   D.12.2.2, its second and last form). Evidence layer: `board_v2`'s
   make/unmake column, then pooled-PGO `bench 13` nodes a second. Not Elo.
@@ -177,3 +179,45 @@ the first form's screen (`board_v2`'s make/unmake column, clean rounds
   `pool-b7c06c0` on a quiet host whose median run spread is at most
   1.0%, decided by the frozen two-step rule; an accept re-applies
   `51e378c` and `ce8ec5e`. The maintainer schedules it.
+
+## The resume read (2026-12-01, the maintainer's clean read)
+
+The maintainer ran it at the PC, the session unlocked, with nothing else
+working, on the morning of 2026-12-01. It was the last of three reads by
+`analysis/artifacts/d13-reads-2026-12-01/run_clean_reads.py` (the
+research session's, ignored), each refused if the host check before
+them is noisy. The agent read the files.
+
+**The host check,** `analysis/artifacts/d13-reads-2026-12-01/selfpair-clean1`:
+two pools of `b7c06c0`, two cycles, median run spread **0.79%**
+(`run_spread.py`), under the 1.0% limit.
+
+**The read,** `analysis/artifacts/d12-reads-2026-11-30/read-RAR-P67-resume-clean1`:
+base `pool-b7c06c0`, cand `pool-ce8ec5e`, the two-step rule. Median run
+spread **0.44%** (`run_spread.py`), so valid. Its `read.txt`:
+
+```
+cycles 6; CPU before each: [0.7, 0.3, 0.4, 0.3, 0.5, 0.5]; after 0.3
+levels: base 2,675,345  cand 2,690,922
+delta +0.58%  95% t-interval +0.25% .. +0.92% (t 2.447, df 6)
+disturbed cycles: none
+verdict: accepted
+```
+
+- **Accepted by the frozen rule.** Step 1 fell between +0.1% and
+  +0.9%, so the read went to six cycles. Step 2: +0.58% is at least
+  +0.5%, and the interval's lower bound (+0.25%) is above zero.
+- **Under +1%,** so it is recorded as possibly code layout
+  (PROCESS).
+- **The margin, plainly:** +0.58% is 0.08 points above the +0.5%
+  line. In the same session the host check put two pools of one commit
+  0.49% apart (`pool-b7c06c0-b` below this read's base
+  `pool-b7c06c0`). The verdict stands on the pools named before the
+  read; no rule is reinterpreted.
+- **Calibration:** the prediction, −0.2% to +0.6% (most likely about
+  +0.3%; acceptance 0.3), held near its upper edge. All four reads
+  leaned the candidate's way; the three noisy ones remain unused.
+- **Applied:** `6c2df60` reverted (`afb2ca3`, restoring `51e378c`),
+  then `a4de92b` reverted (`2a17472`, restoring `ce8ec5e`). The engine
+  inputs equal `ce8ec5e`'s, and `bench 13` reads 3,694,298 / EBF 2.324
+  on the PEXT and the magic backend. D.12.2.2 is done.
