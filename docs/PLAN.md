@@ -425,6 +425,7 @@ pruning, is added as Phase D's last step, before the release.
 | D.22 | RESEARCH | R2 | Added 2026-11-30 (maintainer request): Rarog's strength under a cyclic control against the field, beside `3+0.03`, in one test with Basilisk's build; the registration at any time, the match held until Basilisk's build is ready |
 | D.17 | RESEARCH | R2 | Added 2026-11-23 (maintainer request): not before the end of Phase D; a card on GitHub-hosted runners as a lane for self-play SPRTs and tunes, then a maintainer decision on the rules it changes |
 | D.19 | RESEARCH | R2 | Added 2026-11-27 (maintainer decision: kept so it is not lost, not urgent): a multi-thread `go depth` can run for minutes on bench position 15 (RAR-P62's four-thread cell); a zero-game card first, the fix before the release; its row ahead of D.18's, which stays Phase D's last step |
+| D.23 | RESEARCH | R2 | Added 2026-12-01 (maintainer decision): a card on sharing more of the search's per-thread tables between threads, after D.13's four-thread gate decided early (RAR-S141); zero games first (which tables Stockfish shares, read at a named commit, and each candidate's write rate a node at four threads); if built, one table at a time, each with its own reads |
 | D.18 | RESEARCH | R2 | Added 2026-11-26 (maintainer request): Phase D's last step, before the release; a card first: what stays tracked and why, what goes, the rules it touches, and the remote (delete refs only, rewrite history, or rebuild the history in a new repository), priced for the maintainer; foreign material found on the public remote: the `oracle/*` tags' Stockfish source, and Reckless and Stockfish patches on `master` |
 | D.12.2 | RESEARCH | R2 | Its review packet closed `NO_CHANGE` 2026-12-01 with D.12.1; the step stays open only while its leaf D.12.2.2 is held |
 | D.12.2.2 | LOCAL_QUALIFIED | I1 | Held 2026-12-01: the second form (`51e378c` the guard, `ce8ec5e` the four keys in a 56-byte record) is exact and passed its screen, but none of its three pooled reads was valid (RAR-P67: median run spread 2.09%, 1.0011%, 1.48% against 1.0%), so both commits are reverted (`a4de92b`, `6c2df60`); resumes with one valid read of the kept pools on a quiet host, the maintainer's to schedule |
@@ -465,7 +466,7 @@ Follow the earliest unblocked leaf in the register's order, which the board's No
 4. **D.12.0** (done 2026-11-30), then the rest of D.12 where the time is useful (maintainer decision 2026-11-30): D.12.5 done, D.12.6 rejected, D.12.2.1 `NO_CHANGE`, D.12.2.2 held (the table above); D.12.1, D.12.2's packet, D.12.3 and D.12.4 closed `NO_CHANGE` 2026-12-01. D.12 closed 2026-12-01 with D.12.2.2 held.
 5. **D.13** (closed 2026-12-01), **D.14**, **D.15** (D.15.1, D.15.2).
 6. **D.21**, the work the search does and never reads, and **D.22**, its registration and then its match when Basilisk's build is ready: both after D.15 (maintainer decision 2026-11-30; first placed directly after D.12; neither depends on D.13 to D.15).
-7. **D.17**, **D.19**, then **D.18**, the repository's pruning, before the release (maintainer request 2026-11-26; the order otherwise stands, E.4's units after the release).
+7. **D.17**, **D.19**, **D.23** (maintainer decision 2026-12-01), then **D.18**, the repository's pruning, before the release (maintainer request 2026-11-26; the order otherwise stands, E.4's units after the release).
 8. **Phase E** as numbered: E.1, E.2, E.3, then E.4.1 onward, and **E.5** after E.4.4's gate.
 
 ## Phase D — Clock, threads, robustness
@@ -6293,6 +6294,49 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
   stays closed and the cyclic control is recorded as read.
   *Order:* the registration at any time; the match when Basilisk's
   build is ready. No step waits for it.
+- **D.23 More of the search's tables shared between threads — `R2` card, then `I2`/`V`.**
+  Added 2026-12-01 (maintainer decision), at the end of Phase D, its row
+  after D.19's and before D.18's, which stays the phase's last step.
+  *Why:* RAR-S141 decided for D.13 (the pawn and non-pawn correction
+  tables shared) at 2,468 games against a prediction of +1 to +6 nElo,
+  well under the about 9,500 games RAR-M10 gives at +10. So sharing
+  mattered more at four threads than expected. Its size is not measured:
+  a stopped SPRT's estimate is biased high.
+  *Candidates,* each a per-thread table today: the continuation
+  correction (`CorrectionTables`, kept per thread by D.13), and the
+  move-ordering histories in `HistoryTables`: the pawn history (keyed by
+  the pawn-key slot), the quiet history, the noisy history and the
+  continuation history.
+  *What it can give:* strength above one thread only; at one thread
+  nothing changes but speed. Less memory for each helper.
+  *Risks:*
+  - The histories are written far more often than the correction tables,
+    so threads may contend for cache lines; a store that another core
+    owns costs more than the update it carries.
+  - Threads that learn alike search alike. Lazy SMP relies on them not
+    doing so: the helpers' staggered root orders and the reduction jitter
+    are its only other sources of diversity.
+  - D.13 cost about 0.4% of one-thread speed (RAR-P68). Each table shared
+    adds its own cost there.
+  *The card first, zero games:*
+  - Read in Stockfish's source, at a named commit, which tables it shares
+    between threads and which it keeps per thread (`docs/rules/research.md`'s
+    rule for opening another engine's source applies). The claim that it
+    shares the correction and pawn histories and keeps the rest per thread
+    is from memory and unverified until then.
+  - Count each candidate's writes a node at four threads on Rarog's own
+    search (a `diag` or `probes` build, no games), beside the shared
+    correction tables' rate, as the measure of the contention risk.
+  - From those two, rank the candidates, or close the step `NO_CHANGE` if
+    none is worth a read.
+  *If built:* one candidate at a time, each its own leaf:
+  - the one-thread fingerprint reproduced (`bench 13` exact on both
+    backends);
+  - a one-thread no-regression speed read by PROCESS's pooled-PGO method;
+  - its own four-thread SPRT, registered before any game.
+  *Falsifier:* a candidate whose write rate a node is many times the
+  correction tables' and whose shared form loses one-thread speed past
+  the no-regression line stops there, before any game.
 
 ## Phase E — Classical checkpoint and release
 

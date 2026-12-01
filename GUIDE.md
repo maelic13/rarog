@@ -172,6 +172,7 @@ field, about 3,475 on CCRL's Blitz scale.
 - [x] **D.20** The clock under `movestogo`: no time losses at cyclic controls — NO_CHANGE 2026-11-30
 - [ ] **D.21** Work the search does and never reads: the quiet stage first — **RESEARCH / R2**
 - [ ] **D.22** Strength under a cyclic control against the field, beside plain increment: Rarog and Basilisk in one test — **RESEARCH / R2**
+- [ ] **D.23** More of the search's tables shared between threads — **RESEARCH / R2**
 
 ## Phase E — Classical checkpoint and release
 
