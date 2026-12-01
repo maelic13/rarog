@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: D.21.1** (`I2`): The node's threat maps built where they are first needed, with three removals.
+**Now: D.21.1** (`I2`): The node's threat maps built where they are first needed, with the listed removals.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -171,7 +171,7 @@ field, about 3,475 on CCRL's Blitz scale.
 - [ ] **D.19** The pool under a fixed depth: a multi-thread `go depth` that ends — **RESEARCH / R2**
 - [x] **D.20** The clock under `movestogo`: no time losses at cyclic controls — NO_CHANGE 2026-11-30
 - [ ] **D.21** Work the search does and never reads: the quiet stage first — **R2**
-    - [ ] **D.21.1** The node's threat maps built where they are first needed, with three removals — **READY_FOR_IMPLEMENTATION / I2**
+    - [ ] **D.21.1** The node's threat maps built where they are first needed, with the listed removals — **LOCAL_QUALIFIED / I2**
 - [ ] **D.22** Strength under a cyclic control against the field, beside plain increment: Rarog and Basilisk in one test — **RESEARCH / R2**
 - [ ] **D.23** More of the search's tables shared between threads — **RESEARCH / R2**
 
