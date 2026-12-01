@@ -187,14 +187,27 @@ impl Searcher {
         // pawns there would attack; the same holds for knights.
         let pawn_offense = (pawn_attacks_of(them, board.color_occ(them)) & !all)
             | (by[Piece::Pawn as usize] & LEVER_RANKS[stm as usize] & !non_pawn);
+        // A piece type's map is read only by that type's quiets, so the two
+        // slider maps are built only when the side to move has such a piece.
+        let ours = |piece| board.pieces(stm, piece).any();
+        let bishop_offense = if ours(Piece::Bishop) {
+            attacks_from(their(Piece::Rook), |sq| atk.bishop(sq, occ)) & !all
+        } else {
+            Bitboard::EMPTY
+        };
+        let queen_offense = if ours(Piece::Queen) {
+            (attacks_from(their(Piece::Bishop) & !all, |sq| atk.rook(sq, occ))
+                | attacks_from(their(Piece::Rook) & !all, |sq| atk.bishop(sq, occ)))
+                & !all
+        } else {
+            Bitboard::EMPTY
+        };
         let offense = [
             pawn_offense,
             knight_attacks_of(knight_targets) & !all,
-            attacks_from(their(Piece::Rook), |sq| atk.bishop(sq, occ)) & !all,
+            bishop_offense,
             (Bitboard::FILE_A << u32::from(board.king_sq(them).0 % 8)) & !all,
-            (attacks_from(their(Piece::Bishop) & !all, |sq| atk.rook(sq, occ))
-                | attacks_from(their(Piece::Rook) & !all, |sq| atk.bishop(sq, occ)))
-                & !all,
+            queen_offense,
             Bitboard::EMPTY,
         ];
         let king = board.king_sq(stm);
