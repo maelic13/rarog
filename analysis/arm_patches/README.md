@@ -34,6 +34,7 @@ any prune while those bases were on a ref.
 | `a344748-d788-p305-diag` | D.7.8.8 | `a344748` | a diagnostic, never an arm: the donor's SEE forms, root re-scoring and tie rule behind `RAROG_SEE_VARIANT` bits, for position 305 against the twin (`analysis/d788_p305_2026-11-19.md`); `a344748` is on `d7-kernel`; proved 2026-11-19 to apply and reproduce the diagnostic's diff (SHA-256 `1b65be12…d274`) |
 | `1bbab9f-d7811-root-rescore` | D.7.8.11 | `1bbab9f` | never an arm: the donor's live re-scoring of the root, its screen `NO_CHANGE` (`analysis/d7811_root_rescore_2026-11-20.md`), kept for the step's retry trigger; `1bbab9f` is on `d7-kernel`; proved 2026-11-20 to apply and reproduce the diff (SHA-256 `134aab10…d98e`), `bench 13` 3,369,926 |
 | `7703768` | RAR-R27 | `6253027` | the LMR correction term capped at one ply as the search default, version `2.7.0-dev+d16gate3`; reproduces the arm's tree (`f82869d2…`); the throwaway branch `d16-gate3` is deleted |
+| `d120-rar-p63-counts` | RAR-P63 | `f5430b3` | never an arm: D.12.0's census, 46 counters behind `diag` at the kernel's board call sites (makes, check masks, exchange tests, generations by site; the recapturer searches that cannot change an exchange answer); `f5430b3` is on `d12`; proved 2026-11-30 through a temporary index to apply and give the tree `4db6f8cd…` (SHA-256 `b7dc557e…f552`) |
 
 **Added 2026-11-04 (D.1's gate arms):** the six rows from `082a780` to
 `7703768` are D.1's arms, whose patches were written when each arm was
