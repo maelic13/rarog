@@ -5,7 +5,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Date / owner:** registered 2026-12-01 by the agent, before the code is
   written and before any build; the read runs when the research session
   opens a timed window, on an idle host.
-- Disposition: open
+- Disposition: accepted — pass: no regression by the frozen rule, −0.37% (−0.62% .. −0.12%) pooled-PGO NPS at one thread, six cycles, median run spread 0.36%; D.13 costs about 0.4% at one thread.
 - **Kind:** performance qualification at one thread (PLAN D.13) of a change
   that plays the same at one thread. Evidence layer: pooled-PGO `bench 13`
   nodes a second at one thread. Not Elo. Its four-thread strength is a
@@ -107,4 +107,57 @@ NUMA node, so a replicated form could not be read here.
 
 ## Result
 
-Pending the timed window.
+### The registered verdict (2026-12-01, the maintainer's clean read)
+
+Run by the maintainer at the PC, the session unlocked, with nothing else
+working, at about 08:55 to 09:06 local, by
+`analysis/artifacts/d13-reads-2026-12-01/run_clean_reads.py` (the
+research session's, ignored): a self pair first, its read refused if
+the host is noisy, then this read. The agent read the files.
+
+**The host check,** `selfpair-clean1`: `pool-b7c06c0` (base) against
+`pool-b7c06c0-b` (cand), two pools of one commit, two cycles; median run
+spread **0.79%** (`run_spread.py`), under the 1.0% limit, so the read
+went on. Its `read.txt`:
+
+```
+levels: base 2,679,477  cand 2,666,415
+delta -0.49%  95% t-interval -0.90% .. -0.08% (t 2.447, df 6)
+disturbed cycles: none
+```
+
+**The read,** `read-RAR-P68-clean1`: base `pool-b7c06c0-b`, cand
+`pool-e870ba9`, `--no-regression`; step 1 fell between its bounds, so
+it was extended to six cycles. Median run spread **0.36%**
+(`run_spread.py`), so valid by the frozen limit. Its `read.txt`:
+
+```
+cycles 6; CPU before each: [0.3, 0.1, 0.3, 0.3, 1.6, 0.6]; after 0.2
+levels: base 2,671,223  cand 2,661,365
+delta -0.37%  95% t-interval -0.62% .. -0.12% (t 2.447, df 6)
+disturbed cycles: none
+verdict: pass: no regression
+```
+
+- **Verdict: PASS** by the frozen rule. Step 2's six-cycle delta,
+  −0.37%, is above −0.5%.
+- **The cost, plainly:** the interval lies wholly below zero, so
+  D.13 costs about **0.4%** of one-thread speed. That is the price of
+  the four-thread gain RAR-S141 accepted.
+- **The prediction** (−0.4% to +0.2%) **held, at its lower edge.**
+- **The confound, plainly:** the self pair put `pool-b7c06c0-b` 0.49%
+  below `pool-b7c06c0`, two pools of one commit, in two cycles with an
+  interval excluding zero. That difference is larger than this
+  verdict's margin over −0.5% (0.13 points). The provisional screen,
+  against `pool-b7c06c0`, read −0.49%. The verdict stands on the pools
+  the hold row named before the read (`pool-e870ba9` against
+  `pool-b7c06c0-b`); no rule is reinterpreted, and no number is
+  combined across reads.
+
+### The provisional screen (2026-12-01, night; superseded)
+
+Kept as history, superseded by the verdict above. `read-RAR-P68`:
+`pool-b7c06c0` against `pool-e870ba9`, six cycles, delta −0.49%
+(−1.03% .. +0.05%), median run spread 1.06%. Over the limit, so it is
+not a verdict. It found no gross loss, and the four-thread gate
+started.

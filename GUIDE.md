@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: D.13** (`R2`): Correction tables shared between threads.
+**Now: D.14** (`R2`): The donor's thread vote on the new clock.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -156,7 +156,7 @@ field, about 3,475 on CCRL's Blitz scale.
     - [x] **D.12.4** Board speed read and gate — NO_CHANGE 2026-12-01
     - [x] **D.12.5** The exchange test asks its limit before it looks for a recapturer — DONE 2026-12-01
     - [x] **D.12.6** The minor-piece key removed — CLOSED 2026-12-01
-- [ ] **D.13** Correction tables shared between threads — **GAME_GATE / I1**
+- [x] **D.13** Correction tables shared between threads — CLOSED 2026-12-01
 - [ ] **D.14** The donor's thread vote on the new clock — **RESEARCH / R2**
 - [ ] **D.15** Release packaging from Basilisk 1.11.0 — **I1**
     - [ ] **D.15.1** Each download an archive — **READY_FOR_IMPLEMENTATION / I1**
