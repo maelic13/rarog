@@ -61,12 +61,6 @@ texel = []
 # in a shipped build; without an installed evaluation nothing changes.
 donor-eval = []
 
-# A candidate arm for the soft-stop vote at Threads > 1: a thread whose
-# soft target is no longer met at a later completed iteration takes its
-# vote back while the pool still searches. Off in every shipped build; a
-# match reads it as its own binary. One thread searches the same either way.
-vote-withdrawal = []
-
 # ─── Lint wall ───────────────────────────────────────────────────────────────
 # Clean, idiomatic Rust only — no new violations. This section makes that a
 # BUILD property rather than a habit; CI runs clippy with `-D warnings` so a
