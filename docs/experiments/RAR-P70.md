@@ -1,11 +1,11 @@
-# RAR-P70 — D.21's review: the node's threat maps at nodes that return before anything needs them — REGISTERED 2026-12-01, before the counting build
+# RAR-P70 — D.21's review: the node's threat maps at nodes that return before anything needs them — REGISTERED 2026-12-01, before the counting build; READ 2026-12-01: 34.65% of the node's builds need no reader, 0.55% of the samples, proposed; D.21 reopened with D.21.1
 
 Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
 - **Date / owner:** registered 2026-12-01 by the reviewing agent, before the
   counting binary was built. The read is the agent's: counts paired with
   samples already on disk, nothing timed, no games.
-- Disposition: open — registered 2026-12-01, before the counting build.
+- Disposition: observation — read 2026-12-01: the falsifier clean and its control live; 9,210,176 of the node's 26,582,155 threat-map builds on the game positions (34.65%) sit at nodes that return at razoring, reverse futility or a null-move cut with the cut decided without the maps; N4, the maps built where they are first needed, bounds 0.55% of the samples, above D.21's neutral floor; D.21 reopened with D.21.1.
 - **Kind:** a zero-game count for the review of D.21's close (PLAN D.21,
   RAR-P69), by RAR-P69's method. Evidence layer: call counts and shares of
   CPU samples. They are not NPS and not Elo, and a bound from them is a
@@ -159,9 +159,92 @@ of the nodes that reach the test; the ceiling with every exit counted.
    third of them and the bound falls under the floor; after that, a reader
    of the slot the source reading missed.
 
+## Result: the read (2026-12-01)
+
+Read by `run_counts_d21r.py` and `report_d21r.py`, unchanged since
+registration (`SHA256SUMS_scripts.txt` verifies), on the counting binary
+`rarog-dev-20261201-m-dc8a1795-windows-x64-pext-nopgo-diag-d21r.exe`
+(SHA-256 `bf03d17c…bb0f22`), built after the registration's commit
+(`7739f36`) from the detached worktree of `dc8a179` with the patch (tree
+`6cb14c08…`) at `D:/code/rarog-d21r`. The full output is `report.txt`.
+
+**The falsifier: clean, and live.** With the stack slot poisoned from each
+node's build until its null move was over, and left poisoned at every
+early return, `bench 13` read 3,694,298 and **all 281 searches equal
+D.16.3.1's** in best move, depth and nodes: nothing reads the slot in that
+window. With the slot never restored (the control) `bench 13` read
+5,181,896.
+
+**Wire: passed, all 15 lines.** `bench 13` dumped 40 times a counter and
+the game positions 281 times. On the game positions the node's builds are
+RAR-P69's 26,582,155, razoring's exits 492,055, reverse futility's exits
+8,425,408 with none at a razored node, null moves tried 862,032 and
+null-move cuts with verifications entered 646,069 + 12,957 = 659,026, all
+equal to D.16.3.1's probe totals.
+
+| The node's threat-map builds | Game positions | `bench 13` |
+|---|---:|---:|
+| All | 26,582,155 | 2,378,709 |
+| At a razoring exit | 492,055 (1.85%) | 40,491 (1.70%) |
+| At a reverse-futility exit | 8,425,408 (31.70%) | 755,265 (31.75%) |
+| of them decided without the bit | 8,110,866 (96.27%) | 735,225 (97.35%) |
+| of them in the band | 314,542 (3.73%) | 20,040 (2.65%) |
+| Nodes in the band, of those reaching the test | 1,206,169 (4.62%) | 103,288 (4.42%) |
+| Null moves tried; cut; verified of verifications | 862,032; 646,069; 12,869 of 12,957 | 73,770; 51,662; 391 of 397 |
+| At a null-move exit; of them without the bit | 658,938 (2.48%); 607,255 | 52,053 (2.19%); 46,771 |
+| **Builds no reader needs** | **9,210,176 (34.65%)** | 822,487 (34.58%) |
+| With every exit counted | 9,576,401 (36.03%) | 847,809 (35.64%) |
+
+**The bound, by the frozen rule (game positions): 0.55%** (662 of 42,055
+samples × 34.65%); 0.57% with every exit counted; `bench 13` beside it
+0.54%.
+
+**The decision: N4 is a neutral item above D.21's floor (rule 3).** D.21's
+rule 1 makes it a leaf, D.21.1, and D.21 does not close `NO_CHANGE`: the
+review (`analysis/d21_review_2026-12-01.md`) reopens it. The review's other
+findings, read from samples and counts already on disk, are there and not
+here.
+
+## PREDICTION CALIBRATION (appended after exposure)
+
+The prediction above is not rewritten.
+
+| # | Predicted | Observed (game positions) | |
+|---|---|---|---|
+| 1 | The poisoned slot moves neither tree | 3,694,298; 281 of 281 | hit |
+| 2 | The control moves `bench 13` | 5,181,896 | hit |
+| 3 | Every wire passes | all 15 | hit |
+| 4 | Reverse futility cuts at no razored node | 0 | hit |
+| 5 | The band 3% to 9% of nodes reaching the test; 4% to 15% of the exits | 4.62%; **3.73%** | the exits' share missed low |
+| 6 | Null-move exits 640,000 to 659,026; at least 85% without the bit | 658,938; 92.2% | hit |
+| 7 | 8.2M to 9.2M builds, 31% to 35%; the bound 0.47% to 0.55% | **9,210,176**, 34.65%; 0.55% | the count over the band's edge by 10,176; share and bound hit |
+| 8 | N4 proposed, the falsifier live; D.21 reopened | so | hit |
+| 9 | Failure mode: the band takes over a third of the cuts, or a missed reader | neither | — |
+
+Six of eight hit in full, two at an edge.
+
+- **Items 5 and 7.** Reverse futility's cuts crowd its margin less than I
+  allowed: 96.27% hold for either value of the bit, so the item keeps
+  nearly its whole ceiling (0.55% of 0.57%). A miss in magnitude, toward
+  the item.
+- **Confidence.** Items given 0.8 or more (1 to 4, and 7's floor): all hit.
+
+## Conditional lesson
+
+On this kernel a third of the nodes that pass the table cut return before
+their moves. Work placed above those returns is paid at every one of them,
+so a census of unread work starts from where nodes end, not from the
+largest row of the profile: RAR-P69 priced the quiet stage, where the work
+is read, and D.16.3.1 had set this item aside on "nearly every node needs
+them" without the count.
+
 ## Artifacts
 
-`analysis/artifacts/d21-review-2026-12-01/` (ignored): the frozen scripts
-and `SHA256SUMS_scripts.txt`, `resplit.json`, `resplit.log`,
-`annotate_ctx.txt`, the check and clippy logs. Tracked:
-`analysis/arm_patches/d21r-rar-p70-counts.patch`.
+`analysis/artifacts/d21-review-2026-12-01/` (ignored): the binary and
+`SHA256SUMS.txt`, the frozen scripts and `SHA256SUMS_scripts.txt`,
+`counts_bench13.json`, `counts_games.json`, `counts_bench13_control.json`,
+`drive_games.jsonl`, `report.txt`, `run_counts.log`, `resplit.json`,
+`resplit.log`, `annotate_ctx.txt`, the build, check and clippy logs, and
+`SHA256SUMS_run.txt` over the outputs. Tracked:
+`analysis/arm_patches/d21r-rar-p70-counts.patch`; the registration is
+`7739f36`.

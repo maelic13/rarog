@@ -1,4 +1,4 @@
-# RAR-P69 — D.21's count: the work the search does and never reads, the quiet stage first — REGISTERED 2026-12-01, before the counting build; READ 2026-12-01: the quiet stage's work is read, D.21 `NO_CHANGE`
+# RAR-P69 — D.21's count: the work the search does and never reads, the quiet stage first — REGISTERED 2026-12-01, before the counting build; READ 2026-12-01: the quiet stage's work is read, D.21 `NO_CHANGE`; REVIEWED 2026-12-01: confirmed for the quiet stage, D.21 reopened by RAR-P70
 
 Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -6,7 +6,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   binary was built or D.16.3.1's samples were split inside the quiet stage.
   The read is the agent's: counts and a re-reading of existing samples,
   nothing timed, no games.
-- Disposition: observation — read 2026-12-01: the quiet stage's work is read (a stage searches 2.4 of its 21 quiets; one in eleven makes none); no item clears its floor but N1, the key hint after the pruning rules (0.61%), which reverses D.7.8.12's item 1b (+1.12%) and is refuted by it; B2 dropped on three violations; D.21 closes `NO_CHANGE`.
+- Disposition: observation — read 2026-12-01: the quiet stage's work is read (a stage searches 2.4 of its 21 quiets; one in eleven makes none); no item clears its floor but N1, the key hint after the pruning rules (0.61%), which reverses D.7.8.12's item 1b (+1.12%) and is refuted by it; B2 dropped on three violations; D.21 closes `NO_CHANGE`. Reviewed 2026-12-01 (`analysis/d21_review_2026-12-01.md`): the reading of the quiet stage and the key-hint decision stand; D.21 was reopened the same day on an item outside the stage (RAR-P70).
 - **Kind:** a zero-game census for a research leaf (PLAN D.21), by RAR-P63's
   method. Evidence layer: call counts and shares of CPU samples. They are
   not NPS and not Elo, and a bound from them is a ceiling, not a prediction
@@ -374,3 +374,28 @@ pay. In `docs/EXPERIMENTS.md`, section 9.
 and clippy logs, and `SHA256SUMS_run.txt` over the outputs. Tracked:
 `analysis/arm_patches/d21-rar-p69-counts.patch`; the registration is
 `ba889d2`.
+
+## Review (2026-12-01)
+
+An independent review (`analysis/d21_review_2026-12-01.md`) read the patch
+against the source and the outputs again. Nothing above is rewritten; what
+it changes:
+
+- **Stands:** the instrument (its counters also equal D.16.3.1's probes
+  for the node's and quiescence's threat-map builds and for the
+  evaluations, which no wire tied), the reading of the quiet stage, and
+  the decision on N1 (item 1b is the exact reverse, on the same rule
+  order).
+- **Corrected, the sample split:** 235 of the 845 samples charged to the
+  quiet context are per-quiet tests inside the scoring loop, which the
+  line table puts on the context's last line. The context is 1.45% of the
+  samples and a quiet's score 9.81%. The 402 samples read as likely skid
+  are those 235, the context's own check-mask build (72) and its four
+  stack loads (89). N2's bound does not move.
+- **Settled by the source, still untested by intervention:** the B2
+  violations can only be the histories moving, since every other input of
+  the two rules is fixed or moves toward pruning inside a stage.
+- **Superseded, the close:** outside the quiet stage one neutral item
+  clears the 0.4% floor (the node's threat maps at nodes that return
+  before their moves, 0.55%, RAR-P70), so by this record's rule 1 D.21
+  does not close `NO_CHANGE`; it was reopened with D.21.1.
