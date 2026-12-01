@@ -361,7 +361,10 @@ jobs:
             test "$(sort <<<"$listing")" = "$want" \
               || { echo "::error::$f does not hold exactly $folder/ with its five files"; exit 1; }
             if [[ "$f" == *.tar.gz ]]; then
-              tar -tvzf "$f" | grep -qE "^-rwx.* $folder/$bin\$" \
+              # Listed first: piped into grep -q, tar dies writing to the closed
+              # pipe once grep matches, and pipefail reads that as no match.
+              modes="$(tar -tvzf "$f")"
+              grep -qE "^-rwx.* $folder/$bin\$" <<<"$modes" \
                 || { echo "::error::the binary in $f is not executable"; exit 1; }
             fi
           done
