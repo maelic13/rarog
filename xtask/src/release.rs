@@ -6,8 +6,10 @@
 //! the default branch (or, for a patch release, descends from its line's
 //! first release there), `CHANGELOG.md` has a dated section for that version,
 //! and PLAN's checkpoint marks that version released at the fingerprint it
-//! declares. With `--notes`, that section's body is written out as the
-//! release notes, so the GitHub form is never typed into.
+//! declares. With `--notes`, the release page's text is written out, so the
+//! GitHub form is never typed into: the section's opening summary and its
+//! `### Highlights` list, with a link to the whole section at the tag. A
+//! section with neither is refused whether or not `--notes` is given.
 use std::fs;
 use std::path::Path;
 use std::process::Command;
@@ -36,15 +38,16 @@ pub fn run(check: &ReleaseCheck) -> Result<()> {
         ));
     }
     let changelog = fs::read_to_string("CHANGELOG.md").map_err(|e| format!("CHANGELOG.md: {e}"))?;
-    let body = changelog_section(&changelog, &version)?;
+    let section = changelog_section(&changelog, &version)?;
+    let notes = release_notes(&section, &check.tag)?;
     let plan = fs::read_to_string(CHECKPOINT_DOC).map_err(|e| format!("{CHECKPOINT_DOC}: {e}"))?;
     let fingerprint = release_marked_in_plan(&plan, &version)?;
     let placement = ensure_on_base(&version, &check.base)?;
     if let Some(path) = &check.notes {
-        fs::write(path, &body).map_err(|e| format!("{}: {e}", path.display()))?;
+        fs::write(path, &notes).map_err(|e| format!("{}: {e}", path.display()))?;
         println!(
             "release notes for {version}: {} bytes to {}",
-            body.len(),
+            notes.len(),
             path.display()
         );
     }
@@ -113,6 +116,85 @@ pub fn changelog_section(changelog: &str, version: &str) -> Result<String> {
         return Err(format!("the CHANGELOG section for {version} is empty"));
     }
     Ok(body + "\n")
+}
+
+/// Where a release's changelog section is read in full.
+const CHANGELOG_URL: &str = "https://github.com/maelic13/rarog/blob";
+
+const HIGHLIGHTS: &str = "### Highlights";
+
+/// The release page's text: the section's summary (what stands before its
+/// first `###` heading) and its `### Highlights` list, then a link to the
+/// whole section at the tag, which keeps every entry. Either part may be
+/// missing, not both: a page that says nothing is refused.
+pub fn release_notes(section: &str, tag: &str) -> Result<String> {
+    let lines: Vec<&str> = section.lines().collect();
+    let is_heading = |l: &&str| l.starts_with("### ");
+    let first = lines.iter().position(is_heading).unwrap_or(lines.len());
+    let summary = lines[..first].join("\n").trim().to_string();
+    let highlights = lines
+        .iter()
+        .position(|l| l.trim() == HIGHLIGHTS)
+        .map(|start| {
+            let rest = &lines[start + 1..];
+            let end = rest.iter().position(is_heading).unwrap_or(rest.len());
+            rest[..end].join("\n").trim().to_string()
+        })
+        .unwrap_or_default();
+    if summary.is_empty() && highlights.is_empty() {
+        return Err(format!(
+            "the CHANGELOG section has neither a summary before its first `###` heading \
+             nor a non-empty `{HIGHLIGHTS}` list; the release page shows those two"
+        ));
+    }
+    let mut parts = Vec::new();
+    if !summary.is_empty() {
+        parts.push(unwrap(&summary));
+    }
+    if !highlights.is_empty() {
+        parts.push(format!("{HIGHLIGHTS}\n\n{}", unwrap(&highlights)));
+    }
+    parts.push(format!(
+        "Every change is in [CHANGELOG.md]({CHANGELOG_URL}/{tag}/CHANGELOG.md), \
+         which every download also includes."
+    ));
+    Ok(parts.join("\n\n") + "\n")
+}
+
+/// Joins each paragraph's and list item's wrapped lines into one: GitHub
+/// renders every newline in a release's notes as a line break. A line that
+/// starts a list item, or follows or is a heading, stays on its own; a text
+/// with a fenced block is left as written, since a block's lines are its own.
+fn unwrap(text: &str) -> String {
+    if text.contains("```") {
+        return text.to_string();
+    }
+    let mut out: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let joins = out
+            .last()
+            .is_some_and(|last| !last.trim().is_empty() && !last.starts_with('#'))
+            && !line.trim().is_empty()
+            && !line.starts_with('#')
+            && !is_list_item(line);
+        match out.last_mut() {
+            Some(last) if joins => {
+                last.push(' ');
+                last.push_str(line.trim());
+            }
+            _ => out.push(line.trim_end().to_string()),
+        }
+    }
+    out.join("\n")
+}
+
+/// `- `, `* `, `+ ` or `1. `, after any indentation.
+fn is_list_item(line: &str) -> bool {
+    let rest = line.trim_start();
+    let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
+    matches!(rest.as_bytes().first(), Some(b'-' | b'*' | b'+'))
+        && rest.as_bytes().get(1) == Some(&b' ')
+        || digits > 0 && rest[digits..].starts_with(". ")
 }
 
 fn is_date(s: &str) -> bool {
@@ -320,6 +402,85 @@ mod tests {
         assert!(release_marked_in_plan(&marked, "2.5.1").is_err());
         let stale_fingerprint = PLAN.replace("**2.4.0** on", "**2.5.0** on");
         assert!(release_marked_in_plan(&stale_fingerprint, "2.5.0").is_err());
+    }
+
+    const TAG: &str = "v2.8.0";
+    const LINK: &str = "Every change is in [CHANGELOG.md](https://github.com/maelic13/rarog/blob/v2.8.0/CHANGELOG.md), which every download also includes.";
+
+    #[test]
+    fn the_notes_are_the_summary_and_the_highlights_and_a_link() {
+        let section = "Fixes and a new\nsearch.\n\nIt is stronger.\n\n### Highlights\n\n- **One.** A point\n  that wraps.\n- Two.\n  - A nested\n    item.\n\n### Fixed\n\n- A detail\n  left out.\n";
+        assert_eq!(
+            release_notes(section, TAG).unwrap(),
+            format!(
+                "Fixes and a new search.\n\nIt is stronger.\n\n### Highlights\n\n\
+                 - **One.** A point that wraps.\n- Two.\n  - A nested item.\n\n{LINK}\n"
+            )
+        );
+    }
+
+    #[test]
+    fn a_summary_alone_or_highlights_alone_make_a_page() {
+        assert_eq!(
+            release_notes("A summary,\nwrapped.\n\n### Added\n\n- Detail.\n", TAG).unwrap(),
+            format!("A summary, wrapped.\n\n{LINK}\n")
+        );
+        assert_eq!(
+            release_notes(
+                "### Highlights\n\n- The point.\n\n### Added\n\n- Detail.\n",
+                TAG
+            )
+            .unwrap(),
+            format!("### Highlights\n\n- The point.\n\n{LINK}\n")
+        );
+        // Highlights that are not the first heading still stand apart from
+        // the summary above the first heading.
+        assert_eq!(
+            release_notes(
+                "Summary.\n\n### Added\n\n- Detail.\n\n### Highlights\n\n- Point.\n",
+                TAG
+            )
+            .unwrap(),
+            format!("Summary.\n\n### Highlights\n\n- Point.\n\n{LINK}\n")
+        );
+    }
+
+    #[test]
+    fn a_section_with_neither_summary_nor_highlights_is_refused() {
+        for section in [
+            "### Added\n\n- Detail.\n",
+            "### Highlights\n\n### Added\n\n- Detail.\n",
+            "### Highlights\n",
+        ] {
+            let err = release_notes(section, TAG).unwrap_err();
+            assert!(err.contains("neither"), "{err}");
+        }
+    }
+
+    #[test]
+    fn paragraphs_and_items_become_single_lines_and_a_fence_is_left_alone() {
+        assert_eq!(unwrap("a\nb\n\nc\nd\ne"), "a b\n\nc d e");
+        assert_eq!(
+            unwrap("- one\n  wraps\n- two\n1. three\n   wraps"),
+            "- one wraps\n- two\n1. three wraps"
+        );
+        assert_eq!(unwrap("text\n#### Sub\nmore"), "text\n#### Sub\nmore");
+        assert_eq!(unwrap("trailing   \nspace  "), "trailing space");
+        let fenced = "Run:\n```\ncargo xtask build\n--native\n```";
+        assert_eq!(unwrap(fenced), fenced);
+        assert!(is_list_item("  * x") && is_list_item("12. x"));
+        assert!(!is_list_item("-x") && !is_list_item("2.5 million") && !is_list_item("**bold** x"));
+    }
+
+    #[test]
+    fn a_dated_section_of_the_changelog_becomes_a_page_without_its_details() {
+        let changelog = include_str!("../../CHANGELOG.md");
+        let section = changelog_section(changelog, "2.7.0").unwrap();
+        let page = release_notes(&section, "v2.7.0").unwrap();
+        assert!(page.starts_with("Fixes and new downloads. 2.7.0 fixes many search, clock"));
+        assert!(page.ends_with("which every download also includes.\n"));
+        assert!(!page.contains("### Added") && !page.contains("LargePages"));
+        assert_eq!(page.matches("\n\n").count(), 1, "{page}");
     }
 
     #[test]

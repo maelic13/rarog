@@ -916,8 +916,11 @@ nothing exists on GitHub until every cell has passed.
 
 1. Close `CHANGELOG.md`'s `[Unreleased]`, which collected each change as it
    landed (`docs/rules/documents.md`), as `## [X.Y.Z] - YYYY-MM-DD`. The section
-   becomes the release notes, so read it once as a user would and cut it
-   to `docs/rules/documents.md`'s user-facing rule (short, plain, one rounded strength line). Then
+   opens with a short summary and a `### Highlights` list of the basics; the
+   release page shows only those, each paragraph joined into one line, and
+   links the full section at the tag. Read the section once as a user would
+   and cut it to `docs/rules/documents.md`'s user-facing rule (short, plain,
+   one rounded strength line). Then
    bump `Cargo.toml` to `X.Y.Z` (bench unmoved), and mark the release
    released in PLAN's checkpoint: its *Released baseline* row names
    `X.Y.Z` at the fingerprint the *Development head* row declares, and
@@ -942,8 +945,9 @@ nothing exists on GitHub until every cell has passed.
 
    It refuses a tag that does not name `Cargo.toml`'s version, a commit not
    reachable from `origin/master`, a changelog without a dated section for
-   the version, or a PLAN that does not mark the version released at the
-   declared fingerprint, and writes that section as the notes.
+   the version, a section with neither a summary nor highlights, or a PLAN
+   that does not mark the version released at the declared fingerprint, and
+   writes the section's summary and highlights, with the link, as the notes.
 3. The PR's `Release` run is the rehearsal. A manual one (`Actions →
    Release → Run workflow`, or `gh workflow run release.yml --ref master`)
    is needed only when `master` moved without a PR; it builds,
@@ -959,7 +963,7 @@ nothing exists on GitHub until every cell has passed.
    equal to the one PLAN's checkpoint declares in its *Development head*
    row (at a release commit the *Released baseline* row names the same
    version at the same fingerprint), then creates the release, marked
-   latest, with the assets and the changelog section as notes.
+   latest, with the assets and the summary and highlights as notes.
 5. A failed run is repaired by deleting the tag (`git push origin
    :refs/tags/vX.Y.Z; git tag -d vX.Y.Z`), fixing `master` and tagging
    again. Never re-run a failed cell against a moved `master`.
@@ -1000,9 +1004,20 @@ keeps its `v`) and `dev-<commit date>-<8 hash characters>` otherwise, with
 `-m` before the hash when the tree differs from the commit; an x64 single-tier
 build names its tier (`base`, `sse42`, `avx2`, `pext`, or `native` in its
 place); then `nopgo`, `debug` and the feature kinds, in that order. A PGO
-build with the default features names no kind. The release's five assets are
+build with the default features names no kind. The release's five binaries are
 the universal x86-64 binary, `rarog-X.Y.Z-<linux|windows>-x64[.exe]`, and the
-three `rarog-X.Y.Z-<os>-arm64[.exe]` (PLAN E.3.3, RAR-P56). The universal
+three `rarog-X.Y.Z-<os>-arm64[.exe]` (PLAN E.3.3, RAR-P56). Each ships in an
+archive of its own, `rarog-X.Y.Z-<os>-<arch>.zip` (Windows) or `.tar.gz`
+(Linux, macOS; the executable bit kept), holding one folder of that name with
+the binary, `LICENSE`, `LICENSE-Fathom` (`vendor/fathom/LICENSE`),
+`README.md` and `CHANGELOG.md`. `cargo xtask package --binary <file> --out
+<dir>` stages the folder and has the system's `tar` write the archive (on
+Windows the bsdtar in `System32`, by its full path: the first `tar` on a PATH
+may be GNU tar, which cannot write zip), then checks and lists it; `cargo xtask
+unpack <archive> <dir>` takes the files out with the same tar, and xtask has no
+dependency for either. The workflow packages each binary on the runner that built it and
+runs the ISA, smoke and fingerprint checks on the copy taken out of the
+archive, so a checked binary is the one a user extracts. The universal
 binary (`cargo xtask build --universal`) holds the four tiers' PGO builds,
 every function aligned to 64 bytes and every global renamed per tier after
 PGO, behind a baseline dispatcher (`universal/dispatch.rs`) that picks the

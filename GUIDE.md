@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: D.14** (`R2`): The donor's thread vote on the new clock.
+**Now: D.15.1** (`I1`): Each download an archive.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -157,10 +157,10 @@ field, about 3,475 on CCRL's Blitz scale.
     - [x] **D.12.5** The exchange test asks its limit before it looks for a recapturer — DONE 2026-12-01
     - [x] **D.12.6** The minor-piece key removed — CLOSED 2026-12-01
 - [x] **D.13** Correction tables shared between threads — CLOSED 2026-12-01
-- [ ] **D.14** The donor's thread vote on the new clock — **RESEARCH / R2**
+- [x] **D.14** The donor's thread vote on the new clock — NO_CHANGE 2026-12-01
 - [ ] **D.15** Release packaging from Basilisk 1.11.0 — **I1**
-    - [ ] **D.15.1** Each download an archive — **READY_FOR_IMPLEMENTATION / I1**
-    - [ ] **D.15.2** Release notes as a summary and highlights — **READY_FOR_IMPLEMENTATION / I1**
+    - [ ] **D.15.1** Each download an archive — **LOCAL_QUALIFIED / I1**
+    - [x] **D.15.2** Release notes as a summary and highlights — DONE 2026-12-01
 - [x] **D.16** Speed read on game positions: the bench read checked against play, and one more speed pass on the compact kernel if they disagree — DONE 2026-11-24
     - [x] **D.16.1** The game-position speed read — DONE 2026-11-23
     - [x] **D.16.2** The bench read against play — DONE 2026-11-24

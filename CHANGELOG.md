@@ -1,9 +1,10 @@
 # Changelog
 
 All notable changes to Rarog are documented in this file. Each is added under
-`[Unreleased]` when it lands; a release dates that section, which becomes the
-release notes. Entries are written for people who use the engine: short,
-plain and to the point.
+`[Unreleased]` when it lands; a release dates that section. The section opens
+with a short summary and a `### Highlights` list of the basics: the release
+page shows those and links the rest, which is the whole section. Entries are
+written for people who use the engine: short, plain and to the point.
 
 Rarog was released as Lynx through version `1.4.3`. The project was renamed
 starting with version `2.0.0` to avoid confusion with an existing chess engine.
@@ -22,6 +23,10 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
 
 ### Changed
 
+- **Downloads are archives.** Each download is now a `.zip` (Windows) or a
+  `.tar.gz` (Linux and macOS) holding a folder with the engine, the
+  licences, the README and this changelog. Extract it and use the executable
+  inside, which keeps its old name, such as `rarog-2.8.0-windows-x64.exe`.
 - **A new search.** Rarog's search has been rebuilt and refitted on its own
   games. It plays clearly stronger, at short and longer time controls and
   on several threads, and it manages its time differently.
