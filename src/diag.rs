@@ -82,6 +82,8 @@ pub mod counters {
         tm_mate_stop,
         tm_fail_high_stop,
         tm_first_iteration_guard,
+        // Soft-stop votes taken back (the `vote-withdrawal` arm only).
+        tm_vote_withdrawn,
         // Endgame-family occurrence in the SEARCH TREE, which differs from
         // occurrence on the board in real games: a bare-king minor mate drive
         // can leave `bench 13` byte-identical (no bench tree reaches one at

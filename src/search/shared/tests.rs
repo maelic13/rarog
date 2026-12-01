@@ -105,3 +105,56 @@ fn root_score_packing_survives_the_field_extremes() {
     state.publish_root_score(0, deepest, 7, RootBound::Exact);
     assert_eq!(state.root_score(0), Some((deepest, 7, RootBound::Exact)));
 }
+
+/// Without the withdrawal arm a vote is kept: taking it back is refused
+/// and the count still reaches the majority on the third vote of four.
+#[cfg(not(feature = "vote-withdrawal"))]
+#[test]
+fn without_the_arm_a_vote_is_never_taken_back() {
+    let four = SharedContext::new(0, 0, 4);
+    assert!(!four.vote_to_stop());
+    assert!(!four.withdraw_stop_vote(), "the arm is off");
+    assert!(!four.vote_to_stop());
+    assert!(four.vote_to_stop(), "the first vote still counts");
+}
+
+/// A withdrawn vote leaves the count, so the majority needs another.
+#[cfg(feature = "vote-withdrawal")]
+#[test]
+fn a_withdrawn_vote_leaves_the_count() {
+    let four = SharedContext::new(0, 0, 4);
+    assert!(!four.vote_to_stop());
+    assert!(!four.vote_to_stop());
+    assert!(four.withdraw_stop_vote());
+    assert!(!four.vote_to_stop(), "two held, not three");
+    assert!(four.vote_to_stop(), "the third held vote is the majority");
+}
+
+/// One thread voting, taking back and voting again holds one vote at a
+/// time, so it cannot reach the majority alone however often it repeats.
+#[cfg(feature = "vote-withdrawal")]
+#[test]
+fn withdraw_then_vote_is_one_vote() {
+    let four = SharedContext::new(0, 0, 4);
+    for _ in 0..10 {
+        assert!(
+            !four.vote_to_stop(),
+            "one thread alone never stops the pool"
+        );
+        assert!(four.withdraw_stop_vote());
+    }
+    assert_eq!(four.stop_votes.load(Ordering::Relaxed), 0);
+}
+
+/// Once the pool has stopped a vote is no longer taken back.
+#[cfg(feature = "vote-withdrawal")]
+#[test]
+fn a_stopped_pool_keeps_its_votes() {
+    let four = SharedContext::new(0, 0, 4);
+    assert!(!four.vote_to_stop());
+    assert!(!four.vote_to_stop());
+    assert!(four.vote_to_stop());
+    four.request_stop();
+    assert!(!four.withdraw_stop_vote());
+    assert_eq!(four.stop_votes.load(Ordering::Relaxed), 3);
+}

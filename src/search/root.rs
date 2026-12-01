@@ -323,6 +323,16 @@ impl Searcher {
                         }
                     }
                     break;
+                } else if super::shared::VOTE_WITHDRAWAL && cast_stop_vote {
+                    // The soft target, estimated again at this iteration, is
+                    // no longer met: the vote goes back while the pool still
+                    // searches, and may be cast again later.
+                    if let Some(shared) = self.shared.pool()
+                        && shared.withdraw_stop_vote()
+                    {
+                        cast_stop_vote = false;
+                        crate::diag_count!(tm_vote_withdrawn);
+                    }
                 }
             }
         }
@@ -741,6 +751,15 @@ impl Searcher {
                         }
                     }
                     break;
+                } else if super::shared::VOTE_WITHDRAWAL && cast_stop_vote {
+                    // As in the one-line search: a vote whose soft target
+                    // is no longer met goes back while the pool searches.
+                    if let Some(shared) = self.shared.pool()
+                        && shared.withdraw_stop_vote()
+                    {
+                        cast_stop_vote = false;
+                        crate::diag_count!(tm_vote_withdrawn);
+                    }
                 }
             }
         }

@@ -100,6 +100,10 @@ impl SearchShared {
     }
 }
 
+/// Whether a thread may take back its soft-stop vote (the
+/// `vote-withdrawal` arm). Off, a vote once cast is kept for the search.
+pub(super) const VOTE_WITHDRAWAL: bool = cfg!(feature = "vote-withdrawal");
+
 pub(super) const STOP_NONE: u8 = 0;
 pub(super) const STOP_SEARCH: u8 = 1;
 pub(super) const STOP_QUIT: u8 = 2;
@@ -126,6 +130,12 @@ pub(super) struct SharedContext {
     /// strict majority agrees, so the decision uses N clamped opinions
     /// rather than the main thread's single noisy estimate. Threshold and
     /// its measured justification: [`SharedContext::votes_needed`].
+    ///
+    /// With [`VOTE_WITHDRAWAL`] the count is how many of this search's
+    /// threads currently find their soft target met, and a thread may
+    /// lower it again: one thread's state that every other thread reads,
+    /// so a change is published with `Release` and the count read with
+    /// `Acquire`.
     stop_votes: AtomicUsize,
     thread_count: usize,
 }
@@ -294,8 +304,27 @@ impl SharedContext {
     /// enough of the pool agrees, at which point the caller stops the whole
     /// search.
     pub(super) fn vote_to_stop(&self) -> bool {
-        let votes = self.stop_votes.fetch_add(1, Ordering::Relaxed) + 1;
+        let order = if VOTE_WITHDRAWAL {
+            Ordering::AcqRel
+        } else {
+            Ordering::Relaxed
+        };
+        let votes = self.stop_votes.fetch_add(1, order) + 1;
         votes >= Self::votes_needed(self.thread_count)
+    }
+
+    /// Take back one thread's vote, cast at an earlier iteration whose soft
+    /// target this iteration no longer meets, while the pool still
+    /// searches; returns whether it was taken back. Never without
+    /// [`VOTE_WITHDRAWAL`], and never once the pool has stopped. The caller
+    /// holds at most one vote, so the count never goes below the votes
+    /// still held.
+    pub(super) fn withdraw_stop_vote(&self) -> bool {
+        if !VOTE_WITHDRAWAL || self.stop_state.load(Ordering::Acquire) != STOP_NONE {
+            return false;
+        }
+        self.stop_votes.fetch_sub(1, Ordering::Release);
+        true
     }
 
     pub(crate) fn request_stop(&self) {
