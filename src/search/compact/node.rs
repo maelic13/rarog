@@ -224,6 +224,13 @@ impl Searcher {
         if entry.is_some() {
             probe!(self, TtCut, tt_cuts);
         }
+        // The threat maps are built where a reader first needs them: the table
+        // cut's reward, reverse futility's margin when its answer turns on
+        // them, else the moves. A third of the nodes past the table cut return
+        // before either. Until the build this ply's frame holds a stale value,
+        // which nothing reads: the null move's child reads its parent's maps
+        // only after a real move.
+        let mut node_threats: Option<Threats> = None;
         if tt_cuts {
             let rewards = rules::tt_cut_rewards(
                 self.seeds(),
@@ -237,9 +244,10 @@ impl Searcher {
             );
             if let Some((quiet_bonus, cont_bonus)) = rewards {
                 let piece = board.moving_piece(tt_move);
+                let threats = node_threats.insert(board.threats());
                 self.td
                     .hist
-                    .update_quiet(board.threats().all, stm, tt_move, quiet_bonus);
+                    .update_quiet(threats.all, stm, tt_move, quiet_bonus);
                 self.update_continuations(ply, stm, piece, tt_move.to_sq(), cont_bonus);
             }
             if rules::tt_cut_returns(self.seeds(), i32::from(board.halfmove_clock())) {
@@ -247,17 +255,10 @@ impl Searcher {
             }
         }
 
-        // The threat maps are built where a reader first needs them: reverse
-        // futility's margin when its answer turns on them, else the moves. A
-        // third of the nodes that get here return before either. Until the
-        // build this ply's frame holds a stale value, which nothing reads: the
-        // null move's child reads its parent's maps only after a real move.
         // The probes ask reverse futility at every node, razored ones
         // included, so they build the maps here.
-        #[cfg(not(feature = "probes"))]
-        let mut node_threats: Option<Threats> = None;
         #[cfg(feature = "probes")]
-        let mut node_threats = Some(board.threats());
+        let mut node_threats = Some(node_threats.unwrap_or_else(|| board.threats()));
         // Read by the evaluation and the null-move gate.
         let material = kernel_material(board, self.exchange_values());
         let (raw, eval, correction) = if in_check {
