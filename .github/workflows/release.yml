@@ -286,6 +286,14 @@ jobs:
         with:
           persist-credentials: false
 
+      # No toolchain action: rustup reads rust-toolchain.toml and installs
+      # the pinned compiler, the same one the developer builds with.
+      - name: Show pinned toolchain
+        shell: bash
+        run: |
+          rustup show active-toolchain
+          rustc -vV
+
       - uses: actions/download-artifact@v8
         with:
           name: asset-${{ matrix.os_name }}-x64

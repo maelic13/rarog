@@ -72,10 +72,11 @@ fn tar_for(archive: &Path) -> PathBuf {
 /// missing or exits non-zero is an error naming the command, never a fallback.
 /// Archives are named relative to `cwd`: a GNU tar on Windows reads `C:\x` as
 /// a host.
-fn run_tar(tar: &Path, cwd: &Path, args: &[&str]) -> Result<String> {
+fn run_tar(tar: &Path, cwd: &Path, args: &[&str], env: &[(&str, &str)]) -> Result<String> {
     let shown = format!("{} {}", tar.display(), args.join(" "));
     let output = Command::new(tar)
         .args(args)
+        .envs(env.iter().copied())
         .current_dir(cwd)
         .output()
         .map_err(|e| format!("cannot run `{shown}`: {e}"))?;
@@ -120,11 +121,15 @@ pub fn package(binary: &Path, root: &Path, out: &Path) -> Result<(PathBuf, Vec<E
     }
     let archive = out.join(&archive_name);
     let result = stage_and_archive(binary, binary_name, root, &stage, &out, &folder, &archive);
-    let _ = fs::remove_dir_all(&stage);
-    if result.is_err() {
+    let cleanup = fs::remove_dir_all(&stage);
+    if let Err(err) = result {
+        // Best effort: the original error is the one to report.
         let _ = fs::remove_file(&archive);
+        return Err(err);
     }
-    result?;
+    // The workflow uploads everything in `out`, so a stage left behind would
+    // ship.
+    cleanup.map_err(|e| format!("cannot remove the staging folder {}: {e}", stage.display()))?;
     let entries = list(&archive)?;
     let mut expected: Vec<String> = COMPANIONS
         .iter()
@@ -190,7 +195,9 @@ fn stage_and_archive(
     } else {
         &["-czf", name, folder]
     };
-    run_tar(&tar_for(archive), out, args)?;
+    // Apple's tar adds `._name` entries for files with extended attributes
+    // unless told not to; the archive must hold exactly the five files.
+    run_tar(&tar_for(archive), out, args, &[("COPYFILE_DISABLE", "1")])?;
     Ok(())
 }
 
@@ -198,7 +205,12 @@ fn stage_and_archive(
 /// directory entry is not listed.
 pub fn list(archive: &Path) -> Result<Vec<Entry>> {
     let name = file_name(archive)?;
-    let listing = run_tar(&tar_for(archive), &parent_of(archive)?, &["-tvf", name])?;
+    let listing = run_tar(
+        &tar_for(archive),
+        &parent_of(archive)?,
+        &["-tvf", name],
+        &[],
+    )?;
     let mut entries = Vec::new();
     for line in listing.lines().filter(|l| !l.trim().is_empty()) {
         let mode = line.split_whitespace().next().unwrap_or("");
@@ -229,7 +241,7 @@ pub fn unpack(archive: &Path, dest: &Path) -> Result<()> {
     } else {
         &["-xzf", name, "-C", &dest]
     };
-    run_tar(&tar_for(archive), &parent_of(archive)?, args).map(|_| ())
+    run_tar(&tar_for(archive), &parent_of(archive)?, args, &[]).map(|_| ())
 }
 
 #[cfg(test)]
