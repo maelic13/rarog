@@ -419,7 +419,7 @@ pruning, is added as Phase D's last step, before the release.
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | D.13 | RESEARCH | R2 | Moved from D.7.8.7 2026-11-20: opens after D.7.14; built only if one thread reproduces the fingerprint, then the NPS and four-thread reads |
-| D.14 | RESEARCH | R2 | Added 2026-11-20 (maintainer request): the donor's soft-stop vote on the new clock, after the fit and D.7.14, beside D.13; a four-thread withdrawal screen at zero games first, 2% floor |
+| D.14 | READY_FOR_IMPLEMENTATION | I1 | Screen read 2026-12-01 (RAR-R39): a voted thread would have withdrawn in 13 of 300 searches at four threads (4.33%), over the 2% line; the vote with withdrawal is built behind an option, off by default, Rarog's strict majority kept |
 | D.15.1 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: each download a `.zip` or `.tar.gz` with the binary, the licences, the README and the changelog, where D.11's notices ship; before the next release |
 | D.15.2 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: the release notes as the section's summary and highlights, with a link to the full changelog; before the next release |
 | D.21 | RESEARCH | R2 | Added 2026-11-30 (maintainer decision): after D.15.2 since 2026-11-30 (maintainer decision: D.21 and D.22 wait; first placed directly after D.12); the work the search does and never reads, the quiet stage first (14.5% of the samples, about one scored quiet in eight handed over, not yet counted); a zero-game count, then its card |
@@ -5738,6 +5738,17 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
   - *Since 2026-11-23* Reckless is a reference for ideas only (PROCESS):
     withdrawal is the idea under test, and a built vote keeps Rarog's
     threshold or derives one from Rarog's own reads, never the donor's 65%.
+  - *Screen read 2026-12-01* (**RAR-R39**; the research session, under
+    the maintainer's delegation of 2026-11-30): 300 book positions at
+    four threads, `3+0.03`, pinned to CPUs 2, 4, 6 and 8: a thread that
+    had voted would have withdrawn in 13 of 300 searches (**4.33%**; 23
+    events in 883 votes, and in 10 searches the majority rested on
+    such a vote). Over the 2% line, so by the rule the vote with
+    withdrawal is built behind an option that is off by default, with
+    Rarog's strict majority kept. One run, on a host found noisy that
+    night. *Prediction for the build, frozen:* one thread and the
+    option off reproduce `bench 13` 3,694,298; at four threads
+    withdrawal changes the stop in about 3% of searches.
 
 - **D.15 Release packaging from Basilisk 1.11.0 — `I1`.**
   Added 2026-11-21 (maintainer request) from Basilisk's release work

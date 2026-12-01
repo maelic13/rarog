@@ -1,0 +1,241 @@
+diff --git a/src/diag.rs b/src/diag.rs
+index 5036aa4..21de0ed 100644
+--- a/src/diag.rs
++++ b/src/diag.rs
+@@ -135,9 +135,114 @@ pub mod counters {
+         board_unmake_null_calls,
+         board_history_pushes,
+         board_history_growths,
++        // The vote-withdrawal screen (`d14` below): searches at Threads > 1
++        // under a clock, those in which a thread voted, those in which a
++        // thread that had voted would have withdrawn, those events, the
++        // votes cast, and the searches whose stop rested on such a vote.
++        d14_searches,
++        d14_searches_voted,
++        d14_searches_withdraw,
++        d14_withdraw_events,
++        d14_votes_cast,
++        d14_searches_outcome,
+     );
+ }
+ 
++/// The vote-withdrawal screen's per-search state. Observational only: nothing
++/// here steers the search. A thread's state is 0 before it votes, 1 while its
++/// last iteration check still met its soft target, 2 when that check no longer
++/// did. The once-per-search flags are cleared by [`reset`].
++#[cfg(feature = "diag")]
++pub(crate) mod d14 {
++    use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
++
++    const VOTED_HOLDS: u8 = 1;
++    const VOTED_WOULD_WITHDRAW: u8 = 2;
++    const SLOTS: usize = 64;
++
++    static SEARCH_COUNTED: AtomicBool = AtomicBool::new(false);
++    static VOTED_COUNTED: AtomicBool = AtomicBool::new(false);
++    static WITHDRAW_COUNTED: AtomicBool = AtomicBool::new(false);
++    static OUTCOME_COUNTED: AtomicBool = AtomicBool::new(false);
++    static STATE: [AtomicU8; SLOTS] = [const { AtomicU8::new(0) }; SLOTS];
++
++    /// True for the first caller of a search only.
++    fn first(flag: &AtomicBool) -> bool {
++        !flag.swap(true, Ordering::Relaxed)
++    }
++
++    pub(crate) fn reset() {
++        for flag in [
++            &SEARCH_COUNTED,
++            &VOTED_COUNTED,
++            &WITHDRAW_COUNTED,
++            &OUTCOME_COUNTED,
++        ] {
++            flag.store(false, Ordering::Relaxed);
++        }
++        for slot in &STATE {
++            slot.store(0, Ordering::Relaxed);
++        }
++    }
++
++    /// A pool thread starts a clock-managed search: the vote logic is reachable.
++    pub(crate) fn search_start() {
++        if first(&SEARCH_COUNTED) {
++            crate::diag_count!(d14_searches);
++        }
++    }
++
++    pub(crate) fn vote_cast(thread_id: usize) {
++        crate::diag_count!(d14_votes_cast);
++        if first(&VOTED_COUNTED) {
++            crate::diag_count!(d14_searches_voted);
++        }
++        if let Some(slot) = STATE.get(thread_id) {
++            slot.store(VOTED_HOLDS, Ordering::Relaxed);
++        }
++    }
++
++    /// A completed iteration's soft check. `voted_earlier` is the thread's
++    /// latch before this iteration, so the check is a LATER one than its vote.
++    pub(crate) fn later_check(
++        thread_id: usize,
++        voted_earlier: bool,
++        elapsed_ms: f64,
++        soft_target_ms: f64,
++        pool_running: bool,
++    ) {
++        if !voted_earlier {
++            return;
++        }
++        let would_withdraw = elapsed_ms < soft_target_ms;
++        if let Some(slot) = STATE.get(thread_id) {
++            let state = if would_withdraw {
++                VOTED_WOULD_WITHDRAW
++            } else {
++                VOTED_HOLDS
++            };
++            slot.store(state, Ordering::Relaxed);
++        }
++        if would_withdraw && pool_running {
++            crate::diag_count!(d14_withdraw_events);
++            if first(&WITHDRAW_COUNTED) {
++                crate::diag_count!(d14_searches_withdraw);
++            }
++        }
++    }
++
++    /// The vote that reached the majority has just been counted: did any voter's
++    /// latest check say it would withdraw?
++    pub(crate) fn majority_reached() {
++        let any = STATE
++            .iter()
++            .any(|slot| slot.load(Ordering::Relaxed) == VOTED_WOULD_WITHDRAW);
++        if any && first(&OUTCOME_COUNTED) {
++            crate::diag_count!(d14_searches_outcome);
++        }
++    }
++}
++
+ /// Count one evaluation against the reference-family table.
+ ///
+ /// Called from `evaluate()` and compiled out entirely without `--features
+@@ -291,6 +396,7 @@ pub fn reset() {
+     #[cfg(feature = "diag")]
+     {
+         counters::reset();
++        d14::reset();
+     }
+ }
+ 
+diff --git a/src/search/root.rs b/src/search/root.rs
+index 78c01d8..b1d7994 100644
+--- a/src/search/root.rs
++++ b/src/search/root.rs
+@@ -46,6 +46,16 @@ impl Searcher {
+         let mut iterations =
+             compact::window::Iterations::new(self.td.compact_previous_score, 1, self.seeds());
+         crate::diag_count!(root_searches);
++        #[cfg(feature = "diag")]
++        {
++            if self.shared.pool().is_some()
++                && !self.cfg.limits.movetime_mode
++                && !self.td.pondering
++                && self.cfg.limits.optimum_ms.is_finite()
++            {
++                crate::diag::d14::search_start();
++            }
++        }
+ 
+         for depth in 1..=max_depth {
+             // Per iteration, as Stockfish resets `selDepth`: carried across a
+@@ -282,6 +292,21 @@ impl Searcher {
+                     self.log_soft_stop(depth, signals, soft, elapsed_ms);
+                 }
+                 let soft_target = soft.target_ms;
++                #[cfg(feature = "diag")]
++                {
++                    if !self.td.pondering
++                        && self.cfg.limits.optimum_ms.is_finite()
++                        && let Some(shared) = self.shared.pool()
++                    {
++                        crate::diag::d14::later_check(
++                            self.td.thread_id,
++                            cast_stop_vote,
++                            elapsed_ms,
++                            soft_target,
++                            shared.stop_state.load(Ordering::Relaxed) == STOP_NONE,
++                        );
++                    }
++                }
+                 if self.td.pondering {
+                     // While pondering: flag to stop immediately on ponderhit.
+                     if elapsed_ms >= soft_target {
+@@ -304,7 +329,15 @@ impl Searcher {
+                     if let Some(shared) = self.shared.pool() {
+                         if !cast_stop_vote {
+                             cast_stop_vote = true;
++                            #[cfg(feature = "diag")]
++                            {
++                                crate::diag::d14::vote_cast(self.td.thread_id);
++                            }
+                             if shared.vote_to_stop() {
++                                #[cfg(feature = "diag")]
++                                {
++                                    crate::diag::d14::majority_reached();
++                                }
+                                 shared.request_stop();
+                             }
+                         }
+@@ -519,6 +552,16 @@ impl Searcher {
+         let max_depth = self.cfg.limits.depth.min(MAX_DEPTH - 1);
+         let mut mate_watch = MateWatch::default();
+         let mut cast_stop_vote = false;
++        #[cfg(feature = "diag")]
++        {
++            if self.shared.pool().is_some()
++                && !self.cfg.limits.movetime_mode
++                && !self.td.pondering
++                && self.cfg.limits.optimum_ms.is_finite()
++            {
++                crate::diag::d14::search_start();
++            }
++        }
+         // The lines of the last depth whose every line completed, best first.
+         // A record's score alone is not a line: a move that never raised alpha
+         // keeps the bound of its last attempt.
+@@ -722,6 +765,21 @@ impl Searcher {
+                 let signals = self.iteration_signals(&iterations, bestmove, best_score);
+                 let soft_target =
+                     time::soft_stop(&self.cfg.params, &self.cfg.limits, signals).target_ms;
++                #[cfg(feature = "diag")]
++                {
++                    if !self.td.pondering
++                        && self.cfg.limits.optimum_ms.is_finite()
++                        && let Some(shared) = self.shared.pool()
++                    {
++                        crate::diag::d14::later_check(
++                            self.td.thread_id,
++                            cast_stop_vote,
++                            elapsed_ms,
++                            soft_target,
++                            shared.stop_state.load(Ordering::Relaxed) == STOP_NONE,
++                        );
++                    }
++                }
+                 if self.td.pondering {
+                     if elapsed_ms >= soft_target {
+                         self.td.stop_on_ponderhit = true;
+@@ -732,7 +790,15 @@ impl Searcher {
+                     if let Some(shared) = self.shared.pool() {
+                         if !cast_stop_vote {
+                             cast_stop_vote = true;
++                            #[cfg(feature = "diag")]
++                            {
++                                crate::diag::d14::vote_cast(self.td.thread_id);
++                            }
+                             if shared.vote_to_stop() {
++                                #[cfg(feature = "diag")]
++                                {
++                                    crate::diag::d14::majority_reached();
++                                }
+                                 shared.request_stop();
+                             }
+                         }
