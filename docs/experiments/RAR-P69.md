@@ -1,4 +1,4 @@
-# RAR-P69 — D.21's count: the work the search does and never reads, the quiet stage first — REGISTERED 2026-12-01, before the counting build
+# RAR-P69 — D.21's count: the work the search does and never reads, the quiet stage first — REGISTERED 2026-12-01, before the counting build; READ 2026-12-01: the quiet stage's work is read, D.21 `NO_CHANGE`
 
 Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -6,7 +6,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   binary was built or D.16.3.1's samples were split inside the quiet stage.
   The read is the agent's: counts and a re-reading of existing samples,
   nothing timed, no games.
-- Disposition: open — registered 2026-12-01, before the counting build.
+- Disposition: observation — read 2026-12-01: the quiet stage's work is read (a stage searches 2.4 of its 21 quiets; one in eleven makes none); no item clears its floor but N1, the key hint after the pruning rules (0.61%), which reverses D.7.8.12's item 1b (+1.12%) and is refuted by it; B2 dropped on three violations; D.21 closes `NO_CHANGE`.
 - **Kind:** a zero-game census for a research leaf (PLAN D.21), by RAR-P63's
   method. Evidence layer: call counts and shares of CPU samples. They are
   not NPS and not Elo, and a bound from them is a ceiling, not a prediction
@@ -213,3 +213,164 @@ quiet.
     each 1,024 of history, so the largest pruning history among twenty
     quiets clears alpha almost always where the first quiet's does not; B2
     then marks under 5% of stages and only N1 stands.
+
+## Result: the read (2026-12-01)
+
+Read by `report.py` (`36a2c707…`), `run_counts.py` (`e1cfd301…`) and
+`split_profile.py` (`0427701b…`), unchanged since registration, on the
+counting binary
+`rarog-dev-20261201-m-dc8a1795-windows-x64-pext-nopgo-diag.exe` (SHA-256
+`fbd7fe65…81632`), built after the registration's commit (`ba889d2`) from
+the detached worktree of `dc8a179` with the patch (tree `44a8fc32…`) at
+`D:/code/rarog-d21`. The full output is `report.txt`.
+
+**Wire: passed, all 22 lines.** `bench 13` read 3,694,298 and dumped 40
+times a counter; the game positions dumped 281 times; **all 281 searches
+equal D.16.3.1's** in best move, depth and nodes. On the game positions the
+fires of late-move pruning and futility and the quiets scored equal
+D.16.3.1's probe totals exactly (1,236,821, 4,120,847, 204,496,421).
+Violations: B1 none on either workload; **B2 three** on the game positions
+(none on `bench 13`).
+
+| A node (a move made) | Game positions, 40,419,702 | `bench 13`, 3,694,299 |
+|---|---:|---:|
+| The move loop's quiet stages; share of quiet generations | 0.238; 92.5% | 0.245; 88.8% |
+| A stage: quiets scored, handed over, made | 20.93, 3.51, 2.38 | 20.41, 3.53, 2.31 |
+| Handed over / scored; made / scored | 16.4%; 11.2% | 16.8%; 11.3% |
+| Stages ending on a cutoff, late-move pruning, futility, the list | 31.4%, 13.1%, 43.7%, 11.8% | 33.8%, 15.5%, 35.3%, 15.4% |
+| of them at the first quiet handed over | 78.1%, 10.6%, 13.3%, — | 78.8%, 9.5%, 13.5%, — |
+| The quiet a pruning or cutoff end falls on, mean | 3.28 | 3.42 |
+| Fires before any stage (on the table's quiet move) | 0, 0 | 0, 0 |
+| The first quiet handed over gives direct check | 16.8% | 20.8% |
+| **Stages that make no quiet; their share of the scored** | **9.0%; 10.9%** | 8.3%; 10.7% |
+| B1 (the table bound): stages; scored share; stages making a quiet | 0.59%; 0.92%; 21,163 | 0.36%; 0.49%; 1,025 |
+| B2 (the stage's own bound): stages; scored share; making a quiet | 7.49%; 9.13%; 87,000 | 7.21%; 9.46%; 9,834 |
+| Context builds: the bishop's map live, unused of live | 70.5%, 53.2% | 73.2%, 67.1% |
+| the queen's map live, unused of live | 53.6%, 72.4% | 43.6%, 61.5% |
+| Threat-map builds: all, node, table cut, quiescence | 0.850, 0.658, 0.015, 0.177 | 0.859, 0.644, 0.012, 0.203 |
+| **Evaluations**: all, the node's, quiescence's | **0.483**, 0.262, 0.221 | 0.500, 0.260, 0.240 |
+| Raw evaluation from the table: node, quiescence | 54.3%, 12.4% | 52.7%, 12.3% |
+| Key hints; for moves pruned before the make | 1.463; 31.6% | 1.505; 33.6% |
+| by late-move, futility, bad-noisy, history, exchange; quiescence's stop, exchange | 2.1, 7.0, 2.7, 2.5, 10.6; 1.9, 4.9% | 2.4, 5.6, 2.5, 3.0, 12.7; 2.0, 5.4% |
+
+D.16.3.1's 42,055 samples, by the frozen split: quiet generation 2.69%;
+quiet scoring 11.78% (D.16.3.1's P1 read 11.80%): a quiet's score 9.25%,
+the context 2.01% (the bishop's map 0.21%, the queen's 0.12%), the loop
+0.52%; threat maps 2.11%; the key hint 1.94%; the evaluation 25.90%.
+
+**Bounds, by the frozen rules (game positions):**
+
+| Item | Bound | By the rule |
+|---|---:|---|
+| N1 the key hint after the pruning rules | 0.61% (1.94% × 31.6%) | at 0.4% or more: proposed |
+| N2 the slider maps only for a piece with a quiet | 0.20% | listed |
+| N3 the table cut's threat maps reused | 0.04% | listed |
+| Q1 the stage skipped on the table bound (B1) | 0.13% | listed |
+| Q2 scoring skipped on the stage's own bound (B2) | — (1.06% without the violations) | dropped: three violations; under 2% either way |
+| Reported: every stage that makes no quiet and ends on pruning, known in advance | 1.56% | an oracle, not an item |
+
+**The decision: D.21 closes `NO_CHANGE`; N1 is not made a leaf.** By the
+frozen arithmetic N1 is proposed, but it is the exact form D.7.8.12 already
+measured and replaced: item 1 put the hint before the push and the make,
+after the pruning rules (`1ff6522`), and item 1b moved it up to where the
+move is picked, before the rules (`0690de9`), **+1.12% (+0.93 to +1.31)**
+by PROCESS's pooled read, accepted
+(`analysis/d7812_profile_2026-11-20.md`, PLAN D.7.8.12). N1 undoes item 1b:
+its 0.61% is the cost of the pruned moves' hints alone and leaves out the
+lead the early hint buys every made move, which that read priced at more
+than the whole bound. The registration's search for precedent missed it
+(it searched the leaf's terms, not the hint's placement). That is a
+refutation by an earlier measurement, not insufficient evidence; the
+maintainer may overrule it, and the recipe is one line moved back. The
+middle form, the hint after the cheap rules and before the exchange test
+(late-move, futility, bad-noisy and history pruning and quiescence's stop,
+16.1% of hints), bounds **0.31%**: under the floor, listed. With no item
+proposed, the frozen rule 3 closes the leaf.
+
+Reported, not deciding: D.16.3.1's unknown, the evaluations a node, is
+**0.483** on the game positions (the node 0.262, quiescence 0.221; the table
+supplies 41% of raw evaluations), so the kernel's 107.1 ns of evaluation a
+node is about 222 ns a call; Stockfish 16's count is still unread, so
+whether its +31.5 ns is a count or a cost stays open. Read after the counts,
+exploratory and untested: 402 samples (0.96%) of the context's 845 sit on
+one line, the loop that copies four continuation contexts from the stack
+(`movepick.rs:225` at `4ea670f`), too many for four loads; skid from the
+check-mask call before it is the likely reading, unconfirmed. Untested
+too: the three B2 violations are most likely the histories moving inside
+the stage, as the searches of the earlier quiets update the same tables,
+so a bound taken at the stage's start does not hold to its end.
+
+## PREDICTION CALIBRATION (appended after exposure)
+
+The prediction above is not rewritten.
+
+| # | Predicted | Observed (game positions) | |
+|---|---|---|---|
+| 1 | The wire passes, 281 searches equal | Passed; 281 of 281 | hit |
+| 2 | Stages 0.20 to 0.26 a node, 90% to 98% of generations | 0.238; 92.5% | hit |
+| 3 | Scored 17 to 23, handed 2 to 4, made 1.0 to 2.0 | 20.93, 3.51, **2.38** | made missed high |
+| 4 | Futility 30–45%, late-move 8–15%, cutoff 15–30%, list 20–35% | 43.7%, 13.1%, **31.4%, 11.8%** | cutoff high, list low |
+| 5 | Futility at the first quiet 80–95%; late-move 10–40% | **13.3%**; 10.6% | futility missed, by a factor of six |
+| 6 | No quiet made: 45–65% of stages, 50–70% of the scored | **9.0%, 10.9%** | missed, by a factor of five |
+| 7 | First quiet a direct check 3–8% | **16.8%** | missed high |
+| 8 | B1 under 3% of stages, Q1 under 0.5%, listed | 0.59%, 0.13%, listed | hit |
+| 9 | B2 10–25% of stages; Q2 1.0–3.0%; no violation, 0.95 | **7.49%**; 1.06%; **three violations** | stages low; the violation forecast missed |
+| 10 | The oracle 6–9% | **1.56%** | missed low |
+| 11 | Pruned hints 28–35%; N1 0.5–0.7%, proposed | 31.6%; 0.61%, proposed by the arithmetic | hit; the item refuted by precedent |
+| 12 | Bishop's map live 60–85%, unused 30–50%; queen's live 70–95%, unused 25–50%; maps 0.2–0.6%; N2 listed | 70.5%, **53.2%**; **53.6%, 72.4%**; 0.33%; listed | three bands missed, the item hit |
+| 13 | Table cut under 1% of builds; N3 listed; builds 0.55–0.85 | **1.8%**; listed; 0.850 | the share missed, the rest hit |
+| 14 | Evaluations 0.45–0.70, quiescence 45–65%, the table 15–30% | 0.483, 45.7%, **41%** | the table's share missed high |
+| 15 | N1 alone proposed; Q2 listed or at the floor; not `NO_CHANGE` | N1 proposed by the arithmetic and refuted; Q2 dropped; `NO_CHANGE` | missed |
+| 16 | Failure mode: B2 under 5% of stages | 7.49%; the failure was elsewhere | missed |
+
+Four of sixteen hit in full, seven in part, five missed.
+
+- **Which assumption failed, items 5, 6 and 10.** I took PLAN's "one scored
+  quiet in eight handed over" to mean most stages are thrown away whole. A
+  stage hands over 3.5 quiets and searches 2.4; futility fires at the first
+  quiet in one end in eight, because the best-ordered quiets carry the
+  highest histories and clear its margin. The work is read: the scores
+  order the two or three quiets the search makes. A miss in mechanism; the
+  instrument was right.
+- **Item 7.** Quiet ordering rewards a direct check (`pick_check_square`),
+  so a check is first in one stage in six, not one in twenty.
+- **Item 9's violations.** I treated a bound on the histories at the
+  stage's start as a bound to its end; the search inside the stage writes
+  the tables it reads. A miss in mechanism, caught by the falsifier the
+  registration set.
+- **Item 11 and the outcome.** The number hit; the item was already
+  measured the other way. The miss was in the search for precedent, not in
+  the count: an item's bound counted its cost and not what its present form
+  buys.
+- **Confidence.** Items given 0.8 or more: two hit and two missed (the
+  violations, 0.95, and the table cut's share of builds).
+
+## Conditional lesson
+
+On this kernel the quiet stage's work is read: the scores choose the two or
+three quiets a stage searches, and only one stage in eleven is thrown away
+whole. What the stage costs is the price of a scored quiet (D.16.3.1's 9.73
+ns against Stockfish 16's 3.31), which PLAN gives to E.5, not work the
+search never uses. And a bound that removes work prices only the work: an
+item that moves work earlier or later must also count what the placement
+buys, from the read that set it.
+
+## Retry trigger
+
+Skipping the quiet stage or its scoring on a history bound: a pruning rule
+that reads no history (then B1 is exact for late-move pruning), or a change
+that makes most stages end at their first quiet (no-quiet stages above 30%
+of stages). The key hint after the rules: a change that makes the make's
+table load cheap enough that a profile shows the cluster's first load under
+1% of samples, the condition under which item 1b's lead would no longer
+pay. In `docs/EXPERIMENTS.md`, section 9.
+
+## Artifacts
+
+`analysis/artifacts/d21-2026-12-01/` (ignored): the binary and
+`SHA256SUMS.txt`, the frozen scripts and `SHA256SUMS_scripts.txt`,
+`counts_bench13.json`, `counts_games.json`, `drive_games.jsonl`,
+`split.json`, `report.txt`, `run_counts.log`, `split.log`, the build, check
+and clippy logs, and `SHA256SUMS_run.txt` over the outputs. Tracked:
+`analysis/arm_patches/d21-rar-p69-counts.patch`; the registration is
+`ba889d2`.
