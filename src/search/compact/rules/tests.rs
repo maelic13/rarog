@@ -1070,11 +1070,11 @@ fn quiescence_cuts_and_stands_pat_by_the_bound_and_softens_only_ordinary_fail_hi
             }
             let count = d.int(0, 10);
             assert!(
-                !q_stops(s, count, true),
+                !q_stops(s, count, || true),
                 "{name}: a direct check is always searched"
             );
-            if q_stops(s, count, false) {
-                assert!(q_stops(s, count + 1, false), "{name}");
+            if q_stops(s, count, || false) {
+                assert!(q_stops(s, count + 1, || false), "{name}");
             }
         }
     }

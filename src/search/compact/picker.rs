@@ -3,7 +3,7 @@
 //! quiets, then the noisy moves that failed the bar, each stage generated
 //! only when it is reached. Skipping quiets skips them all.
 
-use crate::board::{Bitboard, Board, Move, MoveList, Piece, Threats};
+use crate::board::{Bitboard, Board, CheckInfo, Move, MoveList, Piece, Threats};
 
 use super::super::Searcher;
 use super::super::history::HistoryTables;
@@ -99,13 +99,16 @@ impl CompactPicker {
     }
 
     /// The next move, or `None` when every stage is spent. Once
-    /// `skip_quiets` is set, no quiet is handed over again.
+    /// `skip_quiets` is set, no quiet is handed over again. `check_info` is
+    /// the node's check masks, shared with the quiet stage's context: the
+    /// first of the two to need them computes them.
     pub(in crate::search) fn next(
         &mut self,
         searcher: &Searcher,
         board: &mut Board,
         threats: &Threats,
         skip_quiets: bool,
+        check_info: &mut Option<CheckInfo>,
     ) -> Option<Move> {
         loop {
             match self.stage {
@@ -189,6 +192,7 @@ impl CompactPicker {
                         quiets.as_slice(),
                         self.tt_move,
                         self.ply,
+                        check_info,
                         &mut self.moves,
                     );
                     self.stage = Stage::Quiets;
@@ -348,12 +352,13 @@ impl Searcher {
         quiets: &[Move],
         tt_move: Move,
         ply: usize,
+        check_info: &mut Option<CheckInfo>,
         out: &mut ScoredMoveList,
     ) {
         if quiets.is_empty() {
             return;
         }
-        let ctx = self.quiet_context(board, threats, ply, &mut None);
+        let ctx = self.quiet_context(board, threats, ply, check_info);
         let hist = &self.td.hist;
         for &mv in quiets {
             if mv == tt_move || (mv.is_promo() && mv.promo_piece() == Piece::Queen) {
