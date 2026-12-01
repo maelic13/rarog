@@ -2,7 +2,7 @@
 //! the moves, the null move, ProbCut, the singular search, the move loop with
 //! its two reduction formulas, and the stores and updates at the end.
 
-use crate::board::{Board, CheckInfo, Move, MoveList, Piece, Threats};
+use crate::board::{Board, CheckInfo, Move, MoveList, Piece};
 use crate::infra;
 use crate::score::{
     INF_SCORE, MATE_SCORE, MAX_PLY, TB_WIN_SCORE, VALUE_NONE, is_decisive, is_loss, mate_in,
@@ -247,17 +247,8 @@ impl Searcher {
             }
         }
 
-        // The threat maps are built where a reader first needs them: reverse
-        // futility's margin when its answer turns on them, else the moves. A
-        // third of the nodes that get here return before either. Until the
-        // build this ply's frame holds a stale value, which nothing reads: the
-        // null move's child reads its parent's maps only after a real move.
-        // The probes ask reverse futility at every node, razored ones
-        // included, so they build the maps here.
-        #[cfg(not(feature = "probes"))]
-        let mut node_threats: Option<Threats> = None;
-        #[cfg(feature = "probes")]
-        let mut node_threats = Some(board.threats());
+        let threats = board.threats();
+        self.td.stack[ply].threats = threats.all;
         // Read by the evaluation and the null-move gate.
         let material = kernel_material(board, self.exchange_values());
         let (raw, eval, correction) = if in_check {
@@ -359,7 +350,7 @@ impl Searcher {
                 bound: tt_bound,
             },
         );
-        let rfp_input = |unthreatened: bool| rules::RfpInput {
+        let rfp_input = |board: &Board| rules::RfpInput {
             tt_pv,
             in_check,
             excluded: has_excluded,
@@ -368,9 +359,8 @@ impl Searcher {
             depth,
             improvement,
             correction,
-            unthreatened,
+            unthreatened: (threats.all & board.color_occ(stm)).is_empty(),
         };
-        let unthreatened = |threats: &Threats| (threats.all & board.color_occ(stm)).is_empty();
         let child_cutoffs = self.td.stack[ply + 1].cutoff_count;
         let nmp_min_ply = self.td.nmp_min_ply;
         let null_input = |board: &Board| rules::NullGateInput {
@@ -401,12 +391,7 @@ impl Searcher {
         #[cfg(feature = "probes")]
         {
             probe!(self, Razor, razor);
-            let threats = node_threats.get_or_insert_with(|| board.threats());
-            probe!(
-                self,
-                Rfp,
-                rules::rfp_cuts(self.seeds(), &rfp_input(unthreatened(threats)))
-            );
+            probe!(self, Rfp, rules::rfp_cuts(self.seeds(), &rfp_input(board)));
             probe!(
                 self,
                 NmpGate,
@@ -432,26 +417,7 @@ impl Searcher {
             );
             return score;
         }
-        // Asked with both values of the threat bit first: where the answers
-        // agree, the maps are not built for it.
-        let rfp_cuts = match &node_threats {
-            Some(threats) => rules::rfp_cuts(self.seeds(), &rfp_input(unthreatened(threats))),
-            None => {
-                let threatened = rules::rfp_cuts(self.seeds(), &rfp_input(false));
-                if threatened == rules::rfp_cuts(self.seeds(), &rfp_input(true)) {
-                    threatened
-                } else {
-                    let threats = node_threats.insert(board.threats());
-                    rules::rfp_cuts(self.seeds(), &rfp_input(unthreatened(threats)))
-                }
-            }
-        };
-        #[cfg(not(feature = "probes"))]
-        debug_assert_eq!(
-            rfp_cuts,
-            rules::rfp_cuts(self.seeds(), &rfp_input(unthreatened(&board.threats()))),
-            "reverse futility decided without the maps as with them"
-        );
+        let rfp_cuts = rules::rfp_cuts(self.seeds(), &rfp_input(board));
         if rfp_cuts && !pricing_off!(self, ply, ReverseFutility) {
             let value = rules::rfp_value(self.seeds(), estimate, beta);
             #[cfg(feature = "pricing")]
@@ -562,11 +528,6 @@ impl Searcher {
                 }
             }
         }
-
-        // Every reader from here on needs the maps: ProbCut's and the move
-        // loop's pickers, and the children's updates of this node's move.
-        let threats = node_threats.unwrap_or_else(|| board.threats());
-        self.td.stack[ply].threats = threats.all;
 
         let mut probcut_beta = rules::probcut_beta(self.seeds(), beta, improving);
         let probcut = rules::probcut_gate(&rules::ProbcutGateInput {
