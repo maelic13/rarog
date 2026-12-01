@@ -419,7 +419,7 @@ pruning, is added as Phase D's last step, before the release.
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | D.13 | RESEARCH | R2 | Moved from D.7.8.7 2026-11-20: opens after D.7.14; built only if one thread reproduces the fingerprint, then the NPS and four-thread reads |
-| D.14 | READY_FOR_IMPLEMENTATION | I1 | Screen read 2026-12-01 (RAR-R39): a voted thread would have withdrawn in 13 of 300 searches at four threads (4.33%), over the 2% line; the vote with withdrawal is built behind an option, off by default, Rarog's strict majority kept |
+| D.14 | LOCAL_QUALIFIED | I1 | Implemented 2026-12-01 (`d4f504a`, the `vote-withdrawal` feature, off by default): a voted thread whose soft target is no longer met takes its vote back while the pool searches; `bench 13` exact at one thread with the arm off and on, both backends; owed: the ARM ordering check and the four-thread gate, neither registered, for the maintainer with D.13's |
 | D.15.1 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: each download a `.zip` or `.tar.gz` with the binary, the licences, the README and the changelog, where D.11's notices ship; before the next release |
 | D.15.2 | READY_FOR_IMPLEMENTATION | I1 | Added 2026-11-21 from Basilisk 1.11.0: the release notes as the section's summary and highlights, with a link to the full changelog; before the next release |
 | D.21 | RESEARCH | R2 | Added 2026-11-30 (maintainer decision): after D.15.2 since 2026-11-30 (maintainer decision: D.21 and D.22 wait; first placed directly after D.12); the work the search does and never reads, the quiet stage first (14.5% of the samples, about one scored quiet in eight handed over, not yet counted); a zero-game count, then its card |
@@ -5749,6 +5749,33 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
     night. *Prediction for the build, frozen:* one thread and the
     option off reproduce `bench 13` 3,694,298; at four threads
     withdrawal changes the stop in about 3% of searches.
+  - *Implemented 2026-12-01* (`d4f504a`). The arm is the Cargo feature
+    `vote-withdrawal`, off by default, the codebase's form for a
+    candidate arm a match reads as its own binary (`build_test.ps1
+    -Features`, which records it in the sidecar); without it the new
+    branch compiles away and the vote keeps its `Relaxed` ordering.
+    With it, a thread that has voted and whose soft target is no
+    longer met at a later completed iteration takes its vote back
+    while the pool searches, and may vote again; a thread holds at
+    most one vote, the threshold is still the strict majority, and a
+    stopped pool keeps its votes. The vote is published and read with
+    `AcqRel` and a withdrawal published with `Release`. Checks:
+    `bench 13` 3,694,298 / EBF 2.324 at one thread with the arm off
+    and on, on the PEXT and the magic backend (as predicted); unit
+    tests of the vote arithmetic (a withdrawn vote leaves the count;
+    withdraw then vote is one vote, so one thread never reaches the
+    majority alone; a stopped pool keeps its votes; without the arm a
+    vote is never taken back); debug 563, release 565 and release with
+    the arm 567 tests pass, `cargo fmt --check` clean, clippy with all
+    features 0 warnings; a four-thread smoke over UCI with the arm off
+    and on, every command returning a move. At four threads, on the
+    screen's first 100 positions with a `diag` build, votes were taken
+    back in 4 of 100 searches with the arm and in none without it.
+    *Owed, not registered tonight:* the ARM host's ordering check (the
+    host cannot be reached tonight), and the four-thread gate, whose
+    sizing meets the same limit as D.13's (RAR-S141: `[0,5]` resolves
+    only about +6 nElo or more inside a 20,000-game cap), so it goes to
+    the maintainer with D.13's.
 
 - **D.15 Release packaging from Basilisk 1.11.0 — `I1`.**
   Added 2026-11-21 (maintainer request) from Basilisk's release work

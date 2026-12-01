@@ -27,7 +27,7 @@ behind an option.
   `analysis/arm_patches/d14-rar-r39-screen.patch` (SHA-256
   `cfe9fa292ceb8e4258eb06a26a4950df751091a63ff9ad78f254fa666b27dd9c`),
   applied to `6c2df60`; proved 2026-12-01 through a temporary index to apply
-  and give the tree `c5b56ffe23237636e1bceb440a43345678d3517d`. Counted per
+  and give the tree `c5b56ffe…`. Counted per
   search: searches under a clock at four threads, those with a vote, those
   in which a thread that had voted would have withdrawn while the pool ran,
   those events, the votes cast, and the searches whose stop rested on such
