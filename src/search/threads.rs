@@ -11,6 +11,7 @@ use crate::score::{INF_SCORE, MAX_PLY, TB_WIN_SCORE};
 use crate::search::options::{EngineOptions, SearchLimits};
 use crate::tt::{SharedTt, TranspositionTable};
 
+use super::correction::SharedCorrection;
 use super::movepick::ScoredMoveList;
 use super::shared::{RootBound, STOP_QUIT, STOP_SEARCH, SharedContext, TbRootDecision};
 use super::{SearchEvent, SearchExit, SearchResult, Searcher};
@@ -54,9 +55,20 @@ pub(super) struct WorkerPool {
 impl WorkerPool {
     /// Grow or shrink the pool to `helper_count` threads and return how many
     /// it holds, which is fewer when the operating system refuses a thread.
-    /// New helpers have finished starting on return.
-    pub(super) fn set_helper_count(&mut self, helper_count: usize) -> usize {
-        self.set_helper_count_with(helper_count, spawn_search_worker)
+    /// New helpers have finished starting on return, each holding `corr`.
+    pub(super) fn set_helper_count(
+        &mut self,
+        helper_count: usize,
+        corr: &Arc<SharedCorrection>,
+    ) -> usize {
+        self.set_helper_count_with(helper_count, |index| {
+            spawn_search_worker(index, Arc::clone(corr))
+        })
+    }
+
+    /// Stop and join every helper.
+    pub(super) fn stop_helpers(&mut self) {
+        self.set_helper_count_with(0, |_| None);
     }
 
     fn set_helper_count_with(
@@ -107,7 +119,7 @@ impl WorkerPool {
 
 impl Drop for WorkerPool {
     fn drop(&mut self) {
-        self.set_helper_count(0);
+        self.stop_helpers();
     }
 }
 
@@ -119,7 +131,7 @@ fn wait_for_acks(workers: &[SearchWorkerHandle]) {
     }
 }
 
-fn spawn_search_worker(index: usize) -> Option<SearchWorkerHandle> {
+fn spawn_search_worker(index: usize, corr: Arc<SharedCorrection>) -> Option<SearchWorkerHandle> {
     let (sender, receiver) = mpsc::channel();
     let (ack, acks) = mpsc::channel();
     let handle = thread::Builder::new()
@@ -129,7 +141,7 @@ fn spawn_search_worker(index: usize) -> Option<SearchWorkerHandle> {
             // Ready before the first search, which runs on the clock: the
             // helper's history and cache pages are touched here, not by that
             // search.
-            let mut worker = Searcher::helper();
+            let mut worker = Searcher::helper(corr);
             worker.reset_thread_for_new_game();
             let _ = ack.send(());
             while let Ok(message) = receiver.recv() {
@@ -355,7 +367,8 @@ impl Searcher {
         let lines = engine_options.multi_pv.clamp(1, root_moves.len());
         let mut worker_engine_options = engine_options;
         worker_engine_options.threads = 1;
-        self.worker_pool.set_helper_count(helper_count);
+        self.worker_pool
+            .set_helper_count(helper_count, &self.shared.corr);
         let root_moves_shared: Arc<[Move]> = root_moves.to_vec().into();
 
         let (result_tx, result_rx) = mpsc::channel();

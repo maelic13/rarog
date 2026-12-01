@@ -29,6 +29,9 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
   the advantage with which Rarog wins about half its games, with many pieces
   on the board or few, as Stockfish's scores do. Scores read differently
   from earlier versions; mates and tablebase results are unchanged.
+- **Stronger on several threads.** The threads of one search now share
+  what they learn about correcting their evaluation, which makes Rarog
+  stronger with more than one thread and uses less memory.
 - **Fewer info lines in short searches.** A search no longer prints a
   bound line each time its window fails; those lines appear only in long
   searches, so a GUI shows one line per depth.

@@ -15,7 +15,7 @@ const SELF_STOP_LIMIT: Duration = Duration::from_secs(30);
 /// last game's score.
 #[test]
 fn a_helpers_previous_scores_are_cleared_at_a_new_game() {
-    let mut helper = Searcher::helper();
+    let mut helper = Searcher::helper(Arc::default());
     let board = Board::default();
     let legal = board.generate_legal_moves();
     let limits = crate::search::options::SearchLimits {
@@ -154,7 +154,10 @@ fn a_helper_that_died_does_not_hang_the_pool() {
 
 #[test]
 fn a_helper_keeps_only_the_smallest_table() {
-    assert_eq!(Searcher::helper().shared.tt.allocated_bytes(), 1 << 20);
+    assert_eq!(
+        Searcher::helper(Arc::default()).shared.tt.allocated_bytes(),
+        1 << 20
+    );
 }
 
 /// Three threads on a longer mate outvote the one that found the shortest,
@@ -485,6 +488,22 @@ fn a_helper_holds_the_table_only_for_its_job() {
     let result = searcher.search(Board::default(), &options, false, || SearchEvent::None);
     assert!(!result.bestmove.is_null(), "the resized table searches");
     assert_eq!(searcher.shared.tt.shared_handles(), 1);
+}
+
+/// The pool's helpers hold the main thread's keyed correction tables, so a
+/// search has one set whatever its thread count, and a helper none of its
+/// own.
+#[test]
+fn every_helper_holds_the_main_threads_correction_tables() {
+    let mut options = SearchOptions::default();
+    options.engine.hash_mb = 1;
+    options.engine.threads = 4;
+    let mut searcher = Searcher::default();
+    searcher.configure(&options.engine, HashRequest::Sent);
+    assert_eq!(Arc::strong_count(&searcher.shared.corr), 4);
+    options.engine.threads = 1;
+    searcher.configure(&options.engine, HashRequest::Sent);
+    assert_eq!(Arc::strong_count(&searcher.shared.corr), 1);
 }
 
 fn test_search_result(bestmove: Move, score: i32, depth: usize) -> SearchResult {

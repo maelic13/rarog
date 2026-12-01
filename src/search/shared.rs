@@ -1,11 +1,14 @@
-//! State every search thread shares: the transposition table, the tablebase
-//! settings, and at `Threads > 1` the pool's stop requests, node and tablebase
-//! counters, root-move scores and soft-stop votes.
+//! State every search thread shares: the transposition table, the keyed
+//! correction tables, the tablebase settings, and at `Threads > 1` the pool's
+//! stop requests, node and tablebase counters, root-move scores and soft-stop
+//! votes.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU8, AtomicU64, AtomicUsize, Ordering};
 
 use crate::tt::TranspositionTable;
+
+use super::correction::SharedCorrection;
 
 /// Tablebase probing limits for the current search.
 pub(super) struct SyzygySettings {
@@ -48,6 +51,10 @@ pub(super) struct TbRootDecision {
 /// handle; the table and the pool context behind them are the same objects.
 pub(super) struct SearchShared {
     pub(super) tt: TranspositionTable,
+    /// The keyed correction tables. The main thread allocates them and
+    /// each helper holds a handle from its start, so a search with any
+    /// number of threads has one set; a node reads them through this field.
+    pub(super) corr: Arc<SharedCorrection>,
     /// The table's size in MiB: the size in use, which a refused `Hash` leaves
     /// unchanged.
     pub(super) hash_mb: usize,
@@ -65,14 +72,18 @@ pub(super) struct SearchShared {
 
 impl Default for SearchShared {
     fn default() -> Self {
-        Self::with_table(TranspositionTable::default())
+        Self::with_tables(
+            TranspositionTable::default(),
+            Arc::new(SharedCorrection::default()),
+        )
     }
 }
 
 impl SearchShared {
-    pub(super) fn with_table(tt: TranspositionTable) -> Self {
+    pub(super) fn with_tables(tt: TranspositionTable, corr: Arc<SharedCorrection>) -> Self {
         Self {
             tt,
+            corr,
             hash_mb: 64,
             large_pages: true,
             syzygy: SyzygySettings::default(),
