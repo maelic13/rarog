@@ -157,7 +157,7 @@ field, about 3,475 on CCRL's Blitz scale.
     - [x] **D.12.5** The exchange test asks its limit before it looks for a recapturer — DONE 2026-12-01
     - [x] **D.12.6** The minor-piece key removed — CLOSED 2026-12-01
 - [ ] **D.13** Correction tables shared between threads — **RESEARCH / R2**
-- [ ] **D.14** The donor's thread vote on the new clock — **LOCAL_QUALIFIED / I1**
+- [x] **D.14** The donor's thread vote on the new clock — NO_CHANGE 2026-12-01
 - [ ] **D.15** Release packaging from Basilisk 1.11.0 — **I1**
     - [ ] **D.15.1** Each download an archive — **READY_FOR_IMPLEMENTATION / I1**
     - [ ] **D.15.2** Release notes as a summary and highlights — **READY_FOR_IMPLEMENTATION / I1**

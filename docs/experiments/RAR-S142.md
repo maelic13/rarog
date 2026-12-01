@@ -7,7 +7,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   maintainer's delegation of 2026-11-30. The agent starts the run at once
   after the smoke; the maintainer, back at about 08:00, decides whether a
   run still open continues.
-- Disposition: open
+- Disposition: withdrawn — ended undecided by the maintainer at 2,413 pairs (4,826 games), before the cap, no fault or time loss; neither H0 nor H1 and nothing read as strength; the withdrawal removed (`944dbd1`), D.14 `NO_CHANGE`.
 - **Kind:** PLAN D.14's playing-strength gate at four threads, the read the
   card priced "as D.13's was". Evidence layer: games, nElo.
 - **What it compares:** `d14vote`, d14's head `737d2ef` built with the
@@ -197,7 +197,9 @@ likely failure: an effect too small for the cap.
 
 ## Result
 
-Pending. **The run is open.**
+**Ended undecided on 2026-12-01 by the maintainer, before the cap: neither
+H0 nor H1.** Nothing is read from the partial run as strength: no
+estimate and no forecast.
 
 - **Started** 2026-12-01 at 04:43:53 local (`started_utc 2026-12-01
   03:43:53Z`, manifest
@@ -211,13 +213,43 @@ Pending. **The run is open.**
   `games.pgn` hold 4,506 games, every one with a normal termination.
   The manifest has no `exit_code` or `run_status` line, because the
   launcher was stopped with the runner.
-- **Resumable** with the same launcher, seed 2026120143 and directory
-  `tools/results/rar-s142-gate`; the launcher checks both SHA-256
-  again and resumes the run from its checkpoint:
+- **Resumed** by the maintainer with the same launcher and seed: a dry
+  run at 08:55 local, then the run at 09:11 local (manifest
+  `colosseum_sprt_rar-s142-gate_20261201_091145`). The launcher's log
+  (`run_s142.log`, local time stamped with a `Z`):
 
   ```
-  pwsh -NoProfile -File D:\code\rarog\analysis\artifacts\d14-gate-2026-12-01\run_s142.ps1
+  2026-12-01 09:11:41Z rar-s142-gate: attempt 1 (resuming)
+  resuming: 4506 of 20000 games complete, 15494 to play
   ```
 
-- **Nothing is read from the partial run:** no result, estimate or
-  forecast. Bounds, cap, book and adjudication stay as registered.
+- **Stopped** by the maintainer at about 09:29 local, and ended there
+  (maintainer decision 2026-12-01, below). The last checkpoint
+  (`checkpoint.json`, written 09:29:26):
+
+  ```
+  "official_pairs":2413,"post_terminal_pairs":0
+  "faults":{"engine_a":0,"engine_b":0,"infrastructure":0,"time_losses_a":0,"time_losses_b":0}
+  "journal":{...,"records":4826,...}
+  ```
+
+  **2,413 committed pairs, 4,826 games**, no fault, no time loss;
+  `games.jsonl` and `games.pgn` hold 4,828 games, every one with a
+  normal termination, the last two after the checkpoint. The last
+  progress line in the log reads `faults time: 0-0; other: 0-0; 0 of
+  24 allowed`. The manifest has no `exit_code` or `run_status` line,
+  because the launcher was stopped with the runner. No runner or
+  engine process was left (checked 2026-12-01).
+- **The maintainer's decision, 2026-12-01:** the run is ended, not
+  resumed, and the withdrawal code is removed. Rarog's strict-majority
+  vote is the working, measured system. Withdrawal tested another
+  approach with a small prior (the stop changes in about 3% of
+  searches, RAR-R39), and this gate could show only a gain of about
+  +6 nElo or more. This ends the run before any frozen use applies.
+  The cap-undecided use, which would have kept the code behind the
+  feature, never fired, because the cap was not reached.
+- **What follows:** `d4f504a` is reverted (`944dbd1`, engine inputs
+  equal to `efbd651`'s, `bench 13` 3,694,298 on both backends), and
+  D.14 closes `NO_CHANGE`. The ARM ordering check is no longer owed.
+  *Retry trigger:* a read at eight threads or more, where the vote
+  thresholds also differ, or a change to the soft-stop factors.
