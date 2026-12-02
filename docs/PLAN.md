@@ -419,7 +419,7 @@ pruning, is added as Phase D's last step, before the release.
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | D.23.1 | GAME_GATE | I2 | Implemented 2026-12-02 as `1b1ed90`; no one-thread regression (RAR-P73, +0.50%, +0.21% .. +0.78%, possibly code layout); its four-thread gate RAR-S143, SPRT `[0,5]` at `3+0.03`, cap 10,000 pairs, registered 2026-12-03 before any game |
-| D.23.2 | READY_FOR_IMPLEMENTATION | I2 | Added 2026-12-02 (D.23's card, RAR-P72): the continuation history shared between threads; held until D.23.1's gate, one candidate at a time; its card says why a line-keyed table is shared, and its registration adds a four-thread speed read |
+| D.23.2 | READY_FOR_IMPLEMENTATION | I2 | Added 2026-12-02 (D.23's card, RAR-P72): the continuation history shared between threads; held until D.23.1's gate, one candidate at a time. Its card 2026-12-03: the key is a pair of moves, sparsely filled, so sharing pools what threads learn; against it, coherence traffic and less diverse threads. Its four-thread speed read cannot use `bench 13` until D.19 lands; the registration names another |
 | D.19 | RESEARCH | R2 | Card read 2026-12-03 (RAR-R41): the helpers are not the trigger; a line carried to the line bound by extensions is, and no repair exists on the `go depth` path alone. Held on a maintainer decision: gate the extension guard (no extension past twice the depth) as a whole-search repair, `[-5,5]`, or close `NO_CHANGE` with the stall carried to F.6 |
 | D.18 | RESEARCH | R2 | Card read 2026-12-03 (`analysis/d18_prune_card_2026-12-03.md`): a keep list by citation one level deep keeps 572 of 1,156 files (scenario A); 882 of the 925 commits the documents cite are reachable only through the pull-request refs. Held on a maintainer decision: the route, the scenario and rules 2 to 4; recommended route 1 (the `oracle/*` tags deleted) with scenario A and the Stockfish patches untracked |
 
@@ -6731,6 +6731,55 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
       read beside the one-thread one, since about 14 MB fewer tables at
       four threads may win or lose speed there. Reads and falsifier as
       D.23.1's.
+      *Card 2026-12-03* (zero games; reading `src/search/history.rs`,
+      `correction.rs` and RAR-P72's counts).
+      - **The key.** An entry is keyed by an earlier move's context
+        (in check or not, a capture or not, its piece and destination;
+        1, 2, 4 and 6 plies back) and the current move's piece and
+        destination: a pair of moves, not a line. The same pair recurs
+        wherever the moves recur, and every thread searches the same
+        root, so what one thread learns about a reply the others can
+        use, as with the pawn history's structures. RAR-P72's
+        "line-keyed" is too narrow.
+      - **Why pooling can help.** The table is sparse for one thread:
+        2.36 M entries, about one write a node, so a `3+0.03` move
+        (about 100 ms, about 120,000 nodes a thread) touches a small
+        part of it, and four writers fill it about four times as
+        fast. The dense tables (quiet and noisy histories, 65 KB and
+        21 KB, written about 35 times as densely a MiB) have little
+        to pool, and Stockfish keeps them per thread. The keyed
+        correction (sparse) gained when shared (RAR-S141).
+      - **The continuation correction** is keyed by the same kind of
+        pair (`continuation_2`) and is as sparse, so the key does not
+        separate it; D.13 kept it per thread after its donor, without a
+        measurement, and Stockfish keeps it per thread. It is not a
+        candidate now; it becomes one only if D.23.2 gains.
+      - **Against.** Coherence: 19 reads a node of entries other
+        cores write at about one write a node, ten times the keyed
+        correction's writes a MiB; a third-party note puts
+        Stockfish's cost at about 6% (unverified), about 12 Elo by
+        Rarog's speed slope at `3+0.03`, which a gain must pass.
+        Diversity: the threads order moves more alike, and Lazy SMP
+        partly lives on their differences. D.23.1 reads a smaller
+        form of both effects: an H0 there lowers this prior.
+      - **Interactions.** It is summed with the quiet and pawn
+        histories in quiet ordering, and its one- and two-ply terms
+        with the quiet history in the pruning history, which history
+        pruning, the SEE threshold and LMR read: sharing it changes
+        what the threads prune, not only their order.
+      - **Invariants.** As D.23.1: relaxed 16-bit loads and stores
+        are today's `mov` on x86-64, so `bench 13` stays exact at one
+        thread; a new game clears it once; the frozen and `probes`
+        paths keep their behaviour.
+      - **The four-thread speed read** cannot use `nps_read.py --smp`
+        on `bench 13` until D.19 lands (bench position 15 stalls at
+        `Threads=4`). The registration names another: the 40 bench
+        positions at `go movetime`, as RAR-P72's count ran them, with
+        the explicit placement, or D.19's repair first.
+      - **Falsifier and stop.** Proposed for the registration: a
+        four-thread speed loss beyond −3% (about −6 Elo, past the
+        whole of a `[0,5]` prior) stops the step before any game;
+        then the four-thread gate as RAR-S143.
 
 ## Phase E — Classical checkpoint and release
 
