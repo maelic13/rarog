@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: D.17** (`R2`): GitHub-hosted runners as a test lane for self-play SPRTs and tunes.
+**Now: D.23** (`R2`): More of the search's tables shared between threads.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -166,7 +166,7 @@ field, about 3,475 on CCRL's Blitz scale.
     - [x] **D.16.2** The bench read against play — DONE 2026-11-24
     - [x] **D.16.3** One more speed pass on the compact kernel — NO_CHANGE 2026-11-24
         - [x] **D.16.3.1** The kernel's node beside Stockfish's, function by function — DONE 2026-11-23
-- [ ] **D.17** GitHub-hosted runners as a test lane for self-play SPRTs and tunes — **RESEARCH / R2**
+- [x] **D.17** GitHub-hosted runners as a test lane for self-play SPRTs and tunes — NO_CHANGE 2026-12-02
 - [ ] **D.18** The repository pruned to the lean engine and the documents that matter — **RESEARCH / R2**
 - [ ] **D.19** The pool under a fixed depth: a multi-thread `go depth` that ends — **RESEARCH / R2**
 - [x] **D.20** The clock under `movestogo`: no time losses at cyclic controls — NO_CHANGE 2026-11-30
