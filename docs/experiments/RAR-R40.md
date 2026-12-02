@@ -1,4 +1,4 @@
-# RAR-R40 — D.22: Rarog and Basilisk each against one fixed field at `3+0.03` and at `40/3`, from the same 400 openings, on fastchess, 16,000 games — REGISTERED 2026-12-02, before any game of the match
+# RAR-R40 — D.22: Rarog and Basilisk each against one fixed field at `3+0.03` and at `40/3`, from the same 400 openings, on fastchess, 16,000 games — REGISTERED 2026-12-02, before any game of the match; READ 2026-12-02: no reopen for either engine
 
 Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -7,7 +7,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   the match from the machine's own terminal.
 - **Kind:** observation with a frozen use (PLAN D.22). It accepts and
   rejects no change; its rule decides whether an engine's clock reopens.
-- Disposition: open — registered, not yet played.
+- Disposition: observation — no reopen for either engine: Rarog Δ +7.5 [−3.3, +18.1], Basilisk +14.7 [+4.1, +25.2]; no time loss in 16,000 games; the cyclic control is read and D.20 stays closed.
 - **Use, named before the read:** for each engine, whether its clock under
   `movestogo` is reopened. For Rarog a reopen is D.20's retry with the
   measured difference as its target, and the first candidate is
@@ -197,3 +197,73 @@ SHA-256: `run_d22.ps1`
 The book is `tools/books/UHO_Lichess_4852_v1.epd`
 (`7a7f6470615a69c6cf23d565417701d38732876f480af90d67b42abade35644a`,
 2,632,036 lines).
+
+## Result (read 2026-12-02)
+
+The match ran 2026-12-02 from 14:56 to 18:30 UTC, all eighty runs, every
+run checked by the driver for a crash, illegal move, disconnect or protocol
+error and every host check before a run under 1.5% CPU. Windows' logs for
+the match's window (Application `MsiInstaller`, System
+`WindowsUpdateClient`, Defender's operational log, the AppX deployment
+log; `host-events-match.txt`, `host-events-overlap.txt`) showed no MSI
+install, no Defender scan, and package work inside three runs:
+`k1-cyc-Basilisk-c44-Komodo-14.1` (16:40:25 to 16:42:58, 131 events: a
+Store update of WhatsApp, DevHome staged, a failed CrossDevice install,
+Windows Update downloading) and `k0-inc-Rarog-d22head-Ethereal-14.40-HCE`
+and `k2-inc-Rarog-d22head-SF11` (four events each: failed deletions of a
+removed package's files). By rule 3 the three were played again from their
+start, 19:42 to 19:50 UTC, on the maintainer's word that the host was idle,
+with no event of those kinds in that window (`host-events-replay.txt`);
+the first runs are kept in `results-match-voided/`. A read of the first
+eighty runs gave Δ +6.7 and +14.4 (`match-read-provisional.txt`) and is
+superseded. The CBS servicing log was not read (the query named a provider
+that log does not hold).
+
+`d22_read.py match` on the eighty runs (`match-read.txt`, exit 0):
+
+| Engine | Rating against the field, `3+0.03` | at `40/3` | Δ | 95% interval | Rule |
+|---|---|---|---|---|---|
+| Rarog `d22head` | −17.9 | −10.4 | **+7.5** | −3.3 to +18.1 | no reopen |
+| Basilisk `c44-pass` | +63.2 | +77.9 | **+14.7** | +4.1 to +25.2 | no reopen |
+
+Per opponent, Elo from 800 games a control (`3+0.03` → `40/3`):
+
+| Opponent | Rarog | Basilisk |
+|---|---|---|
+| Stockfish 16 HCE | −99.5 → −99.5 | −27.9 → −3.5 |
+| Stockfish 11 | −48.5 → −53.8 | +34.0 → +44.5 |
+| Berserk 4.7.0 HCE | −32.7 → +20.9 | +54.3 → +86.9 |
+| Ethereal 14.40 HCE | +34.4 → +37.1 | +116.2 → +121.1 |
+| Komodo 14.1 | +56.5 → +43.2 | +139.5 → +140.5 |
+
+**Time losses: none** by any engine in 16,000 games, 8,000 at each control;
+every game ended by the rules. D.20's retry trigger did not fire.
+
+**Reading.** Neither engine rates lower under `40/3`; by rule 2 the cyclic
+control is read for both, Rarog's clock stays closed and D.20 with it.
+Both rise, and most of the rise is against one field engine: against
+Berserk 4.7.0 HCE Rarog gains 54 and Basilisk 33 at `40/3`, the shared
+shift the prediction named as the likeliest failure. That Berserk's own
+clock handling at `40/3` causes it is a hypothesis read from these rows,
+untested. Without Berserk, Rarog's Δ over
+the other four is −4.0 and Basilisk's +10.2 (from the rows above, not the
+rule, and with no interval). A rise decides nothing (rule 2); Basilisk's
+goes to Basilisk's roadmap. Not answered: CCRL's 40/15, five times longer.
+
+**Calibration.** Rarog: predicted −4 (80% band −16 to +6), read +7.5, just
+above the band; a reopen at 0.15, none. Basilisk: predicted −1 (−10 to +8),
+read +14.7, above the band; a reopen at 0.07, none. Both predictions were
+low by a similar amount (11.5 and 15.7), as a field-wide shift would make
+them. The miss is in sign for Rarog, in magnitude for both, and in
+confidence: both reads fell outside their 80% bands. The failed
+assumption is Rarog's lean, that a period's last moves at `40/3` cost the
+test engines something self-play cannot show; nothing here shows that
+cost. What moved both Δ is, as far as these rows show, on the field's
+side, which the prediction named as its likeliest failure but did not
+price into its central values. Time losses: none by the test engines at
+0.8, right; a field engine's loss at 0.3, none.
+
+Result files, in `analysis/artifacts/d22-2026-12-02/` (ignored):
+`results-match/` (eighty PGNs, logs and `.done` stamps), `results-match-voided/`,
+`replay.log`, `match-read.txt`, `match-read-provisional.txt`,
+`host-events-match.txt`, `host-events-overlap.txt`, `host-events-replay.txt`.
