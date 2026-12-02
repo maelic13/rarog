@@ -6085,6 +6085,24 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
   Falsifier and stop: a null pair away from zero, a cross-check outside
   the intervals or more forfeits than on the host rejects the lane, and
   it closes `NO_CHANGE`; the maintainer decides on adoption.
+  *Card 2026-12-02* (`analysis/d17_github_lane_2026-12-02.md`): the
+  lane is allowed in purpose (Actions may be used "to develop and test
+  your application(s)"; standard runners free and unlimited for a public
+  repository, 20 jobs at once), and its risk is volume: "excessive
+  usage", undefined, may restrict the account's hosted runners, which
+  run Rarog's CI and release pipeline. A runner thread is about 19%
+  slower than the host's (the PGO training bench, 2,516 ms against
+  2,048, one sample each); 20 jobs at two games each would play about
+  2.9 times the host's 5,170 games an hour at `3+0.03`. But the host ran
+  90.6 hours of Colosseum work from 2026-11-02 to 2026-12-02, about 14%
+  of the month with the fastchess reads, its longest SPRT 4.4 hours,
+  and about half of it could have run there (no four-thread, speed or
+  engine-library read can). Recommended: `NO_CHANGE`, low expected value
+  against an account-wide risk, not a refutation; the instrument checks
+  were designed and not run. Retry when the host is the bottleneck (busy
+  more than half of 30 days by its run records, or registered
+  one-thread work waiting more than a week), and then a second machine
+  or a self-hosted runner first.
 - **D.18 The repository pruned to the lean engine and the documents that matter — `R2` card, then `I1`; the remote's refs by the maintainer.**
   Added 2026-11-26 (maintainer request) as Phase D's last step, before
   Phase E's release qualification. The aim is that the tree and the
