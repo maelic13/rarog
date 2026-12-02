@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: D.23** (`R2`): More of the search's tables shared between threads.
+**Now: D.23.1** (`I2`): The pawn history shared between threads.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -173,7 +173,9 @@ field, about 3,475 on CCRL's Blitz scale.
 - [x] **D.21** Work the search does and never reads: the quiet stage first — NO_CHANGE 2026-12-01
     - [x] **D.21.1** The node's threat maps built where they are first needed, with the listed removals — NO_CHANGE 2026-12-01
 - [x] **D.22** Strength under a cyclic control against the field, beside plain increment: Rarog and Basilisk in one test — NO_CHANGE 2026-12-02
-- [ ] **D.23** More of the search's tables shared between threads — **RESEARCH / R2**
+- [ ] **D.23** More of the search's tables shared between threads — **R2**
+    - [ ] **D.23.1** The pawn history shared between threads — **READY_FOR_IMPLEMENTATION / I2**
+    - [ ] **D.23.2** The continuation history shared between threads — **READY_FOR_IMPLEMENTATION / I2**
 
 ## Phase E — Classical checkpoint and release
 

@@ -1,0 +1,188 @@
+diff --git a/src/search/correction.rs b/src/search/correction.rs
+index cfba09d..4a0ccb9 100644
+--- a/src/search/correction.rs
++++ b/src/search/correction.rs
+@@ -96,12 +96,26 @@ pub(super) struct CorrectionTables {
+     /// `[context two or four plies back][previous move's coloured piece and
+     /// destination]`, one table for both.
+     continuation_2: Box<[i16; CONT_SIZE]>,
++    /// D.23: writes to the shared keyed tables, to the continuation
++    /// table, and correction readings.
++    #[cfg(feature = "probes")]
++    pub(super) shared_writes: u64,
++    #[cfg(feature = "probes")]
++    pub(super) cont_writes: u64,
++    #[cfg(feature = "probes")]
++    pub(super) readings: std::cell::Cell<u64>,
+ }
+ 
+ impl Default for CorrectionTables {
+     fn default() -> Self {
+         Self {
+             continuation_2: zeroed(),
++            #[cfg(feature = "probes")]
++            shared_writes: 0,
++            #[cfg(feature = "probes")]
++            cont_writes: 0,
++            #[cfg(feature = "probes")]
++            readings: std::cell::Cell::new(0),
+         }
+     }
+ }
+@@ -158,6 +172,8 @@ impl Searcher {
+     /// and it reads no minor table.
+     pub(super) fn compact_correction(&self, board: &Board, ply: usize) -> i32 {
+         let slots = self.compact_correction_slots(board, ply);
++        #[cfg(feature = "probes")]
++        self.td.corr.readings.set(self.td.corr.readings.get() + 1);
+         let keyed = &*self.shared.corr;
+         let mut sum = i64::from(keyed.pawn[slots.pawn].load(Ordering::Relaxed))
+             + i64::from(keyed.non_pawn[0][slots.non_pawn[0]].load(Ordering::Relaxed))
+@@ -184,6 +200,12 @@ impl Searcher {
+         train_shared(&keyed.pawn[slots.pawn], bonus, keyed_max);
+         train_shared(&keyed.non_pawn[0][slots.non_pawn[0]], bonus, keyed_max);
+         train_shared(&keyed.non_pawn[1][slots.non_pawn[1]], bonus, keyed_max);
++        #[cfg(feature = "probes")]
++        {
++            self.td.corr.shared_writes += 3;
++            self.td.corr.cont_writes +=
++                slots.continuation.iter().filter(|slot| slot.is_some()).count() as u64;
++        }
+         for slot in slots.continuation.into_iter().flatten() {
+             apply_bonus(&mut self.td.corr.continuation_2[slot], bonus, cont_max);
+             #[cfg(feature = "probes")]
+diff --git a/src/search/history.rs b/src/search/history.rs
+index e87d693..3a65be5 100644
+--- a/src/search/history.rs
++++ b/src/search/history.rs
+@@ -94,6 +94,12 @@ pub(super) struct HistoryTables {
+     /// Updates since the search began, for the rates line.
+     #[cfg(feature = "probes")]
+     pub(super) updates: u64,
++    /// D.23: writes by table, quiet, noisy, pawn, continuation.
++    #[cfg(feature = "probes")]
++    pub(super) writes: [u64; 4],
++    /// D.23: reads by table, in the same order.
++    #[cfg(feature = "probes")]
++    pub(super) reads: [std::cell::Cell<u64>; 4],
+ }
+ 
+ impl Default for HistoryTables {
+@@ -109,6 +115,10 @@ impl Default for HistoryTables {
+             frozen: false,
+             #[cfg(feature = "probes")]
+             updates: 0,
++            #[cfg(feature = "probes")]
++            writes: [0; 4],
++            #[cfg(feature = "probes")]
++            reads: Default::default(),
+         }
+     }
+ }
+@@ -130,6 +140,8 @@ impl HistoryTables {
+ 
+     #[inline(always)]
+     pub(super) fn quiet(&self, threats: Bitboard, stm: Color, mv: Move) -> i32 {
++        #[cfg(feature = "probes")]
++        self.reads[0].set(self.reads[0].get() + 1);
+         let (from, to) = (mv.from_sq(), mv.to_sq());
+         i32::from(
+             self.quiet[stm as usize][usize::from(threats.contains(from))]
+@@ -147,6 +159,7 @@ impl HistoryTables {
+         #[cfg(feature = "probes")]
+         {
+             self.updates += 1;
++            self.writes[0] += 1;
+         }
+         apply_bonus(
+             &mut self.quiet[stm as usize][usize::from(threats.contains(from))]
+@@ -165,6 +178,8 @@ impl HistoryTables {
+         to: Square,
+         captured: Option<Piece>,
+     ) -> i32 {
++        #[cfg(feature = "probes")]
++        self.reads[1].set(self.reads[1].get() + 1);
+         i32::from(
+             self.noisy[piece_to(color, piece, to)][captured.map_or(6, |p| p as usize)]
+                 [usize::from(threats.contains(to))],
+@@ -188,6 +203,7 @@ impl HistoryTables {
+         #[cfg(feature = "probes")]
+         {
+             self.updates += 1;
++            self.writes[1] += 1;
+         }
+         apply_bonus(
+             &mut self.noisy[piece_to(color, piece, to)][captured.map_or(6, |p| p as usize)]
+@@ -205,6 +221,8 @@ impl HistoryTables {
+ 
+     #[inline(always)]
+     pub(super) fn pawn(&self, pawn_row: usize, color: Color, piece: Piece, to: Square) -> i32 {
++        #[cfg(feature = "probes")]
++        self.reads[2].set(self.reads[2].get() + 1);
+         i32::from(self.pawn[pawn_row + piece_to(color, piece, to)])
+     }
+ 
+@@ -224,6 +242,7 @@ impl HistoryTables {
+         #[cfg(feature = "probes")]
+         {
+             self.updates += 1;
++            self.writes[2] += 1;
+         }
+         #[cfg(any(feature = "tune", feature = "pricing"))]
+         let max = self.pawn_max;
+@@ -238,6 +257,8 @@ impl HistoryTables {
+ 
+     #[inline(always)]
+     pub(super) fn cont(&self, context: usize, color: Color, piece: Piece, to: Square) -> i32 {
++        #[cfg(feature = "probes")]
++        self.reads[3].set(self.reads[3].get() + 1);
+         i32::from(self.cont[context + piece_to(color, piece, to)])
+     }
+ 
+@@ -257,6 +278,7 @@ impl HistoryTables {
+         #[cfg(feature = "probes")]
+         {
+             self.updates += 1;
++            self.writes[3] += 1;
+         }
+         apply_bonus(
+             &mut self.cont[context + piece_to(color, piece, to)],
+diff --git a/src/search/mod.rs b/src/search/mod.rs
+index a7553fa..084d2a0 100644
+--- a/src/search/mod.rs
++++ b/src/search/mod.rs
+@@ -638,6 +638,13 @@ impl Searcher {
+             self.td.rates.clear();
+             compact::probes::seed_clear();
+             self.td.hist.updates = 0;
++            self.td.hist.writes = [0; 4];
++            for read in &self.td.hist.reads {
++                read.set(0);
++            }
++            self.td.corr.shared_writes = 0;
++            self.td.corr.cont_writes = 0;
++            self.td.corr.readings.set(0);
+         }
+         if lazy_margin_changed && age_tt {
+             self.shared.tt.clear();
+diff --git a/src/search/root.rs b/src/search/root.rs
+index 78c01d8..f9b588e 100644
+--- a/src/search/root.rs
++++ b/src/search/root.rs
+@@ -371,6 +371,16 @@ impl Searcher {
+                 .add_fired(compact::probes::Kind::Gravity, self.td.hist.updates);
+             self.notice(format_args!("{}", self.td.rates.line()));
+             self.notice(format_args!("{}", compact::probes::seed_line()));
++            let h = &self.td.hist;
++            let c = &self.td.corr;
++            self.notice(format_args!(
++                "d23 nodes={} writes q={} n={} p={} c={} corr_shared={} corr_cont={} \
++                 reads q={} n={} p={} c={} corr={}",
++                self.td.nodes, h.writes[0], h.writes[1], h.writes[2], h.writes[3],
++                c.shared_writes, c.cont_writes,
++                h.reads[0].get(), h.reads[1].get(), h.reads[2].get(), h.reads[3].get(),
++                c.readings.get()
++            ));
+         }
+         self.root_result(bestmove, pondermove, best_score, completed_depth)
+     }
