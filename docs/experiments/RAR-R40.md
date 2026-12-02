@@ -246,9 +246,30 @@ Berserk 4.7.0 HCE Rarog gains 54 and Basilisk 33 at `40/3`, the shared
 shift the prediction named as the likeliest failure. That Berserk's own
 clock handling at `40/3` causes it is a hypothesis read from these rows,
 untested. Without Berserk, Rarog's Δ over
-the other four is −4.0 and Basilisk's +10.2 (from the rows above, not the
-rule, and with no interval). A rise decides nothing (rule 2); Basilisk's
+the other four is −4.0 and Basilisk's +10.2 (not the rule; with intervals
+in *After the read*). A rise decides nothing (rule 2); Basilisk's
 goes to Basilisk's roadmap. Not answered: CCRL's 40/15, five times longer.
+
+**After the read** (2026-12-02, asked by the maintainer after the
+per-opponent rows were seen; not a rule and decides nothing): the frozen
+reader's measure and resampling (same seed), once with Berserk 4.7.0 HCE
+left out of the field and once as Basilisk's Δ less Rarog's, both engines
+resampled by the same openings (`posthoc_no_berserk.py`,
+`posthoc_pair.py`, `posthoc.txt`; the all-five lines reproduce the read).
+
+| Field | Rarog Δ | Basilisk Δ | Basilisk's Δ less Rarog's |
+|---|---|---|---|
+| All five (the rule's) | +7.5 (−3.3 to +18.1) | +14.7 (+4.1 to +25.2) | +7.2 (−7.6 to +22.3) |
+| Without Berserk | −4.0 (−16.4 to +7.9) | +10.2 (−1.6 to +21.9) | +14.2 (−2.5 to +31.7) |
+
+Without Berserk, Rarog is level between the controls (25% of resamples
+above zero) and still far from the reopen line; Basilisk leans up (96%
+above zero), its interval just reaching below zero. That Basilisk's
+clock gains more than Rarog's under `40/3` is not shown at 95% either way,
+and the two engines differ in more than their clocks. The one difference
+left between the budgets, Stockfish's growth of the cyclic share with the
+game's ply, goes to PLAN H.3 as a prior with a retry trigger (EXPERIMENTS,
+*Open retry map*), not to a step now.
 
 **Calibration.** Rarog: predicted −4 (80% band −16 to +6), read +7.5, just
 above the band; a reopen at 0.15, none. Basilisk: predicted −1 (−10 to +8),
@@ -266,4 +287,6 @@ price into its central values. Time losses: none by the test engines at
 Result files, in `analysis/artifacts/d22-2026-12-02/` (ignored):
 `results-match/` (eighty PGNs, logs and `.done` stamps), `results-match-voided/`,
 `replay.log`, `match-read.txt`, `match-read-provisional.txt`,
-`host-events-match.txt`, `host-events-overlap.txt`, `host-events-replay.txt`.
+`host-events-match.txt`, `host-events-overlap.txt`, `host-events-replay.txt`,
+and *After the read*'s `posthoc_no_berserk.py`, `posthoc_pair.py`,
+`posthoc.txt`.

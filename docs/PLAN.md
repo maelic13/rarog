@@ -6538,8 +6538,10 @@ text, and a finished parent's sub-steps, are in `docs/archive/PLAN-phaseD-done-2
   trigger did not fire and D.20 stays closed: the cyclic control is read.
   Most of the rise is against Berserk 4.7.0 HCE, where Rarog gains 54
   and Basilisk 33 at `40/3` (that Berserk's clock causes it is
-  untested); without Berserk, Rarog's Δ is −4.0 and Basilisk's +10.2
-  (descriptive, not the rule). Three runs were played
+  untested); without Berserk, Rarog's Δ is −4.0 (−16.4 to +7.9) and
+  Basilisk's +10.2 (−1.6 to +21.9), a check asked after the read, not
+  the rule. Stockfish's growth of the cyclic share with the ply goes to
+  H.3 as a prior with a retry trigger. Three runs were played
   again before the read, as the rule requires, because Windows' logs
   showed a Store update or a package clean-up during them. Not answered:
   CCRL's 40/15, five times longer. Basilisk's result goes to Basilisk.
@@ -7953,6 +7955,17 @@ labels H1–H45.
   inside the tables, where D.9.3's stall cannot occur). The bound's size
   is this step's to fit; D.9.3 changed
   nothing.
+  *From D.22 (2026-12-02; RAR-R40):* Stockfish's growth of the cyclic
+  share with the game's ply, which Basilisk runs and the one difference
+  left between its `movestogo` budget and Rarog's, is a prior here, not
+  a step. RAR-R40 read no loss for Rarog at `40/3` against the field
+  (Δ +7.5; −4.0 without Berserk, a check asked after the read), and
+  Basilisk's Δ less Rarog's, +7.2 (95% −7.6 to +22.3; +14.2 without
+  Berserk, −2.5 to +31.7), does not show that Basilisk's clock does
+  better, the engines differing in more than their clocks. Read here at
+  a cyclic control against an external engine, never as a return to the
+  even share (RAR-R37), or earlier when its trigger fires (EXPERIMENTS,
+  *Open retry map*).
   *The clock's constants are owed a fit* (from D.7.11, 2026-11-20;
   `analysis/d711_fit_2026-11-20.md`, section 1). Since D.7.9.1 the clock
   is Reckless's, and nothing in it was fitted on Rarog: the fifteen
