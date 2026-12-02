@@ -1,4 +1,4 @@
-# RAR-P73 — D.23.1's one-thread speed read: the pawn history shared between a search's threads — REGISTERED 2026-12-02, before any measured build
+# RAR-P73 — D.23.1's one-thread speed read: the pawn history shared between a search's threads — REGISTERED 2026-12-02, before any measured build; READ 2026-12-02: pass
 
 Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -6,7 +6,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   written and its tests and `bench 13` passed, before any pool is built or
   any timing is taken. The read runs only on an idle host with the
   maintainer's go-ahead.
-- Disposition: open — registered before any measured build; the read waits for an idle host.
+- Disposition: accepted — pass: no regression by step 1, **+0.50%** (+0.21% .. +0.78%) pooled-PGO NPS at one thread, two cycles, median run spread 0.51%; possibly code layout, as any move of code.
 - **Kind:** performance qualification at one thread (PLAN D.23.1) of a
   change that plays the same at one thread. Evidence layer: pooled-PGO
   `bench 13` nodes a second at one thread. Not Elo. Its four-thread
@@ -91,3 +91,32 @@ history to every thread of that one search and belong to it alone.
 
 Logs in `analysis/artifacts/d231/` (ignored): the four test logs and their
 exit codes, both benches, the smoke.
+
+## Result (read 2026-12-02, 23:42 to 23:45)
+
+- **Attempt 1 measured nothing:** `nps_read.py` refused the host before
+  step 1, a Basilisk session's count (`basilisk-c45-count`) running. The
+  read was then started by a guard
+  (`analysis/artifacts/d231/wait_then_read.sh`) once no engine, harness or
+  build process had run for 120 s, as attempt 2.
+- **Verdict: PASS** by the frozen rule at step 1: **+0.50%**, 95%
+  t-interval **+0.21% .. +0.78%**, two cycles
+  (`analysis/artifacts/d231/read-RAR-P73-2/`). Step 1 passes at −0.1% or
+  above, so step 2 did not run.
+- **The host:** CPU 1.3% and 0.2% before the two cycles, 0.3% after; no
+  disturbed cycle; median run spread **0.51%** (`run_read.py`, the
+  measure of `run_spread.py`), under the 1.0% limit, so the read is valid.
+- Per-build medians: base (`d241ff3`) 2,709,422, 2,703,504, 2,712,459,
+  2,707,498; candidate (`1b1ed90`) 2,723,413, 2,726,419, 2,722,406,
+  2,714,400.
+
+## Calibration
+
+- **The verdict held** (pass, predicted with 0.85).
+- **The magnitude missed upward:** +0.50% against a band of −0.4% to
+  +0.2%. The assumption that failed is that the extra pointer load would
+  be the change's main cost; the read shows none of it. The likeliest
+  cause of a gain is code placement or a smaller per-thread structure,
+  not the sharing itself, which cannot speed one thread: an instrument or
+  layout miss, not a mechanism. It is recorded as possibly code layout,
+  and nothing is claimed for one-thread speed beyond "no regression".
