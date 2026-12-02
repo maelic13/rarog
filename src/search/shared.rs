@@ -1,7 +1,7 @@
 //! State every search thread shares: the transposition table, the keyed
-//! correction tables, the tablebase settings, and at `Threads > 1` the pool's
-//! stop requests, node and tablebase counters, root-move scores and soft-stop
-//! votes.
+//! correction tables and the pawn history, the tablebase settings, and at
+//! `Threads > 1` the pool's stop requests, node and tablebase counters,
+//! root-move scores and soft-stop votes.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU8, AtomicU64, AtomicUsize, Ordering};
@@ -9,6 +9,24 @@ use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU8, AtomicU64, AtomicUsize,
 use crate::tt::TranspositionTable;
 
 use super::correction::SharedCorrection;
+use super::history::PawnHistory;
+
+/// The learned tables every thread of one search reads and trains, all
+/// keyed by the position's structure rather than by a thread's line.
+#[derive(Default)]
+pub(super) struct SharedTables {
+    pub(super) corr: SharedCorrection,
+    pub(super) pawn_history: PawnHistory,
+}
+
+impl SharedTables {
+    /// Forget everything, for a new game: once for the search, while no
+    /// thread of it searches.
+    pub(super) fn clear(&self) {
+        self.corr.clear();
+        self.pawn_history.clear();
+    }
+}
 
 /// Tablebase probing limits for the current search.
 pub(super) struct SyzygySettings {
@@ -51,10 +69,11 @@ pub(super) struct TbRootDecision {
 /// handle; the table and the pool context behind them are the same objects.
 pub(super) struct SearchShared {
     pub(super) tt: TranspositionTable,
-    /// The keyed correction tables. The main thread allocates them and
-    /// each helper holds a handle from its start, so a search with any
-    /// number of threads has one set; a node reads them through this field.
-    pub(super) corr: Arc<SharedCorrection>,
+    /// The keyed correction tables and the pawn history. The main thread
+    /// allocates them and each helper holds a handle from its start, so a
+    /// search with any number of threads has one set; a node reads them
+    /// through this field.
+    pub(super) tables: Arc<SharedTables>,
     /// The table's size in MiB: the size in use, which a refused `Hash` leaves
     /// unchanged.
     pub(super) hash_mb: usize,
@@ -74,16 +93,16 @@ impl Default for SearchShared {
     fn default() -> Self {
         Self::with_tables(
             TranspositionTable::default(),
-            Arc::new(SharedCorrection::default()),
+            Arc::new(SharedTables::default()),
         )
     }
 }
 
 impl SearchShared {
-    pub(super) fn with_tables(tt: TranspositionTable, corr: Arc<SharedCorrection>) -> Self {
+    pub(super) fn with_tables(tt: TranspositionTable, tables: Arc<SharedTables>) -> Self {
         Self {
             tt,
-            corr,
+            tables,
             hash_mb: 64,
             large_pages: true,
             syzygy: SyzygySettings::default(),

@@ -5,7 +5,7 @@ use crate::board::attacks::{knight_attacks_of, pawn_attacks_of};
 use crate::board::{ATTACKS, Bitboard, Board, CheckInfo, Color, Move, Piece, Threats};
 
 use super::Searcher;
-use super::history::{CONT_PLY_BACK, HistoryTables};
+use super::history::{CONT_PLY_BACK, PawnHistory};
 
 /// Squares on which a pawn lever of the side to move stands advanced:
 /// ranks 5 and 6 for White, 3 and 4 for Black.
@@ -230,7 +230,7 @@ impl Searcher {
             offense,
             check_squares,
             wall_pawns,
-            pawn_row: HistoryTables::pawn_row(board.pawn_key()),
+            pawn_row: PawnHistory::row(board.pawn_key()),
             cont,
         }
     }

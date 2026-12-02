@@ -7,7 +7,7 @@ use crate::board::{Board, Color};
 use crate::infra;
 
 use super::Searcher;
-use super::history::{CONT_SIZE, apply_bonus, piece_to};
+use super::history::{CONT_SIZE, apply_bonus, piece_to, train_shared, zeroed_shared};
 
 /// Key slots per side to move in a keyed correction table.
 const KEY_SLOTS: usize = 65_536;
@@ -27,25 +27,6 @@ fn zeroed<const N: usize>() -> Box<[i16; N]> {
         .into_boxed_slice()
         .try_into()
         .unwrap_or_else(|_| unreachable!("length is N by construction"))
-}
-
-fn zeroed_shared<const N: usize>() -> Box<[AtomicI16; N]> {
-    (0..N)
-        .map(|_| AtomicI16::new(0))
-        .collect::<Vec<_>>()
-        .into_boxed_slice()
-        .try_into()
-        .unwrap_or_else(|_| unreachable!("length is N by construction"))
-}
-
-/// Train one shared entry by the gravity formula. The load and the store
-/// are separate, so an update racing another thread's may be lost; an entry
-/// is one atomic 16-bit value, so it is never torn.
-#[inline(always)]
-fn train_shared(entry: &AtomicI16, bonus: i32, max: i32) {
-    let mut value = entry.load(Ordering::Relaxed);
-    apply_bonus(&mut value, bonus, max);
-    entry.store(value, Ordering::Relaxed);
 }
 
 #[inline(always)]
@@ -158,7 +139,7 @@ impl Searcher {
     /// and it reads no minor table.
     pub(super) fn compact_correction(&self, board: &Board, ply: usize) -> i32 {
         let slots = self.compact_correction_slots(board, ply);
-        let keyed = &*self.shared.corr;
+        let keyed = &self.shared.tables.corr;
         let mut sum = i64::from(keyed.pawn[slots.pawn].load(Ordering::Relaxed))
             + i64::from(keyed.non_pawn[0][slots.non_pawn[0]].load(Ordering::Relaxed))
             + i64::from(keyed.non_pawn[1][slots.non_pawn[1]].load(Ordering::Relaxed));
@@ -180,7 +161,7 @@ impl Searcher {
         let slots = self.compact_correction_slots(board, ply);
         let seeds = self.seeds();
         let (keyed_max, cont_max) = (seeds.corr_keyed_max, seeds.corr_cont_max);
-        let keyed = &*self.shared.corr;
+        let keyed = &self.shared.tables.corr;
         train_shared(&keyed.pawn[slots.pawn], bonus, keyed_max);
         train_shared(&keyed.non_pawn[0][slots.non_pawn[0]], bonus, keyed_max);
         train_shared(&keyed.non_pawn[1][slots.non_pawn[1]], bonus, keyed_max);

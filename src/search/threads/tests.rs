@@ -490,20 +490,20 @@ fn a_helper_holds_the_table_only_for_its_job() {
     assert_eq!(searcher.shared.tt.shared_handles(), 1);
 }
 
-/// The pool's helpers hold the main thread's keyed correction tables, so a
-/// search has one set whatever its thread count, and a helper none of its
-/// own.
+/// The pool's helpers hold the main thread's keyed correction tables and
+/// pawn history, so a search has one set whatever its thread count, and a
+/// helper none of its own.
 #[test]
-fn every_helper_holds_the_main_threads_correction_tables() {
+fn every_helper_holds_the_main_threads_shared_tables() {
     let mut options = SearchOptions::default();
     options.engine.hash_mb = 1;
     options.engine.threads = 4;
     let mut searcher = Searcher::default();
     searcher.configure(&options.engine, HashRequest::Sent);
-    assert_eq!(Arc::strong_count(&searcher.shared.corr), 4);
+    assert_eq!(Arc::strong_count(&searcher.shared.tables), 4);
     options.engine.threads = 1;
     searcher.configure(&options.engine, HashRequest::Sent);
-    assert_eq!(Arc::strong_count(&searcher.shared.corr), 1);
+    assert_eq!(Arc::strong_count(&searcher.shared.tables), 1);
 }
 
 fn test_search_result(bestmove: Move, score: i32, depth: usize) -> SearchResult {

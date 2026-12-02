@@ -656,16 +656,14 @@ fn a_search_takes_the_exchange_values_and_pawn_limit_from_the_options() {
     options.compact_seeds.exchange_value[3] = 600;
     searcher.reset_search_state(&SearchLimits::default(), &options, Color::White, 0, false);
     assert_eq!(searcher.exchange_values().as_array()[3], 600);
-    let row = history::HistoryTables::pawn_row(0);
+    let row = history::PawnHistory::row(0);
+    let pawn = &searcher.shared.tables.pawn_history;
     searcher
         .td
         .hist
-        .update_pawn(row, Color::White, Piece::Knight, Square::F3, 100_000);
+        .update_pawn(pawn, row, Color::White, Piece::Knight, Square::F3, 100_000);
     assert_eq!(
-        searcher
-            .td
-            .hist
-            .pawn(row, Color::White, Piece::Knight, Square::F3),
+        pawn.get(row, Color::White, Piece::Knight, Square::F3),
         4_096,
         "one clamped bonus saturates the table at its limit"
     );

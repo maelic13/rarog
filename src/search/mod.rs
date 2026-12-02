@@ -50,9 +50,10 @@ use crate::search::options::{
 use crate::syzygy::{self, Wdl};
 use crate::tt::TranspositionTable;
 
-use correction::SharedCorrection;
 use params::SearchParams;
-use shared::{RootBound, STOP_NONE, STOP_QUIT, STOP_SEARCH, SearchShared, TbRootDecision};
+use shared::{
+    RootBound, STOP_NONE, STOP_QUIT, STOP_SEARCH, SearchShared, SharedTables, TbRootDecision,
+};
 use stack::{PlyFrame, PlyStack};
 use thread::ThreadData;
 use threads::WorkerPool;
@@ -366,11 +367,12 @@ impl Searcher {
 
     /// A helper's searcher. It searches the pool's table, held only for each
     /// job, so what it keeps of its own between jobs is the smallest table;
-    /// the keyed correction tables are the main thread's, `corr`.
-    fn helper(corr: Arc<SharedCorrection>) -> Self {
+    /// the keyed correction tables and the pawn history are the main
+    /// thread's, `tables`.
+    fn helper(tables: Arc<SharedTables>) -> Self {
         Self {
             worker_pool: WorkerPool::default(),
-            shared: SearchShared::with_tables(TranspositionTable::new(1), corr),
+            shared: SearchShared::with_tables(TranspositionTable::new(1), tables),
             cfg: SearchConfig::default(),
             td: ThreadData::default(),
         }
@@ -393,8 +395,8 @@ impl Searcher {
         let in_use = self.shared.hash_mb;
         // The option decides each big table's backing when it is allocated,
         // so a change allocates them all again: the helpers with their own,
-        // this thread's, the search's keyed correction tables once no helper
-        // holds them, and the transposition table, released before its
+        // this thread's, the search's shared tables once no helper holds
+        // them, and the transposition table, released before its
         // replacement so that two are never held at once.
         let backing_changed = options.large_pages != self.shared.large_pages;
         if backing_changed {
@@ -402,7 +404,7 @@ impl Searcher {
             self.shared.large_pages = options.large_pages;
             self.worker_pool.stop_helpers();
             self.td.reallocate_tables();
-            self.shared.corr = Arc::new(SharedCorrection::default());
+            self.shared.tables = Arc::new(SharedTables::default());
             self.shared.tt = TranspositionTable::new(1);
             self.shared.hash_mb = 1;
         }
@@ -447,7 +449,9 @@ impl Searcher {
             }
         }
         let wanted = options.threads.saturating_sub(1);
-        let helpers = self.worker_pool.set_helper_count(wanted, &self.shared.corr);
+        let helpers = self
+            .worker_pool
+            .set_helper_count(wanted, &self.shared.tables);
         if helpers < wanted {
             self.notice(format_args!(
                 "Unable to create helper search thread {}; using {} search threads.",
@@ -483,7 +487,7 @@ impl Searcher {
     pub fn new_game(&mut self) {
         self.worker_pool.start_new_game();
         self.shared.tt.clear();
-        self.shared.corr.clear();
+        self.shared.tables.clear();
         self.reset_thread_for_new_game();
         self.worker_pool.finish_new_game();
     }

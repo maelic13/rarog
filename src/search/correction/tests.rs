@@ -143,7 +143,7 @@ fn corrected_eval_stays_out_of_the_tablebase_band() {
 #[test]
 fn the_keyed_tables_are_one_set_for_every_thread() {
     let mut main = Searcher::default();
-    let mut helper = Searcher::helper(Arc::clone(&main.shared.corr));
+    let mut helper = Searcher::helper(Arc::clone(&main.shared.tables));
     let board = Board::from_fen(FEN).expect("valid FEN");
     assert_eq!(helper.compact_correction(&board, 0), 0);
     for _ in 0..20 {
@@ -166,7 +166,7 @@ fn the_keyed_tables_are_one_set_for_every_thread() {
 #[test]
 fn the_continuation_table_is_each_threads_own() {
     let mut main = Searcher::default();
-    let mut helper = Searcher::helper(Arc::clone(&main.shared.corr));
+    let mut helper = Searcher::helper(Arc::clone(&main.shared.tables));
     let board = Board::from_fen(FEN).expect("valid FEN");
     for searcher in [&mut main, &mut helper] {
         searcher.td.stack[3].mv = Move::from_uci("e7e5").expect("valid move");
@@ -195,7 +195,7 @@ fn the_continuation_table_is_each_threads_own() {
 #[test]
 fn a_new_game_clears_the_keyed_tables_for_every_thread() {
     let mut main = Searcher::default();
-    let helper = Searcher::helper(Arc::clone(&main.shared.corr));
+    let helper = Searcher::helper(Arc::clone(&main.shared.tables));
     let board = Board::from_fen(FEN).expect("valid FEN");
     for _ in 0..20 {
         main.compact_train_correction(&board, 0, 600);
