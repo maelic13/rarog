@@ -80,11 +80,13 @@ fn tables_index_by_threat_and_colour() {
         0
     );
 
-    let pawn = PawnHistory::default();
-    let row = PawnHistory::row(0xDEAD_BEEF);
-    tables.update_pawn(&pawn, row, Color::White, Piece::Knight, Square::F3, -300);
-    assert_eq!(pawn.get(row, Color::White, Piece::Knight, Square::F3), -300);
-    assert_eq!(pawn.get(row, Color::Black, Piece::Knight, Square::F3), 0);
+    let row = HistoryTables::pawn_row(0xDEAD_BEEF);
+    tables.update_pawn(row, Color::White, Piece::Knight, Square::F3, -300);
+    assert_eq!(
+        tables.pawn(row, Color::White, Piece::Knight, Square::F3),
+        -300
+    );
+    assert_eq!(tables.pawn(row, Color::Black, Piece::Knight, Square::F3), 0);
 
     let context = cont_context(true, false, Color::Black, Piece::Pawn, Square::E5);
     tables.update_cont(context, Color::White, Piece::Knight, Square::F3, 900);
@@ -113,50 +115,7 @@ fn continuation_indexes_cover_the_table_exactly() {
         + piece_to(Color::Black, Piece::King, Square::H8);
     assert_eq!(last, CONT_SIZE - 1);
     assert_eq!(
-        PawnHistory::row(u64::MAX) + piece_to(Color::Black, Piece::King, Square::H8),
+        HistoryTables::pawn_row(u64::MAX) + piece_to(Color::Black, Piece::King, Square::H8),
         PAWN_HISTORY_SIZE * PIECE_TO_SIZE - 1
     );
-}
-
-/// The threads of one search hold one pawn history: what one trains, the
-/// other reads, in both directions, and a new game clears it for both;
-/// clearing a thread's own tables leaves it.
-#[test]
-fn the_pawn_history_is_one_table_for_every_thread() {
-    let mut main = Searcher::default();
-    let mut helper = Searcher::helper(std::sync::Arc::clone(&main.shared.tables));
-    let row = PawnHistory::row(0xDEAD_BEEF);
-    let read = |searcher: &Searcher| {
-        searcher
-            .shared
-            .tables
-            .pawn_history
-            .get(row, Color::White, Piece::Knight, Square::F3)
-    };
-    let pawn = std::sync::Arc::clone(&main.shared.tables);
-    main.td.hist.update_pawn(
-        &pawn.pawn_history,
-        row,
-        Color::White,
-        Piece::Knight,
-        Square::F3,
-        300,
-    );
-    assert_eq!(read(&helper), 300);
-    helper.td.hist.update_pawn(
-        &pawn.pawn_history,
-        row,
-        Color::White,
-        Piece::Knight,
-        Square::F3,
-        -8_000,
-    );
-    assert!(read(&main) < 0, "{}", read(&main));
-    helper.td.hist.clear();
-    assert!(
-        read(&main) < 0,
-        "a thread's own clear leaves the shared table"
-    );
-    main.new_game();
-    assert_eq!(read(&helper), 0);
 }

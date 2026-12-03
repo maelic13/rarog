@@ -1,8 +1,5 @@
-//! Move-ordering histories: threat-aware quiet and noisy tables, the
-//! pawn-structure table every thread of a search shares, continuation tables,
-//! their gravity update and the continuation helpers.
-
-use std::sync::atomic::{AtomicI16, Ordering};
+//! Move-ordering histories: threat-aware quiet and noisy tables, pawn-structure
+//! and continuation tables, their gravity update and the continuation helpers.
 
 use crate::board::{Bitboard, Board, Color, FixedList, Move, Piece, Square};
 
@@ -67,27 +64,6 @@ fn zeroed<const N: usize>() -> Box<[i16; N]> {
         .unwrap_or_else(|_| unreachable!("length is N by construction"))
 }
 
-/// Heap-allocate a zeroed table of atomic entries, for a table every
-/// thread of a search shares.
-pub(super) fn zeroed_shared<const N: usize>() -> Box<[AtomicI16; N]> {
-    (0..N)
-        .map(|_| AtomicI16::new(0))
-        .collect::<Vec<_>>()
-        .into_boxed_slice()
-        .try_into()
-        .unwrap_or_else(|_| unreachable!("length is N by construction"))
-}
-
-/// Train one shared entry by the gravity formula. The load and the store
-/// are separate, so an update racing another thread's may be lost; an entry
-/// is one atomic 16-bit value, so it is never torn.
-#[inline(always)]
-pub(super) fn train_shared(entry: &AtomicI16, bonus: i32, max: i32) {
-    let mut value = entry.load(Ordering::Relaxed);
-    apply_bonus(&mut value, bonus, max);
-    entry.store(value, Ordering::Relaxed);
-}
-
 /// `[side to move][from threatened][to threatened][from][to]`.
 type QuietTable = [[[[[i16; 64]; 64]; 2]; 2]; 2];
 
@@ -99,50 +75,12 @@ type NoisyTable = [[[i16; 2]; CAPTURED_SLOTS]; PIECE_TO_SIZE];
 static EMPTY_QUIET: QuietTable = [[[[[0; 64]; 64]; 2]; 2]; 2];
 static EMPTY_NOISY: NoisyTable = [[[0; 2]; CAPTURED_SLOTS]; PIECE_TO_SIZE];
 
-/// The pawn history of one search, which every thread of that search reads
-/// and trains: it is keyed by the pawn structure, not by a thread's line, so
-/// what one thread learns of a structure's quiet moves the others use. An
-/// entry is read with a relaxed load and trained with a relaxed load and
-/// store. It does not age between searches.
-pub(super) struct PawnHistory {
-    /// `[pawn-key slot][coloured piece and destination]`, flat.
-    table: Box<[AtomicI16; PAWN_HISTORY_SIZE * PIECE_TO_SIZE]>,
-}
-
-impl Default for PawnHistory {
-    fn default() -> Self {
-        Self {
-            table: zeroed_shared(),
-        }
-    }
-}
-
-impl PawnHistory {
-    /// Row base for this pawn structure.
-    #[inline(always)]
-    pub(super) fn row(pawn_key: u64) -> usize {
-        (crate::infra::index(pawn_key) & (PAWN_HISTORY_SIZE - 1)) * PIECE_TO_SIZE
-    }
-
-    #[inline(always)]
-    pub(super) fn get(&self, row: usize, color: Color, piece: Piece, to: Square) -> i32 {
-        i32::from(self.table[row + piece_to(color, piece, to)].load(Ordering::Relaxed))
-    }
-
-    /// Forget everything, for a new game: once for the search, while no
-    /// thread of it searches.
-    pub(super) fn clear(&self) {
-        for entry in self.table.iter() {
-            entry.store(0, Ordering::Relaxed);
-        }
-    }
-}
-
-/// One thread's move-ordering tables, and how it trains the shared pawn
-/// history. None of them age between searches.
+/// One thread's move-ordering tables. None of them age between searches.
 pub(super) struct HistoryTables {
     quiet: Box<QuietTable>,
     noisy: Box<NoisyTable>,
+    /// `[pawn-key slot][coloured piece and destination]`, flat.
+    pawn: Box<[i16; PAWN_HISTORY_SIZE * PIECE_TO_SIZE]>,
     /// `[context][coloured piece and destination]`, flat; a context is a row
     /// base from [`cont_context`].
     cont: Box<[i16; CONT_SIZE]>,
@@ -163,6 +101,7 @@ impl Default for HistoryTables {
         Self {
             quiet: Box::new(EMPTY_QUIET),
             noisy: Box::new(EMPTY_NOISY),
+            pawn: zeroed(),
             cont: zeroed(),
             #[cfg(any(feature = "tune", feature = "pricing"))]
             pawn_max: PAWN_MAX,
@@ -185,6 +124,7 @@ impl HistoryTables {
     pub(super) fn clear(&mut self) {
         *self.quiet = EMPTY_QUIET;
         *self.noisy = EMPTY_NOISY;
+        self.pawn.fill(0);
         self.cont.fill(0);
     }
 
@@ -257,12 +197,20 @@ impl HistoryTables {
         );
     }
 
-    /// Train the search's shared pawn history, under this thread's limit
-    /// and freeze.
+    /// Row base of the pawn table for this pawn structure.
+    #[inline(always)]
+    pub(super) fn pawn_row(pawn_key: u64) -> usize {
+        (crate::infra::index(pawn_key) & (PAWN_HISTORY_SIZE - 1)) * PIECE_TO_SIZE
+    }
+
+    #[inline(always)]
+    pub(super) fn pawn(&self, pawn_row: usize, color: Color, piece: Piece, to: Square) -> i32 {
+        i32::from(self.pawn[pawn_row + piece_to(color, piece, to)])
+    }
+
     #[inline(always)]
     pub(super) fn update_pawn(
         &mut self,
-        pawn: &PawnHistory,
         pawn_row: usize,
         color: Color,
         piece: Piece,
@@ -281,8 +229,8 @@ impl HistoryTables {
         let max = self.pawn_max;
         #[cfg(not(any(feature = "tune", feature = "pricing")))]
         let max = PAWN_MAX;
-        train_shared(
-            &pawn.table[pawn_row + piece_to(color, piece, to)],
+        apply_bonus(
+            &mut self.pawn[pawn_row + piece_to(color, piece, to)],
             bonus,
             max,
         );

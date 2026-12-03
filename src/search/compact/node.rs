@@ -9,7 +9,7 @@ use crate::score::{
 };
 use crate::tt::{Bound, TtProbe, TtStore};
 
-use super::super::history::{PawnHistory, SearchedMoves};
+use super::super::history::{HistoryTables, SearchedMoves};
 use super::super::movepick::{MovePicker, ScoredMoveList, diversify_root_scores};
 use super::super::node::{NodeType, NonPv, Pv, TbVerdict, tb_verdict};
 #[cfg(feature = "pricing")]
@@ -1385,32 +1385,22 @@ impl Searcher {
         let threats = self.td.stack[ply].threats;
         let best_piece = board.moving_piece(best);
         if is_quiet_move(best) {
-            let pawn_row = PawnHistory::row(board.pawn_key());
+            let pawn_row = HistoryTables::pawn_row(board.pawn_key());
             self.td
                 .hist
                 .update_quiet(threats, stm, best, amounts.quiet_bonus);
-            self.td.hist.update_pawn(
-                &self.shared.tables.pawn_history,
-                pawn_row,
-                stm,
-                best_piece,
-                best.to_sq(),
-                amounts.quiet_bonus,
-            );
+            self.td
+                .hist
+                .update_pawn(pawn_row, stm, best_piece, best.to_sq(), amounts.quiet_bonus);
             self.update_continuations(ply, stm, best_piece, best.to_sq(), amounts.cont_bonus);
             for (index, &mv) in quiets.iter().enumerate() {
                 let fade = rules::malus_fade(self.seeds(), infra::to_i32(index));
                 let piece = board.moving_piece(mv);
                 let malus = -amounts.quiet_malus * fade / 1024;
                 self.td.hist.update_quiet(threats, stm, mv, malus);
-                self.td.hist.update_pawn(
-                    &self.shared.tables.pawn_history,
-                    pawn_row,
-                    stm,
-                    piece,
-                    mv.to_sq(),
-                    malus,
-                );
+                self.td
+                    .hist
+                    .update_pawn(pawn_row, stm, piece, mv.to_sq(), malus);
                 self.update_continuations(
                     ply,
                     stm,

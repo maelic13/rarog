@@ -6,7 +6,7 @@
 use crate::board::{Bitboard, Board, CheckInfo, Move, MoveList, Piece, Threats};
 
 use super::super::Searcher;
-use super::super::history::{HistoryTables, PawnHistory};
+use super::super::history::HistoryTables;
 use super::super::movepick::{QuietContext, ROOT_TT_SCORE, ScoredMoveList, pick_next};
 use super::is_quiet_move;
 use super::rules::{
@@ -299,15 +299,8 @@ impl Searcher {
             let mut quiet_list = ScoredMoveList::new();
             for mv in quiets {
                 probe!(self, PickQuiet, true);
-                let score = compact_quiet_score(
-                    self.seeds(),
-                    board,
-                    threats,
-                    &ctx,
-                    &self.td.hist,
-                    &self.shared.tables.pawn_history,
-                    mv,
-                );
+                let score =
+                    compact_quiet_score(self.seeds(), board, threats, &ctx, &self.td.hist, mv);
                 debug_assert!(score.abs() < ROOT_ORDER_SPAN, "{score}");
                 quiet_list.push_scored(mv, score);
             }
@@ -367,7 +360,6 @@ impl Searcher {
         }
         let ctx = self.quiet_context(board, threats, ply, check_info);
         let hist = &self.td.hist;
-        let pawn = &self.shared.tables.pawn_history;
         for &mv in quiets {
             if mv == tt_move || (mv.is_promo() && mv.promo_piece() == Piece::Queen) {
                 continue;
@@ -375,7 +367,7 @@ impl Searcher {
             probe!(self, PickQuiet, true);
             out.push_scored(
                 mv,
-                compact_quiet_score(self.seeds(), board, threats, &ctx, hist, pawn, mv),
+                compact_quiet_score(self.seeds(), board, threats, &ctx, hist, mv),
             );
         }
     }
@@ -388,7 +380,6 @@ fn compact_quiet_score(
     threats: &Threats,
     ctx: &QuietContext,
     hist: &HistoryTables,
-    pawn: &PawnHistory,
     mv: Move,
 ) -> i32 {
     let piece = board.moving_piece(mv);
@@ -404,7 +395,7 @@ fn compact_quiet_score(
         seeds,
         &QuietOrderInput {
             quiet: hist.quiet(threats.all, ctx.stm, mv),
-            pawn: pawn.get(ctx.pawn_row, ctx.stm, piece, to),
+            pawn: hist.pawn(ctx.pawn_row, ctx.stm, piece, to),
             cont,
             piece: index,
             escape: ctx.threatened[index].contains(from),
