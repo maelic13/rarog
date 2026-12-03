@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: D.18** (`R2`): The repository pruned to the lean engine and the documents that matter.
+**Now: D.18** (`I1`): The repository pruned to the lean engine and the documents that matter.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -31,7 +31,7 @@ field, about 3,475 on CCRL's Blitz scale.
 
 ## Phase D — Clock, threads, robustness
 
-- [ ] **D.18** The repository pruned to the lean engine and the documents that matter — **RESEARCH / R2**
+- [ ] **D.18** The repository pruned to the lean engine and the documents that matter — **LOCAL_QUALIFIED / I1**
 
 ## Phase E — Classical checkpoint and release
 

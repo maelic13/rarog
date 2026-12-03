@@ -378,7 +378,7 @@ work are with its text in `local/docs/archive/PLAN-phase-D-2026-12-03.md`.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.18 | RESEARCH | R2 | Card read 2026-12-03 (`analysis/d18_prune_card_2026-12-03.md`). Maintainer direction and answers 2026-12-03: a lean current tree (the engine, its build, the documentation and the tools; `docs/EXPERIMENTS.md` stays), no other engine's code; route 1, the history kept and the `oracle/*` tags deleted on the remote as the step's last command; `local/` the one root for everything untracked, backed up outside Git; PLAN reduced at each phase's close. Held on one question in D.18: where a registration is frozen once record files are local |
+| D.18 | LOCAL_QUALIFIED | I1 | Decided and done 2026-12-03 on `d17` (D.18): PLAN reduced, the phase-close sweep written into the rules and run (519 files to `local/`), other engines' patches and the untracked evidence under `local/`, the oracle tags bundled. Held on the maintainer: the review of the sweep, the tags' deletion after the merge, a backup for `local/`; one folder moves when a waiting script ends |
 
 ### Current checkpoint
 
@@ -395,13 +395,13 @@ work are with its text in `local/docs/archive/PLAN-phase-D-2026-12-03.md`.
 | Evaluation deficit | **+99.2 ± 16.6 Elo at equal nodes** (RAR-O07, 2026-10-21): Stockfish's classical HCE over Rarog's frozen evaluation inside Stockfish's search, from +181.7 ± 19.0 at Phase C's start (RAR-O05), 82.5 ± 25.2 closed. The donor's remaining king signal is the index's structure (RAR-E72, RAR-E73); Phase F supersedes the classical evaluation, and an evaluation change under a fitted search follows PROCESS |
 | Speed | The adopted kernel in games at `3+0.03` 1T (RAR-M90, Colosseum CLI 0.5.0): **1.92 M** nodes a second against 2.7.0's 1.96 M in the same games (−2.5%, another build), 2.2 plies deeper (16.33 against 14.14 without mate scores) at the same 66 ms a move. Against `d7classic` (RAR-S136): level at `3+0.03` (1.83 M against 1.82 M), −3% at `10+0.1` (1.91 M against 1.97 M), +3% at four threads (8.26 M against 8.00 M). No pooled bench read across the two kernels, whose bench trees differ (D.7.14); D.7.8.12's speed pass +2.71% pooled NPS before the fit. Earlier: the C head +28.92% pooled-PGO bench NPS over the B.9 head (RAR-P39) |
 | Conversion | The adopted kernel **20.6 draws and 2.8 losses per 1,000 games** after a persistent piece-up (161 and 22 of 7,800, Poisson 95% 17.6–24.1 and 1.8–4.3; RAR-M90), against 2.7.0's 15.4 and 3.2 in RAR-M89's games; most of the rise is in the ending (131 draws against 82). The kernel also wins more (3,487 games against 3,103) and the count is a game, not a chance, so a worse rate is not shown: unresolved. Earlier: the C head 13.8 and 0.0 (RAR-M73), 2.4.0 24.4 and 5.3 |
-| Active experiment | None running. **D.23 closed `NO_CHANGE` 2026-12-03** (maintainer decision): RAR-S143, D.23.1's four-thread gate, stopped undecided at 11,136 games before the cap and withdrawn, not read; the pawn history is per thread again (`f79bd5b`); D.23.2, the continuation correction and D.23.1's retry move to H.5. **D.18's card read 2026-12-03** (`analysis/d18_prune_card_2026-12-03.md`), and the maintainer's direction the same day: a lean current tree, no other engine's code, `docs/EXPERIMENTS.md` kept, the `oracle/*` tags deleted on the remote as the step's last command, `local/` the one root for everything untracked and backed up outside Git, PLAN reduced at each phase's close; held on one question, where a registration is frozen (D.18). **D.19's card read and reviewed 2026-12-03** (RAR-R41, *Review 2026-12-03*): the stall is D.9.3's search explosion met at four threads at depth 13, not a helper defect; `ext2x` is not shown to work and is not gated; Stockfish 19 gates its singular search in two ways untried here, Reckless in none; in 18,440 four-thread gate games no clock is spent this way from a decided score. **D.19 closed `NO_CHANGE` 2026-12-03** (maintainer decision, replacing the morning's decision to repair): the behaviour of this family of searches, Reckless's too, with no cost shown in games; carried to F.6 with D.9.3's, position 15 and the two untried gates added. |
+| Active experiment | None running. **D.23 closed `NO_CHANGE` 2026-12-03** (maintainer decision): RAR-S143, D.23.1's four-thread gate, stopped undecided at 11,136 games before the cap and withdrawn, not read; the pawn history is per thread again (`f79bd5b`); D.23.2, the continuation correction and D.23.1's retry move to H.5. **D.18 done on `d17` 2026-12-03** but for the maintainer's part: the tree pruned by the first closing sweep (`f1d49f5`), no other engine's code tracked, the untracked evidence under `local/`, PLAN reduced; open are the review of the sweep, the `oracle/*` tags' deletion after the merge and a backup for `local/` (D.18). **D.19's card read and reviewed 2026-12-03** (RAR-R41, *Review 2026-12-03*): the stall is D.9.3's search explosion met at four threads at depth 13, not a helper defect; `ext2x` is not shown to work and is not gated; Stockfish 19 gates its singular search in two ways untried here, Reckless in none; in 18,440 four-thread gate games no clock is spent this way from a decided score. **D.19 closed `NO_CHANGE` 2026-12-03** (maintainer decision, replacing the morning's decision to repair): the behaviour of this family of searches, Reckless's too, with no cost shown in games; carried to F.6 with D.9.3's, position 15 and the two untried gates added. |
 
 ### Holds and obligations
 
 | Open hold / obligation | Resume or resolve when | Must be resolved before |
 |---|---|---|
-| Originality, resolved 2026-11-30 (D.11 done): what Rarog took from Reckless (AGPL-3.0 since 2026-01-26) is kept as ideas by maintainer decision 2026-11-27 (PLAN D.11.2); Reckless is not a donor or named as one in the code or the documents, and README credits it for ideas. The code is Rarog's (D.11.3.3, `43e6b35`), the patches and trace tool left the tree (D.11.3.1), and 22 of the clock's 23 constants differ from the values taken (D.11.3.4; `TmOverheadMs` 15 is the fit's own optimum). The published history still holds the untracked patches | **D.15.1** shipped `LICENSE` and Fathom's MIT notice in the archives (done 2026-12-01); **D.18** prunes the historical records and the public history that study Reckless | The release after 2.7.0 |
+| Originality, resolved 2026-11-30 (D.11 done): what Rarog took from Reckless (AGPL-3.0 since 2026-01-26) is kept as ideas by maintainer decision 2026-11-27 (PLAN D.11.2); Reckless is not a donor or named as one in the code or the documents, and README credits it for ideas. The code is Rarog's (D.11.3.3, `43e6b35`), the patches and trace tool left the tree (D.11.3.1), and 22 of the clock's 23 constants differ from the values taken (D.11.3.4; `TmOverheadMs` 15 is the fit's own optimum). The published history still holds the untracked patches | **D.15.1** shipped `LICENSE` and Fathom's MIT notice in the archives (done 2026-12-01); **D.18** pruned the tree (2026-12-03) and by maintainer decision keeps the public history, which still holds the untracked patches | The release after 2.7.0 |
 | Constants not fitted on Rarog after D.7.11 (`analysis/d711_fit_2026-11-20.md`, *What stays unfitted*): the clock's twenty-three (Rarog's since 2026-11-30: nineteen fitted, RAR-R35, three chosen and read, RAR-R36); the two thread spreads; `LazyMargin` against the new kernel; sixteen whole-unit seeds, fitted once in whole units. PROCESS's margin block is restated in the kernel's options (D.7.14, 2026-11-21) | Each at its owner step, where it is noted: the clock done at D.11.3.4 (2026-11-30); the spreads at **G.1**, on a four-thread deficit; `LazyMargin` at the next evaluation change (**E.4**, then **F.4.1**) through the margin block (69 coordinates since **D.7.14**); the whole-unit seeds at **F.6**; the eight seeds no bench reaches at **D.8.21**, open since D.7.14, which asks whether any is removed | The margin block before any evaluation change is registered; the others at their steps |
 
 Follow the earliest unblocked leaf in the register's order, which the board's Now shows.
@@ -427,202 +427,91 @@ machine and in Git's history (`docs/PLAN.md` before this change);
 `docs/HISTORY.md` lists the steps with how each closed. A step of
 Phase D that open work names is read there.
 
-- **D.18 The repository pruned to the lean engine and the documents that matter — `R2` card, then `I1`; the remote's refs by the maintainer.**
+- **D.18 The repository pruned to the lean engine and the documents that matter — `I1`; the remote's refs by the maintainer.**
   Added 2026-11-26 (maintainer request) as Phase D's last step, before
-  Phase E's release qualification. The aim is that the tree and the
-  public remote hold only the following, and nothing else:
-  - the engine and what builds, tests and releases it;
-  - the documents a user or a later developer needs;
-  - a compressed record of the history.
-  Everything no longer useful, or that does not belong under version
-  control, leaves the tree, and every snapshot or patch of another
-  engine's code leaves the tree and, as far as the maintainer decides,
-  the remote.
-  **Found on 2026-11-26** (zero games; `git ls-files`, `git ls-tree` on
-  every ref, `git ls-remote`):
-  - The repository is public. It tracks 1,106 files: `logo/` 12.2 MB in
-    11, `docs/` 4.9 MB in 450, `analysis/` 3.1 MB in 204, `tools/`
-    2.6 MB in 249, `src/` 1.45 MB in 109 and `tests/` 0.65 MB in 52. The
-    pack is 68 MB.
-  - The tags `oracle/hybrid`, `oracle/hybrid-ablate` and
-    `oracle/hybrid-diag` hold Stockfish's source (`hybrid/stockfish/`,
-    GPL-3.0, added `75d0d43` 2026-08-11).
-  - On `master` and in `v2.7.0`, `tools/oracle-hybrids/` holds three
-    patches against Reckless (AGPL-3.0), which carry its lines as
-    context, against the rule of 2026-11-23 that no patch of its source
-    enters the tree. It also holds one patch against Stockfish. On
-    `master`, `tools/donor-eval/` holds two patches against Stockfish 11
-    and 16.
-  - `vendor/fathom/` is a dependency the engine builds (MIT, with its
-    licence), not a snapshot, and stays.
-  - GitHub keeps 22 pull-request refs that the owner cannot delete.
-    Together with the release tags, they keep every commit they reach
-    readable by hash, whatever the branches hold.
-  **The card answers, before anything is removed:**
-  1. *What stays tracked:*
-     - `src/`, `tests/`, `benches/`, `xtask/` and `vendor/fathom/`;
-     - the build and CI files;
-     - the release and fingerprint tooling;
-     - README, CHANGELOG, LICENSE, the agent rules (trimmed to what the
-       kept tree needs) and PLAN (reduced to open work);
-     - HISTORY as the compressed record;
-     - those ledger records and analyses that a kept document cites or
-       that carry a measurement still in use.
-     Each kept group gets one line on why it stays.
-  2. *What goes:*
-     - the records, analyses and `tools/` scripts of closed steps that
-       nothing kept cites;
-     - the foreign patches and bridges;
-     - anything `.gitignore` says should be ignored;
-     - generated files.
-     Removal uses `git rm`, and untracking keeps the local bytes
-     (`docs/rules/evidence.md`). Nothing local is deleted without the
-     maintainer, and the ignored evidence under `local/analysis/artifacts/`
-     stays on this machine.
-  3. *The rules it touches*, each a maintainer decision:
-     - every file in `logo/` tracked;
-     - the evidence and citation rules for files that leave the tree;
-     - `tools/diag/check_citations.py`'s foreign list.
-  4. *The remote.* Three routes:
-     - Delete refs only: merged branches, and the `oracle/*` tags.
-       Deleting tags and branches is the maintainer's command. The
-       foreign material then leaves the live refs, but `v2.7.0`'s tree
-       and the pull-request refs keep what they reach.
-     - Rewrite history: `git filter-repo` removes the foreign paths from
-       every commit, followed by a forced push and GitHub Support's
-       removal of the cached pull-request refs. Every hash changes: the
-       1,486 cited in the documents, the release tags and their GitHub
-       releases, and any clone or fork.
-     - Rebuild the history and recreate the repository (added
-       2026-11-26, maintainer request). Rewrite the whole history with
-       `git filter-repo`, delete the GitHub repository, and create a new
-       one, under the same name if wanted. The rewrite removes the
-       foreign material from every commit and applies the keep list to
-       the past. It can also settle the early Lynx name, as the
-       maintainer decides.
-       - What it solves: deleting the repository removes everything
-         GitHub serves for it, the pull-request refs and unreferenced
-         commits included, with no Support request.
-       - What it does not solve: clones others made, and public
-         archives such as Software Heritage, which take removal
-         requests separately.
-       - Its costs:
-         - every hash changes, so the documents' 1,486 citations are
-           remapped from `filter-repo`'s commit map and checked by
-           `check_citations.py`;
-         - pull requests #10 onward and their discussions are lost,
-           with the documents' links to them;
-         - the releases are recreated on the rewritten tags, with
-           their binaries, which are downloaded before anything is
-           deleted, under the same tag names so that external download
-           links (CCRL's included) keep working;
-         - CI, branch protection, the description and the topics are
-           set up again, and stars and watchers are lost.
-       - Natural timing: just before the release, which is then
-         published from the new repository.
-     The card prices all three, and the maintainer chooses.
-  *Card read 2026-12-03* (`analysis/d18_prune_card_2026-12-03.md`, zero
-  games; its scripts under `local/analysis/artifacts/d18/`). Corrections to
-  the list above: the Reckless patches left the tree on 2026-11-27
-  (D.11.3.1) and stay only in `master`'s history, `v2.7.0` and pull
-  requests #17 to #24; 1,156 files are tracked, the pack 26.2 MiB.
-  - *Keep list:* a file is kept when a root (the engine, CI, the
-    rules, PROCESS, README, CHANGELOG, the logo and the chosen
-    documents) names it; a kept record's own citations are not
-    followed, since followed to the end they keep 1,116 files. With
-    PLAN's open steps, EXPERIMENTS' retry map and HISTORY's links made
-    plain IDs (A), 572 files stay (19.7 MB, 12.2 MB of it the logo)
-    and 584 go (6.3 MB): 309 records, 129 analyses, the 41 arm
-    recipes, 67 of `tools/diag/`'s files, both archive folders. With
-    HISTORY's citations (B), 690 stay; with all of PLAN (C), 788.
-  - *Foreign patches:* five against Stockfish stay tracked; E.4.3 and
-    E.4.4.1 use four. Untracked as D.11.3.1 did Reckless's, their
-    bytes kept here and their SHA-256 in the citing step.
-  - *Rules touched:* the archive rule of `docs/rules/documents.md`
-    (under A and B a closed phase's text leaves for Git's history);
-    citations of removed files as plain IDs; `check_citations.py`'s
-    lists, with four cited commits only the `oracle/*` tags reach;
-    the logo rule unchanged.
-  - *Routes priced:* 1 removes the Stockfish snapshot from the live
-    refs at one command and no hash change; 2 changes the 14 cited
-    commits from `89b4a92` on and, if Support removes PRs #17 to #24,
-    loses 206 cited commits; 3 loses the pull-request refs and with
-    them 882 of the 925 cited commits, the discussions of PRs #2 to
-    #30, and recreates 25 releases with 227 assets.
-  - *Held on a maintainer decision:* the route, the scenario and the
-    rules. Recommended: route 1 with scenario A and the Stockfish
-    patches untracked; routes 2 and 3 buy only the Reckless lines out
-    of the published commits, which D.11.3.1 decided against.
-  *Maintainer direction 2026-12-03* (after the card; quoted where in
-  the maintainer's words):
-  - "The aim is lean current repository state": what is "directly
-    necessary for the engine and its building", so that "if anyone
-    clones the repo, they get the engine and all the documentations
-    and tools".
-  - No code from other engines; "needless documents, backups and
-    other things removed".
-  - A folder such as `local/`, not part of Git, keeps anything
-    important that leaves the tree and what is built from it (an
-    oracle with the HCE, for one): "built and ready", "easily
-    back-uped but not to git". Anyone else rebuilds such a thing
-    from a written description.
-  - `docs/EXPERIMENTS.md` stays.
-  - No backup exists today for `local/analysis/artifacts/` and
-    `local/tools/results/`; the maintainer sets a location up.
-  *What that settles* (the agent's reading, confirmed with the file
-  list before anything is removed): the current tree is the aim, so
-  route 1, the history kept and the three `oracle/*` tags deleted by
-  the maintainer; and a keep list tighter than scenario A, in which
-  the record files of `docs/experiments/`, the analyses, the arm
-  recipes, the archives and the tools of closed studies go to
-  `local/`, the five Stockfish patches with them.
-  *What it breaks, repaired in the same step:*
-  - `check_dispositions.py` reads each record file against its
-    EXPERIMENTS row, and `check_freeze.py` with
-    `docs/rules/research.md` proves a registration frozen by the
-    commit that adds its record;
-  - a record a rule computes from (RAR-M10's games to a decision,
-    for one) stays tracked or gives its numbers to the rule;
-  - `docs/rules/evidence.md` and the archive rule of
-    `docs/rules/documents.md` name folders that leave;
-  - `analysis/README.md`'s index, which already lacks a row for 37
-    of the tracked analyses (checked 2026-12-03), goes or is
-    regenerated;
-  - CI's tests of the tools that go.
-  *Maintainer answers 2026-12-03* (to the four questions asked):
-  1. The three `oracle/*` tags are deleted on the remote. The
-     command comes last in the step, because the tags are still
-     leaned on: CI runs `check_citations.py`, which would fail
-     without them on the four cited commits only the tags keep
-     reachable (the card, §3 item 4); PROCESS's *Matched ablation* and the oracle tools'
-     build notes name the tags as the oracle's source; and the
-     tags' commits (one, two and four off `master`) are held by
-     nothing else, so they are bundled into `local/` first.
-  2. *Open.* Where a registration is frozen once record files are
-     local; the maintainer asked what a registration is for before
-     deciding (explained 2026-12-03). Recommended: a record stays
-     tracked while its phase is open and moves to `local/` in the
-     phase's closing sweep, its EXPERIMENTS row keeping the commit
-     that froze it, so the order stays provable from Git.
-  3. `local/` is the one root for everything untracked:
-     `local/analysis/artifacts/` and `local/tools/results/` move under it, and
-     with them every path that names them in the tools, the rules
-     and the kept documents.
-  4. PLAN is reduced at each phase's close to the open work and the
-     summaries of the phases before it; the history belongs to the
-     other documents, and PLAN stays lean because every session
-     reads it. `docs/rules/documents.md` has this for a finished
-     phase already; the moved text's destination becomes `local/`.
+  Phase E's release qualification. The card
+  (`analysis/d18_prune_card_2026-12-03.md`) was read on 2026-12-03 and
+  the step's earlier text, with the three routes it priced, is in
+  `local/docs/archive/PLAN-phase-D-2026-12-03.md`.
+  **Decided 2026-12-03 (maintainer):**
+  - The aim is a lean current tree: the engine, what builds, tests and
+    releases it, the documentation and the tools, so that a clone gets
+    exactly that. No other engine's code. `docs/EXPERIMENTS.md` stays.
+  - The history is kept (the card's route 1): nothing is rewritten, and
+    `v2.7.0` and the pull-request refs keep what they reach.
+  - `local/`, ignored by Git and backed up by the maintainer outside it,
+    is the one root for everything untracked that is worth keeping; what
+    it holds is rebuilt by anyone else from a written description.
+  - A record stays tracked while its phase is open and leaves in the
+    phase's closing sweep, with PLAN's reduction (the registration
+    question, option A).
+  - PLAN is reduced at each phase's close to the open work and the
+    summaries of the phases before it.
+  - The three `oracle/*` tags are deleted on the remote.
+  **Done 2026-12-03** (on `d17`; no engine input in any commit):
+  - *The procedure* is PROCESS, *Phase close and the local folder*, with
+    its rules in `docs/rules/evidence.md` and `docs/rules/documents.md`;
+    `tools/diag/phase_sweep.py` is the sweep and
+    `check_citations.py --prune` its companion (`07b53b3`, `781d998`,
+    `70c1d71`).
+  - *PLAN* went from 8,543 lines to 2,090 (`07b53b3` and this
+    step's close-out); HISTORY lists Phase D's steps with how each closed.
+  - *The sweep* (`f1d49f5`, parent `70c1d71`) untracked 519 of 1,159
+    files and moved them to `local/` at the same paths: 265 of 456
+    records, 111 analyses, both archive folders, the 41 arm recipes, 74
+    study scripts and data files, the dev oracle's bridge crate and the
+    copy of the UCI specification. EXPERIMENTS keeps every row.
+  - *Other engines' code* (`9d3304a`): the five patches against
+    Stockfish are under `local/`; `tools/donor-eval/build_dll.sh` reads
+    its patch there and refuses any bytes but the recorded SHA-256 (both
+    refusals and a full `sf11` build checked). E.4's steps that build the
+    donor bridge need `local/tools/donor-eval/`.
+  - *The oracle:* the three tags are bundled
+    (`local/refs/oracle-tags-2026-12-03.bundle`, verified, on `v2.3.2`),
+    `tools/oracle-hybrids/README.md` says how to bring them back and how
+    to rebuild a hybrid without them, and no tracked document cites a
+    commit only the tags reach.
+  - *The evidence roots* moved by rename: the run outputs to
+    `local/tools/results/`, the raw evidence to
+    `local/analysis/artifacts/`, and the oracle package, the reports, the
+    research notes and the analysis folder's loose text files beside them
+    under `local/`. The harness
+    scripts' defaults, help and examples and the current documents name
+    the new places; records and analyses keep the paths they were written
+    with, read under `local/`. A Colosseum dry run wrote its manifest to
+    the new root and nothing recreated the old one.
+  **Open, in this order:**
+  1. *The maintainer's review* of what the sweep took
+     (`git show --stat f1d49f5`; HISTORY's entry). A file that should
+     stay is named in the document or code that needs it and moved back
+     from `local/`.
+  2. *One folder still in its old place:* the old artifacts folder's
+     `d231` (D.23.1's builds and logs, 16 MB) was held
+     open by a script of the night of 2026-12-02 that waits for
+     RAR-S143's gate (`wait_gate_end.sh`, at most 26 hours, so until
+     about 02:30 on 2026-12-04). When it has ended the folder moves to
+     `local/analysis/artifacts/` and its line leaves `.gitignore`.
+  3. *The tags,* by the maintainer and only after this branch is on
+     `master`: `master`'s documents cite the tags' commits until then,
+     and CI's `check_citations.py` would fail on them.
+  4. *A backup location* for `local/`, which the maintainer sets up; no
+     backup exists today.
+  5. *Left where they are, for the maintainer to say:* the harness's
+     working folders, all ignored: `tools/texel/data/` (14 GB),
+     `tools/weather-factory/` (5.9 GB), the profiler's folder (0.3 GB),
+     `tools/books/`, `tools/bin/`, `tools/test_engines/`. They are inputs the scripts
+     read in place, not evidence; moving them changes every run file.
+  6. *`analysis/README.md`* indexes swept analyses as plain names and has
+     no row for 17 of the 47 tracked ones: regenerated or dropped at the
+     phase's close.
   **Done when:**
-  - the tree holds only the keep list;
-  - what left is in `local/`, ignored by Git, with a written
-    description of how to rebuild it;
-  - `check_guide.py`, `check_citations.py` and `check_rules.py` pass on
-    it;
-  - `bench 13` reads the fingerprint unchanged;
-  - CI is green;
-  - the remote commands the route needs are handed to the maintainer as
-    one runnable block, and the maintainer has run them.
+  - the maintainer has reviewed the sweep and run the tag commands;
+  - the old artifacts folder is gone and its line has left `.gitignore`;
+  - `check_guide.py`, `check_citations.py`, `check_rules.py`,
+    `check_dispositions.py` and the tools' tests pass and CI is green;
+  - Phase D then closes by the procedure it wrote: its heading
+    `CLOSED`, this text to `local/`, and a second, small sweep of what
+    only this step named.
   It removes no engine behaviour; a change to `src/` is out of scope.
 
 ## Phase E — Classical checkpoint and release
