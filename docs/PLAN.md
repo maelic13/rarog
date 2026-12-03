@@ -449,7 +449,12 @@ RAR-P58 qualified the last update (PROCESS, *Toolchain and harness notes*: the e
 tests and the lints, and the speed read registered before any build and recorded, a slowdown not
 reverting it). Done on the branch 2026-12-03 (RAR-P74): the fingerprint exact, the tests and the
 lints at zero, and the two compilers' builds the same instructions, so no timed read by the
-maintainer's decision; it reaches `master` through their pull request. The release and the start
+maintainer's decision; it reaches `master` through their pull request. With it, PROCESS's
+toolchain procedure (*Toolchain and harness notes*) compares the code before any timed read and
+surveys every minor release's features, and the 1.100 survey
+(`analysis/rust_1.100_features_2026-12-03.md`) recommends three small adoptions (`Vec::from_fn`,
+`str::trim_prefix`/`trim_suffix`, Cargo's unused-dependency lint at `deny`) and defers the
+large-page allocator's move to a custom allocator to the next big table; the maintainer decides. The release and the start
 of Phase E stay the maintainer's to decide, and no step of Phase E starts before that word.
 
 ## Phase E — Classical checkpoint and release

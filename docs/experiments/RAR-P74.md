@@ -9,7 +9,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Kind:** performance qualification of a build change. The engine source
   does not change; every build must bench **3,694,298 / EBF 2.324**, the
   development fingerprint since `64993ff`.
-- **Disposition:** accepted — the fingerprint exact on both compilers; the
+- Disposition: accepted — the fingerprint exact on both compilers; the
   PGO and plain builds of the two compilers carry the same instructions,
   placed differently; no timed read, by the maintainer's decision of
   2026-12-03, taken after registration and before any read.
@@ -231,5 +231,13 @@ moves data, and every displacement into it changes the code's bytes.
 **Lesson:** compare a compiler change's code as normalised instructions,
 never as bytes. **Unpredicted:** the deterministic pools, found while
 registering (above).
+
+**Afterwards (2026-12-03).** At the maintainer's request the comparison
+became a tracked tool, `tools/diag/code_compare.py`, which also treats
+two functions laid out without padding as the split they are and reads
+the plain builds above the same with no hand check. PROCESS's toolchain
+procedure now compares the code before any timed read and reads only
+when the instructions differ, and 1.100.0's features were surveyed
+(`analysis/rust_1.100_features_2026-12-03.md`).
 
 **Retry trigger:** the next pinned bump re-runs this row.

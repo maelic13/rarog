@@ -431,18 +431,72 @@ harness or build is running, or when the host is above 15% CPU, and
 
 xtask takes `llvm-profdata` and the other LLVM tools from the toolchain's own
 `llvm-tools` before PATH: the raw profile format follows rustc's LLVM, and an
-MSYS2 LLVM on PATH refused rustc 1.99's profiles (RAR-P36). A pinned bump
-that crosses an LLVM major is a speed change to read, not a formality: 1.98.1
-to 1.99.1 (LLVM 22 to 23) cost 1.6% at the same fingerprint (RAR-P37), all
-of it code generation (plain builds −3.6%, RAR-P38). **Maintainer decision
-2026-10-21:** Rarog follows the latest stable Rust whenever possible; a bump
-is qualified and its speed read and recorded, and a measured slowdown does
-not revert it. 1.99.1 to 1.100.0, an LLVM patch step, cost 0.24% with a
-profile and about the same without (RAR-P58). 1.100.0 to 1.100.1, a point
-release on the same LLVM, compiled to the same instructions at shifted
-addresses, so no timed read was run (RAR-P74, maintainer decision
-2026-12-03). Two compilers' code is compared as normalised instructions,
-never as bytes: data that moves changes every displacement into it.
+MSYS2 LLVM on PATH refused rustc 1.99's profiles (RAR-P36).
+
+**Toolchain updates.** Rarog follows the latest stable Rust whenever
+possible; a bump is qualified and recorded, and a measured slowdown does not
+revert it (maintainer decision 2026-10-21). It is measured only when its code
+differs, and every minor release it crosses is surveyed for features worth
+using (maintainer decision 2026-12-03). A bump is a between-units change on
+its own branch with a ledger row; RAR-P74 is the model. In order:
+
+1. **Read the release notes** (doc.rust-lang.org/stable/releases.html) of
+   every release from the pin to the new one, and `rustc -Vv` of both for
+   the LLVM version. A minor release (`1.x.0`) brings features; a point
+   release (`1.x.y`) brings fixes only.
+2. **Survey the features of every minor release crossed.** Each item of the
+   notes' Language, Compiler, Libraries, Stabilized APIs, Cargo and
+   Compatibility sections is held against the tree (`src/`, `tests/`,
+   `benches/`, `build.rs`, `xtask/` and the tool crates under `tools/`):
+   `rg` for the pattern it replaces or the problem it solves, a probe
+   compiled on the new compiler for any form in doubt, and clippy's
+   `pedantic` and `nursery` sets run once for lints that point to new APIs.
+   The verdict on each (adopt, defer with its trigger, or no use), with its
+   sites and what it would give, simplification included, goes to
+   `analysis/rust_<version>_features_<date>.md` and to the maintainer as a
+   recommendation (`analysis/rust_1.100_features_2026-12-03.md` is the
+   model). An adoption is its own commit after the pin, never in it,
+   qualified by what it touches: a neutral engine change reproduces the
+   fingerprint, and one in per-node code also takes the no-regression read.
+3. **Register** the ledger row before any build: both compilers, the
+   fingerprint, and the prediction whether the instructions change.
+4. **Qualify on the new compiler**, each once on the final state:
+   `cargo fmt --check`; `cargo clippy --all-features --all-targets`,
+   `cargo clippy --all-targets` and `cargo clippy -p xtask --all-targets`
+   at zero warnings; `cargo test` debug and `--release`; `cargo test
+   --release --features texel --lib` and `--features tune --lib`; `cargo
+   test -p xtask`; `cargo build --release` then `bench 13` at the
+   fingerprint; `tools/build_test.ps1` for the xtask PGO path. A lint or
+   test the new compiler fails is fixed in its own exact commit before the
+   pin; a fix that would change behaviour stops the bump. The pin commit
+   changes `rust-toolchain.toml`'s channel and, at a minor release,
+   `rust-version` in `Cargo.toml` and `tools/donor-eval/bridge/Cargo.toml`.
+5. **Compare the code before any timed read.** Two pext PGO builds and two
+   plain builds a compiler, from clean trees: the base at the registration,
+   before the pin, the candidate at the pin (`tools/nps_build_pool.ps1
+   -Arch pext -Builds 2 -ExpectFingerprint <n> -OutDir <dir>`, and again
+   with `-NoPgo`). Then `python tools/diag/code_compare.py <base pool>
+   <candidate pool>` for each mode, which first refuses a pool that is not
+   one image. Bytes are no test: a compiler that changes no code generation
+   still moves data, and every displacement into it changes the code's bytes
+   (RAR-P74).
+   - **The same instructions in both modes:** no timed read. The record says
+     so and how much moved; what placement alone does is not measured, and
+     that is accepted.
+   - **Different instructions:** the PGO no-regression read of *NPS work*
+     below, on an idle host, with its pools built as that paragraph says;
+     the plain read only when the maintainer asks to localise a change.
+6. **Record** the result and calibration in the ledger row; PLAN's
+   *Fingerprint* and *Development head* rows name the compiler; one
+   `[Unreleased]` changelog line, "Building from source needs Rust
+   <version>", replaces an earlier one in that section.
+
+What bumps have cost: 1.98.1 to 1.99.1 (LLVM 22 to 23) 1.6% at the same
+fingerprint (RAR-P37), all of it code generation (plain builds −3.6%,
+RAR-P38); 1.99.1 to 1.100.0, an LLVM patch step, 0.24% with a profile and
+about the same without (RAR-P58); 1.100.0 to 1.100.1, a point release on the
+same LLVM, the same instructions at shifted addresses, not read (RAR-P74). A
+bump across an LLVM major is a speed change to expect, not a formality.
 
 If a PGO build dies with "target must match host", the rustup default host has
 drifted to windows-gnu, so the pinned toolchain resolves to its gnu variant
