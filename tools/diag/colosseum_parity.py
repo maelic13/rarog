@@ -5,8 +5,8 @@ The two harnesses are only interchangeable if they resolve the same conditions.
 reports every field that differs.
 
     python tools/diag/colosseum_parity.py \
-        --manifest tools/results/sprt_<a>_vs_<b>_<stamp>.manifest.txt \
-        --dry-run  tools/results/colosseum_sprt_<name>_<stamp>.dry-run.json
+        --manifest local/tools/results/sprt_<a>_vs_<b>_<stamp>.manifest.txt \
+        --dry-run  local/tools/results/colosseum_sprt_<name>_<stamp>.dry-run.json
 
 Exit status 0 means every comparable field agreed; 1 means at least one did not,
 and each one is printed. `--json` emits the full comparison instead.

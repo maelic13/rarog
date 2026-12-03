@@ -29,10 +29,10 @@ Example:
       --csv tools/texel/data/hce-v3-tb/validation.csv \
       --oracle tools/test_engines/oracle-hybrid-2.4.0/rarog-stockfish-hce-hybrid.exe \
       --sf11 D:/chess/engines/stockfish/stockfish-11-x64-bmi2.exe \
-      --out tools/results/donor-residual-<date>
+      --out local/tools/results/donor-residual-<date>
   python tools/diag/donor_residual.py analyse \
-      --scores tools/results/donor-residual-<date>/scores.csv \
-      --out tools/results/donor-residual-<date>/report.json
+      --scores local/tools/results/donor-residual-<date>/scores.csv \
+      --out local/tools/results/donor-residual-<date>/report.json
 """
 
 from __future__ import annotations

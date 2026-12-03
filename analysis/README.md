@@ -6,10 +6,10 @@ machine. Other machines run macOS and Windows-on-ARM compatibility checks.
 Git retains the Markdown analyses, decisions, experiment recipes and result
 summaries needed to develop Rarog. The following are local-only and ignored:
 
-- `analysis/artifacts/`: raw results, manifests, frozen experimental adapters,
+- `local/analysis/artifacts/`: raw results, manifests, frozen experimental adapters,
   candidate patches/vectors, validation logs and compressed evidence bundles.
 - `analysis/*.txt`: standalone generated measurement reports.
-- `tools/results/` and the existing ignored build/data directories: run outputs,
+- `local/tools/results/` and the existing ignored build/data directories: run outputs,
   executables, profiling traces and other generated material.
 - `hybrid/`: the frozen oracle package the ledger's oracle rows ran (its
   executable and evaluation DLL, identified by hash in PLAN A.2.2's record).

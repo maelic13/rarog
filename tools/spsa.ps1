@@ -67,7 +67,7 @@ is 0.002, the same order. Larger = hotter = more late wander.
     StopAfter is the session stop target.
 
 .PARAMETER LogFile
-    Override the full-log path. Default tools\results\spsa_<ConfigGroup>.log.
+    Override the full-log path. Default local\tools\results\spsa_<ConfigGroup>.log.
 
 .EXAMPLE
     # Fresh setup + run, one command:
@@ -149,7 +149,11 @@ $watch     = Join-Path $PSScriptRoot "watch.ps1"
 # extension (cutechess.py: format={book.split('.')[-1]}), so the EPD works
 # unmodified — and keeps SPSA on the same book as sprt.ps1 (PLAN principle #7).
 $book      = Join-Path $PSScriptRoot "books\UHO_Lichess_4852_v1.epd"
-if ($LogFile -eq "") { $LogFile = Join-Path $PSScriptRoot "results\spsa_$ConfigGroup.log" }
+if ($LogFile -eq "") {
+    $resultsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "local\tools\results"
+    New-Item -ItemType Directory -Force -Path $resultsDir | Out-Null
+    $LogFile = Join-Path $resultsDir "spsa_$ConfigGroup.log"
+}
 
 # ─── Setup ────────────────────────────────────────────────────────────────
 if (-not $LaunchOnly) {

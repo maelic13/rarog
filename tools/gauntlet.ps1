@@ -132,7 +132,7 @@ foreach ($p in @($rarog22, $sf, $rarog21, $rarog20, $bas16, $bas15, $critter, $f
     if (-not (Test-Path $p)) { throw "Not found: $p" }
 }
 
-$resultsDir = Join-Path $PSScriptRoot "results"
+$resultsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "local\tools\results"
 New-Item -ItemType Directory -Force -Path $resultsDir | Out-Null
 $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $pgnOut    = Join-Path $resultsDir "gauntlet_rarog220_${timestamp}.pgn"

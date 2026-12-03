@@ -12,14 +12,14 @@ harness-neutral, and readable by anything in ten years. Export once, hash the
 result, and cite the hash.
 
 WHAT GOES WHERE. The PGN is raw evidence: it belongs in ignored local storage
-(`analysis/artifacts/`, `tools/results/`) or your own backups, NEVER in Git -
+(`local/analysis/artifacts/`, `local/tools/results/`) or your own backups, NEVER in Git -
 expect roughly 5 KB per game. What belongs in Git is this tool, the manifest's
 hash, and whatever small frozen summary a downstream tool produces.
 
 Usage:
   python tools/diag/export_tournament_pgn.py \\
       --tournament 41768fe9-fa35-43fc-99c8-ab42360e7361 \\
-      --out analysis/artifacts/conversion-41768fe9.pgn
+      --out local/analysis/artifacts/conversion-41768fe9.pgn
 
 The database is opened READ-ONLY. `--db` defaults to Colosseum's standard
 location on this machine and can point anywhere.

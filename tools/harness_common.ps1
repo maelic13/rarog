@@ -469,7 +469,7 @@ function Assert-NoMatchAnomaly {
 
     # ZERO TOLERANCE. A crash, an illegal move, a dropped engine or a protocol
     # error is never normal on this harness: across every stored gate log in
-    # tools/results, not one Rarog match has produced any of them. If one
+    # local/tools/results, not one Rarog match has produced any of them. If one
     # appears, the match is describing a broken engine or a broken runner.
     $hard = Select-String -LiteralPath $LogPath `
         -Pattern '(?i)(crashed:\s*[1-9]|disconnect|illegal move|protocol error)' `

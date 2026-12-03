@@ -51,7 +51,7 @@ A module is skipped only because no trigger fired, never to save time.
 ### `docs/rules/evidence.md`
 - Scope: where evidence lives, how a commit is cited and preserved, branches and tags.
 - Kind: provenance work; a phase close.
-- Paths: `analysis/`, `tools/results/`, `tools/diag/citation_foreign.tsv`, `.gitignore`, `.gitattributes`.
+- Paths: `analysis/`, `tools/diag/citation_foreign.tsv`, `tools/diag/phase_sweep.py`, `.gitignore`, `.gitattributes`.
 - Before: writing a commit hash, branch or tag into a document; deleting or keeping a branch; deleting a tag; `git add -f`, `git rm` or untracking a file; archiving a binary, log or run output; asking for a pull request.
 
 ## Classify the work

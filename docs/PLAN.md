@@ -248,7 +248,7 @@ order and acceptance in this roadmap.
      to the agent's review on condition of a stated and valid reason).
    - **Curvature sweep before any SPSA:** a checklist item with its own
      evidence path, `analysis/<leaf>_sweep_<date>.md` with raw results under
-     `tools/results/`. Five registered coordinates each run at 0.5x, 0.75x,
+     `local/tools/results/`. Five registered coordinates each run at 0.5x, 0.75x,
      1x, 1.5x and 2x, with `bench 13` and WAC at 100k per point. The
      classification is frozen before the first point, as in
      `analysis/b223_sweep_2026-09-15.md`. Flat or monotone on all five skips
@@ -477,7 +477,7 @@ Phase D that open work names is read there.
      - generated files.
      Removal uses `git rm`, and untracking keeps the local bytes
      (`docs/rules/evidence.md`). Nothing local is deleted without the
-     maintainer, and the ignored evidence under `analysis/artifacts/`
+     maintainer, and the ignored evidence under `local/analysis/artifacts/`
      stays on this machine.
   3. *The rules it touches*, each a maintainer decision:
      - every file in `logo/` tracked;
@@ -522,7 +522,7 @@ Phase D that open work names is read there.
          published from the new repository.
      The card prices all three, and the maintainer chooses.
   *Card read 2026-12-03* (`analysis/d18_prune_card_2026-12-03.md`, zero
-  games; its scripts under `analysis/artifacts/d18/`). Corrections to
+  games; its scripts under `local/analysis/artifacts/d18/`). Corrections to
   the list above: the Reckless patches left the tree on 2026-11-27
   (D.11.3.1) and stay only in `master`'s history, `v2.7.0` and pull
   requests #17 to #24; 1,156 files are tracked, the pack 26.2 MiB.
@@ -567,8 +567,8 @@ Phase D that open work names is read there.
     back-uped but not to git". Anyone else rebuilds such a thing
     from a written description.
   - `docs/EXPERIMENTS.md` stays.
-  - No backup exists today for `analysis/artifacts/` and
-    `tools/results/`; the maintainer sets a location up.
+  - No backup exists today for `local/analysis/artifacts/` and
+    `local/tools/results/`; the maintainer sets a location up.
   *What that settles* (the agent's reading, confirmed with the file
   list before anything is removed): the current tree is the aim, so
   route 1, the history kept and the three `oracle/*` tags deleted by
@@ -605,7 +605,7 @@ Phase D that open work names is read there.
      phase's closing sweep, its EXPERIMENTS row keeping the commit
      that froze it, so the order stays provable from Git.
   3. `local/` is the one root for everything untracked:
-     `analysis/artifacts/` and `tools/results/` move under it, and
+     `local/analysis/artifacts/` and `local/tools/results/` move under it, and
      with them every path that names them in the tools, the rules
      and the kept documents.
   4. PLAN is reduced at each phase's close to the open work and the
@@ -1158,7 +1158,7 @@ Phase D that open work names is read there.
       positions comes first (RAR-E36's drawn-overclaim method), D.6.10's
       families with it: 15% of the kernel's games reach a pawnless family
       Stockfish 11 scales and Rarog does not
-      (`analysis/artifacts/d610-review-2026-11-22/`). Then repairs grouped by
+      (`local/analysis/artifacts/d610-review-2026-11-22/`). Then repairs grouped by
       the families they touch, each gated as a repair (`docs/rules/gating.md`).
       E.4.0 decided a rebuild (2026-11-24): these are its endgame
       cluster. Most of the items are Rarog's departures from
@@ -1733,7 +1733,7 @@ carries the architecture (F.6).
       during the search, generalises `search/correction.rs` and waits on the
       first two. *Evidence and priors.* A prior-art search on 2026-11-23
       found close relatives only and no engine or paper doing either form
-      (notes in `analysis/artifacts/two-timescale-eval-2026-11-23/`; Discord,
+      (notes in `local/analysis/artifacts/two-timescale-eval-2026-11-23/`; Discord,
       Fishtest's test names and the shogi and xiangqi repositories were not
       searched, so this is "not found", not "untried"). Relatives: output
       buckets, Stockfish's dual net (retired in Stockfish 19), Ethereal's

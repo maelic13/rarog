@@ -16,8 +16,8 @@ sub-terms and the danger index without each of its components, and compares
 held-out outcome models exactly as `donor_residual.py` does (two folds,
 logistic with an intercept, gain in percent of Rarog's held-out squared error).
 
-  python tools/diag/king_subterms.py collect --scores tools/results/donor-residual-20261005/scores.csv \
-      --sf <instrumented stockfish.exe> --out tools/results/king-subterms-20261006
+  python tools/diag/king_subterms.py collect --scores local/tools/results/donor-residual-20261005/scores.csv \
+      --sf <instrumented stockfish.exe> --out local/tools/results/king-subterms-20261006
   python tools/diag/king_subterms.py analyse --dump .../ksdump.csv --out .../report.json
 
 Static outcome loss ranks questions and accepts nothing.

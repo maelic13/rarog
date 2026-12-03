@@ -145,11 +145,11 @@
         -EngineA tools/test_engines/<candidate>.exe `
         -EngineB tools/test_engines/<baseline>.exe `
         -NameA candidate -NameB baseline `
-        -MaxPairs 24000 -Seed 7 -Dir tools/results/<experiment>
+        -MaxPairs 24000 -Seed 7 -Dir local/tools/results/<experiment>
 
 .EXAMPLE
     ./tools/colosseum.ps1 -Mode spsa -Engine tools/test_engines/<tune build>.exe `
-        -ConfigGroup <group> -Ceiling 6000 -Seed 7 -Dir tools/results/<experiment>
+        -ConfigGroup <group> -Ceiling 6000 -Seed 7 -Dir local/tools/results/<experiment>
 #>
 param(
     [ValidateSet("sprt", "match", "calibrate", "spsa", "gauntlet")][string]$Mode = "sprt",
@@ -579,7 +579,7 @@ if ($ExtraArgs.Count -gt 0) { $commandArgs += $ExtraArgs }
 # ─── Guard 9: the configuration Colosseum resolves is Rarog's policy ──────
 # Read from the CLI's own dry run, not from the run file: what matters is what
 # the runner decided, after inheritance, overrides and topology.
-$resultsDir = Join-Path $PSScriptRoot "results"
+$resultsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "local\tools\results"
 New-Item -ItemType Directory -Force -Path $resultsDir | Out-Null
 $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $label = Split-Path $Dir -Leaf

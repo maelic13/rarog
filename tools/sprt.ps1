@@ -526,7 +526,7 @@ $fcInfo = Assert-AffinityFastchess -Path $fastchess
 # so -Book can point at either the UHO EPD or a legacy PGN book.
 $bookFormat = if ([System.IO.Path]::GetExtension($Book) -ieq ".epd") { "epd" } else { "pgn" }
 
-$resultsDir = Join-Path $PSScriptRoot "results"
+$resultsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "local\tools\results"
 New-Item -ItemType Directory -Force -Path $resultsDir | Out-Null
 $timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $pgnOut    = Join-Path $resultsDir "sprt_${NameA}_vs_${NameB}_${timestamp}.pgn"
@@ -537,7 +537,7 @@ $manifestPath = [System.IO.Path]::ChangeExtension($pgnOut, ".manifest.txt")
 # to each binary) into the result dir, so the result is permanently
 # self-describing: which SHA vs which SHA, both bench fingerprints, dirty
 # flags. Warn-not-fail on absence — pre-9.7 binaries have no manifest.
-# Local-only: tools/results/ is gitignored; nothing here reaches a release.
+# Local-only: local/tools/results/ is gitignored; nothing here reaches a release.
 $engineManifests = @{}
 foreach ($pair in @(@($EngineA, $NameA), @($EngineB, $NameB))) {
     $kind = if ($CategoricalTuneBuild) { "tune" } else { "gate" }

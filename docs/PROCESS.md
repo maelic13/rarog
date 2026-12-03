@@ -692,7 +692,7 @@ fit on the same corpus defers it to its registration, which reads it after
 the games if it needs it (`-DeferFrozenTest`, the handbook's *A dataset fitted
 more than once*; maintainer decision 2026-10-08). All logs,
 vectors, settings, hashes, support/cohort reports, source patch and candidate
-binary are retained under `tools/results/hce-fit-<timestamp>/`; source and the
+binary are retained under `local/tools/results/hce-fit-<timestamp>/`; source and the
 normal release binary are restored. Review those artifacts before applying a
 patch or registering games. The command itself supplies no strength verdict.
 
@@ -709,14 +709,14 @@ PLAN Phase C's cluster shape carries them for Phase C):
 
 1. **Static screens.** The donor-direction residual
    (`tools/diag/donor_residual.py`) and the full-against-played loss by
-   |score| band (`analysis/artifacts/c03-lazy/full_vs_played.py`'s method;
+   |score| band (`local/analysis/artifacts/c03-lazy/full_vs_played.py`'s method;
    the full side is `rarog-texel --dump-scores <csv> <out> --full`, the
    played side the same command without `--full`);
    record the candidate's magnitude distribution against the head's. A
    candidate that moves the distribution is flagged before any game.
 2. **Tree read.** About 70 positions from the latest gate's games, depth
    12, both arms from a cleared table, the per-position ratio distribution
-   and the correction-residual counters (`analysis/artifacts/c03-lazy/lazy_tree.py`'s
+   and the correction-residual counters (`local/analysis/artifacts/c03-lazy/lazy_tree.py`'s
    method). `bench 13` under-reads it (3.2% against 8.1%).
 3. **Gate 1.** SPRT `[0,3]` at `3+0.03`, search unchanged.
 4. **Margin block**, when gate 1 fails or step 1 or 2 flagged the
@@ -957,6 +957,7 @@ and recipes it keeps them in the tree.
 |---|---|---|
 | Swept records, analyses, recipes and study scripts; closed phases' PLAN text | the path each had in the tree; PLAN text in `docs/archive/` | Git's history: every file of a sweep is in the sweep's parent commit, which HISTORY names (`git show <parent>:<path>`); the parent is a branch's commit and stays reachable under its pull request (`docs/rules/evidence.md`, *Cited commits*). PLAN's text is `docs/PLAN.md` at the commit HISTORY names for the phase |
 | Patches against another engine (the donor-eval bridge, the dev oracle hybrid, the king-term instruments) | the path each had under `tools/` | the README or docstring beside the tool that applies it names the file, its SHA-256, what it applies to and what it adds; each is also in Git's history, last on `master` at `60b37dd` |
+| Run outputs and raw evidence: games, logs, binaries, build pools, traces, one study's scripts | `tools/results/<run>/` and `analysis/artifacts/<name>/`, the places the harness writes to | nothing: they exist on the development machine and in its backup only. The tracked record carries the result, the recipe and the hashes, which is what a rerun needs |
 | The classical oracle hybrid: its three tags as a bundle, its Stockfish tree and its built binaries | `refs/oracle-tags-2026-12-03.bundle`, `hybrid/` | `tools/oracle-hybrids/README.md` describes the hybrid well enough to build one again; the tags' own bytes are nowhere else once the tags are deleted |
 
 ### Release
@@ -1145,22 +1146,22 @@ cargo xtask verify-isa
 # EXPECTED value, before any game is played.
 ./tools/colosseum.ps1 -Mode sprt -EngineA <candidate.exe> -EngineB <baseline.exe> `
   -NameA candidate -NameB baseline -MaxPairs <cap> -Seed <n> `
-  -ExpectRevision <sha> -Dir tools/results/<experiment>
+  -ExpectRevision <sha> -Dir local/tools/results/<experiment>
 
 # A measurement with an interval, which decides nothing, except as the
 # registered 2,000-game harm read of docs/rules/gating.md's second repair case
 ./tools/colosseum.ps1 -Mode match -EngineA <a.exe> -EngineB <b.exe> `
-  -Games 2000 -Seed <n> -Dir tools/results/<name>
+  -Games 2000 -Seed <n> -Dir local/tools/results/<name>
 
 # A tune (PLAN rule 7c): one run to its ceiling, 15 slots, 30 games an
 # iteration, read at 2,000 and every 1,000 after; the same command resumes it
 python tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling 6000
 ./tools/colosseum.ps1 -Mode spsa -Engine <tune.exe> -ConfigGroup <group> `
-  -Ceiling 6000 -Seed <n> -Dir tools/results/<experiment>
+  -Ceiling 6000 -Seed <n> -Dir local/tools/results/<experiment>
 
 # Null pair, only after a scheduler or topology change (RAR-M03), never for a re-pin
 ./tools/colosseum.ps1 -Mode calibrate -EngineA <same.exe> -EngineB <same.exe> `
-  -Seed <n> -Dir tools/results/<name>
+  -Seed <n> -Dir local/tools/results/<name>
 ```
 
 ```powershell
@@ -1178,11 +1179,11 @@ python tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling 6000
 # Test/tune binaries, the SPSA coverage audit, and the harness's own checks
 ./tools/build_test.ps1 -Suffix <s>
 # Pooled-PGO NPS: four builds an arm from a clean tree, then the two-step read
-./tools/nps_build_pool.ps1 -Arch pext -Builds 4 -OutDir analysis/artifacts/<name>/pool -ExpectFingerprint 11171726
-python tools/nps_read.py --base <base pool> --cand <cand pool> --out analysis/artifacts/<name>/read --label "<experiment>"
-python tools/nps_read.py --extend analysis/artifacts/<name>/read
+./tools/nps_build_pool.ps1 -Arch pext -Builds 4 -OutDir local/analysis/artifacts/<name>/pool -ExpectFingerprint 11171726
+python tools/nps_read.py --base <base pool> --cand <cand pool> --out local/analysis/artifacts/<name>/read --label "<experiment>"
+python tools/nps_read.py --extend local/analysis/artifacts/<name>/read
 # The game-position read: the same pools and steps on the frozen set (D.16.1)
-python tools/nps_read.py --base <base pool> --cand <cand pool> --positions tools/nps_positions_v1.jsonl --out analysis/artifacts/<name>/games --label "<experiment>"
+python tools/nps_read.py --base <base pool> --cand <cand pool> --positions tools/nps_positions_v1.jsonl --out local/analysis/artifacts/<name>/games --label "<experiment>"
 ./tools/audit_spsa_coverage.ps1
 pwsh -NoProfile -File tools/diag/test_colosseum_guards.ps1
 python -m unittest discover -s tools/diag -p "test_colosseum_parity.py"

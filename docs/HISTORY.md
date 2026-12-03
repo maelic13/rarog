@@ -88,7 +88,14 @@ leaf continues here, this is the mapping; everything else is history.
   `70c1d71`** (`git show 70c1d71:<path>`), whatever happens to `local/`.
   The five patches against Stockfish (`tools/donor-eval/`,
   `tools/oracle-hybrids/`, `tools/diag/patches/`) left in the next commit
-  and are in `70c1d71` and on `master` at `60b37dd`.
+  and are in `70c1d71` and on `master` at `60b37dd`. The untracked
+  evidence moved under `local/` the same day by rename, 19 GB of run
+  outputs from `tools/results/` and 11 GB of raw evidence from
+  `analysis/artifacts/`, with the oracle package, and the harness writes
+  there since. **A record or analysis written before this date names those
+  folders by their old paths: read them under `local/`.** The three
+  `oracle/*` tags, which held a snapshot of Stockfish, were bundled into
+  `local/refs/` for deletion.
 
 - **2026-12-03 — Phase D's text left PLAN (D.18).** PLAN had reached
   8,543 lines and 644 KB, most of it closed steps every session paid to

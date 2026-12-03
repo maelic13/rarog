@@ -6,7 +6,7 @@
 #   colosseum-cli --run-file tools/colosseum/gauntlet.toml \
 #     --format gauntlet --engine <newcomer.exe> --label "..." --rating <n> \
 #     --engine <opponent.exe> --label "..." --rating <n> --fixed 2:<rating> \
-#     --games-per-pair 2 --cycles <n> --seed <n> --dir tools/results/<name>
+#     --games-per-pair 2 --cycles <n> --seed <n> --dir local/tools/results/<name>
 #
 # Each slot keeps its engine processes from game to game, as every other run
 # does (inherited from common.toml). Foreign engines that predate a 20 ms

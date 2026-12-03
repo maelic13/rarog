@@ -38,13 +38,13 @@ foreach ($required in @($EngineA, $EngineB, $TuneEngine)) {
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("rarog-guards-" + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $scratch | Out-Null
 # A tune reads the rule 7c conversion of its surface beside its run file. The
-# suite generates one for d76fit inside the ignored tools/results, where the
+# suite generates one for d76fit inside the ignored local/tools/results, where the
 # run file's relative path to the tune policy resolves, and checks it there.
-$surfaceScratch = Join-Path $repo ("tools\results\guards-surface-" + [guid]::NewGuid())
+$surfaceScratch = Join-Path $repo ("local\tools\results\guards-surface-" + [guid]::NewGuid())
 & (Get-RarogPython) (Join-Path $repo "tools\spsa_config_to_colosseum.py") d76fit --rule7c --ceiling 6000 --out $surfaceScratch | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Could not generate the rule 7c surface the tune cases need." }
 # A block-form conversion of the same surface, which a tune must refuse.
-$blockScratch = Join-Path $repo ("tools\results\guards-block-" + [guid]::NewGuid())
+$blockScratch = Join-Path $repo ("local\tools\results\guards-block-" + [guid]::NewGuid())
 & (Get-RarogPython) (Join-Path $repo "tools\spsa_config_to_colosseum.py") d76fit --iterations 2000 --out $blockScratch | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Could not generate the block-form surface." }
 

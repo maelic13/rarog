@@ -16,7 +16,7 @@ weight, the weak ring squares, the unsafe checks, the blockers, the
 king-adjacent attacks, the safe checks by rook, queen, bishop and knight, and
 the ring size.
 
-  python tools/diag/king_danger_fixture.py sample --scores tools/results/donor-residual-20261005/scores.csv --out <dir>/sample.csv
+  python tools/diag/king_danger_fixture.py sample --scores local/tools/results/donor-residual-20261005/scores.csv --out <dir>/sample.csv
   python tools/diag/king_subterms.py collect --scores <dir>/sample.csv --sf <plain stockfish.exe> --out <dir>
   python tools/diag/king_danger_fixture.py write --dump <dir>/ksdump.csv --out tests/data/king-danger-9587eeeb-plain.tsv
   python tools/diag/king_danger_fixture.py write-shelter --dump <dir>/ksdump.csv --out tests/data/king-shelter-9587eeeb.tsv

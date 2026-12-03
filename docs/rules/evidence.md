@@ -5,7 +5,7 @@ line below applies; when unsure, read it.
 
 - Scope: where evidence lives, how a commit is cited and preserved, branches and tags.
 - Kind: provenance work; a phase close.
-- Paths: `analysis/`, `tools/results/`, `tools/diag/citation_foreign.tsv`, `.gitignore`, `.gitattributes`.
+- Paths: `analysis/`, `tools/diag/citation_foreign.tsv`, `tools/diag/phase_sweep.py`, `.gitignore`, `.gitattributes`.
 - Before: writing a commit hash, branch or tag into a document; deleting or keeping a branch; deleting a tag; `git add -f`, `git rm` or untracking a file; archiving a binary, log or run output; asking for a pull request.
 
 ## Evidence
@@ -13,7 +13,7 @@ line below applies; when unsure, read it.
 - Development and raw evidence live on this machine; macOS and Windows on ARM
   are compatibility-test hosts. Git holds source, build and CI files, reusable
   tools, required fixtures and concise records; raw runs, logs, executables,
-  traces and bundles stay in ignored `analysis/artifacts/` or `tools/results/`
+  traces and bundles stay in ignored `local/analysis/artifacts/` or `local/tools/results/`
   with their paths, recipes and hashes recorded (`analysis/README.md`). Small
   frozen datasets that tests or tools consume stay versioned. Compatibility
   checks never depend on this machine's private outputs.

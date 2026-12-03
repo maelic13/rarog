@@ -55,7 +55,7 @@ never evaluates it and makes none of its incremental updates.
 `hcescale <file>` prints the mean |raw network| and mean |Rarog HCE| over a
 file of FENs. The constant (`Scale1024` in Stockfish's `evaluate.cpp`) is
 their ratio in 1/1024, measured on
-`tools/results/b0-20260913/scale_corpus.txt`, the corpus that gave B.0's
+`local/tools/results/b0-20260913/scale_corpus.txt`, the corpus that gave B.0's
 0.406. Stockfish's own wrapper, `scale_evaluation`, then applies as it
 does to the network.
 
