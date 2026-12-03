@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.1** (`V`): Attribution checkpoint: B.2.0 review re-run on the B.9/C.11 heads; STC, `10+0.1`, 4T against 2.3.2 and the B.9/C.11 heads; maturity checklist.
+**Now: E.4.4** (`I2`): The evaluation rebuilt in `sf_11`'s form.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -41,29 +41,34 @@ on one thread (RAR-M90), 96.6 below Stockfish 16's hand-crafted
 evaluation, the pre-NNUE goal; the head is at fingerprint 3,694,298 /
 EBF 2.324.
 
-## Phase E — Classical checkpoint and release
+## Phase E — The classical line: the evaluation rebuilt, then first among hand-crafted engines
 
 - [x] **E.0** Where the remaining strength is: speed, search, evaluation and how they fit each other, against the strongest hand-crafted engines — DONE 2026-11-23
-- [ ] **E.1** Attribution checkpoint: B.2.0 review re-run on the B.9/C.11 heads; STC, `10+0.1`, 4T against 2.3.2 and the B.9/C.11 heads; maturity checklist — **RESEARCH / V**
-- [ ] **E.2** Target gate: ≥50% against Critter 1.6a, Houdini 3, Rybka 4.1 and Fritz 16 at 1T and 4T (Rybka 4.1 replaced Rybka 4, 2026-09-19); the binding arm is 1T — **RESEARCH / V**
-- [ ] **E.3** Release through the tag-driven flow; 3.0.0 is reserved for the first NNUE release — **M**
+- [x] **E.3** The release flow: tag-driven releases, build names and the universal binary — DONE 2026-11-04
     - [x] **E.3.1** Tag-driven release flow — DONE 2026-10-05
     - [x] **E.3.2** Build names: one scheme for `id name`, the start-up line, the files and the build command, and an `sse42` tier — DONE 2026-11-04
     - [x] **E.3.3** The universal x86-64 binary: one release file per OS that picks its tier at start-up, at the single-tier build's speed — DONE 2026-11-04
-    - [ ] **E.3.4** Release cut: the version, the `[Unreleased]` changelog reviewed and dated, suites, the release PR squash-merged, the `v` tag pushed on instruction through E.3.1's workflow — **RESEARCH / M**
-- [ ] **E.4** The hand-crafted evaluation in its donor's shape: the donor, a rebuild or repairs, endgame knowledge and the fit; the classical line's next release if it wins — **R3**
+- [ ] **E.4** The hand-crafted evaluation rebuilt in its donor's shape: the phase's largest lever, first in its order — **R3**
     - [x] **E.4.0** The donor and the form — DONE 2026-11-24
         - [x] **E.4.0.1** The donor's evaluation inside the kernel — DONE 2026-11-24
-    - [ ] **E.4.1** The tuner before any fit — **RESEARCH / I1**
-    - [ ] **E.4.2** Endgame knowledge — **RESEARCH / R2**
-    - [ ] **E.4.3** The king-danger index rebuilt in the donor's structure — **RESEARCH / R2**
-    - [ ] **E.4.4** The evaluation rebuilt in `sf_11`'s form — **RESEARCH / I2**
-        - [ ] **E.4.4.1** The parity port — **RESEARCH / I2**
+    - [ ] **E.4.4** The evaluation rebuilt in `sf_11`'s form — **READY_FOR_IMPLEMENTATION / I2**
+        - [ ] **E.4.4.1** The parity port — **READY_FOR_IMPLEMENTATION / I2**
         - [ ] **E.4.4.2** Its cost and its tree — **RESEARCH / V**
         - [ ] **E.4.4.3** The sweep and the tune — **RESEARCH / R2**
         - [ ] **E.4.4.4** The gate — **RESEARCH / V**
-    - [ ] **E.4.5** The fitting method: an admissible objective — **RESEARCH / R3**
-- [ ] **E.5** The kernel's own mechanisms priced on the clock, under the rebuilt evaluation — **RESEARCH / R3**
+- [ ] **E.6** The release that carries the rebuilt evaluation: the checkpoint, the four-engine gate and the cut — **M**
+    - [ ] **E.6.1** Release checkpoint: the reads the release needs, and the meter — **RESEARCH / V**
+    - [ ] **E.6.2** The four-engine target gate: at least 50% against Critter 1.6a, Houdini 3, Rybka 4.1 and Fritz 16 at 1T and 4T; the binding arm is 1T — **RESEARCH / V**
+    - [ ] **E.6.3** Release cut: the version, the `[Unreleased]` changelog reviewed and dated, suites, the release PR squash-merged, the `v` tag pushed on instruction through E.3.1's workflow — **RESEARCH / M**
+- [ ] **E.7** The kernel's own mechanisms priced on the clock, under the rebuilt evaluation — **RESEARCH / R3**
+- [ ] **E.8** Endgame knowledge beside the donor's: verdicts, scale and conversion where the port loses — **RESEARCH / R2**
+- [ ] **E.9** The evaluation fitted on its own games: an admissible objective first — **R3**
+    - [ ] **E.9.1** The fitting method: an admissible objective — **RESEARCH / R3**
+    - [ ] **E.9.2** The tuner before any fit — **RESEARCH / I1**
+    - [ ] **E.9.3** The fit and its gate — **RESEARCH / V**
+- [ ] **E.10** The closing fit: the whole kernel on the final evaluation, one run and one gate — **RESEARCH / R2**
+- [ ] **E.11** The hand-crafted gate: above Stockfish 16's hand-crafted evaluation and first in the field — **RESEARCH / V**
+- [ ] **E.12** The classical line's release — **RESEARCH / M**
 
 ## Phase F — NNUE (own data only)
 
