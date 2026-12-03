@@ -74,8 +74,9 @@ leaf continues here, this is the mapping; everything else is history.
 - **2026-12-03 — Phase D closed; D.18 done.** By the maintainer's word
   D.18 closed `DONE` the day its work was done, with three things of its
   own left as holds in PLAN: the three `oracle/*` tags, deleted by the
-  maintainer once `d17` is on `master`; a backup for `local/`; and the
-  maintainer's own look at what the remote holds. PLAN's Phase D is now
+  maintainer once `d17` is on `master`; a backup for `local/`, which the
+  maintainer set up the same day; and the maintainer's own look at what
+  the remote holds. PLAN's Phase D is now
   its summary. D.18's last text and the entries cut from the register,
   the checkpoint, the holds and the order of work are appended to
   `docs/archive/PLAN-phase-D-2026-12-03.md` under `local/` and are in
