@@ -77,7 +77,3 @@ tools/profile/addr_*.txt
 # are under it; nothing of the kind is ignored anywhere else, so a tool
 # that still writes to an old place shows in `git status`.
 /local/
-
-# One folder a waiting script held open when the evidence moved on
-# 2026-12-03 (PLAN D.18); this line goes when it has moved to local/.
-/analysis/artifacts/d231/

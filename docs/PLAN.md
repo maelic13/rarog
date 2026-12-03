@@ -378,7 +378,7 @@ work are with its text in `local/docs/archive/PLAN-phase-D-2026-12-03.md`.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.18 | LOCAL_QUALIFIED | I1 | Decided and done 2026-12-03 on `d17` (D.18): PLAN reduced, the phase-close sweep written into the rules and run (519 files to `local/`), other engines' patches and the untracked evidence under `local/`, the oracle tags bundled. Held on the maintainer: the review of the sweep, the tags' deletion after the merge, a backup for `local/`; one folder moves when a waiting script ends |
+| D.18 | LOCAL_QUALIFIED | I1 | Decided and done 2026-12-03 on `d17` (D.18): PLAN reduced, the phase-close sweep written into the rules and run (519 files to `local/`), other engines' patches and the untracked evidence under `local/`, the oracle tags bundled. Held on the maintainer: the review of the remote and of the sweep, the tags' deletion after the merge, a backup for `local/` |
 
 ### Current checkpoint
 
@@ -403,6 +403,7 @@ work are with its text in `local/docs/archive/PLAN-phase-D-2026-12-03.md`.
 |---|---|---|
 | Originality, resolved 2026-11-30 (D.11 done): what Rarog took from Reckless (AGPL-3.0 since 2026-01-26) is kept as ideas by maintainer decision 2026-11-27 (PLAN D.11.2); Reckless is not a donor or named as one in the code or the documents, and README credits it for ideas. The code is Rarog's (D.11.3.3, `43e6b35`), the patches and trace tool left the tree (D.11.3.1), and 22 of the clock's 23 constants differ from the values taken (D.11.3.4; `TmOverheadMs` 15 is the fit's own optimum). The published history still holds the untracked patches | **D.15.1** shipped `LICENSE` and Fathom's MIT notice in the archives (done 2026-12-01); **D.18** pruned the tree (2026-12-03) and by maintainer decision keeps the public history, which still holds the untracked patches | The release after 2.7.0 |
 | Constants not fitted on Rarog after D.7.11 (`analysis/d711_fit_2026-11-20.md`, *What stays unfitted*): the clock's twenty-three (Rarog's since 2026-11-30: nineteen fitted, RAR-R35, three chosen and read, RAR-R36); the two thread spreads; `LazyMargin` against the new kernel; sixteen whole-unit seeds, fitted once in whole units. PROCESS's margin block is restated in the kernel's options (D.7.14, 2026-11-21) | Each at its owner step, where it is noted: the clock done at D.11.3.4 (2026-11-30); the spreads at **G.1**, on a four-thread deficit; `LazyMargin` at the next evaluation change (**E.4**, then **F.4.1**) through the margin block (69 coordinates since **D.7.14**); the whole-unit seeds at **F.6**; the eight seeds no bench reaches at **D.8.21**, open since D.7.14, which asks whether any is removed | The margin block before any evaluation change is registered; the others at their steps |
+| `tools/diag/test_colosseum_guards.ps1`, the only watch on `colosseum.ps1`'s guards, is tied to three binaries that are no longer staged (its defaults) and to their values: two cases hold the fingerprints 7,185,678 and 6,199,302, six the `d76fit` surface's seeds. It could not start at all from 2026-11-30 (`7b9e9d8` called a helper before loading it; repaired 2026-12-03). With today's staged engines 84 of its 92 cases behave and those eight fail on the fixture, none on a guard | The fingerprints read from the sidecars and the tune cases given a surface made for the tune build they run; then 92 of 92 | The next Colosseum re-pin or change to a guard |
 
 Follow the earliest unblocked leaf in the register's order, which the board's Now shows.
 
@@ -454,7 +455,7 @@ Phase D that open work names is read there.
     `tools/diag/phase_sweep.py` is the sweep and
     `check_citations.py --prune` its companion (`07b53b3`, `781d998`,
     `70c1d71`).
-  - *PLAN* went from 8,543 lines to 2,090 (`07b53b3` and this
+  - *PLAN* went from 8,543 lines to about 2,090 (`07b53b3` and this
     step's close-out); HISTORY lists Phase D's steps with how each closed.
   - *The sweep* (`f1d49f5`, parent `70c1d71`) untracked 519 of 1,159
     files and moved them to `local/` at the same paths: 265 of 456
@@ -479,34 +480,29 @@ Phase D that open work names is read there.
     scripts' defaults, help and examples and the current documents name
     the new places; records and analyses keep the paths they were written
     with, read under `local/`. A Colosseum dry run wrote its manifest to
-    the new root and nothing recreated the old one.
+    the new root and nothing recreated the old one. The last folder,
+    D.23.1's, followed once the script of 2026-12-02 that still waited
+    for RAR-S143's stopped gate was ended (maintainer's word).
+  - *The harness's working folders stay where they are* (maintainer
+    decision 2026-12-03): the Texel data, weather-factory, the books,
+    the fetched binaries and the staged engines are ignored inputs the
+    scripts read in place. The remote holds only the tools in use.
+  - *`analysis/README.md`* no longer keeps an index by hand: it had no
+    row for 17 of the 47 tracked analyses and rows for the swept ones.
+    `phase_sweep.py --list analysis` prints every tracked analysis with
+    what keeps it.
   **Open, in this order:**
-  1. *The maintainer's review* of what the sweep took
-     (`git show --stat f1d49f5`; HISTORY's entry). A file that should
-     stay is named in the document or code that needs it and moved back
-     from `local/`.
-  2. *One folder still in its old place:* the old artifacts folder's
-     `d231` (D.23.1's builds and logs, 16 MB) was held
-     open by a script of the night of 2026-12-02 that waits for
-     RAR-S143's gate (`wait_gate_end.sh`, at most 26 hours, so until
-     about 02:30 on 2026-12-04). When it has ended the folder moves to
-     `local/analysis/artifacts/` and its line leaves `.gitignore`.
-  3. *The tags,* by the maintainer and only after this branch is on
+  1. *The maintainer's review* of what is left on the remote and of
+     what the sweep took (`git show --stat f1d49f5`; HISTORY's entry).
+     A file that should stay is named in the document or code that
+     needs it and moved back from `local/`.
+  2. *The tags,* by the maintainer and only after this branch is on
      `master`: `master`'s documents cite the tags' commits until then,
      and CI's `check_citations.py` would fail on them.
-  4. *A backup location* for `local/`, which the maintainer sets up; no
+  3. *A backup location* for `local/`, which the maintainer sets up; no
      backup exists today.
-  5. *Left where they are, for the maintainer to say:* the harness's
-     working folders, all ignored: `tools/texel/data/` (14 GB),
-     `tools/weather-factory/` (5.9 GB), the profiler's folder (0.3 GB),
-     `tools/books/`, `tools/bin/`, `tools/test_engines/`. They are inputs the scripts
-     read in place, not evidence; moving them changes every run file.
-  6. *`analysis/README.md`* indexes swept analyses as plain names and has
-     no row for 17 of the 47 tracked ones: regenerated or dropped at the
-     phase's close.
   **Done when:**
-  - the maintainer has reviewed the sweep and run the tag commands;
-  - the old artifacts folder is gone and its line has left `.gitignore`;
+  - the maintainer has reviewed the remote and run the tag commands;
   - `check_guide.py`, `check_citations.py`, `check_rules.py`,
     `check_dispositions.py` and the tools' tests pass and CI is green;
   - Phase D then closes by the procedure it wrote: its heading
