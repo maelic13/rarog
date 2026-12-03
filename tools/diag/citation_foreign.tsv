@@ -2,7 +2,6 @@
 # commits, tournament IDs, binary and file SHA-256 prefixes, tool revisions.
 # One `hash<TAB>what it is` per line; check_citations.py reads it and fails on
 # an entry no document cites any more.
-0a215d6c	Stockfish commit (search probes and PV reference)
 0a2e2e1420f75bf8	SHA-256 prefix of RAR-M54's census summary
 19b4805c	weather-factory revision
 1dc0912d	Stockfish commit (see_ge reference)
@@ -89,7 +88,6 @@ db98633b	Stockfish commit (the hybrid accumulator update on king moves)
 e1a884c	Triumviratus commit (experts 5-7 margins unbaked)
 f7a83be	Triumviratus commit (NUMA spread, threads up to the whole machine)
 f7e1489	Triumviratus commit (per-thread state aligned to 128 bytes)
-21ce21c	Basilisk commit: its board findings for Rarog (analysis/basilisk_board_handoff_2026-11-14.md, PLAN D.12)
 68e1e9b3	Stockfish commit: sf_16, the hand-crafted evaluation of the pre-NNUE goal (RAR-M89)
 c3483fa9	Stockfish commit: the sf_11 release (E.4.0.1's donor-eval bridge, RAR-O13)
 af110e02	Stockfish commit: the hand-crafted evaluation removed (RAR-M89)
