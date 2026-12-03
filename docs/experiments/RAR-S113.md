@@ -13,10 +13,10 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
 - **Baseline:** `d6` at `e23fe05`, engine source `ee0b3e4`, bench 13,038,236 /
   EBF 2.540.
 - **Inherits:**
-  - [RAR-S109](RAR-S109.md): on the bench every `Upper` store carries a move,
+  - RAR-S109: on the bench every `Upper` store carries a move,
     65.76% of them change the stored one, and a TT move from an `Upper` entry
     is at 10.27% of interior nodes.
-  - [RAR-S111](RAR-S111.md): no coupling with D.6.3 without shared state. Alone,
+  - RAR-S111: no coupling with D.6.3 without shared state. Alone,
     in fresh processes, this change searches 0.5594 of the source's interior
     nodes pooled and 0.754 at the median, below 1 in 32 of 39 positions. The
     bench's −1.94% is superseded as its size. D.6.4's arm differed sixfold at

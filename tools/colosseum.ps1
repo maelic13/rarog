@@ -145,11 +145,11 @@
         -EngineA tools/test_engines/<candidate>.exe `
         -EngineB tools/test_engines/<baseline>.exe `
         -NameA candidate -NameB baseline `
-        -MaxPairs 24000 -Seed 7 -Dir tools/results/<experiment>
+        -MaxPairs 24000 -Seed 7 -Dir local/tools/results/<experiment>
 
 .EXAMPLE
     ./tools/colosseum.ps1 -Mode spsa -Engine tools/test_engines/<tune build>.exe `
-        -ConfigGroup <group> -Ceiling 6000 -Seed 7 -Dir tools/results/<experiment>
+        -ConfigGroup <group> -Ceiling 6000 -Seed 7 -Dir local/tools/results/<experiment>
 #>
 param(
     [ValidateSet("sprt", "match", "calibrate", "spsa", "gauntlet")][string]$Mode = "sprt",
@@ -202,7 +202,11 @@ param(
     [string]$RunFile = "",
     [string]$Book = "$PSScriptRoot\books\UHO_Lichess_4852_v1.epd",
     [string]$CliPath = "$PSScriptRoot\bin\colosseum-cli.exe",
-    [string]$PinPath = "$PSScriptRoot\colosseum\colosseum.pin.json"
+    [string]$PinPath = "$PSScriptRoot\colosseum\colosseum.pin.json",
+    # Where a tune's registered surface is read. A tune leaves the default;
+    # the guards suite points it at the surface it makes for its tune build,
+    # and the manifest names every surface file with its hash either way.
+    [string]$ConfigDir = "$PSScriptRoot\spsa_configs"
 )
 
 $ErrorActionPreference = "Stop"
@@ -361,7 +365,7 @@ $runFileDefaults = @{
     sprt      = Join-Path $PSScriptRoot "colosseum\sprt-$Bracket.toml"
     match     = Join-Path $PSScriptRoot ("colosseum\" + $(if ($Nodes -gt 0) { "match-fixed-nodes.toml" } elseif ($MoveTimeMs -gt 0) { "match-fixed-movetime.toml" } else { "match-fixed.toml" }))
     calibrate = Join-Path $PSScriptRoot "colosseum\calibrate-null.toml"
-    spsa      = Join-Path $PSScriptRoot "spsa_configs\colosseum\$ConfigGroup.run.toml"
+    spsa      = Join-Path $ConfigDir "colosseum\$ConfigGroup.run.toml"
     gauntlet  = Join-Path $PSScriptRoot "colosseum\gauntlet.toml"
 }
 if (-not $RunFile) { $RunFile = $runFileDefaults[$Mode] }
@@ -484,9 +488,8 @@ for ($i = 0; $i -lt $engines.Count; $i++) {
 # ─── Guard 8: the tune surface belongs to this binary and this ceiling ────
 $surfaceFiles = @()
 if ($Mode -eq "spsa") {
-    $configs = Join-Path $PSScriptRoot "spsa_configs"
-    $surfacePath = Join-Path $configs "config_$ConfigGroup.json"
-    $fixedPath = Join-Path $configs "fixed_$ConfigGroup.json"
+    $surfacePath = Join-Path $ConfigDir "config_$ConfigGroup.json"
+    $fixedPath = Join-Path $ConfigDir "fixed_$ConfigGroup.json"
     if (-not (Test-Path $surfacePath)) { throw "Config not found: $surfacePath" }
     $surface = Get-Content $surfacePath -Raw | ConvertFrom-Json
     $fixed = if (Test-Path $fixedPath) { Get-Content $fixedPath -Raw | ConvertFrom-Json } else { $null }
@@ -502,7 +505,7 @@ if ($Mode -eq "spsa") {
         throw "A tune's run file is the generated $ConfigGroup.run.toml, not $(Split-Path $RunFile -Leaf)."
     }
     $surfaceDir = Split-Path $RunFile -Parent
-    & (Get-RarogPython) (Join-Path $PSScriptRoot "spsa_config_to_colosseum.py") $ConfigGroup --rule7c --ceiling $Ceiling --out $surfaceDir --check
+    & (Get-RarogPython) (Join-Path $PSScriptRoot "spsa_config_to_colosseum.py") $ConfigGroup --rule7c --ceiling $Ceiling --configs $ConfigDir --out $surfaceDir --check
     if ($LASTEXITCODE -ne 0) {
         throw ("The Colosseum surface for '$ConfigGroup' in $surfaceDir is not the rule 7c conversion of " +
                "config_$ConfigGroup.json at the ceiling N = $Ceiling. Regenerate it with " +
@@ -579,7 +582,7 @@ if ($ExtraArgs.Count -gt 0) { $commandArgs += $ExtraArgs }
 # ─── Guard 9: the configuration Colosseum resolves is Rarog's policy ──────
 # Read from the CLI's own dry run, not from the run file: what matters is what
 # the runner decided, after inheritance, overrides and topology.
-$resultsDir = Join-Path $PSScriptRoot "results"
+$resultsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "local\tools\results"
 New-Item -ItemType Directory -Force -Path $resultsDir | Out-Null
 $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $label = Split-Path $Dir -Leaf

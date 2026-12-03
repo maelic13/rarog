@@ -49,7 +49,7 @@ Example:
       --engine tools/test_engines/rarog-hce-refit-candidate-pext-pgo.exe \
       --syzygy D:/chess/tablebases/syzygy3456 \
       --positions 100 --nodes 60000 --max-plies 100 \
-      --output tools/results/hce-accepted/endgame-truth-accepted.json
+      --output local/tools/results/hce-accepted/endgame-truth-accepted.json
 """
 
 from __future__ import annotations

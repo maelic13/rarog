@@ -1,7 +1,12 @@
 """C.0.4 (RAR-E21): which part of Stockfish's king term carries the donor-direction
 residual, and what its scale factor and complexity add as directions.
 
-Stockfish `9587eeeb` built with `tools/diag/patches/sf9587_king_subterms.patch`
+Stockfish `9587eeeb` built with `local/tools/diag/patches/sf9587_king_subterms.patch`
+(not tracked: a patch against Stockfish is Stockfish's code; SHA-256
+bcc6c7bb88a805d960f98e8c2ec3f9a7868442ff350c04bf9cbe1faf04f7bf21;
+its sibling `sf9587_plain_maps.patch`, which `king_danger_fixture.py` stacks on it,
+fc390f24a2ccee4ba3cade249783891e87d94c10cf41b9ce48f561deb0d87417;
+both last in Git on `master` at `60b37dd`)
 prints a `ksdump` line after its `eval` table: the king() components per colour
 (shelter/storm, king-to-pawn distance, the danger index and every term that
 sums into it, the pawnless-flank and flank-attack inputs) and the winnable()
@@ -11,8 +16,8 @@ sub-terms and the danger index without each of its components, and compares
 held-out outcome models exactly as `donor_residual.py` does (two folds,
 logistic with an intercept, gain in percent of Rarog's held-out squared error).
 
-  python tools/diag/king_subterms.py collect --scores tools/results/donor-residual-20261005/scores.csv \
-      --sf <instrumented stockfish.exe> --out tools/results/king-subterms-20261006
+  python tools/diag/king_subterms.py collect --scores local/tools/results/donor-residual-20261005/scores.csv \
+      --sf <instrumented stockfish.exe> --out local/tools/results/king-subterms-20261006
   python tools/diag/king_subterms.py analyse --dump .../ksdump.csv --out .../report.json
 
 Static outcome loss ranks questions and accepts nothing.

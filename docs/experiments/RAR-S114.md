@@ -12,7 +12,7 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
   typed `cut_node = true`; typed `false` they issue no fail-low parent reward
   (1.85% and 1.55% of the noisy-history updates), ProbCut cuts 1.8 and 4.4
   points less often per node, and the tree has no one direction (0.958 fresh,
-  1.007 game-like). [RAR-S110](RAR-S110.md): the null-move child keeps `true`.
+  1.007 game-like). RAR-S110: the null-move child keeps `true`.
   [RAR-M85](RAR-M85.md): a later settle is a diagnostic. The four questions
   are answered in RAR-S112 and not repeated here.
 

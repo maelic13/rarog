@@ -8,19 +8,11 @@ analysis/artifacts/see-normalized-20260907/** -text -whitespace
 # Stored arm recipes must stay byte-exact: a CRLF round-trip breaks `git apply`.
 analysis/arm_patches/*.patch -text -whitespace
 
-# Oracle hybrid recipes apply to donor trees with their own endings.
-tools/oracle-hybrids/*.patch -text -whitespace
-
 # Vendored Fathom patches must stay byte-exact for `git apply`.
 vendor/fathom/patches/*.patch -text -whitespace
 
-# The donor-eval bridge's patches apply to the Stockfish tags' own LF bytes,
-# and its build script runs in Bash, which a CR breaks.
-tools/donor-eval/*.patch -text -whitespace
+# The donor-eval bridge's build script runs in Bash, which a CR breaks.
 tools/donor-eval/*.sh text eol=lf
-
-# Donor snapshot manifests: `sha256sum -c` reads them only with LF endings.
-analysis/triumviratus_snapshot/*.sha256 -text
 
 # Committed Syzygy tables are binary test fixtures; never convert them.
 tests/fixtures/syzygy/*.rtbw -text -diff

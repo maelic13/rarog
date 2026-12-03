@@ -12,11 +12,11 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
 - **Baseline:** `d6` at `e23fe05`, engine source `ee0b3e4`, bench 13,038,236 /
   EBF 2.540.
 - **Inherits:**
-  - [RAR-S109](RAR-S109.md): on the bench, ProbCut's verification children
+  - RAR-S109: on the bench, ProbCut's verification children
     fail high 2.15% of the time and are typed `cut_node = true`.
-  - [RAR-S110](RAR-S110.md): the null half is closed `NO_CHANGE`. ProbCut
+  - RAR-S110: the null half is closed `NO_CHANGE`. ProbCut
     children issue 2.00% of the noisy-history updates on the bench.
-  - [RAR-S111](RAR-S111.md): no coupling with D.6.4 without shared state, so
+  - RAR-S111: no coupling with D.6.4 without shared state, so
     this half is read as its own repair. It asks for each item's effect per
     position, its canary outcome, positions 11 and 22, and a statement of
     which table state the reads use.

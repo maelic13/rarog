@@ -6,8 +6,8 @@ pentanomial exact rather than inferred from game order, and only games the
 runner marked `official` enter the sample — post-terminal pairs are kept in the
 PGN as evidence and must not be counted.
 
-    python tools/diag/colosseum_recount.py tools/results/<run> [<run> ...]
-    python tools/diag/colosseum_recount.py --json tools/results/<run>
+    python tools/diag/colosseum_recount.py local/tools/results/<run> [<run> ...]
+    python tools/diag/colosseum_recount.py --json local/tools/results/<run>
 
 Each game is scored for side A as the journal (`games.jsonl`) records it,
 because a null pair's two sides share an engine name; a run without a journal

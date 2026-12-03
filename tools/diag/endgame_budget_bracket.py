@@ -22,7 +22,7 @@ Example:
       --syzygy D:/chess/tablebases/syzygy3456 \\
       --families KBN-K,KRP-KR --positions 24 \\
       --budgets 60000,200000,600000 --workers 12 \\
-      --out-dir tools/results/budget-bracket
+      --out-dir local/tools/results/budget-bracket
 """
 
 from __future__ import annotations

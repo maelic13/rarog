@@ -30,9 +30,7 @@ Thumbs.db
 *.local
 *.local.*
 
-# Testing harness outputs
-tools/results/*
-!tools/results/.gitkeep
+# Harness inputs fetched by tools/setup_tools.ps1 (run outputs are under local/)
 tools/bin/*
 !tools/bin/.gitkeep
 tools/test_engines/*
@@ -73,15 +71,9 @@ tools/profile/rarog.json
 tools/profile/butterfly*.txt
 tools/profile/addr_*.txt
 
-# Local experiment evidence; tracked Markdown retains decisions and recipes
-/analysis/artifacts/
-/analysis/*.txt
-
-# The frozen oracle package (PLAN A.2.2): local binaries, never tracked
-/hybrid/
-
-# Diagnostics against an AGPL engine stay outside the tree (PROCESS,
-# The independence boundary); untracked 2026-11-27, the bytes kept here
-/tools/oracle-hybrids/reckless-*.patch
-/tools/oracle-hybrids/capture_trace.py
-
+# Everything untracked that is worth keeping lives here (PROCESS, Phase close
+# and the local folder): laid out as the tree is, backed up outside Git.
+# Run outputs, raw evidence, the oracle package and other engines' patches
+# are under it; nothing of the kind is ignored anywhere else, so a tool
+# that still writes to an old place shows in `git status`.
+/local/

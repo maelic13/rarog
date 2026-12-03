@@ -29,6 +29,11 @@ parameter vector, and `<group>.run.toml`, a run file that extends the tune polic
 and applies `fixed_<group>.json` as fixed options on both arms. A tune at
 another control than the policy's states it in `clock_<group>.json`
 (`{"base_ms": 10000, "increment_ms": 100}`), which the run file carries.
+
+`--configs DIR` reads the group's JSON files from another folder than
+`tools/spsa_configs` and writes to its `colosseum` folder. A registered tune
+never passes it; `tools/diag/test_colosseum_guards.ps1` does, for the surface
+it makes from the tune build it is given.
 """
 
 from __future__ import annotations
@@ -161,8 +166,10 @@ def main() -> int:
     horizon.add_argument("--iterations", type=int, help="a historical group's registered block horizon N")
     parser.add_argument("--ceiling", type=int, help="rule 7c's registered ceiling in iterations")
     parser.add_argument("--check", action="store_true", help="compare instead of writing")
-    parser.add_argument("--out", type=pathlib.Path, default=OUT,
-                        help="directory of the tune and run files (default: tools/spsa_configs/colosseum)")
+    parser.add_argument("--configs", type=pathlib.Path, default=CONFIGS,
+                        help="directory of config_<group>.json and its companions (default: tools/spsa_configs)")
+    parser.add_argument("--out", type=pathlib.Path, default=None,
+                        help="directory of the tune and run files (default: the colosseum folder under --configs)")
     parser.add_argument(
         "--r-end",
         type=float,
@@ -170,6 +177,9 @@ def main() -> int:
         help="block form only: must equal schedule_<group>.json's r_end; the ratio itself is read from that file",
     )
     args = parser.parse_args()
+    configs = args.configs
+    if args.out is None:
+        args.out = configs / "colosseum"
     if args.rule7c:
         if args.ceiling is None or args.ceiling < 1:
             parser.error("--rule7c needs a positive --ceiling")
@@ -183,18 +193,18 @@ def main() -> int:
     if args.r_end is not None and not 0 < args.r_end < 1:
         parser.error("--r-end must lie in (0, 1)")
 
-    surface_path = CONFIGS / f"config_{args.group}.json"
-    fixed_path = CONFIGS / f"fixed_{args.group}.json"
+    surface_path = configs / f"config_{args.group}.json"
+    fixed_path = configs / f"fixed_{args.group}.json"
     if not surface_path.is_file():
         parser.error(f"no surface at {surface_path}")
     surface = json.loads(surface_path.read_text(encoding="utf-8"))
     fixed = json.loads(fixed_path.read_text(encoding="utf-8")) if fixed_path.is_file() else {}
     # A block registration that set its own gain ratio committed it beside the
     # group as schedule_<group>.json ({"r_end": ...}).
-    schedule_path = CONFIGS / f"schedule_{args.group}.json"
+    schedule_path = configs / f"schedule_{args.group}.json"
     schedule = json.loads(schedule_path.read_text(encoding="utf-8")) if schedule_path.is_file() else {}
     r_end = schedule.get("r_end")
-    clock_path = CONFIGS / f"clock_{args.group}.json"
+    clock_path = configs / f"clock_{args.group}.json"
     clock = json.loads(clock_path.read_text(encoding="utf-8")) if clock_path.is_file() else None
     if clock is not None and (set(clock) != {"base_ms", "increment_ms"}
                               or not all(isinstance(v, int) and v >= 0 for v in clock.values())

@@ -11,7 +11,7 @@ board. The engine's worst moves are then searched again by the engine at
 multiples of the nodes it spent in the game, to split errors that more
 nodes repair (the clock's) from errors that stay (the evaluation's).
 
-  python tools/diag/loss_table.py sample --run tools/results/pool2-rr \\
+  python tools/diag/loss_table.py sample --run local/tools/results/pool2-rr \\
       --engine "Rarog C.11 head" --out sample.tsv
   python tools/diag/loss_table.py judge sample.tsv --judge <stockfish.exe> \\
       --nodes 1000000 --workers 14 --out judged.tsv

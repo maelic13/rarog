@@ -14,7 +14,7 @@ import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-RESULTS = ROOT / "tools" / "results"
+RESULTS = ROOT / "local" / "tools" / "results"
 
 
 def load(name: str, path: pathlib.Path):
@@ -420,7 +420,7 @@ class CommandLineTests(unittest.TestCase):
 
 
 # --------------------------------------------------------------------------
-# Rarog's finished Colosseum tunes, where they are on disk (tools/results is
+# Rarog's finished Colosseum tunes, where they are on disk (local/tools/results is
 # not in Git, so CI skips these)
 
 RECORDED = {

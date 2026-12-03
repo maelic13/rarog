@@ -3,7 +3,7 @@
 #
 #   colosseum-cli --run-file tools/colosseum/sprt-default.toml \
 #     <candidate.exe> <baseline.exe> --max-pairs <from RAR-M10> --seed <n> \
-#     --dir tools/results/<experiment>
+#     --dir local/tools/results/<experiment>
 #
 # --max-pairs and --seed stay on the command line: the cap belongs to the
 # registration in EXPERIMENTS.md, and a seed must be chosen and recorded per

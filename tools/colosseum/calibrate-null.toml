@@ -4,7 +4,7 @@
 # and not per release of the engine.
 #
 #   colosseum-cli --run-file tools/colosseum/calibrate-null.toml \
-#     <engine.exe> <same-engine.exe> --seed <n> --dir tools/results/<name>
+#     <engine.exe> <same-engine.exe> --seed <n> --dir local/tools/results/<name>
 #
 # Pass: the whole 95% normalized-Elo interval inside +-5 and no time loss.
 

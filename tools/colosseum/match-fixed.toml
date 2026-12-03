@@ -2,7 +2,7 @@
 # 2,000 games resolve about +-10 Elo on this host.
 #
 #   colosseum-cli --run-file tools/colosseum/match-fixed.toml \
-#     <a.exe> <b.exe> --seed <n> --dir tools/results/<name>
+#     <a.exe> <b.exe> --seed <n> --dir local/tools/results/<name>
 
 extend = "common.toml"
 command = ["match"]

@@ -4,8 +4,9 @@ positions, as Rarog's producer and king term must reproduce them.
 `sample` draws 700 candidate rows (seed 20261008) from RAR-E21's scores file, skipping
 positions in check (the donor's `eval` prints no trace there), and writes them
 in the scores format. `king_subterms.py collect` then scores the sample with
-Stockfish `9587eeeb` built with `patches/sf9587_king_subterms.patch` followed
-by `patches/sf9587_plain_maps.patch` (the donor's piece attacks made plain, as
+Stockfish `9587eeeb` built with `sf9587_king_subterms.patch` followed by
+`sf9587_plain_maps.patch` (both under `local/tools/diag/patches/`, not
+tracked: Stockfish's code; SHA-256 in `king_subterms.py`) (the donor's piece attacks made plain, as
 Rarog's are: no x-ray through queens or own rooks, no pin-line restriction).
 `write` keeps the first 500 rows whose king term ran for both kings (the
 donor's lazy exit skips it, leaving zeros it never computed) and turns them
@@ -15,7 +16,7 @@ weight, the weak ring squares, the unsafe checks, the blockers, the
 king-adjacent attacks, the safe checks by rook, queen, bishop and knight, and
 the ring size.
 
-  python tools/diag/king_danger_fixture.py sample --scores tools/results/donor-residual-20261005/scores.csv --out <dir>/sample.csv
+  python tools/diag/king_danger_fixture.py sample --scores local/tools/results/donor-residual-20261005/scores.csv --out <dir>/sample.csv
   python tools/diag/king_subterms.py collect --scores <dir>/sample.csv --sf <plain stockfish.exe> --out <dir>
   python tools/diag/king_danger_fixture.py write --dump <dir>/ksdump.csv --out tests/data/king-danger-9587eeeb-plain.tsv
   python tools/diag/king_danger_fixture.py write-shelter --dump <dir>/ksdump.csv --out tests/data/king-shelter-9587eeeb.tsv

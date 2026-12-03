@@ -122,7 +122,7 @@ Set-StrictMode -Version Latest
 # result is permanently self-describing.
 #
 # LOCAL-ONLY BY DESIGN (user decision 2026-07-20): manifests exist for
-# development provenance. tools/test_engines/ and tools/results/ are
+# development provenance. tools/test_engines/ and local/tools/results/ are
 # gitignored, and the release workflow (build.yml) has NO manifest step —
 # nothing here can ever appear on the GitHub release page.
 function Write-EngineManifest {

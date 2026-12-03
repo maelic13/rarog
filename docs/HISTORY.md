@@ -10,9 +10,9 @@ None of them is the current roadmap's, which uses lettered phases (`A.2.1`).
 
 | Scheme | Where it appears | Resolve it in |
 |---|---|---|
-| Legacy Rarog phases 7–14 (`7.0b`, `8.2(a)`, `9.0a`, `10.3 speed pass`, `11.x`–`14`) | older source comments and tool prose, the oldest ledger rows, releases up to 2.3.1 | [docs/archive/GUIDE-legacy-2026-07-29.md](archive/GUIDE-legacy-2026-07-29.md) (the tracker) and [docs/archive/PLAN-legacy-2026-07-29.md](archive/PLAN-legacy-2026-07-29.md) (§S6, rationale per item), both verbatim from the 2.3.1 release commit `a5fd288` |
-| Phase 4 roadmap before the 2026-09-04 renumbering (`4.9b`) | ledger rows and analyses written 2026-08-11…2026-09-03 | [docs/archive/GUIDE-phase4-tracker-2026-08-21.md](archive/GUIDE-phase4-tracker-2026-08-21.md); its old numbers map to the renumbered ones in section 13 of the archived Phase-4 PLAN |
-| Phase 4 roadmap after the renumbering (`4.5`, `4.9a.4`, `4.11b.19`), Phases 5–9 | `EXPERIMENTS.md`, `analysis/*.md`, commits up to the 2026-09-09 archive | [docs/archive/PLAN-phase4-2026-09-09.md](archive/PLAN-phase4-2026-09-09.md) and [docs/archive/GUIDE-phase4-2026-09-09.md](archive/GUIDE-phase4-2026-09-09.md); the retired-to-current map is the number map below |
+| Legacy Rarog phases 7–14 (`7.0b`, `8.2(a)`, `9.0a`, `10.3 speed pass`, `11.x`–`14`) | older source comments and tool prose, the oldest ledger rows, releases up to 2.3.1 | docs/archive/GUIDE-legacy-2026-07-29.md (the tracker) and docs/archive/PLAN-legacy-2026-07-29.md (§S6, rationale per item), both verbatim from the 2.3.1 release commit `a5fd288` |
+| Phase 4 roadmap before the 2026-09-04 renumbering (`4.9b`) | ledger rows and analyses written 2026-08-11…2026-09-03 | docs/archive/GUIDE-phase4-tracker-2026-08-21.md; its old numbers map to the renumbered ones in section 13 of the archived Phase-4 PLAN |
+| Phase 4 roadmap after the renumbering (`4.5`, `4.9a.4`, `4.11b.19`), Phases 5–9 | `EXPERIMENTS.md`, `analysis/*.md`, commits up to the 2026-09-09 archive | docs/archive/PLAN-phase4-2026-09-09.md and docs/archive/GUIDE-phase4-2026-09-09.md; the retired-to-current map is the number map below |
 | Current roadmap (`A`–`H`) | `PLAN.md`, `GUIDE.md`, ledger rows from RAR-M45 on | `PLAN.md` |
 
 ## The Phase-4 line, 2026-08-11 to 2026-09-09: what it established
@@ -70,6 +70,94 @@ leaf continues here, this is the mapping; everything else is history.
 | D.7.8.7 (correction tables shared between threads) | D.13 | moved 2026-11-20 with its card (maintainer decision): thread work that leaves one thread's play unchanged, built after D.7; the number is retired |
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
+
+- **2026-12-03 — Phase D closed; D.18 done.** By the maintainer's word
+  D.18 closed `DONE` the day its work was done, with three things of its
+  own left as holds in PLAN: the three `oracle/*` tags, deleted by the
+  maintainer once `d17` is on `master`; a backup for `local/`, which the
+  maintainer set up the same day; and the maintainer's own look at what
+  the remote holds. PLAN's Phase D is now
+  its summary. D.18's last text and the entries cut from the register,
+  the checkpoint, the holds and the order of work are appended to
+  `docs/archive/PLAN-phase-D-2026-12-03.md` under `local/` and are in
+  `docs/PLAN.md` at `5682198`. Phase E is the active phase: its nine
+  open leaves have register rows, each at `RESEARCH`, and no step of it
+  starts before the maintainer decides the release and the next steps,
+  after the merge. Before the close
+  `tools/diag/test_colosseum_guards.ps1` was freed of the builds it had
+  named (`5682198`): it held three binaries by name, two of their
+  fingerprints and the `d76fit` surface, and so had stopped passing when
+  those builds left the staging folder and their tunes were adopted. It
+  now takes the newest staged pair of PGO builds and tune build, reads
+  the fingerprints from the sidecars and registers a surface made from
+  the tune build's own options; 94 of 94 cases on three different trios
+  of builds, two of the cases new (a seed off the build's default, a
+  coordinate it does not expose). The phase's second sweep (parent
+  `3a21f74`) untracked the two files nothing kept names any more and
+  moved them to `local/` at the same paths: D.18's card
+  (`analysis/d18_prune_card_2026-12-03.md`) and
+  `tools/oracle-hybrids/pgn_limits.py`, RAR-O09's reader of a fastchess
+  PGN. 632 files are tracked.
+
+- **2026-12-03 — The tree pruned: the first closing sweep (D.18).** By
+  maintainer direction the tree holds the engine, what builds, tests and
+  releases it, the documents and the tools in use, and no other engine's
+  code; everything else worth keeping is under `local/`, ignored by Git
+  and backed up outside it, at the path it had in the tree.
+  `tools/diag/phase_sweep.py --apply` untracked and moved 519 of 1,159
+  files (5.7 MB): 265 of 456 ledger records, 111 analyses, the 13 files of
+  `analysis/archive/` and the Triumviratus snapshot's two manifests, all 41
+  arm recipes, the 9 files of `docs/archive/`, 74 study scripts and data
+  files under `tools/`, `tools/oracle-hce-ffi/` and
+  `docs/uci_specification.txt`. What stayed is
+  what PLAN's open work, PROCESS, the rules, the open retry map or kept
+  code names. EXPERIMENTS keeps every row; 400 links to swept files became
+  plain text. **Every swept file is in the sweep's parent commit,
+  `70c1d71`** (`git show 70c1d71:<path>`), whatever happens to `local/`.
+  The five patches against Stockfish (`tools/donor-eval/`,
+  `tools/oracle-hybrids/`, `tools/diag/patches/`) left in the next commit
+  and are in `70c1d71` and on `master` at `60b37dd`. The untracked
+  evidence moved under `local/` the same day by rename, 19 GB of run
+  outputs from `tools/results/` and 11 GB of raw evidence from
+  `analysis/artifacts/`, with the oracle package, and the harness writes
+  there since. **A record or analysis written before this date names those
+  folders by their old paths: read them under `local/`.** The three
+  `oracle/*` tags, which held a snapshot of Stockfish, were bundled into
+  `local/refs/` for deletion.
+
+- **2026-12-03 — Phase D's text left PLAN (D.18).** PLAN had reached
+  8,543 lines and 644 KB, most of it closed steps every session paid to
+  load. By maintainer decision PLAN holds the open work and a summary of
+  each closed phase, and is reduced at each phase's close; D.18 is Phase
+  D's last open step, so its reduction came with it. Phase D's steps, the
+  checkpoint's older entries and the settled ordering decisions are
+  verbatim in `docs/archive/PLAN-phase-D-2026-12-03.md` under `local/`
+  and in `docs/PLAN.md` at `cbd138a`, the commit before the cut. PLAN is
+  2,200 lines and 166 KB after it. The procedure is PROCESS, *Phase close
+  and the local folder*. Phase D's steps and how each closed:
+  - **D.1** Time management: soft and hard bounds, the node-fraction multiplier, the forfeit margin: DONE 2026-10-26.
+  - **D.2** Lazy SMP at 4 and 8 threads: diversity, the shared table and correction, soft-stop voting: DONE 2026-11-04.
+  - **D.3** Engine lifecycle and protocol robustness; the move to `src/uci/`: DONE 2026-11-04.
+  - **D.4** Instruments from the Triumviratus review: integrity reads, a search-path perft, pruning and reduction pricing: DONE 2026-11-06.
+  - **D.5** Behaviour-neutral repairs from the engine review: the table handle, the helper lifecycle, `Hash` at any size: DONE 2026-11-08.
+  - **D.6** Strength candidates from the engine review, each behind a screen and a registered gate: DONE 2026-11-23.
+  - **D.7** Search shape: the search rebuilt whole as one compact kernel, the classic kernel deleted: DONE 2026-11-21.
+  - **D.8** Simplification programme: about 860 source lines fewer, the largest file halved: DONE 2026-11-24.
+  - **D.9** Tablebase policy: probing depth and limits, WDL and DTZ in conversion: DONE 2026-11-27.
+  - **D.10** Large pages on Linux for the big tables: DONE 2026-11-27.
+  - **D.11** Originality disclosure: the donor material named, the licence settled, the notices shipped: DONE 2026-11-30.
+  - **D.12** Board review and rebuild against the donors' boards: CLOSED 2026-12-01.
+  - **D.13** Correction tables shared between threads: CLOSED 2026-12-01.
+  - **D.14** The donor's thread vote on the new clock: NO_CHANGE 2026-12-01.
+  - **D.15** Release packaging from Basilisk 1.11.0: DONE 2026-12-01.
+  - **D.16** Speed read on game positions against the bench read: DONE 2026-11-24.
+  - **D.17** GitHub-hosted runners as a test lane for self-play SPRTs and tunes: NO_CHANGE 2026-12-02.
+  - **D.18** The repository pruned to the lean engine and the documents that matter: open on this date; this entry is its work.
+  - **D.19** A multi-thread `go depth` that ends: D.9.3's search explosion, the donors' behaviour too; carried to F.6: NO_CHANGE 2026-12-03.
+  - **D.20** The clock under `movestogo`: no time losses at cyclic controls: NO_CHANGE 2026-11-30.
+  - **D.21** Work the search does and never reads: the quiet stage first: NO_CHANGE 2026-12-01.
+  - **D.22** Strength under a cyclic control against the field, Rarog and Basilisk in one test: NO_CHANGE 2026-12-02.
+  - **D.23** More of the search's tables shared between threads; the rest moved to H.5: NO_CHANGE 2026-12-03.
 
 - **2026-11-25 — The agent rules split into a core and six modules; agents
   orient from PLAN** (`analysis/agent_rules_inventory_2026-11-25.md`).
@@ -985,4 +1073,4 @@ trackers. Ten abandoned parameters were removed with their accepted defaults
 hardwired at the call sites; the root-gap observation stays in diagnostics but
 cannot enter root confidence, because null-window rival scores made it
 degenerate. Full detail and the retained-inert ownership table are in section 3
-of [docs/archive/PLAN-phase4-2026-09-09.md](archive/PLAN-phase4-2026-09-09.md).
+of docs/archive/PLAN-phase4-2026-09-09.md.

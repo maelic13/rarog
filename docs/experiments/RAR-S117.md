@@ -2,7 +2,7 @@
 
 Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
-- **Date / owner:** registered 2026-11-11, after [RAR-S116](RAR-S116.md)'s
+- **Date / owner:** registered 2026-11-11, after RAR-S116's
   wire failed and before any deciding count of either read was looked at. The
   read is the agent's (deterministic, no games).
 - **Kind:** research and diagnosis after a rejected repair. No game, no gate.

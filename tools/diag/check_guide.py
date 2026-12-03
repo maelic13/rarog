@@ -143,7 +143,7 @@ VALID_STATES = {
     "CLOSED",
 }
 VALID_CLASSES = {"R3", "R2", "I2", "I1", "M", "V"}
-ACTIVE_PREFIXES = ("D.",)
+ACTIVE_PREFIXES = ("E.",)
 
 
 def parse_workflow_rows(lines):
@@ -331,7 +331,7 @@ def ledger_problems(ledger_text, headings):
 
 def repository_path_exists(path):
     """On disk, or a path Git ignores: raw evidence lives in ignored places
-    (`analysis/artifacts/`, `tools/results/`, the books) on the machine that
+    (`local/analysis/artifacts/`, `local/tools/results/`, the books) on the machine that
     made it, and a fresh clone, such as CI's, never has it."""
     if (ROOT / path.rstrip("/")).exists():
         return True

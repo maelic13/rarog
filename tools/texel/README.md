@@ -78,7 +78,7 @@ uses book entries 600,001--750,000 exactly once, validates the richer datagen
 sidecar and literal WDL targets, and extracts 127,778 equal-phase test
 positions from starts assigned to a 50% held-out split. It does no optimization
 and does not read Stockfish evaluations. `summary.json` in the new
-`tools/results/hce-confirm-<timestamp>/` is the entry point for review. It does
+`local/tools/results/hce-confirm-<timestamp>/` is the entry point for review. It does
 not run an SPRT or claim Elo.
 
 Use `-Smoke` only to validate the pipeline on bounded legacy data. Production

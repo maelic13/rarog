@@ -139,7 +139,7 @@ class CohortIdentityTests(unittest.TestCase):
     """A report must be able to say which positions it measured.
 
     The golden digests below were verified position-for-position, in order,
-    against `tools/results/e08-accepted/endgame-truth.json` -- 1900/1900 -- so
+    against `local/tools/results/e08-accepted/endgame-truth.json` -- 1900/1900 -- so
     they pin the generator that produced every artifact currently on disk. If
     one of these changes, the position set changed, and every baseline measured
     on it is superseded whether or not anyone noticed.

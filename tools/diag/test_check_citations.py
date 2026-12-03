@@ -57,6 +57,12 @@ class Foreign(unittest.TestCase):
         with self.assertRaises(ValueError):
             cc.load_foreign("9587eeeb\ta\n9587eeeb\tb\n")
 
+    def test_prune_drops_the_uncited_entries_and_keeps_every_other_byte(self):
+        raw = b"# note\r\nabc1234\tone\r\ndef5678\ttwo\r\n\r\n0123abc\tthree\r\n"
+        self.assertEqual(cc.prune_foreign(raw, {"def5678"}),
+                         b"# note\r\nabc1234\tone\r\n\r\n0123abc\tthree\r\n")
+        self.assertEqual(cc.prune_foreign(raw, set()), raw)
+
     def test_the_committed_list_parses(self):
         self.assertGreater(len(cc.load_foreign(cc.FOREIGN.read_text(encoding="utf-8"))), 0)
 

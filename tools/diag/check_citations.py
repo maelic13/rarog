@@ -17,6 +17,8 @@ The PR refs are not fetched by default; fetch them once per clone:
   git fetch origin "+refs/pull/*/head:refs/remotes/origin/pr/*"
 
   python tools/diag/check_citations.py            # exit 0 clean, 1 on a problem
+  python tools/diag/check_citations.py --prune    # drop the foreign entries nothing
+                                                  # cites any more, after a sweep
 """
 from __future__ import annotations
 
@@ -58,6 +60,12 @@ def load_foreign(text: str) -> dict[str, str]:
             raise ValueError(f"{FOREIGN.name}:{number}: {token} listed twice")
         entries[token] = what.strip()
     return entries
+
+
+def prune_foreign(raw: bytes, uncited: set[str]) -> bytes:
+    """The list without the entries of `uncited`, every other byte as it was."""
+    return b"".join(line for line in raw.splitlines(keepends=True)
+                    if line.partition(b"\t")[0].decode("ascii", "replace") not in uncited)
 
 
 def classify(token: str, resolve, reachable: set[str], foreign: dict[str, str],
@@ -112,7 +120,12 @@ def main() -> int:
                 seen[key] = classify(token, resolve, reachable, foreign, truncated)
             if seen[key]:
                 problems.append(f"{name}:{number}: `{token}`: {seen[key]}")
-    for token in sorted(set(foreign) - cited):
+    uncited = set(foreign) - cited
+    if "--prune" in sys.argv[1:] and uncited:
+        FOREIGN.write_bytes(prune_foreign(FOREIGN.read_bytes(), uncited))
+        print(f"{FOREIGN.name}: {len(uncited)} entries nothing cites any more removed")
+        uncited = set()
+    for token in sorted(uncited):
         problems.append(f"{FOREIGN.name}: `{token}` is listed but no longer cited")
     for problem in problems:
         print(problem)

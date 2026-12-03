@@ -3,7 +3,7 @@
 #
 #   colosseum-cli --run-file tools/colosseum/spsa-tune.toml \
 #     <engine-tune.exe> --tune <surface.toml> --total-games <registered> \
-#     --seed <n> --dir tools/results/<experiment>
+#     --seed <n> --dir local/tools/results/<experiment>
 #
 # The surface, horizon, gain and estimator belong to the registration in
 # EXPERIMENTS.md and are never changed after launch. r-end 0.0031 is the gain

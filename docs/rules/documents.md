@@ -5,8 +5,8 @@ line below applies; when unsure, read it.
 
 - Scope: the roadmap documents, the owners of the record, the changelog and the README.
 - Kind: documentation/provenance; recording or closing any step.
-- Paths: `GUIDE.md`, `docs/PLAN.md`, `docs/HISTORY.md`, `docs/PROCESS.md`, `docs/archive/`, `CHANGELOG.md`, `README.md`.
-- Before: marking a step `DONE`, `CLOSED` or `NO_CHANGE`; a leaf's documentation commit; landing a change a user of the engine would notice; writing release notes.
+- Paths: `GUIDE.md`, `docs/PLAN.md`, `docs/HISTORY.md`, `docs/PROCESS.md`, `CHANGELOG.md`, `README.md`.
+- Before: marking a step `DONE`, `CLOSED` or `NO_CHANGE`; closing a phase; a leaf's documentation commit; landing a change a user of the engine would notice; writing release notes.
 
 ## Documents
 
@@ -31,7 +31,14 @@ line below applies; when unsure, read it.
   core's alone. A finished
   phase's PLAN heading is marked `— CLOSED <date>` over the one- or
   two-sentence summary the board shows, and its text moves verbatim to
-  `docs/archive/` (maintainer decision 2026-10-05).
+  `local/docs/archive/` in the phase's closing sweep (PROCESS, *Phase
+  close and the local folder*; maintainer decision 2026-12-03, replacing
+  the tracked `docs/archive/` of 2026-10-05).
+- PLAN holds the open work and the summaries of closed phases, and
+  nothing else: every session reads it. At a phase's close the phase's
+  text, the checkpoint's older entries and the settled ordering decisions
+  leave it, and HISTORY lists the phase's steps with how each closed
+  (maintainer decision 2026-12-03).
 - Keep the record in its owners: PLAN for what a step involves, its
   contracts, decisions and dependencies; source and tests for executable
   invariants; EXPERIMENTS and linked analyses for evidence, predictions,

@@ -14,6 +14,22 @@ correction.
 | Stockfish 11 | `sf_11` (`c3483fa9`) | `sf11-bridge.patch` | `sf11_eval.dll` | `--features sf11` |
 | Stockfish 16 | `sf_16` (`68e1e9b3`) | `sf16-bridge.patch` | `sf16_eval.dll` | `--features sf16` |
 
+## The patches
+
+A patch against Stockfish is Stockfish's code, and the tree holds no other
+engine's code (maintainer decision 2026-12-03). The two patches are under
+`local/tools/donor-eval/`, which Git ignores, and `build_dll.sh` reads
+them there and refuses any other bytes:
+
+| Patch | Applies to | SHA-256 |
+|---|---|---|
+| `sf11-bridge.patch` | Stockfish `sf_11`, `src/` | c7cff4eb6a51e7666c0a5bec5e35296b11e774016c59d4255f308ad1482dd0eb |
+| `sf16-bridge.patch` | Stockfish `sf_16`, `src/` | 292f5c7e1b61b587d57211ebbcad1a3800c81ca0e215a3fc1c8db5173c6d3c8d |
+
+Without `local/`, each is in Git's history, last on `master` at `60b37dd`
+(`git show 60b37dd:tools/donor-eval/sf11-bridge.patch`), and *What
+crosses* below says everything a patch adds, for writing one again.
+
 ## What crosses
 
 - **Stockfish's side** (`<tag>-bridge.patch`): `Position::set_placement`,
@@ -82,4 +98,4 @@ evaluates it once, without changing a score, so
 time a node as for RAR-O08's hybrids.
 
 Licence: Stockfish is GPL-3.0. The patches are diagnostic diffs against
-its tags and ship nowhere.
+its tags, are not tracked and ship nowhere.

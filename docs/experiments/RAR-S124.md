@@ -5,7 +5,7 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
 - **Date / owner:** registered 2026-11-13, before any game. The run is the
   maintainer's command.
 - **Kind:** a repair's harm read, AGENTS' repair case 2, as
-  [RAR-S123](RAR-S123.md)'s frozen decision rule names it.
+  RAR-S123's frozen decision rule names it.
 - Disposition: retained — read 2026-11-13: nElo −6.2 ± 15.2 against the −13 harm
   rule; D.6.8 closed, fingerprint 9,077,016 / EBF 2.481.
 - **Inherits:** RAR-S123. 16.1% of `td.nodes` on `bench 13` counted a

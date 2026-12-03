@@ -20,7 +20,7 @@ directory (`games.pgn`, `games.jsonl`) it reports:
 The PV extension's "requires more time" notice is an engine `info string`
 and does not reach the PGN; it is not measured here.
 
-  python tools/diag/tb_activation.py --run tools/results/<dir> \\
+  python tools/diag/tb_activation.py --run local/tools/results/<dir> \\
       --syzygy D:/chess/tablebases/syzygy3456 [--threads N] [--json out.json]
 """
 

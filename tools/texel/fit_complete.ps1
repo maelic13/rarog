@@ -16,7 +16,7 @@ param(
     # Every coefficient's status (free / fixed / excluded); the tuner reads
     # it at every stage. tools/texel/fit_manifest.py writes it.
     [string]$FitManifest = "tools/texel/hce_fit_manifest_v6.tsv",
-    # Finish a run that stopped after its fit (tools/results/hce-fit-<stamp>):
+    # Finish a run that stopped after its fit (local/tools/results/hce-fit-<stamp>):
     # its final vector is not refitted; verification and provenance run again
     # into a resume-<stamp> subdirectory, from the inputs the run recorded.
     [string]$Resume = "",
@@ -98,7 +98,7 @@ if ($Resume) {
     # The stopped attempt's logs stay as they were; this pass writes beside them.
     $logDir = Join-Path $runDir "resume-$stamp"
 } else {
-    $runDir = Join-Path $repo "tools/results/hce-fit-$stamp"
+    $runDir = Join-Path $repo "local/tools/results/hce-fit-$stamp"
     $logDir = $runDir
 }
 New-Item -ItemType Directory -Path $logDir | Out-Null

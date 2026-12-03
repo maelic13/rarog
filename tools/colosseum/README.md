@@ -64,7 +64,7 @@ a match.
 ./tools/colosseum.ps1 -Mode sprt `
   -EngineA tools/test_engines/<candidate>.exe -EngineB tools/test_engines/<baseline>.exe `
   -NameA candidate -NameB baseline `
-  -MaxPairs <cap from RAR-M10> -Seed <n> -Dir tools/results/<experiment>
+  -MaxPairs <cap from RAR-M10> -Seed <n> -Dir local/tools/results/<experiment>
 ```
 
 `-Bracket removal | repair | wide` picks the other three run files, `-Mode match`
@@ -76,7 +76,7 @@ The same run, called directly (no guards, no manifest):
 ```powershell
 ./tools/bin/colosseum-cli.exe --run-file tools/colosseum/sprt-default.toml `
   tools/test_engines/<candidate>.exe tools/test_engines/<baseline>.exe `
-  --max-pairs <cap from RAR-M10> --seed <n> --dir tools/results/<experiment>
+  --max-pairs <cap from RAR-M10> --seed <n> --dir local/tools/results/<experiment>
 ```
 
 The cap, the seed and the directory stay on the command line: the cap belongs to
@@ -96,7 +96,7 @@ with the evidence:
 
 ```powershell
 ./tools/bin/colosseum-cli.exe --run-file tools/colosseum/sprt-default.toml `
-  <a>.exe <b>.exe --max-pairs 40000 --seed 7 --dir tools/results/x --dry-run --json
+  <a>.exe <b>.exe --max-pairs 40000 --seed 7 --dir local/tools/results/x --dry-run --json
 ```
 
 ## Tune surfaces
@@ -116,7 +116,7 @@ with:
 
 ```powershell
 ./tools/colosseum.ps1 -Mode spsa -Engine tools/test_engines/rarog-d76fit-tune.exe `
-  -ConfigGroup d76fit -Ceiling 6000 -Seed <n> -Dir tools/results/<experiment>
+  -ConfigGroup d76fit -Ceiling 6000 -Seed <n> -Dir local/tools/results/<experiment>
 ```
 
 The wrapper re-runs `--check` before every tune, so a surface that has drifted

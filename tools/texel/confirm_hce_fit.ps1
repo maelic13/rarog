@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$FitRun = "tools/results/hce-fit-20260831_095443",
+    [string]$FitRun = "local/tools/results/hce-fit-20260831_095443",
     [int]$Games = 150000,
     [int]$Start = 600001,
     [int]$Nodes = 8000,
@@ -122,7 +122,7 @@ if ($ValidateOnly) {
 }
 $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $suffix = "hce-confirm-$stamp"
-$runDir = Join-Path $repo "tools/results/$suffix"
+$runDir = Join-Path $repo "local/tools/results/$suffix"
 $datasetDir = Join-Path $runDir "dataset"
 $pgn = Join-Path $runDir "selfplay-$suffix-n$Nodes-s$Start-g$Games.pgn"
 $sourceVector = Join-Path $runDir "source-vector.txt"

@@ -4,7 +4,7 @@ One line per tool: what it does, and where the method that uses it lives.
 Run everything from the repository root. Measurement rules (rebuild with the
 exact features, sum per-position counters, check exit status directly) are in
 `AGENTS.md` and its modules under `docs/rules/`; procedures are in `docs/PROCESS.md`. Raw outputs go to ignored
-`tools/results/`. Tool and fixture names are cited by ledger rows, so they do
+`local/tools/results/`. Tool and fixture names are cited by ledger rows, so they do
 not change.
 
 ## Python

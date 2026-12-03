@@ -4,7 +4,7 @@ Indexed under *3. Search and selectivity › Search-oracle observations* in [`do
 
 ## Experiment and conditions
 
-Stage-1 evaluator-isolation experiment. Branch `hybrid` at `75d0d43`: Stockfish `9587eeeb` board/search/TT/time management calls the exact released Rarog 2.3.2 HCE through a checked Rust DLL ABI; the same executable with `Use Rarog HCE=false` is the exact-revision Stockfish HCE control. Colosseum round robin x200, 2,400 games, `3+0.03`, 1T, paired UHO, concurrency 14, tablebases/ponder off; draw adjudication `\|cp\| <= 5` for 10 moves after ply 80 and resign adjudication `\|cp\| >= 1000` for 5 moves.
+Stage-1 evaluator-isolation experiment. Branch `hybrid` at 75d0d43 (later the tag `oracle/hybrid`; since 2026-12-03 in the oracle bundle of `tools/oracle-hybrids/README.md`, no ref holds it): Stockfish `9587eeeb` board/search/TT/time management calls the exact released Rarog 2.3.2 HCE through a checked Rust DLL ABI; the same executable with `Use Rarog HCE=false` is the exact-revision Stockfish HCE control. Colosseum round robin x200, 2,400 games, `3+0.03`, 1T, paired UHO, concurrency 14, tablebases/ponder off; draw adjudication `\|cp\| <= 5` for 10 moves after ply 80 and resign adjudication `\|cp\| >= 1000` for 5 moves.
 
 ## Result / disposition
 

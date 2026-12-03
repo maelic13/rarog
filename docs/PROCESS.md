@@ -581,17 +581,20 @@ restore those from `a0ddbbf` (the head before the removal): `Cargo.toml`'s
 `src/search/params.rs` and the guards in `src/search/node.rs`. Their bits
 are the core's, not the list below: 0 razoring, 1 reverse futility, 2 null
 move, 3 ProbCut, 4 IIR and hindsight reductions, 5 move-loop pruning, 6
-singular extensions, 7 late-move reductions. The oracle's side is the tag
-`oracle/hybrid-ablate`, which is kept. Its retirement condition is PLAN
-E.1: the tag goes when E.1 decides it wants no matched ablation on the C.11
-head.
+singular extensions, 7 late-move reductions. The oracle's side was the tag
+`oracle/hybrid-ablate`. The three `oracle/*` tags hold a snapshot of
+Stockfish and leave the repository by maintainer decision of 2026-12-03
+(D.18: no other engine's code in the repository's current state), deleted
+by the maintainer once that work is on `master`; their commits are
+in a bundle under `local/`, and `tools/oracle-hybrids/README.md` says how
+to bring them back and how to rebuild the oracle without it.
 
 How the deficit was decomposed, and the procedure for every later use.
 `analysis/ablation_design.md` holds the reasoning; this is the operation.
 
 One shared bitmask on both engines — 0 razoring, 1 futility-child, 2 nullmove,
 3 probcut, 4 iir, 5 shallow-pruning, 6 extensions, 7 lmr — so the same number
-ablates the same mechanism on each side. Oracle: tag `oracle/hybrid-ablate`.
+ablates the same mechanism on each side. Oracle: `oracle/hybrid-ablate` from the bundle.
 Rarog: `--features ablate` once restored as above, which compiles every guard away in a shipped build.
 
 0. **The harness now refuses to start when an engine does not expose an option
@@ -690,7 +693,7 @@ fit on the same corpus defers it to its registration, which reads it after
 the games if it needs it (`-DeferFrozenTest`, the handbook's *A dataset fitted
 more than once*; maintainer decision 2026-10-08). All logs,
 vectors, settings, hashes, support/cohort reports, source patch and candidate
-binary are retained under `tools/results/hce-fit-<timestamp>/`; source and the
+binary are retained under `local/tools/results/hce-fit-<timestamp>/`; source and the
 normal release binary are restored. Review those artifacts before applying a
 patch or registering games. The command itself supplies no strength verdict.
 
@@ -707,14 +710,14 @@ PLAN Phase C's cluster shape carries them for Phase C):
 
 1. **Static screens.** The donor-direction residual
    (`tools/diag/donor_residual.py`) and the full-against-played loss by
-   |score| band (`analysis/artifacts/c03-lazy/full_vs_played.py`'s method;
+   |score| band (`local/analysis/artifacts/c03-lazy/full_vs_played.py`'s method;
    the full side is `rarog-texel --dump-scores <csv> <out> --full`, the
    played side the same command without `--full`);
    record the candidate's magnitude distribution against the head's. A
    candidate that moves the distribution is flagged before any game.
 2. **Tree read.** About 70 positions from the latest gate's games, depth
    12, both arms from a cleared table, the per-position ratio distribution
-   and the correction-residual counters (`analysis/artifacts/c03-lazy/lazy_tree.py`'s
+   and the correction-residual counters (`local/analysis/artifacts/c03-lazy/lazy_tree.py`'s
    method). `bench 13` under-reads it (3.2% against 8.1%).
 3. **Gate 1.** SPRT `[0,3]` at `3+0.03`, search unchanged.
 4. **Margin block**, when gate 1 fails or step 1 or 2 flagged the
@@ -908,6 +911,56 @@ small verified commits, engine and documentation apart.
    history tags: a tag or kept branch is proposed to the maintainer, never
    created alone.
 
+### Phase close and the local folder
+
+The tree holds the engine, what builds, tests and releases it, the
+documents and the tools in use. Everything else worth keeping lives under
+`local/`, which Git ignores and the maintainer backs up outside Git
+(maintainer decisions 2026-12-03, D.18). `local/` is laid out as the tree
+is: a file that left `analysis/<name>.md` is `local/analysis/<name>.md`, so a path a
+document names and the tree lacks is read there.
+
+**While a phase is open** nothing leaves. An experiment is registered in
+its own tracked file before its run (*Experiment registration*), so the
+commit that adds the file shows the prediction came first, and
+`tools/diag/check_freeze.py` reads that order. PLAN keeps the phase's
+steps in full, the closed ones too, and by naming their records, analyses
+and recipes it keeps them in the tree.
+
+**When a phase's last step closes:**
+
+1. In PLAN, mark the phase's heading `— CLOSED <date>` over a summary of
+   one or two sentences and move the phase's text, verbatim, to
+   `local/docs/archive/PLAN-phase-<letter>-<date>.md`. Cut the
+   checkpoint's rows, the holds and the order of work down to what is
+   still open, the cut text appended to the same file. Add the phase's
+   steps to HISTORY, each with how it closed.
+2. `python tools/diag/phase_sweep.py` counts what nothing kept names any
+   more, and `--list <group>` shows a group file by file with what keeps
+   each. Read the list. A file that should stay is named in the document
+   or code that needs it; it is never excepted in the tool.
+3. `python tools/diag/phase_sweep.py --apply` untracks those files
+   (`git rm --cached`), moves their bytes to `local/` and turns the kept
+   documents' links to them into plain text. Nothing is deleted.
+   `python tools/diag/check_citations.py --prune` then drops the foreign
+   identifiers that only swept files cited.
+4. Regenerate the board and run `check_guide.py`, `check_rules.py`,
+   `check_citations.py`, `check_dispositions.py`,
+   `phase_sweep.py --links` and the tools' tests
+   (`python -m unittest discover -s tools/diag -p "test_*.py"`).
+5. Commit the sweep alone and name its parent commit in HISTORY's entry:
+   every swept file is readable there (`git show <parent>:<path>`),
+   whatever happens to `local/`.
+
+**What `local/` holds, and how each kind is had without it:**
+
+| Kind | Under `local/` | Without `local/` |
+|---|---|---|
+| Swept records, analyses, recipes and study scripts; closed phases' PLAN text | the path each had in the tree; PLAN text in `docs/archive/` | Git's history: every file of a sweep is in the sweep's parent commit, which HISTORY names (`git show <parent>:<path>`); the parent is a branch's commit and stays reachable under its pull request (`docs/rules/evidence.md`, *Cited commits*). PLAN's text is `docs/PLAN.md` at the commit HISTORY names for the phase |
+| Patches against another engine (the donor-eval bridge, the dev oracle hybrid, the king-term instruments) | the path each had under `tools/` | the README or docstring beside the tool that applies it names the file, its SHA-256, what it applies to and what it adds; each is also in Git's history, last on `master` at `60b37dd` |
+| Run outputs and raw evidence: games, logs, binaries, build pools, traces, one study's scripts | `tools/results/<run>/` and `analysis/artifacts/<name>/`, the places the harness writes to | nothing: they exist on the development machine and in its backup only. The tracked record carries the result, the recipe and the hashes, which is what a rerun needs |
+| The classical oracle hybrid: its three tags as a bundle, its Stockfish tree and its built binaries | `refs/oracle-tags-2026-12-03.bundle`, `hybrid/` | `tools/oracle-hybrids/README.md` describes the hybrid well enough to build one again; the tags' own bytes are nowhere else once the tags are deleted |
+
 ### Release
 
 A release is cut by pushing one tag; the GitHub form is never typed into.
@@ -1094,22 +1147,22 @@ cargo xtask verify-isa
 # EXPECTED value, before any game is played.
 ./tools/colosseum.ps1 -Mode sprt -EngineA <candidate.exe> -EngineB <baseline.exe> `
   -NameA candidate -NameB baseline -MaxPairs <cap> -Seed <n> `
-  -ExpectRevision <sha> -Dir tools/results/<experiment>
+  -ExpectRevision <sha> -Dir local/tools/results/<experiment>
 
 # A measurement with an interval, which decides nothing, except as the
 # registered 2,000-game harm read of docs/rules/gating.md's second repair case
 ./tools/colosseum.ps1 -Mode match -EngineA <a.exe> -EngineB <b.exe> `
-  -Games 2000 -Seed <n> -Dir tools/results/<name>
+  -Games 2000 -Seed <n> -Dir local/tools/results/<name>
 
 # A tune (PLAN rule 7c): one run to its ceiling, 15 slots, 30 games an
 # iteration, read at 2,000 and every 1,000 after; the same command resumes it
 python tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling 6000
 ./tools/colosseum.ps1 -Mode spsa -Engine <tune.exe> -ConfigGroup <group> `
-  -Ceiling 6000 -Seed <n> -Dir tools/results/<experiment>
+  -Ceiling 6000 -Seed <n> -Dir local/tools/results/<experiment>
 
 # Null pair, only after a scheduler or topology change (RAR-M03), never for a re-pin
 ./tools/colosseum.ps1 -Mode calibrate -EngineA <same.exe> -EngineB <same.exe> `
-  -Seed <n> -Dir tools/results/<name>
+  -Seed <n> -Dir local/tools/results/<name>
 ```
 
 ```powershell
@@ -1127,11 +1180,11 @@ python tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling 6000
 # Test/tune binaries, the SPSA coverage audit, and the harness's own checks
 ./tools/build_test.ps1 -Suffix <s>
 # Pooled-PGO NPS: four builds an arm from a clean tree, then the two-step read
-./tools/nps_build_pool.ps1 -Arch pext -Builds 4 -OutDir analysis/artifacts/<name>/pool -ExpectFingerprint 11171726
-python tools/nps_read.py --base <base pool> --cand <cand pool> --out analysis/artifacts/<name>/read --label "<experiment>"
-python tools/nps_read.py --extend analysis/artifacts/<name>/read
+./tools/nps_build_pool.ps1 -Arch pext -Builds 4 -OutDir local/analysis/artifacts/<name>/pool -ExpectFingerprint 11171726
+python tools/nps_read.py --base <base pool> --cand <cand pool> --out local/analysis/artifacts/<name>/read --label "<experiment>"
+python tools/nps_read.py --extend local/analysis/artifacts/<name>/read
 # The game-position read: the same pools and steps on the frozen set (D.16.1)
-python tools/nps_read.py --base <base pool> --cand <cand pool> --positions tools/nps_positions_v1.jsonl --out analysis/artifacts/<name>/games --label "<experiment>"
+python tools/nps_read.py --base <base pool> --cand <cand pool> --positions tools/nps_positions_v1.jsonl --out local/analysis/artifacts/<name>/games --label "<experiment>"
 ./tools/audit_spsa_coverage.ps1
 pwsh -NoProfile -File tools/diag/test_colosseum_guards.ps1
 python -m unittest discover -s tools/diag -p "test_colosseum_parity.py"
