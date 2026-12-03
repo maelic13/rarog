@@ -438,7 +438,11 @@ of it code generation (plain builds −3.6%, RAR-P38). **Maintainer decision
 2026-10-21:** Rarog follows the latest stable Rust whenever possible; a bump
 is qualified and its speed read and recorded, and a measured slowdown does
 not revert it. 1.99.1 to 1.100.0, an LLVM patch step, cost 0.24% with a
-profile and about the same without (RAR-P58).
+profile and about the same without (RAR-P58). 1.100.0 to 1.100.1, a point
+release on the same LLVM, compiled to the same instructions at shifted
+addresses, so no timed read was run (RAR-P74, maintainer decision
+2026-12-03). Two compilers' code is compared as normalised instructions,
+never as bytes: data that moves changes every displacement into it.
 
 If a PGO build dies with "target must match host", the rustup default host has
 drifted to windows-gnu, so the pinned toolchain resolves to its gnu variant
@@ -471,7 +475,10 @@ asks before handing one over.
 
 NPS work: validate on a self pair first (it must read about 0.00%), pool
 several PGO builds per arm because two PGO builds of identical source differ
-by about 0.36%, and keep compilation, profiling and unrelated load off the
+by about 0.36% (RAR-P17, RAR-P18; not since 2026-11-23 at the latest: the profile
+training is deterministic, so a pool of four is one image read in four sets of
+processes, and the pool script's whole-file duplicate guard cannot see it, RAR-P74;
+changing the method is the maintainer's), and keep compilation, profiling and unrelated load off the
 match host. **The read, revised 2026-10-02 (RAR-P32,
 `analysis/nps_method_study_2026-10-02.md`; two steps by maintainer
 decision):** four pext PGO builds an arm from clean trees, interleaved

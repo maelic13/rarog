@@ -1,4 +1,4 @@
-# RAR-P74 — Toolchain update rustc 1.100.0 -> 1.100.1: the exact fingerprint, pooled PGO NPS, and whether the code changed — REGISTERED 2026-12-03, before any build
+# RAR-P74 — Toolchain update rustc 1.100.0 -> 1.100.1: the exact fingerprint, pooled PGO NPS, and whether the code changed — REGISTERED 2026-12-03, before any build; READ 2026-12-03 by the code: the same instructions, no timed read
 
 Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -9,7 +9,10 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Kind:** performance qualification of a build change. The engine source
   does not change; every build must bench **3,694,298 / EBF 2.324**, the
   development fingerprint since `64993ff`.
-- **Disposition:** registered; not read.
+- **Disposition:** accepted — the fingerprint exact on both compilers; the
+  PGO and plain builds of the two compilers carry the same instructions,
+  placed differently; no timed read, by the maintainer's decision of
+  2026-12-03, taken after registration and before any read.
 - **Why:** PROCESS, *Toolchain and harness notes*: Rarog follows the latest
   stable Rust (maintainer decision 2026-10-21); a bump is qualified and its
   speed read and recorded, and a measured slowdown does not revert it. The
@@ -32,11 +35,11 @@ already uses for its plain builds), and hashing each PE section apart,
 says that no longer holds:
 
 - Every four-build PGO pool archived since 2026-11-23 under
-  `local/analysis/artifacts/` (`d161`, `d162`, `d163`, `d8` pools
-  `7ff5f2f` and `e1e64cf`, the five `d12-reads` pools, the two `d13-reads`
+  `local/analysis/artifacts/` (`d161`, `d162`, `d163`, `d8-2026-11-24/pools/7ff5f2f` and
+  `d8-2026-11-24/pools/e1e64cf`, the five `d12-reads` pools, the two `d13-reads`
   pools, both `d211` pools, both `d231` pools) holds **one** `.text`
   section four times; for `d231`'s two pools the whole stamp-free image is
-  identical. One pool, `d8`'s `94c344a`, holds two images, three copies
+  identical. One pool, `d8-2026-11-24/pools/94c344a`, holds two images, three copies
   and one.
 - The pool script's guard against this ("IDENTICAL binaries in the pool
   ... the PGO profile did not vary") compares whole-file SHA-256, which
@@ -143,6 +146,90 @@ pin.
 
 ## Result / disposition
 
-Not read.
+**PASS: the fingerprint exact on both compilers; the two compilers' builds
+carry the same instructions, placed differently; no timed read.**
+
+- **Amendment before any read (maintainer decision 2026-12-03).** The
+  official release notes list one fix in 1.100.1: a library change that
+  restores `Iterator` impls lost to 1.100.0's work on the unstable
+  `const` `Iterator` (issue 166229), a matter of type checking on the
+  same LLVM, not of code generation. Asked whether the speed read was
+  needed, the maintainer ruled: if the code is identical, record it so
+  and skip both timed reads. Diagnostic 2's rule was so extended to the
+  PGO read. "Identical" is read at the level of instructions (below):
+  the bytes cannot match, because the standard library's paths carry the
+  compiler's commit hash and `.rdata` changed size.
+- **Commits** (on `rust-1.100.1`): registration `b265b76`; pin `f7c6a1b`,
+  `rust-toolchain.toml` channel `1.100.1` and nothing else. The new
+  compiler demanded no fix.
+- **Compilers:** base `rustc 1.100.0 (0ef1bc386 2026-11-09)`, candidate
+  `rustc 1.100.1 (20ddd0171 2026-11-25)`, LLVM 23.1.5 on both, the
+  candidate auto-installed by rustup from the pin as
+  `1.100.1-x86_64-pc-windows-msvc`.
+- **Pools** (`local/analysis/artifacts/toolchain-1.100.1/`, each with its
+  manifest): `pool-1.100.0` and `plainpool-1.100.0` from `b265b76`,
+  `pool-1.100.1` and `plainpool-1.100.1` from `f7c6a1b`, every one from a
+  clean tree, four builds each; every copy benched **3,694,298**.
+- **Diagnostic 1, determinism** (`content-base.txt`, `content-cand.txt`):
+  each pool is one stamp-free image four times, as predicted (PGO
+  `2BFCD41A96CC31DD` and `06AC6A6085B8766F`, plain `6CDD8CFF9CBF7A3D` and
+  `BADFB4651AA92EE9`).
+- **Diagnostics 2 and 3, the code.** By section (`sections-*.txt`,
+  `diff-*.txt`): `.text` differs in its bytes in both modes at the same
+  size (plain 710,128 B, PGO 677,296 B), and `.pdata` holds the same
+  multiset of function sizes. `.rdata` carries the commit hash and is
+  128 B smaller in the PGO candidate, so its static tables sit 16 B lower
+  and every instruction that reads one through the image base changes a
+  displacement. The registered byte comparison therefore reads
+  "different" and cannot answer the question; the instruction comparison
+  does. `code_compare.py` (with its outputs `code-*.txt` and
+  `code-*-diff.txt`) disassembles `.text` with the toolchain's
+  `llvm-objdump` 23.1.5 in Intel syntax, cuts it at `.pdata`'s function
+  starts and at int3 padding, replaces RIP-relative displacements, branch
+  and call targets and displacements into a data section with
+  placeholders, and compares the multisets of chunks:
+  - **PGO:** 1,506 chunks and 163,793 instructions on each side, **every
+    chunk the same**; 4 of 1,508 chunk starts moved.
+  - **Plain:** 171,986 instructions on each side; 1,477 chunks against
+    1,476, because on 1.100.1 two adjacent functions have no padding
+    between them, and that chunk is the two 1.100.0 functions in order,
+    instruction for instruction (checked with `cmp`); every other chunk
+    the same; 23 of 1,488 chunk starts moved.
+  - **The instrument:** an image against itself reads the same (0 of
+    1,477 chunks); plain against PGO on one compiler reads different (381
+    and 410 chunks); a small source change, D.23.1's two pools
+    (`d241ff3` against `1b1ed90`, 107 instructions apart), reads different
+    (44 chunks each side). A first run disassembled in AT&T syntax, which
+    the patterns do not match, and was rerun; the script now refuses AT&T
+    output.
+- **Qualification on 1.100.1** (`verify/`, each once, run at the pin's
+  content before it was committed; the commit changed nothing they
+  read): `cargo fmt --check` exit 0; `cargo clippy --all-features
+  --all-targets`, `cargo clippy --all-targets` and `cargo clippy -p xtask
+  --all-targets` exit 0, **0 warnings**; `cargo test` **566 passed, 0
+  failed, 11 ignored**; `cargo test --release` **568 passed, 0 failed, 10
+  ignored**; `--features texel --lib` **310 passed**; `--features tune
+  --lib` **308 passed**; `cargo test -p xtask` **68 passed**; `cargo build
+  --release` then `bench 13`: **3,694,298 / EBF 2.324** exact;
+  `tools/build_test.ps1 -Suffix tc11001` exit 0 at 3,694,298 (its
+  manifest says dirty, the pin then uncommitted; the candidate PGO pool
+  then ran the same xtask path from the clean commit). No `unsafe` site
+  was touched.
+- **Not measured:** speed. The same instructions leave only placement:
+  four PGO functions moved and the static tables 16 B lower, a layout
+  difference that no read here sizes. Elo is expected unchanged, not
+  measured.
+
+**Prediction calibration, appended after exposure.** Predicted: the
+fingerprint exact (0.99), the plain `.text` identical (0.5), PGO 0.0% in
+[−0.5%, +0.5%]. Observed: the fingerprint exact; the `.text` bytes
+different in both modes and the instructions the same in both; the PGO
+read not run. The fingerprint call held. The code call failed as
+registered and held in substance: the byte criterion was the wrong
+instrument, because a point release that changes no code generation still
+moves data, and every displacement into it changes the code's bytes.
+**Lesson:** compare a compiler change's code as normalised instructions,
+never as bytes. **Unpredicted:** the deterministic pools, found while
+registering (above).
 
 **Retry trigger:** the next pinned bump re-runs this row.
