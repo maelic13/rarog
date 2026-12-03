@@ -16,8 +16,8 @@ What is kept:
 - a file a root names: by its path (from the repository or from the citing
   file), by its ledger ID (`RAR-X12` is `docs/experiments/RAR-X12.md`), or,
   from code, by a tools script's module or file name;
-- from kept code, the code and data it names in turn (a tools file is also
-  named by its bare file name), and its `test_` file;
+- from kept code, the code and data it names in turn (a file is also named
+  by its bare file name, when no other file has it), and its `test_` file;
 - a kept file's sidecar, `<file>.manifest.txt` or `<file>.sha256`.
 
 A record or analysis that is kept does not keep what it cites: followed to
@@ -114,6 +114,9 @@ def keep_set(tracked: set[str], read: Callable[[str], str]) -> tuple[set[str], d
     for path in tracked:
         names_in_tree[PurePosixPath(path).name] += 1
     for path in tracked:
+        if path.startswith(("docs/", "analysis/")):
+            # A test may read a note by a path it joins from parts.
+            data_by_name[PurePosixPath(path).name].add(path)
         if not path.startswith("tools/"):
             continue
         if PurePosixPath(path).suffix in {".py", ".ps1", ".sh"}:

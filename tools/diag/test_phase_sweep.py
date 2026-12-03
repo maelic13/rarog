@@ -21,7 +21,9 @@ class KeepSet(unittest.TestCase):
         "analysis/old_card.md": "old",
         "analysis/cited_by_record.md": "x",
         "tools/run.ps1": "python tools/diag/helper.py; python tools/other/reader.py",
-        "tools/diag/helper.py": "import shared_lib\nDATA = here / 'positions_v1.json'\n",
+        "tools/diag/helper.py": ("import shared_lib\nDATA = here / 'positions_v1.json'\n"
+                                 "NOTE = root / 'analysis' / 'joined_note.md'\n"),
+        "analysis/joined_note.md": "a note a test reads",
         "tools/diag/positions_v1.json": "{}",
         "tools/diag/positions_v1.json.manifest.txt": "sha",
         "tools/diag/unread_v1.json": "{}",
@@ -63,6 +65,7 @@ class KeepSet(unittest.TestCase):
         self.assertIn("tools/diag/positions_v1.json", self.kept)
         self.assertIn("tools/diag/positions_v1.json.manifest.txt", self.kept)
         self.assertNotIn("tools/diag/unread_v1.json", self.kept)
+        self.assertIn("analysis/joined_note.md", self.kept)
 
     def test_a_name_several_files_share_keeps_none_of_them(self):
         self.assertNotIn("tools/diag/README.md", self.kept)
