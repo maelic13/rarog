@@ -6,7 +6,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   under the maintainer's delegation of 2026-12-02 (work through the night,
   long commands allowed). The agent starts the run after the smoke; the
   maintainer decides in the morning whether a run still open continues.
-- Disposition: open — registered before any game.
+- Disposition: withdrawn — ended undecided by the maintainer at 11,136 games (the runner's last report; the checkpoint 5,569 pairs, 11,138 games), before the cap, no fault or time loss; neither H0 nor H1 and nothing read as strength; the change reverted (`f79bd5b`), D.23.1 `NO_CHANGE`.
 - **Kind:** PLAN D.23.1's playing-strength gate at four threads, the read
   its card priced "as RAR-S141's". Evidence layer: games, nElo.
 - **What it compares:** `d231shared`, the pawn history shared by one
@@ -116,3 +116,47 @@ runner, both benches 3,694,298, both arms PEXT PGO from rustc 1.100.0; the
 resolved design reads `elo0=0 elo1=5 alpha=0.05 beta=0.05 model=normalized`,
 10,000 pairs, both arms `Threads=4` and Hash 64, three slots, the explicit
 placement list at four cores a game. No run directory was created.
+
+## Result
+
+**Ended undecided on 2026-12-03 by the maintainer, before the cap: neither
+H0 nor H1.** As the frozen uses say, an early end is withdrawn, not read:
+nothing below is read as strength, and nothing is forecast.
+
+- **Started** 2026-12-03 at 00:12:25 local (`started_utc 2026-12-02
+  23:12:25Z`, manifest `colosseum_sprt_rar-s143-gate_20261203_001225`), on
+  the first attempt, after the 3-pair smoke.
+- **Stopped** 2026-12-03 at about 10:22 local on the maintainer's
+  instruction, by one Ctrl-C in its terminal (`interrupted_utc 2026-12-03
+  09:22:23Z`). The runner let the games in flight finish and exited; no
+  runner or engine process was left (`tasklist`). The manifest has no
+  `exit_code` or `run_status` line, because the launcher was stopped with
+  the runner.
+- **The runner's last report** (`run_s143.log`), quoted as the state the
+  maintainer decided on, not as a reading:
+
+  ```
+  progress [sprt]: 11136/20000 games (56%), 10h09m elapsed
+    Elo             -0.5 +/- 3.4
+    nElo            -0.9 +/- 6.5
+    W/D/L           2668/5784/2684
+    Ptnml           [60, 1348, 2773, 1322, 65]
+    faults          time: 0-0; other: 0-0; 0 of 55 allowed
+    LLR             -1.58 in [-2.94, 2.94] (continue)
+  ```
+
+  The checkpoint (`checkpoint.json`) holds 5,569 committed pairs and
+  11,138 games (the two in flight finished after that report), no fault
+  and no time loss.
+- **Maintainer decision 2026-12-03:** the run stops and the change is
+  reverted ("It seems the D.23.1 will not be gain, and if we expect gain,
+  we should stop and revert the change"). Reverted in `f79bd5b`; the
+  engine's sources then equal `d241ff3`, the base arm
+  (`git diff --quiet d241ff3 HEAD` over the engine's paths, exit 0).
+  D.23.1 closes `NO_CHANGE`, and D.23's other candidates move to Phase H
+  (H.5).
+- **Calibration:** none; a withdrawn run is not read against the
+  prediction.
+- **Retry trigger** (the frozen H0's): a read at eight threads or more, or
+  the table sized by the thread count (Stockfish's form), registered as a
+  new experiment; now under H.5.
