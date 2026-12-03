@@ -95,14 +95,13 @@ The calibration is `analysis/d73_parity_instrument_2026-11-16.md`.
 
 ## Reading the limits from a match
 
-`pgn_limits.py` reads a fastchess PGN: games and terminations, each
-engine's mean and median time a move and their ratios between the two
-named engines,
-and, in a node-budget match (where `tools/sprt.ps1` records each move's
-reported nodes as `n=`), the largest count and the moves above a budget
-plus a tolerance (per engine after a colon, else `--tolerance`):
-
-    python -I tools/oracle-hybrids/pgn_limits.py <games.pgn> <A>[=<budget>[:<tol>]] <B>[=<budget>[:<tol>]] [--tolerance 1]
+`pgn_limits.py` read a fastchess PGN for RAR-O09's matches: games and
+terminations, each engine's time a move, and in a node-budget match the
+moves above a budget. Those matches ran through the backup harness
+(`tools/sprt.ps1`); a fixed-node read now runs through Colosseum
+(`colosseum.ps1 -Nodes`), and the script left the tree in Phase D's
+second sweep: it is `local/tools/oracle-hybrids/pgn_limits.py`, and in
+Git at `3a21f74`.
 
 Licence: Stockfish is GPL-3.0. The patches are diagnostic diffs against
 it, are not tracked and ship nowhere.

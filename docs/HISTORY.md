@@ -91,7 +91,12 @@ leaf continues here, this is the mapping; everything else is history.
   the fingerprints from the sidecars and registers a surface made from
   the tune build's own options; 94 of 94 cases on three different trios
   of builds, two of the cases new (a seed off the build's default, a
-  coordinate it does not expose).
+  coordinate it does not expose). The phase's second sweep (parent
+  `3a21f74`) untracked the two files nothing kept names any more and
+  moved them to `local/` at the same paths: D.18's card
+  (`analysis/d18_prune_card_2026-12-03.md`) and
+  `tools/oracle-hybrids/pgn_limits.py`, RAR-O09's reader of a fastchess
+  PGN. 632 files are tracked.
 
 - **2026-12-03 — The tree pruned: the first closing sweep (D.18).** By
   maintainer direction the tree holds the engine, what builds, tests and
