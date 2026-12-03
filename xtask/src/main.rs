@@ -2860,7 +2860,7 @@ Instrumentation level: IR
                 date.len() == 8 && date.bytes().all(|b| b.is_ascii_digit()),
                 "{version}"
             );
-            let sha = sha.strip_prefix("m-").unwrap_or(sha);
+            let sha = sha.trim_prefix("m-");
             assert!(
                 sha == "nogit" || (sha.len() == 8 && sha.bytes().all(|b| b.is_ascii_hexdigit())),
                 "{version}"

@@ -42,7 +42,7 @@ fn is_zip(path: &Path) -> bool {
 /// `rarog-2.8.0-windows-x64.exe` is `rarog-2.8.0-windows-x64` in `….zip`,
 /// `rarog-2.8.0-linux-x64` is the same in `….tar.gz`.
 fn archive_names(binary_name: &str) -> Result<(String, String)> {
-    let folder = binary_name.strip_suffix(".exe").unwrap_or(binary_name);
+    let folder = binary_name.trim_suffix(".exe");
     if !folder.starts_with("rarog-") || folder.len() <= "rarog-".len() {
         return Err(format!(
             "`{binary_name}` is not a release asset name (rarog-<name>-<os>-<arch>[.exe])"
@@ -344,7 +344,7 @@ mod tests {
             let (archive, _) = package(&binary, &scratch.0, &scratch.0.join("out")).unwrap();
             let dest = scratch.0.join("unpacked");
             unpack(&archive, &dest).unwrap();
-            let dir = dest.join(name.strip_suffix(".exe").unwrap_or(name));
+            let dir = dest.join(name.trim_suffix(".exe"));
             assert_eq!(
                 fs::read(dir.join(name)).unwrap(),
                 fs::read(&binary).unwrap()
