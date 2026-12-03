@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: D.19** (`R2`): The pool under a fixed depth: a multi-thread `go depth` that ends.
+**Now: D.18** (`R2`): The repository pruned to the lean engine and the documents that matter.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -168,7 +168,7 @@ field, about 3,475 on CCRL's Blitz scale.
         - [x] **D.16.3.1** The kernel's node beside Stockfish's, function by function — DONE 2026-11-23
 - [x] **D.17** GitHub-hosted runners as a test lane for self-play SPRTs and tunes — NO_CHANGE 2026-12-02
 - [ ] **D.18** The repository pruned to the lean engine and the documents that matter — **RESEARCH / R2**
-- [ ] **D.19** The pool under a fixed depth: a multi-thread `go depth` that ends — **RESEARCH / R2**
+- [x] **D.19** The pool under a fixed depth: a multi-thread `go depth` that ends — NO_CHANGE 2026-12-03
 - [x] **D.20** The clock under `movestogo`: no time losses at cyclic controls — NO_CHANGE 2026-11-30
 - [x] **D.21** Work the search does and never reads: the quiet stage first — NO_CHANGE 2026-12-01
     - [x] **D.21.1** The node's threat maps built where they are first needed, with the listed removals — NO_CHANGE 2026-12-01

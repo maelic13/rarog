@@ -293,6 +293,15 @@ D.9.3's class; one intervention that ends it there (`lb4`), at a bench
 cost not split by position and with a loss recorded in the KBNK anchor;
 no repair, and nothing ready for a gate. The route is PLAN D.19's.
 
+**Decision 2026-12-03 (maintainer):** D.19 closes `NO_CHANGE`. The
+stall is the behaviour of this family of searches, the donor's too, and
+no game shows its cost; it is carried to F.6 with D.9.3's, position 15
+among its roots and the shuffling and `seekMate` gates among its
+untested candidates. *Retry trigger:* the search re-fit (F.6); earlier
+only on a user's report of a fixed-depth search that does not end, or a
+rating list or test that searches to a fixed depth on more than one
+thread.
+
 Evidence (ignored): `analysis/artifacts/d19/review/`, the script
 `long_move_scores.py` (SHA-256
 `a64b85433f36622ba8d92703117c35ac4150a3f0f02f43af51471b875bd9a914`) and
