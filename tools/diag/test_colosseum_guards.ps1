@@ -28,6 +28,8 @@ $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $wrapper = Join-Path $repo "tools\colosseum.ps1"
 $pin = Join-Path $repo "tools\colosseum\colosseum.pin.json"
+# The helpers first: the surfaces below are generated with Get-RarogPython.
+. (Join-Path $repo "tools\harness_common.ps1")
 
 foreach ($required in @($EngineA, $EngineB, $TuneEngine)) {
     if (-not (Test-Path -LiteralPath (Join-Path $repo $required))) {
@@ -434,7 +436,6 @@ try {
     # `status --json` returns. Its first live run found the earlier guard
     # parsing progress text it did not recognise and passing the run with a
     # warning, so each branch is watched here.
-    . (Join-Path $repo "tools\harness_common.ps1")
     function New-Status([hashtable]$Checkpoint) {
         [pscustomobject]@{ durable = [pscustomobject]@{ checkpoint = $(if ($Checkpoint) { [pscustomobject]$Checkpoint }) } }
     }
