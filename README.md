@@ -2,9 +2,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="logo/rarog_dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="logo/rarog_light.png">
-    <img src="logo/rarog_light.png" alt="Rarog logo" width="260">
+    <source media="(prefers-color-scheme: dark)" srcset="logo/rarog_dark_transparent.png">
+    <source media="(prefers-color-scheme: light)" srcset="logo/rarog_light_transparent.png">
+    <img src="logo/rarog_light_transparent.png" alt="Rarog logo" width="260">
   </picture>
 </p>
 
