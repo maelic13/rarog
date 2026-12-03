@@ -37,6 +37,18 @@ small commit each, engine and tooling apart, qualified as a neutral change
 (`docs/rules/engine.md`): `bench 13` exact, tests and lints at zero; no
 speed read, since no node runs them.
 
+**Adopted 2026-12-03 on the maintainer's word**, on `rust-1.100.1`:
+`Vec::from_fn` in `dd3b4ab`, `trim_prefix` in the SEE contract test in
+`39fb6f7`, `trim_suffix` and `trim_prefix` in xtask in `1b9cc05`, and the
+lint in `9b67455`. Qualified once on the final state on rustc 1.100.1
+(`local/analysis/artifacts/toolchain-1.100.1/adopt-verify/`):
+`cargo fmt --check` exit 0; the three clippy runs 0 warnings; `cargo
+test` 566 passed, 0 failed, 11 ignored; `--release` 568 passed, 0
+failed, 10 ignored; `cargo test -p xtask` 68 passed; `bench 13`
+3,694,298 / EBF 2.324 exact. The lint's negative check: an unused
+`shlex` added to `[dependencies]` fails `cargo check --offline` with exit
+101 ("unused dependency `shlex`"), and the restored manifest passes.
+
 ### Adopt
 
 - **`Vec::from_fn(n, f)`**, a vector of `n` built from each index. In
