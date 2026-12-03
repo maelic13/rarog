@@ -202,9 +202,7 @@ impl SharedContext {
             ponderhit: AtomicBool::new(false),
             nodes: AtomicU64::new(0),
             tb_hits: AtomicU64::new(initial_tb_hits),
-            root_scores: (0..root_move_count)
-                .map(|_| AtomicI64::new(NO_ROOT_SCORE))
-                .collect(),
+            root_scores: Vec::from_fn(root_move_count, |_| AtomicI64::new(NO_ROOT_SCORE)),
             stop_votes: AtomicUsize::new(0),
             thread_count,
         }
