@@ -98,6 +98,21 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
     loses what RAR-R35 could not resolve.
 - **Falsification criteria:** the rule as registered; any read outside its
   band is a calibration miss, recorded with the assumption that failed.
+- **Amendment, 2026-12-04, before any game:** the first launch stopped at
+  the wrapper's preflight with COMPILER MISMATCH (A rustc 1.100.1, B
+  1.100.0): no run directory was made and no game played. B is rebuilt
+  from the `v2.7.0` tag (`3c57a89`, a clean worktree at
+  `D:\code\rarog-v270`) with rustc 1.100.1 by `RUSTUP_TOOLCHAIN`, the
+  tag pinning 1.100.0, through `tools/build_test.ps1 -Suffix v270r1
+  -SourceRoot D:\code\rarog-v270`: `tools/test_engines/rarog-v270r1-pext-pgo.exe`,
+  SHA-256 `ABCD2ABC54F4A794B92879500CD14FFE2E4296C05A80C552D2DA89B2366580A5`,
+  `id name Rarog 2.7.0`, `bench 13` 9,077,016, `pext-pgo`, clean. It
+  replaces the 1.100.0 build as B; RAR-P74 found the two compilers emit
+  the same instructions. A, built by the driver at `2bf32d5`: SHA-256
+  `0A3A542D849C724D7E1DCE58A8CAE1BAFD7407A1E5570B0C74F52D9942D4A516`,
+  `id name Rarog dev-20261203-2bf32d52`, `bench 13` 3,694,298, engine
+  inputs equal to `f7ee461`'s. Nothing else changes: reads, seeds, sizes,
+  rules and predictions stand as frozen.
 - **Result:** (appended after the games)
 - Disposition: open
 - **Retry trigger:** `closed` once read; the release itself is the
