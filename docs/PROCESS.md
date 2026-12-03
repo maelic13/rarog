@@ -176,7 +176,7 @@ games until the end destroys attribution and lets losing structures hide.
 
 A separable categorical alternative may have a preliminary SPRT, but that
 never replaces the locally fitted integrated cluster SPRT. The programme
-checkpoints (PLAN B.9, C.11, E.6.1) own the combined confirmation runs; none may
+checkpoints (PLAN B.9, C.11, E.12.1) own the combined confirmation runs; none may
 rescue an earlier losing cluster.
 
 Two failed coherent clusters in one programme trigger a return to evidence
