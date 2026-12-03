@@ -45,8 +45,8 @@ A module is skipped only because no trigger fired, never to save time.
 ### `docs/rules/documents.md`
 - Scope: the roadmap documents, the owners of the record, the changelog and the README.
 - Kind: documentation/provenance; recording or closing any step.
-- Paths: `GUIDE.md`, `docs/PLAN.md`, `docs/HISTORY.md`, `docs/PROCESS.md`, `docs/archive/`, `CHANGELOG.md`, `README.md`.
-- Before: marking a step `DONE`, `CLOSED` or `NO_CHANGE`; a leaf's documentation commit; landing a change a user of the engine would notice; writing release notes.
+- Paths: `GUIDE.md`, `docs/PLAN.md`, `docs/HISTORY.md`, `docs/PROCESS.md`, `CHANGELOG.md`, `README.md`.
+- Before: marking a step `DONE`, `CLOSED` or `NO_CHANGE`; closing a phase; a leaf's documentation commit; landing a change a user of the engine would notice; writing release notes.
 
 ### `docs/rules/evidence.md`
 - Scope: where evidence lives, how a commit is cited and preserved, branches and tags.
@@ -181,7 +181,7 @@ never by eyeballing, and never by assuming a tool did what its name says.**
   resolves no hold or dependency. Always state the next executable step and
   any held obligation that matters.
 - `docs/HISTORY.md` is history and resolves every retired numbering scheme; never
-  take a next step from it or from `docs/archive/`. When documents disagree,
+  take a next step from it or from `local/`. When documents disagree,
   source, defaults and reproducible artifacts outrank prose; fix the prose in
   the same change.
 - Report confounds immediately; correct contradicted current claims where they

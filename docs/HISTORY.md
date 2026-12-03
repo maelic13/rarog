@@ -71,6 +71,40 @@ leaf continues here, this is the mapping; everything else is history.
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-03 — Phase D's text left PLAN (D.18).** PLAN had reached
+  8,543 lines and 644 KB, most of it closed steps every session paid to
+  load. By maintainer decision PLAN holds the open work and a summary of
+  each closed phase, and is reduced at each phase's close; D.18 is Phase
+  D's last open step, so its reduction came with it. Phase D's steps, the
+  checkpoint's older entries and the settled ordering decisions are
+  verbatim in `docs/archive/PLAN-phase-D-2026-12-03.md` under `local/`
+  and in `docs/PLAN.md` at `cbd138a`, the commit before the cut. PLAN is
+  2,200 lines and 166 KB after it. The procedure is PROCESS, *Phase close
+  and the local folder*. Phase D's steps and how each closed:
+  - **D.1** Time management: soft and hard bounds, the node-fraction multiplier, the forfeit margin: DONE 2026-10-26.
+  - **D.2** Lazy SMP at 4 and 8 threads: diversity, the shared table and correction, soft-stop voting: DONE 2026-11-04.
+  - **D.3** Engine lifecycle and protocol robustness; the move to `src/uci/`: DONE 2026-11-04.
+  - **D.4** Instruments from the Triumviratus review: integrity reads, a search-path perft, pruning and reduction pricing: DONE 2026-11-06.
+  - **D.5** Behaviour-neutral repairs from the engine review: the table handle, the helper lifecycle, `Hash` at any size: DONE 2026-11-08.
+  - **D.6** Strength candidates from the engine review, each behind a screen and a registered gate: DONE 2026-11-23.
+  - **D.7** Search shape: the search rebuilt whole as one compact kernel, the classic kernel deleted: DONE 2026-11-21.
+  - **D.8** Simplification programme: about 860 source lines fewer, the largest file halved: DONE 2026-11-24.
+  - **D.9** Tablebase policy: probing depth and limits, WDL and DTZ in conversion: DONE 2026-11-27.
+  - **D.10** Large pages on Linux for the big tables: DONE 2026-11-27.
+  - **D.11** Originality disclosure: the donor material named, the licence settled, the notices shipped: DONE 2026-11-30.
+  - **D.12** Board review and rebuild against the donors' boards: CLOSED 2026-12-01.
+  - **D.13** Correction tables shared between threads: CLOSED 2026-12-01.
+  - **D.14** The donor's thread vote on the new clock: NO_CHANGE 2026-12-01.
+  - **D.15** Release packaging from Basilisk 1.11.0: DONE 2026-12-01.
+  - **D.16** Speed read on game positions against the bench read: DONE 2026-11-24.
+  - **D.17** GitHub-hosted runners as a test lane for self-play SPRTs and tunes: NO_CHANGE 2026-12-02.
+  - **D.18** The repository pruned to the lean engine and the documents that matter: open on this date; this entry is its work.
+  - **D.19** A multi-thread `go depth` that ends: D.9.3's search explosion, the donors' behaviour too; carried to F.6: NO_CHANGE 2026-12-03.
+  - **D.20** The clock under `movestogo`: no time losses at cyclic controls: NO_CHANGE 2026-11-30.
+  - **D.21** Work the search does and never reads: the quiet stage first: NO_CHANGE 2026-12-01.
+  - **D.22** Strength under a cyclic control against the field, Rarog and Basilisk in one test: NO_CHANGE 2026-12-02.
+  - **D.23** More of the search's tables shared between threads; the rest moved to H.5: NO_CHANGE 2026-12-03.
+
 - **2026-11-25 — The agent rules split into a core and six modules; agents
   orient from PLAN** (`analysis/agent_rules_inventory_2026-11-25.md`).
   `AGENTS.md` had reached 29,399 bytes, and a tool that cuts a rule file at

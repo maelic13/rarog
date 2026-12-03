@@ -193,7 +193,7 @@ def main():
         return 1
     if report is None:
         sys.stdout.write("FAIL: %s is not a step of an open phase in docs/PLAN.md; a "
-                         "closed phase's steps are in docs/archive/\n" % args.step)
+                         "closed phase's steps are in local/docs/archive/ and Git's history\n" % args.step)
         return 1
     sys.stdout.write("\n".join(report) + "\n")
     return 0

@@ -908,6 +908,53 @@ small verified commits, engine and documentation apart.
    history tags: a tag or kept branch is proposed to the maintainer, never
    created alone.
 
+### Phase close and the local folder
+
+The tree holds the engine, what builds, tests and releases it, the
+documents and the tools in use. Everything else worth keeping lives under
+`local/`, which Git ignores and the maintainer backs up outside Git
+(maintainer decisions 2026-12-03, D.18). `local/` is laid out as the tree
+is: a file that left `analysis/<name>.md` is `local/analysis/<name>.md`, so a path a
+document names and the tree lacks is read there.
+
+**While a phase is open** nothing leaves. An experiment is registered in
+its own tracked file before its run (*Experiment registration*), so the
+commit that adds the file shows the prediction came first, and
+`tools/diag/check_freeze.py` reads that order. PLAN keeps the phase's
+steps in full, the closed ones too, and by naming their records, analyses
+and recipes it keeps them in the tree.
+
+**When a phase's last step closes:**
+
+1. In PLAN, mark the phase's heading `— CLOSED <date>` over a summary of
+   one or two sentences and move the phase's text, verbatim, to
+   `local/docs/archive/PLAN-phase-<letter>-<date>.md`. Cut the
+   checkpoint's rows, the holds and the order of work down to what is
+   still open, the cut text appended to the same file. Add the phase's
+   steps to HISTORY, each with how it closed.
+2. `python tools/diag/phase_sweep.py` counts what nothing kept names any
+   more, and `--list <group>` shows a group file by file with what keeps
+   each. Read the list. A file that should stay is named in the document
+   or code that needs it; it is never excepted in the tool.
+3. `python tools/diag/phase_sweep.py --apply` untracks those files
+   (`git rm --cached`), moves their bytes to `local/` and turns the kept
+   documents' links to them into plain text. Nothing is deleted.
+   `python tools/diag/check_citations.py --prune` then drops the foreign
+   identifiers that only swept files cited.
+4. Regenerate the board and run `check_guide.py`, `check_rules.py`,
+   `check_citations.py`, `check_dispositions.py`,
+   `phase_sweep.py --links` and the tools' tests
+   (`python -m unittest discover -s tools/diag -p "test_*.py"`).
+5. Commit the sweep alone and name its parent commit in HISTORY's entry:
+   every swept file is readable there (`git show <parent>:<path>`),
+   whatever happens to `local/`.
+
+**What `local/` holds, and how each kind is had without it:**
+
+| Kind | Under `local/` | Without `local/` |
+|---|---|---|
+| Swept records, analyses, recipes and study scripts; closed phases' PLAN text | the path each had in the tree; PLAN text in `docs/archive/` | Git's history: every file of a sweep is in the sweep's parent commit, which HISTORY names (`git show <parent>:<path>`); the parent is a branch's commit and stays reachable under its pull request (`docs/rules/evidence.md`, *Cited commits*). PLAN's text is `docs/PLAN.md` at the commit HISTORY names for the phase |
+
 ### Release
 
 A release is cut by pushing one tag; the GitHub form is never typed into.

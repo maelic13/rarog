@@ -85,3 +85,7 @@ tools/profile/addr_*.txt
 /tools/oracle-hybrids/reckless-*.patch
 /tools/oracle-hybrids/capture_trace.py
 
+
+# Everything untracked that is worth keeping lives here (PROCESS, Phase close
+# and the local folder): laid out as the tree is, backed up outside Git
+/local/
