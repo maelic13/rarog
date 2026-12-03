@@ -6,7 +6,7 @@ line below applies; when unsure, read it.
 - Scope: implementing and qualifying a change to the engine's code or build.
 - Kind: implementation or deterministic qualification.
 - Paths: `src/`, `tests/`, `benches/`, `xtask/`, `vendor/`, `.cargo/`, `build.rs`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`.
-- Before: suppressing a lint; calling a change behaviour-neutral.
+- Before: suppressing a lint; calling a change behaviour-neutral; updating the Rust toolchain.
 
 ## Research and implementation
 
@@ -52,6 +52,15 @@ line below applies; when unsure, read it.
   (RAR-P14, RAR-P16). The comparison fingerprint is revision-specific: a
   deliberately integrated behaviour change updates the fingerprint record;
   never preserve a known defect to keep an obsolete count.
+
+## Toolchain updates
+
+- A Rust update follows PROCESS's procedure (*Toolchain and harness
+  notes*): every minor release crossed is surveyed for features worth
+  using, with a recommendation to the maintainer; the code of the two
+  compilers is compared as instructions, never as bytes, before any
+  timed read; and speed is read only when the instructions differ
+  (maintainer decision 2026-12-03).
 
 ## Comments
 
