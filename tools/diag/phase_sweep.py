@@ -32,6 +32,9 @@ index name everything and keep nothing.
                                                  # turn links to it into plain text
   python tools/diag/phase_sweep.py --links       # exit 1 if a tracked document links to
                                                  # a file that is not tracked
+  python tools/diag/phase_sweep.py --move PATH.. # untrack and move the named files or
+                                                 # folders whatever names them: another
+                                                 # engine's code (docs/rules/evidence.md)
 """
 from __future__ import annotations
 
@@ -50,7 +53,10 @@ SWEEPABLE = ("docs/", "analysis/", "tools/")
 ROOT_PREFIXES = ("docs/rules/",)
 ROOT_FILES = {"docs/PROCESS.md", "docs/EXPERIMENTS.md", "docs/PLAN.md", "docs/HISTORY.md"}
 # Documents that index or retell the others: roots that keep nothing by naming it.
-NAMES_NOTHING = {"docs/HISTORY.md", "GUIDE.md", "analysis/README.md"}
+# Histories and indexes name everything; Git's attribute and ignore files
+# follow the files, they are no reason to keep one.
+NAMES_NOTHING = {"docs/HISTORY.md", "GUIDE.md", "analysis/README.md", ".gitattributes",
+                 ".gitignore"}
 RETRY_MAP = "## 9. Open retry map"
 # A folder named as a kind of file, not as its contents.
 NO_EXPAND = {"tools/diag", "docs/experiments", "analysis/arm_patches", "docs/archive",
@@ -308,6 +314,17 @@ def main(argv: list[str]) -> int:
             print(line)
         print(f"{len(found)} links to files that are not tracked")
         return 1 if found else 0
+    if "--move" in argv:
+        # A file that must leave whatever names it: another engine's code.
+        named = argv[argv.index("--move") + 1:]
+        moving = sorted(p for p in tracked
+                        if any(p == n or p.startswith(n.rstrip("/") + "/") for n in named))
+        missing = [n for n in named
+                   if not any(p == n or p.startswith(n.rstrip("/") + "/") for p in moving)]
+        if missing or not moving:
+            print(f"FAIL: not tracked: {', '.join(missing) or 'nothing named'}; nothing was changed")
+            return 1
+        return apply(moving, tracked - set(moving))
     kept, why = keep_set(tracked, read_tracked)
     going = sorted(tracked - kept)
     size = {p: (ROOT / p).stat().st_size for p in tracked if (ROOT / p).exists()}
