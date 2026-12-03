@@ -582,9 +582,10 @@ restore those from `a0ddbbf` (the head before the removal): `Cargo.toml`'s
 are the core's, not the list below: 0 razoring, 1 reverse futility, 2 null
 move, 3 ProbCut, 4 IIR and hindsight reductions, 5 move-loop pruning, 6
 singular extensions, 7 late-move reductions. The oracle's side was the tag
-`oracle/hybrid-ablate`. The three `oracle/*` tags held a snapshot of
-Stockfish and were deleted on 2026-12-03 (maintainer decision, D.18: no
-other engine's code in the repository's current state); their commits are
+`oracle/hybrid-ablate`. The three `oracle/*` tags hold a snapshot of
+Stockfish and leave the repository by maintainer decision of 2026-12-03
+(D.18: no other engine's code in the repository's current state), deleted
+by the maintainer once that work is on `master`; their commits are
 in a bundle under `local/`, and `tools/oracle-hybrids/README.md` says how
 to bring them back and how to rebuild the oracle without it.
 

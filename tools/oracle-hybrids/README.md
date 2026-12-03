@@ -20,7 +20,7 @@ maintainer backs up:
 
 | What | Under `local/` | SHA-256 |
 |---|---|---|
-| The three oracle tags (`oracle/hybrid` 75d0d43, `oracle/hybrid-ablate` 984f478, `oracle/hybrid-diag` 2682f64), deleted from the repository 2026-12-03 | `refs/oracle-tags-2026-12-03.bundle` | 2c89ec51b627d283fc2e6b8698373ace410a3d1d446472dc9403bbb03e985bd0 |
+| The three oracle tags (`oracle/hybrid` 75d0d43, `oracle/hybrid-ablate` 984f478, `oracle/hybrid-diag` 2682f64), which leave the repository by maintainer decision of 2026-12-03 | `refs/oracle-tags-2026-12-03.bundle` | 2c89ec51b627d283fc2e6b8698373ace410a3d1d446472dc9403bbb03e985bd0 |
 | The patch against Stockfish dev | `tools/oracle-hybrids/stockfish-def601cc-rarog-hce.patch` | 14f055ac95ff99c9cdb57f465caa1121c687a16fd1f68e68ffa006d5330f649c |
 | The dev hybrid's bridge crate | `tools/oracle-hce-ffi/` | in Git on `master` at `60b37dd` |
 | The built classical hybrid and its Stockfish tree | `hybrid/dist/`, `hybrid/stockfish/` | RAR-O03 records the binaries' hashes |

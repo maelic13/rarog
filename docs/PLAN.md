@@ -359,6 +359,27 @@ readings) is verbatim in `local/docs/archive/PLAN-closed-2026-10-22.md`; the
 readings are in the ledger rows each step names. The rule it left, the
 frozen classical evaluation, is a standing contract.
 
+## Phase D — Clock, threads, robustness — CLOSED 2026-12-03
+
+The clock and the threads were reworked and the engine's lifecycle
+hardened, the search was rebuilt whole as one compact kernel and fitted,
+its code and clock made Rarog's own, and the tree pruned to the engine,
+its tools and its open record; 2.7.0 was released on the way
+(2026-11-13). The adopted kernel rated +63.5 Elo over 2.7.0 in a
+fourteen-engine field and +78.3 [+60.6, +96.4] head to head at `3+0.03`
+on one thread (RAR-M90), 96.6 below Stockfish 16's hand-crafted
+evaluation, the pre-NNUE goal; the head is at fingerprint 3,694,298 /
+EBF 2.324.
+
+The phase's text (D.1–D.23) is verbatim in
+`local/docs/archive/PLAN-phase-D-2026-12-03.md` on the development
+machine and in Git's history: `docs/PLAN.md` at `cbd138a` for the steps
+as they stood before D.18's work, at `5682198` for D.18 as it closed.
+`docs/HISTORY.md` lists the steps with how each closed. What the phase
+left open is in the holds below and in `docs/EXPERIMENTS.md`'s open
+retry map; the procedure it left is PROCESS, *Phase close and the local
+folder*.
+
 ### Active workflow register
 
 An agent orients here, not in GUIDE (maintainer decision 2026-11-25):
@@ -366,8 +387,8 @@ An agent orients here, not in GUIDE (maintainer decision 2026-11-25):
 current leaf's text is, and `plan_leaf.py <ID>` any other step's.
 
 One row per open leaf in the active phase. The checker requires the state
-and class here to match GUIDE's suffix. Phases A, B and C are closed;
-Phase D is the active phase since Phase C closed (2026-10-22), and
+and class here to match GUIDE's suffix. Phases A to D are closed;
+Phase E is the active phase since Phase D closed (2026-12-03), and
 `check_guide.py`'s `ACTIVE_PREFIXES` names it. Later phases carry only a
 class until they open. The rows are in ascending order, which is the order
 of work (maintainer decision 2026-11-03): a leaf added later takes the next
@@ -378,13 +399,25 @@ work are with its text in `local/docs/archive/PLAN-phase-D-2026-12-03.md`.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| D.18 | LOCAL_QUALIFIED | I1 | Decided and done 2026-12-03 on `d17` (D.18): PLAN reduced, the phase-close sweep written into the rules and run (519 files to `local/`), other engines' patches and the untracked evidence under `local/`, the oracle tags bundled. Held on the maintainer: the review of the remote and of the sweep, the tags' deletion after the merge, a backup for `local/` |
+| E.1 | RESEARCH | V | Held on the maintainer: no step of Phase E starts before the decision on the release and the next steps, taken once `d17` is on `master` (2026-12-03). Not started on the release head. Its architecture half was re-run on 2026-11-01, and its with-tables activation read passed on the `d9` head (RAR-S140, 2026-11-27); the attribution re-run, the maturity checklist and that read on the release head are open |
+| E.2 | RESEARCH | V | Not read on this head. The C head passed all four targets at one thread and at four (RAR-M73, RAR-M74, 2026-10-21) |
+| E.3.4 | RESEARCH | M | The release after 2.7.0, its version set when it is cut. The maintainer decides it once `d17` is on `master` (2026-12-03) |
+| E.4.1 | RESEARCH | I1 | Not started; after the release, by the order of work. Its five checks bind the first static fit, E.4.5's |
+| E.4.2 | RESEARCH | R2 | Not started; after the release, by the order of work. D.6's eight endgame items, consolidated |
+| E.4.3 | RESEARCH | R2 | Not started; after the release, by the order of work. The king-danger index in the donor's structure |
+| E.4.4 | RESEARCH | I2 | Not started; after the release, by the order of work. The evaluation rebuilt in `sf_11`'s form, decided at E.4.0 (2026-11-24); it needs the donor bridge's patch under `local/tools/donor-eval/`. It closes with E.4.4.4's gate |
+| E.4.4.1 | RESEARCH | I2 | Not started. The parity port of `sf_11`'s evaluation |
+| E.4.4.2 | RESEARCH | V | Not started. The port's cost and its tree |
+| E.4.4.3 | RESEARCH | R2 | Not started. The sweep, then the maintainer's tune |
+| E.4.4.4 | RESEARCH | V | Not started. The gate, registered before any game |
+| E.4.5 | RESEARCH | R3 | Not started; after the release, by the order of work. It does not block E.4.4, which fits by games |
+| E.5 | RESEARCH | R3 | Not started; after E.4.4's gate |
 
 ### Current checkpoint
 
 | Item | Value |
 |---|---|
-| Next release | Unscheduled. A kernel D.7 adopts releases as 2.8.0; later classical gains (E.4, F.4.1) release as 2.8.0 onward under Phase F's rule, and 3.0.0 is reserved for the first NNUE release, F.9 (maintainer decision 2026-10-22). It waits for the originality disclosure (**D.11**), whose hold was lifted for 2.7.0 only (maintainer decision 2026-11-13), and for **D.15**'s packaging from Basilisk 1.11.0: each download an archive carrying the licences, and the release notes cut to a summary and highlights (added 2026-11-21; D.15.2 done 2026-12-01, D.15.1 implemented and waiting for the maintainer's release-candidate run) |
+| Next release | Unscheduled: the maintainer decides the release and the next steps once `d17` is on `master` (2026-12-03). The kernel D.7 adopted releases as 2.8.0; later classical gains (E.4, F.4.1) release as 2.8.0 onward under Phase F's rule, and 3.0.0 is reserved for the first NNUE release, F.9 (maintainer decision 2026-10-22). What the release waited for is done: the originality disclosure (D.11, 2026-11-30), D.15's packaging (2026-12-01) and the pruned tree (D.18, 2026-12-03) |
 | Released baseline | **2.7.0** on `master`, released 2026-11-13 from the `v2.7.0` tag, an unscheduled release cut before D.7; fingerprint **9,077,016 / EBF 2.481**. Against 2.6.0 (RAR-M87): G −7.6 Elo [−14.4, −0.7] against a five-engine field, a loss by its rule, and +10.1 ± 8.7 head to head; shipped for its fixes by the maintainer's decision after the result. 2.6.0 (2026-10-22, 13,987,223 / EBF 2.565) was +153.4 ± 10.7 over 2.5.0 at `3+0.03` (RAR-M76); 2.5.0 (2026-10-05, 11,171,726 / EBF 2.512) +272.4 over 2.4.0 (RAR-M64) |
 | Development head | `master` at `60b37dd` ("Read the clock under a moves-per-period control against other engines", PR #30, 2026-12-02), and `d17` on it for D.17, D.23 (its change reverted), D.19's card and D.18: the compact kernel, the only search since D.7.7 deleted the classic kernel (`d23b9cf`, 2026-11-19); fingerprint **3,694,298 / EBF 2.324**; version **2.8.0-dev** (a build reports `dev-<date>-<hash>`); `rustc 1.100.0` since 2026-11-13. A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md`; the road to this head is in `local/docs/archive/PLAN-phase-D-2026-12-03.md` |
 | Pool position, `3+0.03` 1T | **3,428.8 ± 19.2** (RAR-M73, the C head, 2026-10-21), **+142.3 ± 24.8 over the B.9 head's 3,286.5 ± 15.7** (RAR-M64; 2.4.0 rates 3,001): Houdini 3 +172.8, Critter 1.6a +231.5, Fritz 16 +256.2, Rybka 4.1 +330.2, so all four E.2 targets pass at 1T; Rarog 2.4.0 +363.2 |
@@ -395,7 +428,7 @@ work are with its text in `local/docs/archive/PLAN-phase-D-2026-12-03.md`.
 | Evaluation deficit | **+99.2 ± 16.6 Elo at equal nodes** (RAR-O07, 2026-10-21): Stockfish's classical HCE over Rarog's frozen evaluation inside Stockfish's search, from +181.7 ± 19.0 at Phase C's start (RAR-O05), 82.5 ± 25.2 closed. The donor's remaining king signal is the index's structure (RAR-E72, RAR-E73); Phase F supersedes the classical evaluation, and an evaluation change under a fitted search follows PROCESS |
 | Speed | The adopted kernel in games at `3+0.03` 1T (RAR-M90, Colosseum CLI 0.5.0): **1.92 M** nodes a second against 2.7.0's 1.96 M in the same games (−2.5%, another build), 2.2 plies deeper (16.33 against 14.14 without mate scores) at the same 66 ms a move. Against `d7classic` (RAR-S136): level at `3+0.03` (1.83 M against 1.82 M), −3% at `10+0.1` (1.91 M against 1.97 M), +3% at four threads (8.26 M against 8.00 M). No pooled bench read across the two kernels, whose bench trees differ (D.7.14); D.7.8.12's speed pass +2.71% pooled NPS before the fit. Earlier: the C head +28.92% pooled-PGO bench NPS over the B.9 head (RAR-P39) |
 | Conversion | The adopted kernel **20.6 draws and 2.8 losses per 1,000 games** after a persistent piece-up (161 and 22 of 7,800, Poisson 95% 17.6–24.1 and 1.8–4.3; RAR-M90), against 2.7.0's 15.4 and 3.2 in RAR-M89's games; most of the rise is in the ending (131 draws against 82). The kernel also wins more (3,487 games against 3,103) and the count is a game, not a chance, so a worse rate is not shown: unresolved. Earlier: the C head 13.8 and 0.0 (RAR-M73), 2.4.0 24.4 and 5.3 |
-| Active experiment | None running. **D.23 closed `NO_CHANGE` 2026-12-03** (maintainer decision): RAR-S143, D.23.1's four-thread gate, stopped undecided at 11,136 games before the cap and withdrawn, not read; the pawn history is per thread again (`f79bd5b`); D.23.2, the continuation correction and D.23.1's retry move to H.5. **D.18 done on `d17` 2026-12-03** but for the maintainer's part: the tree pruned by the first closing sweep (`f1d49f5`), no other engine's code tracked, the untracked evidence under `local/`, PLAN reduced; open are the review of the sweep, the `oracle/*` tags' deletion after the merge and a backup for `local/` (D.18). **D.19's card read and reviewed 2026-12-03** (RAR-R41, *Review 2026-12-03*): the stall is D.9.3's search explosion met at four threads at depth 13, not a helper defect; `ext2x` is not shown to work and is not gated; Stockfish 19 gates its singular search in two ways untried here, Reckless in none; in 18,440 four-thread gate games no clock is spent this way from a decided score. **D.19 closed `NO_CHANGE` 2026-12-03** (maintainer decision, replacing the morning's decision to repair): the behaviour of this family of searches, Reckless's too, with no cost shown in games; carried to F.6 with D.9.3's, position 15 and the two untried gates added. |
+| Active experiment | None running and none registered. Phase D closed 2026-12-03; what it carried forward is in the open retry map of `docs/EXPERIMENTS.md`: D.19's and D.9.3's search explosion at F.6, D.23.2 and D.23.1's retry at H.5, D.14's vote at a read at eight threads or more |
 
 ### Holds and obligations
 
@@ -403,112 +436,15 @@ work are with its text in `local/docs/archive/PLAN-phase-D-2026-12-03.md`.
 |---|---|---|
 | Originality, resolved 2026-11-30 (D.11 done): what Rarog took from Reckless (AGPL-3.0 since 2026-01-26) is kept as ideas by maintainer decision 2026-11-27 (PLAN D.11.2); Reckless is not a donor or named as one in the code or the documents, and README credits it for ideas. The code is Rarog's (D.11.3.3, `43e6b35`), the patches and trace tool left the tree (D.11.3.1), and 22 of the clock's 23 constants differ from the values taken (D.11.3.4; `TmOverheadMs` 15 is the fit's own optimum). The published history still holds the untracked patches | **D.15.1** shipped `LICENSE` and Fathom's MIT notice in the archives (done 2026-12-01); **D.18** pruned the tree (2026-12-03) and by maintainer decision keeps the public history, which still holds the untracked patches | The release after 2.7.0 |
 | Constants not fitted on Rarog after D.7.11 (`analysis/d711_fit_2026-11-20.md`, *What stays unfitted*): the clock's twenty-three (Rarog's since 2026-11-30: nineteen fitted, RAR-R35, three chosen and read, RAR-R36); the two thread spreads; `LazyMargin` against the new kernel; sixteen whole-unit seeds, fitted once in whole units. PROCESS's margin block is restated in the kernel's options (D.7.14, 2026-11-21) | Each at its owner step, where it is noted: the clock done at D.11.3.4 (2026-11-30); the spreads at **G.1**, on a four-thread deficit; `LazyMargin` at the next evaluation change (**E.4**, then **F.4.1**) through the margin block (69 coordinates since **D.7.14**); the whole-unit seeds at **F.6**; the eight seeds no bench reaches at **D.8.21**, open since D.7.14, which asks whether any is removed | The margin block before any evaluation change is registered; the others at their steps |
-| `tools/diag/test_colosseum_guards.ps1`, the only watch on `colosseum.ps1`'s guards, is tied to three binaries that are no longer staged (its defaults) and to their values: two cases hold the fingerprints 7,185,678 and 6,199,302, six the `d76fit` surface's seeds. It could not start at all from 2026-11-30 (`7b9e9d8` called a helper before loading it; repaired 2026-12-03). With today's staged engines 84 of its 92 cases behave and those eight fail on the fixture, none on a guard | The fingerprints read from the sidecars and the tune cases given a surface made for the tune build they run; then 92 of 92 | The next Colosseum re-pin or change to a guard |
+| The three `oracle/*` tags are still on the remote and in this clone. D.18 decided their deletion and bundled them (`local/refs/oracle-tags-2026-12-03.bundle`); until `d17` is on `master`, `master`'s documents cite commits only they reach, and its CI would fail without them | The maintainer, once `d17` is on `master`: `git push origin --delete refs/tags/oracle/hybrid refs/tags/oracle/hybrid-ablate refs/tags/oracle/hybrid-diag`, then `git tag -d oracle/hybrid oracle/hybrid-ablate oracle/hybrid-diag` | The release after 2.7.0 |
+| `local/` has no backup: 30 GB on the development machine, the only copy of the run outputs and the raw evidence (D.18) | The maintainer sets a backup location | The next closing sweep, Phase E's |
+| The maintainer's own look at what the remote holds after D.18 and at what its two sweeps took (HISTORY, 2026-12-03), promised for after the pull request; D.18 closed before it by the maintainer's word | A file that should stay is named in the document or code that needs it and moved back from `local/`; one that should go is named to the agent | No step waits on it |
 
 Follow the earliest unblocked leaf in the register's order, which the board's Now shows.
 
-**Order of work** (maintainer decisions 2026-11-23 and 2026-11-26): **D.18**, the repository's pruning, before the release; then:
-
-1. **Phase E** as numbered: E.1, E.2, E.3, then E.4.1 onward, and **E.5** after E.4.4's gate.
-
-## Phase D — Clock, threads, robustness
-
-The phase covered the clock (D.1, D.20, D.22), the threads (D.2, D.13,
-D.14, D.23), the engine's lifecycle, repairs and robustness (D.3, D.5,
-D.9, D.10, D.19), the instruments and the search's rebuild as one
-compact kernel with the review of its candidates (D.4, D.6, D.7, D.16,
-D.21), simplification and the board (D.8, D.12), and the release's
-groundwork (D.11, D.15, D.17). 2.7.0 was released during it, on
-2026-11-13. D.18, the repository's pruning, is its last open step.
-
-Every other step of the phase is closed and its text has left PLAN
-(2026-12-03, D.18): it is verbatim in
-`local/docs/archive/PLAN-phase-D-2026-12-03.md` on the development
-machine and in Git's history (`docs/PLAN.md` before this change);
-`docs/HISTORY.md` lists the steps with how each closed. A step of
-Phase D that open work names is read there.
-
-- **D.18 The repository pruned to the lean engine and the documents that matter — `I1`; the remote's refs by the maintainer.**
-  Added 2026-11-26 (maintainer request) as Phase D's last step, before
-  Phase E's release qualification. The card
-  (`analysis/d18_prune_card_2026-12-03.md`) was read on 2026-12-03 and
-  the step's earlier text, with the three routes it priced, is in
-  `local/docs/archive/PLAN-phase-D-2026-12-03.md`.
-  **Decided 2026-12-03 (maintainer):**
-  - The aim is a lean current tree: the engine, what builds, tests and
-    releases it, the documentation and the tools, so that a clone gets
-    exactly that. No other engine's code. `docs/EXPERIMENTS.md` stays.
-  - The history is kept (the card's route 1): nothing is rewritten, and
-    `v2.7.0` and the pull-request refs keep what they reach.
-  - `local/`, ignored by Git and backed up by the maintainer outside it,
-    is the one root for everything untracked that is worth keeping; what
-    it holds is rebuilt by anyone else from a written description.
-  - A record stays tracked while its phase is open and leaves in the
-    phase's closing sweep, with PLAN's reduction (the registration
-    question, option A).
-  - PLAN is reduced at each phase's close to the open work and the
-    summaries of the phases before it.
-  - The three `oracle/*` tags are deleted on the remote.
-  **Done 2026-12-03** (on `d17`; no engine input in any commit):
-  - *The procedure* is PROCESS, *Phase close and the local folder*, with
-    its rules in `docs/rules/evidence.md` and `docs/rules/documents.md`;
-    `tools/diag/phase_sweep.py` is the sweep and
-    `check_citations.py --prune` its companion (`07b53b3`, `781d998`,
-    `70c1d71`).
-  - *PLAN* went from 8,543 lines to about 2,090 (`07b53b3` and this
-    step's close-out); HISTORY lists Phase D's steps with how each closed.
-  - *The sweep* (`f1d49f5`, parent `70c1d71`) untracked 519 of 1,159
-    files and moved them to `local/` at the same paths: 265 of 456
-    records, 111 analyses, both archive folders, the 41 arm recipes, 74
-    study scripts and data files, the dev oracle's bridge crate and the
-    copy of the UCI specification. EXPERIMENTS keeps every row.
-  - *Other engines' code* (`9d3304a`): the five patches against
-    Stockfish are under `local/`; `tools/donor-eval/build_dll.sh` reads
-    its patch there and refuses any bytes but the recorded SHA-256 (both
-    refusals and a full `sf11` build checked). E.4's steps that build the
-    donor bridge need `local/tools/donor-eval/`.
-  - *The oracle:* the three tags are bundled
-    (`local/refs/oracle-tags-2026-12-03.bundle`, verified, on `v2.3.2`),
-    `tools/oracle-hybrids/README.md` says how to bring them back and how
-    to rebuild a hybrid without them, and no tracked document cites a
-    commit only the tags reach.
-  - *The evidence roots* moved by rename: the run outputs to
-    `local/tools/results/`, the raw evidence to
-    `local/analysis/artifacts/`, and the oracle package, the reports, the
-    research notes and the analysis folder's loose text files beside them
-    under `local/`. The harness
-    scripts' defaults, help and examples and the current documents name
-    the new places; records and analyses keep the paths they were written
-    with, read under `local/`. A Colosseum dry run wrote its manifest to
-    the new root and nothing recreated the old one. The last folder,
-    D.23.1's, followed once the script of 2026-12-02 that still waited
-    for RAR-S143's stopped gate was ended (maintainer's word).
-  - *The harness's working folders stay where they are* (maintainer
-    decision 2026-12-03): the Texel data, weather-factory, the books,
-    the fetched binaries and the staged engines are ignored inputs the
-    scripts read in place. The remote holds only the tools in use.
-  - *`analysis/README.md`* no longer keeps an index by hand: it had no
-    row for 17 of the 47 tracked analyses and rows for the swept ones.
-    `phase_sweep.py --list analysis` prints every tracked analysis with
-    what keeps it.
-  **Open, in this order:**
-  1. *The maintainer's review* of what is left on the remote and of
-     what the sweep took (`git show --stat f1d49f5`; HISTORY's entry).
-     A file that should stay is named in the document or code that
-     needs it and moved back from `local/`.
-  2. *The tags,* by the maintainer and only after this branch is on
-     `master`: `master`'s documents cite the tags' commits until then,
-     and CI's `check_citations.py` would fail on them.
-  3. *A backup location* for `local/`, which the maintainer sets up; no
-     backup exists today.
-  **Done when:**
-  - the maintainer has reviewed the remote and run the tag commands;
-  - `check_guide.py`, `check_citations.py`, `check_rules.py`,
-    `check_dispositions.py` and the tools' tests pass and CI is green;
-  - Phase D then closes by the procedure it wrote: its heading
-    `CLOSED`, this text to `local/`, and a second, small sweep of what
-    only this step named.
-  It removes no engine behaviour; a change to `src/` is out of scope.
+**Order of work** (maintainer decisions 2026-11-23 and 2026-11-26): **Phase E** as numbered: E.1, E.2, E.3,
+then E.4.1 onward, and **E.5** after E.4.4's gate. The maintainer decides the release and the next steps
+once `d17` is on `master` (2026-12-03), and no step of Phase E starts before that word.
 
 ## Phase E — Classical checkpoint and release
 

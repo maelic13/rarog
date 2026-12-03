@@ -71,6 +71,28 @@ leaf continues here, this is the mapping; everything else is history.
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-03 — Phase D closed; D.18 done.** By the maintainer's word
+  D.18 closed `DONE` the day its work was done, with three things of its
+  own left as holds in PLAN: the three `oracle/*` tags, deleted by the
+  maintainer once `d17` is on `master`; a backup for `local/`; and the
+  maintainer's own look at what the remote holds. PLAN's Phase D is now
+  its summary. D.18's last text and the entries cut from the register,
+  the checkpoint, the holds and the order of work are appended to
+  `docs/archive/PLAN-phase-D-2026-12-03.md` under `local/` and are in
+  `docs/PLAN.md` at `5682198`. Phase E is the active phase: its nine
+  open leaves have register rows, each at `RESEARCH`, and no step of it
+  starts before the maintainer decides the release and the next steps,
+  after the merge. Before the close
+  `tools/diag/test_colosseum_guards.ps1` was freed of the builds it had
+  named (`5682198`): it held three binaries by name, two of their
+  fingerprints and the `d76fit` surface, and so had stopped passing when
+  those builds left the staging folder and their tunes were adopted. It
+  now takes the newest staged pair of PGO builds and tune build, reads
+  the fingerprints from the sidecars and registers a surface made from
+  the tune build's own options; 94 of 94 cases on three different trios
+  of builds, two of the cases new (a seed off the build's default, a
+  coordinate it does not expose).
+
 - **2026-12-03 — The tree pruned: the first closing sweep (D.18).** By
   maintainer direction the tree holds the engine, what builds, tests and
   releases it, the documents and the tools in use, and no other engine's
