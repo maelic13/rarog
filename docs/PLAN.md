@@ -1207,7 +1207,8 @@ Phase D that open work names is read there.
       attacks are cut to the king line (`evaluate.cpp:269–274`); C.3's fixture
       came from a donor patched to plain maps, so it proves nothing about the
       donor as played, and RAR-E72 put the king lead in the four inputs that read
-      those maps. Zero games: stack `tools/diag/patches/sf9587_plain_maps.patch`
+      those maps. Zero games: stack `local/tools/diag/patches/sf9587_plain_maps.patch`
+      (not tracked: Stockfish's code; SHA-256 in `tools/diag/king_subterms.py`)
       on the sub-term patch and read RAR-E72's (B) with each bundle; frozen rule:
       x-ray and pin lines are the carrier if the plain bundle's (B) is at most
       half of +0.194; if so, the unit is an attack-map producer change that moves

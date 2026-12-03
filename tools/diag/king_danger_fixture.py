@@ -4,8 +4,9 @@ positions, as Rarog's producer and king term must reproduce them.
 `sample` draws 700 candidate rows (seed 20261008) from RAR-E21's scores file, skipping
 positions in check (the donor's `eval` prints no trace there), and writes them
 in the scores format. `king_subterms.py collect` then scores the sample with
-Stockfish `9587eeeb` built with `patches/sf9587_king_subterms.patch` followed
-by `patches/sf9587_plain_maps.patch` (the donor's piece attacks made plain, as
+Stockfish `9587eeeb` built with `sf9587_king_subterms.patch` followed by
+`sf9587_plain_maps.patch` (both under `local/tools/diag/patches/`, not
+tracked: Stockfish's code; SHA-256 in `king_subterms.py`) (the donor's piece attacks made plain, as
 Rarog's are: no x-ray through queens or own rooks, no pin-line restriction).
 `write` keeps the first 500 rows whose king term ran for both kings (the
 donor's lazy exit skips it, leaving zeros it never computed) and turns them

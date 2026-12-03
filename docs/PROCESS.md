@@ -581,17 +581,19 @@ restore those from `a0ddbbf` (the head before the removal): `Cargo.toml`'s
 `src/search/params.rs` and the guards in `src/search/node.rs`. Their bits
 are the core's, not the list below: 0 razoring, 1 reverse futility, 2 null
 move, 3 ProbCut, 4 IIR and hindsight reductions, 5 move-loop pruning, 6
-singular extensions, 7 late-move reductions. The oracle's side is the tag
-`oracle/hybrid-ablate`, which is kept. Its retirement condition is PLAN
-E.1: the tag goes when E.1 decides it wants no matched ablation on the C.11
-head.
+singular extensions, 7 late-move reductions. The oracle's side was the tag
+`oracle/hybrid-ablate`. The three `oracle/*` tags held a snapshot of
+Stockfish and were deleted on 2026-12-03 (maintainer decision, D.18: no
+other engine's code in the repository's current state); their commits are
+in a bundle under `local/`, and `tools/oracle-hybrids/README.md` says how
+to bring them back and how to rebuild the oracle without it.
 
 How the deficit was decomposed, and the procedure for every later use.
 `analysis/ablation_design.md` holds the reasoning; this is the operation.
 
 One shared bitmask on both engines — 0 razoring, 1 futility-child, 2 nullmove,
 3 probcut, 4 iir, 5 shallow-pruning, 6 extensions, 7 lmr — so the same number
-ablates the same mechanism on each side. Oracle: tag `oracle/hybrid-ablate`.
+ablates the same mechanism on each side. Oracle: `oracle/hybrid-ablate` from the bundle.
 Rarog: `--features ablate` once restored as above, which compiles every guard away in a shipped build.
 
 0. **The harness now refuses to start when an engine does not expose an option
@@ -954,6 +956,8 @@ and recipes it keeps them in the tree.
 | Kind | Under `local/` | Without `local/` |
 |---|---|---|
 | Swept records, analyses, recipes and study scripts; closed phases' PLAN text | the path each had in the tree; PLAN text in `docs/archive/` | Git's history: every file of a sweep is in the sweep's parent commit, which HISTORY names (`git show <parent>:<path>`); the parent is a branch's commit and stays reachable under its pull request (`docs/rules/evidence.md`, *Cited commits*). PLAN's text is `docs/PLAN.md` at the commit HISTORY names for the phase |
+| Patches against another engine (the donor-eval bridge, the dev oracle hybrid, the king-term instruments) | the path each had under `tools/` | the README or docstring beside the tool that applies it names the file, its SHA-256, what it applies to and what it adds; each is also in Git's history, last on `master` at `60b37dd` |
+| The classical oracle hybrid: its three tags as a bundle, its Stockfish tree and its built binaries | `refs/oracle-tags-2026-12-03.bundle`, `hybrid/` | `tools/oracle-hybrids/README.md` describes the hybrid well enough to build one again; the tags' own bytes are nowhere else once the tags are deleted |
 
 ### Release
 

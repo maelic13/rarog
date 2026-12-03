@@ -39,7 +39,8 @@ regardless.
 
 Diagnostics are compile-time gated on both sides. With them **off**, Rarog must
 reproduce `bench 13` = 6,519,711 / EBF 2.449 exactly, and the oracle must
-reproduce its frozen `75d0d43` behaviour. The instrumented oracle build is a
+reproduce its frozen behaviour (commit 75d0d43, the `oracle/hybrid` tag,
+since 2026-12-03 in the oracle bundle of `tools/oracle-hybrids/README.md`). The instrumented oracle build is a
 diagnostic artifact: it never plays a rating game and never replaces the frozen
 tournament binary.
 
