@@ -110,7 +110,7 @@ fn repaired_recapture_promotion_repair() {
 }
 
 fn cross_engine_truth(name: &str) -> i32 {
-    let name = name.strip_prefix("mirror-").unwrap_or(name);
+    let name = name.trim_prefix("mirror-");
     match name {
         "free-pawn" | "pinned-pawn" | "pin-created" | "promoted-piece-recaptured" => 100,
         "defended-pawn" => -400,
