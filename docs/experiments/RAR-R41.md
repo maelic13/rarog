@@ -140,4 +140,54 @@ position per move.
 patch recipes, `variants.sha256` (the experiment builds' SHA-256), the
 stall outputs `base-4t.out`, `base-2t.out` and `var-<mode>-4t.out`, the
 timed reads `timed-<threads>t-<wtime>.tsv` and `.txt`, and the game counts
-`long15-*.txt`.
+`long15-*.txt`; the addendum's driver, outputs and hashes under `foreign/`.
+
+## Addendum 2026-12-03: Stockfish and Reckless on the same position
+
+Asked by the maintainer ("do Stockfish and Reckless have this problem?").
+An observation recorded after the counts, as the card's. Same script
+(`pos_hang_threads.py`), same position, a fresh process per try, a stall
+being 15 s without an output line; each engine at its own default hash
+(the script sets none). The host was not checked idle first (RAR-S143 had
+just stopped; no match, build or other session's job was running): these
+are stall counts, not speed reads. Binaries: Stockfish 19's release
+(`stockfish-19-windows-x86-64-universal.exe`, SHA-256
+`45bc8e49…bcbd0`) and Reckless's development build of `8d7d1dd8`
+(`reckless-dev-20261126-8d7d1dd8-windows-avx2-pgo.exe`, SHA-256
+`427673f9…a0aa8d`), the commit whose source was read; both hashes in full
+in `analysis/artifacts/d19/foreign/engines.sha256`.
+
+| Engine | `go depth` | Threads | Stalls | Finished at four threads: median, longest | A stall's last line |
+|---|---|---|---|---|---|
+| Stockfish 19 | 13 | 1 / 4 | 0 of 10 / 0 of 30 | 0.1 s, 0.3 s | — |
+| Stockfish 19 | 25 | 1 / 4 | 0 of 10 / 0 of 30 | 0.2 s, 0.6 s | — |
+| Stockfish 19 | 35 | 1 / 4 | 0 of 10 / 0 of 30 | 0.4 s, 1.1 s | — |
+| Reckless `8d7d1dd8` | 13 | 1 / 4 | 0 of 10 / 0 of 30 | 0.1 s, 0.2 s | — |
+| Reckless `8d7d1dd8` | 25 | 1 | 3 of 3 (stopped after 3: one thread repeats itself) | — | depth 22, seldepth 87, −7,693 upper bound |
+| Reckless `8d7d1dd8` | 25 | 4 | 10 of 10 | — | depths 14 to 21; eight inside a window walk, bounds from −1,109 to −7,446 |
+
+One more Reckless try at one thread with a 240 s stall: depth 22
+completes at 50.7 s (−7,763), depth 23 at 54.1 s (−1,242, its window
+swinging between −1,682 and −7,067 on the way), then depth 24 prints
+nothing for 240 s; `stop` answers at once (`bestmove a1a2`). Stockfish
+scores the position about −950 to −1,100 cp from depth 25 to 35, with
+seldepth 46 at depth 35.
+
+**Reading** (another engine's behaviour is a prior about the mechanism,
+not evidence about Rarog's tree). Reckless has the stall, at one thread and at four, with
+Rarog's signature: an iteration failing low again and again, each
+re-search dearer, the score swinging by thousands of centipawns between
+a lost-pawn-ending estimate and a promotion; four threads reach it at a
+lower depth than one, as in Rarog. Stockfish does not have it on this
+position up to depth 35. In their source (read at `6808f781` and
+`8d7d1dd`), neither guards an extension by ply on the main path:
+Stockfish keeps a ply guard only on the late-move re-search's extension,
+Reckless none, and both extend the TT move by up to three plies on a
+singular result. So the extension guard is not what separates the
+engine that stalls from the one that does not; that weakens this card's
+reading of the mechanism (a line carried to the line bound by
+extensions) as the whole story, though `ext2x` and `lb4` remain the only
+interventions measured that remove the stall in Rarog. The score's
+instability on this position (an evaluation far from the searched
+result, so the aspiration window chases it) is the common factor between
+Rarog and Reckless; it is not measured here.
