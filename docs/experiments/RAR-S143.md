@@ -27,6 +27,18 @@ throwaway worktree at its commit (sidecar `git_dirty: false`), rustc
 | `d231shared` | `rarog-d231shared-pext-pgo.exe` | `1b1ed90` | `dev-20261202-1b1ed906` | 3,694,298 | `a83f7aabc74280b6549e3317a54c0bcce5513912989e75887e0cc8fd51851b41` |
 | `d231base` | `rarog-d231base-pext-pgo.exe` | `d241ff3` | `dev-20261202-d241ff33` | 3,694,298 | `65513c98f82d8465f0d4bab20c189a76bf3de16dc52900e6051bbd21599d8804` |
 
+*Corrected 2026-12-03 (review):* "with no other engine work running" was
+not so. D.19's experiment build (23:45:43 to 23:46:00) and its
+four-thread stall counts (to 23:48:47) overlapped these builds (23:45:38
+to 23:47:31), which finished about 24 minutes before this registration
+was committed (`0a396d8`, 00:11:09), no game having been played. The
+arms are the files hashed above either way: the profile is trained on
+the bench at a fixed depth, which load does not change, and the launcher
+checked both hashes. In the gate's first minutes two read-only scripts
+ran unpinned on its host (RAR-R41's `long_moves.py` at 00:13, D.18's
+listings from 00:20 to 00:24); both arms shared it, and the run is not
+read.
+
 ## The gate (frozen)
 
 - **Runner:** Colosseum CLI 0.5.0, the pinned build, through
@@ -157,6 +169,8 @@ nothing below is read as strength, and nothing is forecast.
   (H.5).
 - **Calibration:** none; a withdrawn run is not read against the
   prediction.
-- **Retry trigger** (the frozen H0's): a read at eight threads or more, or
+- **Retry trigger** (the one frozen for H0, kept for this close by the
+  maintainer's decision; H0 itself was not reached; wording corrected
+  2026-12-03): a read at eight threads or more, or
   the table sized by the thread count (Stockfish's form), registered as a
   new experiment; now under H.5.
