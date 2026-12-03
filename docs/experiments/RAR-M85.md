@@ -12,7 +12,7 @@ Indexed under *2. Measurement, harness and tuning* in [`docs/EXPERIMENTS.md`](..
   tactic stops one only with WAC under its floor.
 - **Question:** what do the canary rule's two legs measure, and what may hold a
   candidate before its gate?
-- **Why now:** [RAR-S109](RAR-S109.md) and [RAR-S110](RAR-S110.md) held D.6.3
+- **Why now:** RAR-S109 and RAR-S110 held D.6.3
   and D.6.4 in research because an arm lost one or two canaries, each by a
   later settle with the position still solved.
 
@@ -38,10 +38,10 @@ Every earlier change that lost canaries and then played:
 
 | change | canaries lost / new | WAC at 100k | games |
 |---|---|---|---|
-| B.3 proof cluster, unfitted ([RAR-S79](RAR-S79.md)) | 4 / 6 | — | +18.4 ± 9.4 Elo, 2,000 games |
-| quiescence evasion pruning ([RAR-S87](RAR-S87.md)) | 3 / — | 5 or 6 over 236 | +7.8 Elo, 2,000 games |
-| quiescence noisy history ([RAR-S87](RAR-S87.md)) | 3 / — | 5 or 6 over 236 | −4.7 Elo, 2,000 games |
-| one aspiration retry ([RAR-S89](RAR-S89.md)) | 2 / 5 | 241 against 232 | −18.3 ± 6.9 Elo, H0 at 3,982 games |
+| B.3 proof cluster, unfitted (RAR-S79) | 4 / 6 | — | +18.4 ± 9.4 Elo, 2,000 games |
+| quiescence evasion pruning (RAR-S87) | 3 / — | 5 or 6 over 236 | +7.8 Elo, 2,000 games |
+| quiescence noisy history (RAR-S87) | 3 / — | 5 or 6 over 236 | −4.7 Elo, 2,000 games |
+| one aspiration retry (RAR-S89) | 2 / 5 | 241 against 232 | −18.3 ± 6.9 Elo, H0 at 3,982 games |
 
 - The change that lost the most canaries gained the most.
 - The change with the best zero-game picture, three more canaries than its
@@ -68,7 +68,7 @@ A flicker or a one-iteration delay at depth 5 to 9 falls early in a 100k
 budget; [RAR-S112](RAR-S112.md) and [RAR-S113](RAR-S113.md) read the node
 counts. Any change to the search rules reshuffles each position's tree:
 with ProbCut's typing alone, the per-position node ratio at depth 13 has
-quartiles of 0.645 and 1.268 ([RAR-S111](RAR-S111.md)). A rule that fails on
+quartiles of 0.645 and 1.268 (RAR-S111). A rule that fails on
 one shifted position in 93 therefore fires on nearly every real change, and it
 ignores the positions that shift the other way.
 

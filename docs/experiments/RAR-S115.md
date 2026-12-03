@@ -14,7 +14,7 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
   game-like (0.905 at the median). LMR without a TT move goes from 20% to 57%
   of its computations and IIR from 12% to 15% of nodes. WAC is 237 against
   239 at 100k and 265 against 264 at 400k, with no lost tactic.
-  [RAR-S111](RAR-S111.md): separable from D.6.3. [RAR-S114](RAR-S114.md):
+  RAR-S111: separable from D.6.3. [RAR-S114](RAR-S114.md):
   D.6.3's typing lost its gate and is reverted, so this lands on the source
   tree. The four questions are answered in RAR-S113 and not repeated here.
 - **Order:** D.6.4 runs before D.6.3's registered rework (maintainer decision

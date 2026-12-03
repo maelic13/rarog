@@ -6,7 +6,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   it (one idle night, about nine hours).
 - **Leaf:** PLAN D.2, the four-thread card's decision read, re-registered
   by [RAR-M82](RAR-M82.md)'s RESTORED.
-- **Question.** [RAR-M78](RAR-M78.md) and [RAR-M81](RAR-M81.md) read Rarog's
+- **Question.** RAR-M78 and [RAR-M81](RAR-M81.md) read Rarog's
   four threads as worth less of its own time than Reckless's and
   Stockfish's, but every four-thread leg of both ran in Colosseum's auto
   slot, where Windows packed each four-thread side on two or three cores'
@@ -141,8 +141,8 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
     treats the four-thread side's extra speed as worth as much as time,
     which lazy SMP's width is not, so the levels sit between it and the
     200-game reads.
-  - Rarog's helpers buy little depth ([RAR-R29](RAR-R29.md),
-    [RAR-R33](RAR-R33.md)): in RAR-M82 its non-mate depth gained 0.37 plies
+  - Rarog's helpers buy little depth (RAR-R29,
+    RAR-R33): in RAR-M82 its non-mate depth gained 0.37 plies
     at four threads against Reckless's 1.75. So Rarog's D is put about 0.2
     below the others', a gap this design reads as DEFICIENT with
     probability about 0.15; DEFICIENT's 0.20 adds the chance that the gap

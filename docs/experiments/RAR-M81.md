@@ -4,14 +4,14 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 
 - **Date / owner:** registered 2026-11-02 by the agent after the D.2 audit
   (`analysis/d2_audit_2026-11-02.md`); the maintainer runs it (one night,
-  about 6.5 hours after [RAR-M80](RAR-M80.md)'s 80 minutes in the same
+  about 6.5 hours after RAR-M80's 80 minutes in the same
   command).
 - **Leaf:** PLAN D.2, the four-thread card's decision read.
-- **Question.** [RAR-M78](RAR-M78.md) read Rarog deficient at four threads
+- **Question.** RAR-M78 read Rarog deficient at four threads
   (effective speedup 1.65 against Reckless 2.30 and Stockfish 2.48), but its
   Rarog threads leg ran in a host state where the four-thread side kept 2.48
   times one thread's speed against 3.44 in the same configuration a day
-  later ([RAR-M79](RAR-M79.md)), so the verdict is not established. Measured
+  later (RAR-M79), so the verdict is not established. Measured
   on a healthy host, is Rarog's four-thread gain, in its own doublings of
   time, below Reckless's and Stockfish's?
 - **Kind:** fixed-length matches with intervals; they decide no gate and no
@@ -32,7 +32,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   | `reckless-threads` | Reckless 0.9.0, `MoveOverhead` 10 | `D:/chess/engines/reckless-windows-avx2.exe` (`b74ead56…`) | 101, 102, 103 |
 
   Rarog's leg plays first. RAR-M78 played `ebbbc917…`, the head before
-  `e057d84`, which [RAR-P52](RAR-P52.md) read 2.4% slower at four threads;
+  `e057d84`, which RAR-P52 read 2.4% slower at four threads;
   the head is what ships, so it is what is measured, and the 2.4% is noted
   against the prediction.
 - **The odds legs are reused.** RAR-M78's `20+0.2` against `10+0.1` legs ran
@@ -103,7 +103,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   unchanged, and `e057d84` adds a little. That puts Rarog level with
   Reckless. DEFICIENT needs G4 at about +85 or below, which would mean the
   helpers' width is worth far less than the main thread's speed, consistent
-  with [RAR-R29](RAR-R29.md) and [RAR-R33](RAR-R33.md) (the helpers buy no
+  with RAR-R29 and RAR-R33 (the helpers buy no
   depth) if their width is worth little; the audit gives that 0.15.
 
 ## Decision and stop rule

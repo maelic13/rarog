@@ -10,9 +10,9 @@ None of them is the current roadmap's, which uses lettered phases (`A.2.1`).
 
 | Scheme | Where it appears | Resolve it in |
 |---|---|---|
-| Legacy Rarog phases 7–14 (`7.0b`, `8.2(a)`, `9.0a`, `10.3 speed pass`, `11.x`–`14`) | older source comments and tool prose, the oldest ledger rows, releases up to 2.3.1 | [docs/archive/GUIDE-legacy-2026-07-29.md](archive/GUIDE-legacy-2026-07-29.md) (the tracker) and [docs/archive/PLAN-legacy-2026-07-29.md](archive/PLAN-legacy-2026-07-29.md) (§S6, rationale per item), both verbatim from the 2.3.1 release commit `a5fd288` |
-| Phase 4 roadmap before the 2026-09-04 renumbering (`4.9b`) | ledger rows and analyses written 2026-08-11…2026-09-03 | [docs/archive/GUIDE-phase4-tracker-2026-08-21.md](archive/GUIDE-phase4-tracker-2026-08-21.md); its old numbers map to the renumbered ones in section 13 of the archived Phase-4 PLAN |
-| Phase 4 roadmap after the renumbering (`4.5`, `4.9a.4`, `4.11b.19`), Phases 5–9 | `EXPERIMENTS.md`, `analysis/*.md`, commits up to the 2026-09-09 archive | [docs/archive/PLAN-phase4-2026-09-09.md](archive/PLAN-phase4-2026-09-09.md) and [docs/archive/GUIDE-phase4-2026-09-09.md](archive/GUIDE-phase4-2026-09-09.md); the retired-to-current map is the number map below |
+| Legacy Rarog phases 7–14 (`7.0b`, `8.2(a)`, `9.0a`, `10.3 speed pass`, `11.x`–`14`) | older source comments and tool prose, the oldest ledger rows, releases up to 2.3.1 | docs/archive/GUIDE-legacy-2026-07-29.md (the tracker) and docs/archive/PLAN-legacy-2026-07-29.md (§S6, rationale per item), both verbatim from the 2.3.1 release commit `a5fd288` |
+| Phase 4 roadmap before the 2026-09-04 renumbering (`4.9b`) | ledger rows and analyses written 2026-08-11…2026-09-03 | docs/archive/GUIDE-phase4-tracker-2026-08-21.md; its old numbers map to the renumbered ones in section 13 of the archived Phase-4 PLAN |
+| Phase 4 roadmap after the renumbering (`4.5`, `4.9a.4`, `4.11b.19`), Phases 5–9 | `EXPERIMENTS.md`, `analysis/*.md`, commits up to the 2026-09-09 archive | docs/archive/PLAN-phase4-2026-09-09.md and docs/archive/GUIDE-phase4-2026-09-09.md; the retired-to-current map is the number map below |
 | Current roadmap (`A`–`H`) | `PLAN.md`, `GUIDE.md`, ledger rows from RAR-M45 on | `PLAN.md` |
 
 ## The Phase-4 line, 2026-08-11 to 2026-09-09: what it established
@@ -70,6 +70,25 @@ leaf continues here, this is the mapping; everything else is history.
 | D.7.8.7 (correction tables shared between threads) | D.13 | moved 2026-11-20 with its card (maintainer decision): thread work that leaves one thread's play unchanged, built after D.7; the number is retired |
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
+
+- **2026-12-03 — The tree pruned: the first closing sweep (D.18).** By
+  maintainer direction the tree holds the engine, what builds, tests and
+  releases it, the documents and the tools in use, and no other engine's
+  code; everything else worth keeping is under `local/`, ignored by Git
+  and backed up outside it, at the path it had in the tree.
+  `tools/diag/phase_sweep.py --apply` untracked and moved 519 of 1,159
+  files (5.7 MB): 265 of 456 ledger records, 111 analyses, the 13 files of
+  `analysis/archive/` and the Triumviratus snapshot's two manifests, all 41
+  arm recipes, the 9 files of `docs/archive/`, 74 study scripts and data
+  files under `tools/`, `tools/oracle-hce-ffi/` and
+  `docs/uci_specification.txt`. What stayed is
+  what PLAN's open work, PROCESS, the rules, the open retry map or kept
+  code names. EXPERIMENTS keeps every row; 400 links to swept files became
+  plain text. **Every swept file is in the sweep's parent commit,
+  `70c1d71`** (`git show 70c1d71:<path>`), whatever happens to `local/`.
+  The five patches against Stockfish (`tools/donor-eval/`,
+  `tools/oracle-hybrids/`, `tools/diag/patches/`) left in the next commit
+  and are in `70c1d71` and on `master` at `60b37dd`.
 
 - **2026-12-03 — Phase D's text left PLAN (D.18).** PLAN had reached
   8,543 lines and 644 KB, most of it closed steps every session paid to
@@ -1019,4 +1038,4 @@ trackers. Ten abandoned parameters were removed with their accepted defaults
 hardwired at the call sites; the root-gap observation stays in diagnostics but
 cannot enter root confidence, because null-window rival scores made it
 degenerate. Full detail and the retained-inert ownership table are in section 3
-of [docs/archive/PLAN-phase4-2026-09-09.md](archive/PLAN-phase4-2026-09-09.md).
+of docs/archive/PLAN-phase4-2026-09-09.md.
