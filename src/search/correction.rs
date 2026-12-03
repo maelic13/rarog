@@ -30,9 +30,7 @@ fn zeroed<const N: usize>() -> Box<[i16; N]> {
 }
 
 fn zeroed_shared<const N: usize>() -> Box<[AtomicI16; N]> {
-    (0..N)
-        .map(|_| AtomicI16::new(0))
-        .collect::<Vec<_>>()
+    Vec::from_fn(N, |_| AtomicI16::new(0))
         .into_boxed_slice()
         .try_into()
         .unwrap_or_else(|_| unreachable!("length is N by construction"))

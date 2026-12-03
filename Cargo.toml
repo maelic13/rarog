@@ -122,6 +122,11 @@ cast_possible_truncation = "deny"
 cast_sign_loss = "deny"
 cast_possible_wrap = "deny"
 
+# Cargo's own lints (Rust 1.100): an unused dependency fails the build
+# rather than warning. Zero sites.
+[lints.cargo]
+unused_dependencies = "deny"
+
 [dependencies]
 
 [build-dependencies]

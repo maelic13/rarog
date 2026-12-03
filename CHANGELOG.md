@@ -40,6 +40,8 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
 - **Fewer info lines in short searches.** A search no longer prints a
   bound line each time its window fails; those lines appear only in long
   searches, so a GUI shows one line per depth.
+- **Building from source needs Rust 1.100.1**, which rustup installs on
+  the first build. The engine plays exactly as before.
 
 ### Fixed
 
