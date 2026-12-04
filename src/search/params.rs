@@ -127,8 +127,9 @@ search_params! {
     /// rest is skipped. Pushed into the evaluator at every search start; the
     /// default must equal the evaluation's own threshold (its weight
     /// `lazy_threshold`), or a fresh process's first search sees a change
-    /// and clears the transposition table on its clock.
-    lazy_margin = 1400, "LazyMargin", 100..=2000;
+    /// and clears the transposition table on its clock. The range reaches
+    /// twice the seed, as the kernel's seeds' ranges do.
+    lazy_margin = 1400, "LazyMargin", 100..=2800;
 
     // ── The clock's budget and soft limit ───────────────────────────────────
     // A clock search takes two bounds from its clock (`time::budget`): a soft
