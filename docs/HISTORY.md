@@ -124,7 +124,9 @@ leaf continues here, this is the mapping; everything else is history.
   one conversion and made its constants its own by fitting alone.
   The maintainer also decided that inside Phase E a flagged unit that
   passes gate 1 carries its margins to E.10 (PROCESS, step 4), and
-  RAR-P77 closed on its ranges with no third run. And E.13 was added, a card on the proved-mate
+  RAR-P77 closed on its ranges with no third run. The maintainer then
+  took the margin block as E.4.4.4's one tune, and left the gate's
+  longer control to be decided at E.11.1, with a reminder there. And E.13 was added, a card on the proved-mate
   stop of D.1.3, which Stockfish 11, Stockfish 16 and Reckless do not
   have under a clock and which was written for the classic kernel.
 
