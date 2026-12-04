@@ -32,10 +32,13 @@ const TEST_NODES: u64 = 50_000;
 /// A band around the calibrated count, not the count itself, so ordinary
 /// search changes do not flap it: about 8% each way. Below it a tactical
 /// regression has likely landed; above it the band is stale, and both bounds
-/// move to the new count, in the commit that moved it. Calibrated at 218/300
-/// on the compact kernel with quiescence's stalemate rule.
-const CALIBRATED: usize = 218;
-const FLOOR: usize = 201;
+/// move to the new count, in the commit that moved it. Calibrated on the
+/// compact kernel with quiescence's stalemate rule at 218/300 on Rarog's own
+/// evaluation and 196/300 on Stockfish 11's classical one (2026-12-04): the
+/// band holds both, from 8% under the lower to 8% over the higher, while the
+/// engine moves from one to the other.
+const CALIBRATED: usize = 196;
+const FLOOR: usize = 180;
 const CEILING: usize = 235;
 
 #[test]

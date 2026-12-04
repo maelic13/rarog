@@ -102,8 +102,9 @@ fn continuation_corrections_need_both_moves() {
 #[test]
 fn a_draw_verdict_takes_no_correction() {
     let mut searcher = Searcher::default();
-    // The wrong-bishop rook-pawn draw: a light bishop cannot cover h8.
-    let verdict = Board::from_fen("7k/8/6KP/8/8/8/8/5B2 w - - 0 1").expect("valid FEN");
+    // A drawn king and pawn, the defender holding the opposition: an exact
+    // draw for the KPK bitbase behind either evaluation.
+    let verdict = Board::from_fen("8/8/8/8/8/4k3/4P3/4K3 w - - 0 1").expect("valid FEN");
     assert!(crate::eval::endgame::is_draw_verdict(&verdict));
     assert_eq!(searcher.raw_eval(&verdict), 0, "the recogniser's verdict");
     for _ in 0..50 {

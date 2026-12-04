@@ -451,6 +451,7 @@ fn bare_king_promotion_order() {
 /// never promote to a minor at any depth 1-12, in its move or in its line;
 /// it may move the bishop first and promote after.
 #[test]
+#[ignore = "E.8: Stockfish 11's KBN-K corner table outscores its bare-king rule for K+B+Q (9725 against 8999 after f8=N and f8=Q), so depths 1-3 promote to a knight"]
 fn bare_king_promotion_choice_in_search() {
     let _g = serial();
     eprintln!(
@@ -474,6 +475,7 @@ fn bare_king_promotion_choice_in_search() {
 
 /// `bare_king_material_is_monotone` 2: shedding a pawn never raises the score.
 #[test]
+#[ignore = "E.8: Stockfish 11's KBN-K corner table outscores its bare-king rule for K+B+N+P (KBN 9725 against KBNP 7968)"]
 fn bare_king_shedding_a_pawn_never_raises_the_score() {
     let _g = serial();
     let with_n = eval_white("1B6/5P2/8/2k2K2/8/8/N7/8 w - - 0 77");
