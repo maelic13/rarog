@@ -74,6 +74,19 @@ leaf continues here, this is the mapping; everything else is history.
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-04 — Rarog 2.8.0 released (maintainer decision 2026-12-03),
+  an unscheduled release at Phase E's start.** It carries everything on
+  `master` since 2.7.0, to `f7ee461` (PR #32): the compact kernel D.7
+  adopted and Phase D's repairs; `rustc 1.100.1`; fingerprint 3,694,298
+  / EBF 2.324. The registered reads against 2.7.0 passed 2.4.0's rule
+  (RAR-M94): +83.0 ± 9.0 Elo at `3+0.03`, +67.9 ± 11.6 at `10+0.1` and
+  +96.6 ± 12.3 at four threads, each inside its predicted band; the
+  with-tables activation read passed (RAR-S144). The first launch was
+  refused before any game by the harness's compiler check, and 2.7.0 was
+  rebuilt with the same compiler as the head. The release branch moved
+  the version to 2.8.0 and dated the changelog. Phase E follows from the
+  release commit, E.4.4 first.
+
 - **2026-12-03 — Phase E opened, re-ordered and re-numbered; the goal
   set at its end.** By the maintainer's direction (the largest expected
   gains first; the phase done whole before its release; it ends above
