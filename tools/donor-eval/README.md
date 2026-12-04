@@ -96,8 +96,9 @@ board's. `sf_11`'s scale factor reads the clock
 (`sf - (rule50_count - 12) / 4`), and Rarog's evaluator may not: the
 search stores a raw evaluation in the transposition table, which is keyed
 without the clock, and damps by the clock itself in its wrapper. RAR-O13's
-arms ran without the feature. With it the kernel's tree on `sf_11`'s
-evaluation loses the tail RAR-O13 saw in decided endings (RAR-E76).
+arms ran without the feature. With it the kernel's `bench 13` on `sf_11`'s
+evaluation falls from 36,676,948 nodes to 5,009,058, and the tail RAR-O13
+saw in decided endings shrinks without going (RAR-E76).
 
 ## The port's parity table
 
