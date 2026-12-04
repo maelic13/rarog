@@ -17,6 +17,10 @@ path = "src/main.rs"
 [features]
 sf11 = []
 sf16 = []
+# The donor is handed halfmove clock 0 whatever the board's. `sf_11`'s scale
+# factor reads the clock, which Rarog's evaluator may not; this is the
+# function the evaluation port equals (../README.md, The port's parity table).
+clock0 = []
 # The kernel's rate probes, for diagnosis only (never in a read's binary).
 probes = ["rarog/probes"]
 

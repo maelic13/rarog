@@ -144,8 +144,20 @@ fn donor_position(board: &Board, root: i32) -> DonorPosition {
         side: board.side_to_move() as u8,
         castling: board.castling().0,
         ep: board.ep_square().map_or(64, |square| square.0),
-        rule50: board.halfmove_clock(),
+        rule50: donor_clock(board),
         root,
+    }
+}
+
+/// The halfmove clock the donor is handed. `sf_11`'s scale factor reads it,
+/// which Rarog's evaluator may not: the search stores a raw evaluation
+/// without the clock. `clock0` hands the donor 0 always, the function the
+/// evaluation port equals; without it the board's own, as RAR-O13 read it.
+fn donor_clock(board: &Board) -> u8 {
+    if cfg!(feature = "clock0") {
+        0
+    } else {
+        board.halfmove_clock()
     }
 }
 
