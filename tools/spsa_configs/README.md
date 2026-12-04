@@ -2,10 +2,13 @@
 
 This directory holds the SPSA surface of a **registered** tune, one
 `config_<group>.json` per group, read by `tools/spsa.ps1` and checked by
-`tools/audit_spsa_coverage.ps1`. An optional `fixed_<group>.json` holds UCI
-options applied to both sides at fixed values. **The live group is
-`d711fit`** and its pilot `d711pilot` (PLAN D.7.11, the finishing fit,
-registered by RAR-S135). `d76fit` and its pilot (PLAN D.7.6, the compact
+`tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling <N> --check`
+(`tools/audit_spsa_coverage.ps1` left the tree at D.18's prune,
+2026-12-03). An optional `fixed_<group>.json` holds UCI options applied
+to both sides at fixed values. **The live group is `e444block`** (PLAN
+E.4.4.4, the margin block on the port, registered by RAR-S145).
+`d711fit` and its pilot (PLAN D.7.11, the finishing fit, registered by
+RAR-S135), `d76fit` and its pilot (PLAN D.7.6, the compact
 kernel's first fit, registered by RAR-S128) and `d14block1` (PLAN D.1.4's
 clock fit, registered by RAR-R15) are records, listed in
 `historical.txt`. A tune build of the current head is
@@ -21,6 +24,22 @@ local/tools/results/<run>` plays it to each checkpoint and reads it there with
 `tools/spsa_read.py`. `d14block1` was registered and run as blocks; its
 `-Iterations` and `-TotalGames` lines are history, and its committed files
 still `--check` in the block form (`--iterations`).
+
+## `e444block` — E.4.4.4's margin block, registered by RAR-S145
+
+- **Surface:** PROCESS's margin block (*Evaluation change under a fitted
+  search*, step 4), fixed for every evaluation unit: the 68 kernel
+  options it names, in its order, and `LazyMargin`, 69 coordinates.
+  `value` is `rarog-e444block-tune.exe`'s default, `min_value` and
+  `max_value` the listing's range (half to twice the seed), `LazyMargin`
+  `[700, 2800]` by the same rule, `step` range/16. Generated from the
+  binary's listing by `local/analysis/artifacts/e444-2026-12-04/block.py`,
+  which fails on a name the binary does not list.
+- **`fixed_e444block.json`:** Hash 64, Threads 1, MultiPV 1.
+- **Run:** `python tools/spsa_config_to_colosseum.py e444block --rule7c
+  --ceiling 6000` wrote the Colosseum files; RAR-S145's driver
+  `local/analysis/artifacts/e444-2026-12-04/run_s145.ps1` plays it
+  (seed 2026120418, `local/tools/results/rar-s145-block`).
 
 ## `d711fit` — D.7.11's finishing fit, registered by RAR-S135
 
