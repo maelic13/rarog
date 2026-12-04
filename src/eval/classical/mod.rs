@@ -100,6 +100,9 @@ impl Default for ClassicalEvaluator {
     fn default() -> Self {
         #[cfg(any(feature = "tune", feature = "texel", test))]
         let (params, psq) = {
+            #[cfg(feature = "tune")]
+            let params = ClassicalParams::load_from_env();
+            #[cfg(not(feature = "tune"))]
             let params = ClassicalParams::DEFAULT;
             let psq = Box::new(build_psq(&params));
             (params, psq)
@@ -109,7 +112,7 @@ impl Default for ClassicalEvaluator {
         Self {
             pawns: vec![PawnEntry::EMPTY; pawns::TABLE_SIZE],
             material: vec![MaterialEntry::EMPTY; material::TABLE_SIZE],
-            lazy_threshold: ClassicalParams::DEFAULT.lazy_threshold[0],
+            lazy_threshold: params.lazy_threshold[0],
             params,
             psq,
         }
@@ -220,6 +223,15 @@ impl ClassicalEvaluator {
             path: EvalPath::Full,
         }
     }
+}
+
+/// Whether a specialised value function returns exactly 0 for the
+/// position: two knights against a bare king, a drawn king and pawn, a
+/// stalemated bare king. That value is a draw by knowledge, not an
+/// estimate. The compiled-in weights decide it, as no weight moves a draw.
+pub(crate) fn is_draw_verdict(board: &Board) -> bool {
+    let p = &ClassicalParams::DEFAULT;
+    material::ending_of(board, p).is_some_and(|ending| endgame::value(ending, board, p) == 0)
 }
 
 /// White's value from the side to move.

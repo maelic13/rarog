@@ -68,6 +68,28 @@ pub(super) fn probe(
     table[slot]
 }
 
+/// The specialised value function of the position's material, if it has
+/// one.
+pub(super) fn ending_of(board: &Board, p: &ClassicalParams) -> Option<Ending> {
+    value_function(&counts(board), p)
+}
+
+/// A material's own value function, or mating material against a bare king.
+fn value_function(counts: &Counts, p: &ClassicalParams) -> Option<Ending> {
+    exact_ending(counts).or_else(|| {
+        [Color::White, Color::Black]
+            .into_iter()
+            .find(|&strong| {
+                is_lone_king(counts, opposite(strong))
+                    && non_pawn(counts, p, strong) >= p.piece_value_mg[Piece::Rook as usize]
+            })
+            .map(|strong| Ending {
+                kind: EndingKind::LoneKing,
+                strong,
+            })
+    })
+}
+
 fn counts(board: &Board) -> Counts {
     let mut counts = [[0; 5]; 2];
     for color in [Color::White, Color::Black] {
@@ -117,20 +139,9 @@ fn compute(counts: &Counts, key: u64, p: &ClassicalParams) -> MaterialEntry {
         (clamped - p.endgame_limit[0]) * PHASE_MIDGAME / (p.midgame_limit[0] - p.endgame_limit[0]);
 
     // A material with its own value function is valued by it alone.
-    if let Some(ending) = exact_ending(counts) {
+    if let Some(ending) = value_function(counts, p) {
         entry.value_fn = Some(ending);
         return entry;
-    }
-    for strong in [Color::White, Color::Black] {
-        if is_lone_king(counts, opposite(strong))
-            && npm[strong as usize] >= p.piece_value_mg[Piece::Rook as usize]
-        {
-            entry.value_fn = Some(Ending {
-                kind: EndingKind::LoneKing,
-                strong,
-            });
-            return entry;
-        }
     }
 
     // A material with its own scaling rule keeps no other knowledge.

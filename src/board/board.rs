@@ -624,14 +624,6 @@ impl Board {
         }
     }
 
-    pub(crate) fn has_non_pawn_material(&self, color: Color) -> bool {
-        (self.pieces(color, Piece::Knight)
-            | self.pieces(color, Piece::Bishop)
-            | self.pieces(color, Piece::Rook)
-            | self.pieces(color, Piece::Queen))
-        .any()
-    }
-
     #[inline(always)]
     pub fn pawn_key(&self) -> u64 {
         self.pawn_hash

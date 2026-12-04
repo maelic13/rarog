@@ -143,19 +143,6 @@ impl SmallInt for u8 {
     }
 }
 
-/// Clamp an `i64` into `i32` range.
-///
-/// The texel tuner's `reconstruct` accumulates `weight * count` products in
-/// `i64` to keep the tapered sum exact, then hands back an ordinary eval
-/// score. Real positions land nowhere near the boundary, but saturating is
-/// the honest narrowing: a runaway weight during a fit should peg the score,
-/// not wrap it to the opposite sign and silently teach the tuner nonsense.
-#[cfg(any(test, feature = "texel"))]
-#[inline(always)]
-pub(crate) fn saturating_i32(value: i64) -> i32 {
-    i32::try_from(value).unwrap_or(if value < 0 { i32::MIN } else { i32::MAX })
-}
-
 /// Narrows an `i32` to `i16`, saturating at the bounds.
 ///
 /// Used in hot places (history updates, TT score and static-eval packing).
@@ -186,18 +173,7 @@ pub fn capitalize_first_letter(input: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{saturating_i8, saturating_i16, saturating_i32};
-
-    #[test]
-    fn saturating_i32_clamps_both_ends() {
-        assert_eq!(saturating_i32(0), 0);
-        assert_eq!(saturating_i32(i64::from(i32::MAX)), i32::MAX);
-        assert_eq!(saturating_i32(i64::from(i32::MIN)), i32::MIN);
-        assert_eq!(saturating_i32(i64::from(i32::MAX) + 1), i32::MAX);
-        assert_eq!(saturating_i32(i64::from(i32::MIN) - 1), i32::MIN);
-        assert_eq!(saturating_i32(i64::MAX), i32::MAX);
-        assert_eq!(saturating_i32(i64::MIN), i32::MIN);
-    }
+    use super::{saturating_i8, saturating_i16};
 
     #[test]
     fn saturating_i16_matches_clamp_then_truncate() {

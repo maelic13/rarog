@@ -284,7 +284,7 @@ impl UciProtocol {
 
     #[cfg(feature = "tune")]
     fn dump_eval(&self) {
-        let params = crate::eval::EvalParams::load_from_env();
+        let params = crate::eval::classical::ClassicalParams::load_from_env();
         print!("{}", params.dump());
         flush_stdout();
     }

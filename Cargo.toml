@@ -50,10 +50,9 @@ diag = []
 # unchanged; that equality is the instrument's isolation proof.
 pricing = []
 
-# Exposes the Texel trace machinery (EvalTrace, reconstruct, flat-param helpers)
-# used by the offline tuner in tools/texel-tuner. Never enabled in
-# production or `tune` builds; bypasses the eval/pawn caches and records a
-# per-position feature trace, so it must NOT be used for playing strength.
+# The evaluation's weights changeable at run time, for offline fitting
+# (tools/texel-tuner, and the weights' sensitivity test). Never enabled in
+# production or `tune` builds, and never used for playing strength.
 texel = []
 
 # A foreign evaluation called in place of Rarog's, installed by the

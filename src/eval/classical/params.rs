@@ -439,6 +439,87 @@ pub(super) const fn build_psq(params: &ClassicalParams) -> PsqTables {
     PsqTables { mg, eg }
 }
 
+/// The `tune` build's loader and dumper, so release builds expose neither
+/// the file path nor the `dumpeval` command. A file holds one
+/// `name index value` line per weight, in declaration order, the format
+/// `dump` writes; a weight a file omits keeps its value, and a name that is
+/// not a weight is a hard error.
+#[cfg(feature = "tune")]
+impl ClassicalParams {
+    fn load_from_str(text: &str) -> Self {
+        let mut params = Self::DEFAULT;
+        for (line_no, line) in text.lines().enumerate() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let mut parts = line.split_whitespace();
+            let mut field = |what: &str| {
+                parts.next().unwrap_or_else(|| {
+                    panic!("RAROG_EVAL_FILE line {}: missing {what}", line_no + 1)
+                })
+            };
+            let name = field("weight name");
+            let index: usize = field("index").parse().unwrap_or_else(|err| {
+                panic!("RAROG_EVAL_FILE line {}: bad index: {err}", line_no + 1)
+            });
+            let value: i32 = field("value").parse().unwrap_or_else(|err| {
+                panic!("RAROG_EVAL_FILE line {}: bad value: {err}", line_no + 1)
+            });
+            params.set(name, index, value);
+        }
+        params
+    }
+
+    /// The weights in `RAROG_EVAL_FILE`, or the compiled-in ones without it.
+    pub(crate) fn load_from_env() -> Self {
+        match std::env::var("RAROG_EVAL_FILE") {
+            Ok(path) => {
+                let text = std::fs::read_to_string(&path).unwrap_or_else(|err| {
+                    panic!("RAROG_EVAL_FILE: failed to read '{path}': {err}")
+                });
+                Self::load_from_str(&text)
+            }
+            Err(_) => Self::DEFAULT,
+        }
+    }
+
+    pub(crate) fn dump(&self) -> String {
+        let mut out = String::new();
+        for &(name, len) in Self::NAMES {
+            for index in 0..len {
+                out.push_str(&format!("{name} {index} {}\n", self.get(name, index)));
+            }
+        }
+        out
+    }
+}
+
+#[cfg(all(test, feature = "tune"))]
+mod tune_tests {
+    use super::ClassicalParams;
+
+    #[test]
+    fn dump_load_dump_round_trip_is_byte_identical() {
+        let dumped = ClassicalParams::DEFAULT.dump();
+        assert_eq!(dumped, ClassicalParams::load_from_str(&dumped).dump());
+    }
+
+    #[test]
+    fn a_partial_file_keeps_the_omitted_weights() {
+        let reloaded = ClassicalParams::load_from_str("tempo 0 99\n");
+        let mut expected = ClassicalParams::DEFAULT;
+        expected.tempo[0] = 99;
+        assert_eq!(reloaded, expected);
+    }
+
+    #[test]
+    #[should_panic(expected = "unknown classical weight")]
+    fn an_unknown_name_is_a_hard_error() {
+        ClassicalParams::load_from_str("not_a_weight 0 1\n");
+    }
+}
+
 /// The weights a production build evaluates with: a handle to the
 /// compiled-in constants, so that each read folds into the code.
 #[cfg(not(any(feature = "tune", feature = "texel", test)))]

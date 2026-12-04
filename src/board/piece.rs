@@ -99,8 +99,6 @@ impl CastlingRights {
     pub const WHITE_QUEENSIDE: Self = Self(2);
     pub const BLACK_KINGSIDE: Self = Self(4);
     pub const BLACK_QUEENSIDE: Self = Self(8);
-    pub(crate) const WHITE_ALL: Self = Self(3);
-    pub(crate) const BLACK_ALL: Self = Self(12);
 
     /// Per-square castling update masks.
     /// When a piece moves from/to a square, AND the rights with this mask.
