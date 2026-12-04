@@ -98,7 +98,11 @@ search stores a raw evaluation in the transposition table, which is keyed
 without the clock, and damps by the clock itself in its wrapper. RAR-O13's
 arms ran without the feature. With it the kernel's `bench 13` on `sf_11`'s
 evaluation falls from 36,676,948 nodes to 5,009,058, and the tail RAR-O13
-saw in decided endings shrinks without going (RAR-E76).
+saw in decided endings shrinks without going (RAR-E76). Those counts are
+the kernel with Rarog's own draw verdict; since the engine plays the port
+(PLAN E.4.4.2, 2026-12-04) the bridge's kernel asks the port's verdict, a
+stalemated bare king among its draws, and the `clock0` bridge's `bench 13`
+is the engine's, 4,391,755 (`bench 11` 1,303,042 either way).
 
 ## The port's parity table
 
@@ -202,7 +206,8 @@ position the DLL evaluates with the port as well, each thread with its
 own tables. At the first value that differs, in the donor's units, it
 prints the FEN and both values and exits 3; at the end it prints how many
 evaluations it compared. Its `bench 13` and `bench 11` are the `clock0`
-bridge's, 5,009,058 and 1,303,042 nodes.
+bridge's and the engine's, 4,391,755 and 1,303,042 nodes (5,009,058 for
+`bench 13` before the port's draw verdict, PLAN E.4.4.2).
 
 ## Bridge price
 
