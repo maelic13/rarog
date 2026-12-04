@@ -121,11 +121,14 @@ search_params! {
     /// explores.
     asp_max_fails = 20, "AspMaxFails", 1..=32;
 
-    /// Lazy-eval margin: if the tapered material + PST + pawn score already
-    /// exceeds it, the positional block is skipped. Pushed into the evaluator
-    /// at every search start; the default must equal `eval::LAZY_MARGIN`, the
-    /// evaluator's own seed and the margin `texel` fits use.
-    lazy_margin = 475, "LazyMargin", 100..=2000;
+    /// Lazy-eval margin, in the evaluation's own units: if the first score
+    /// (material, piece-square, imbalance and pawns) is already further
+    /// from level than it plus a sixty-fourth of the non-pawn material, the
+    /// rest is skipped. Pushed into the evaluator at every search start; the
+    /// default must equal the evaluation's own threshold (its weight
+    /// `lazy_threshold`), or a fresh process's first search sees a change
+    /// and clears the transposition table on its clock.
+    lazy_margin = 1400, "LazyMargin", 100..=2000;
 
     // ── The clock's budget and soft limit ───────────────────────────────────
     // A clock search takes two bounds from its clock (`time::budget`): a soft

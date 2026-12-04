@@ -30,6 +30,7 @@ use std::cell::RefCell;
 use crate::board::geometry::RELATIVE_RANKS;
 use crate::board::{ATTACKS, Bitboard, Board, Color, GameResult, Piece, Square};
 use attacks::AttackMaps;
+use classical::ClassicalEvaluator;
 use endgame::scale_endgame;
 use material::{IMBALANCE_TABLE_SIZE, ImbalanceEntry, PHASE_W};
 #[cfg(not(any(feature = "tune", feature = "texel", test)))]
@@ -62,13 +63,9 @@ pub fn install_donor(donor: DonorEval) -> bool {
 
 const PAWN_TABLE_SIZE: usize = 16_384;
 const TOTAL_PHASE: i32 = 24;
-/// Lazy-eval threshold: if the tapered material + PST + pawn score already
-/// exceeds it, the positional block is skipped. It must equal the search's
-/// `LazyMargin` default: otherwise a fresh process's first search sees a margin
-/// change and clears the transposition table on its clock, and
-/// `texel` fits, which never set the margin, describe a function the engine
-/// does not play.
-const LAZY_MARGIN: i32 = 475;
+/// The frozen evaluation's lazy-eval threshold: if the tapered material +
+/// PST + pawn score already exceeds it, the positional block is skipped.
+const FROZEN_LAZY_MARGIN: i32 = 475;
 const PIECE_VALUES: [i32; 6] = [100, 320, 330, 500, 900, crate::score::MATE_SCORE];
 /// The pieces whose material and squares `evaluate` sums itself. The pawns'
 /// depend on the pawns alone, so the pawn entry holds them with the
@@ -137,9 +134,12 @@ pub struct Evaluator {
     tables: Box<EvalTables>,
     #[cfg(not(any(feature = "tune", feature = "texel", test)))]
     tables: CompiledTables,
-    /// Lazy-eval threshold. Seeded from `LAZY_MARGIN` and overridden by the
-    /// `LazyMargin` UCI option (pushed in at every search start).
+    /// The frozen evaluation's lazy-eval threshold, seeded from
+    /// `FROZEN_LAZY_MARGIN`.
     lazy_margin: i32,
+    /// The evaluation the engine plays: Stockfish 11's classical evaluation
+    /// at halfmove clock 0 (`classical`).
+    classical: ClassicalEvaluator,
     /// The attack maps of the position being evaluated, filled at the start of
     /// piece activity and borrowed by its consumers. Kept across calls so the
     /// per-square slots are not re-zeroed every evaluation (see `AttackMaps`).
@@ -172,7 +172,8 @@ impl Default for Evaluator {
             imbalance_table: vec![None; IMBALANCE_TABLE_SIZE],
             params,
             tables,
-            lazy_margin: LAZY_MARGIN,
+            lazy_margin: FROZEN_LAZY_MARGIN,
+            classical: ClassicalEvaluator::default(),
             attacks: AttackMaps::new(),
             #[cfg(feature = "texel")]
             trace: RefCell::new(EvalTrace::default()),
@@ -210,13 +211,15 @@ impl Evaluator {
 }
 
 impl Evaluator {
-    /// Override the lazy-eval margin (the search's `LazyMargin` parameter).
-    /// Returns whether the evaluation semantics changed, so the search owner
-    /// can invalidate the raw evaluations it caches.
+    /// Override the lazy-eval margin (the search's `LazyMargin` parameter),
+    /// the played evaluation's lazy threshold in its own units, and the
+    /// frozen evaluation's. Returns whether the played evaluation changed,
+    /// so the search owner can invalidate the raw evaluations it caches.
+    /// The search's default equals the played evaluation's own threshold,
+    /// so a fresh process's first search clears nothing.
     pub fn set_lazy_margin(&mut self, margin: i32) -> bool {
-        let changed = self.lazy_margin != margin;
         self.lazy_margin = margin;
-        changed
+        self.classical.set_lazy_threshold(margin)
     }
 
     /// The root's last score this search, for a foreign evaluation whose
@@ -228,12 +231,15 @@ impl Evaluator {
 
     pub(crate) fn clear_pawn_table(&mut self) {
         self.pawn_table.fill(PawnEntry::default());
+        self.classical.clear();
     }
 
-    /// The pawn cache allocated again, empty; the old one is released first.
+    /// The pawn caches allocated again, empty; the old ones are released
+    /// first.
     pub(crate) fn reallocate_pawn_table(&mut self) {
         self.pawn_table = Vec::new();
         self.pawn_table = vec![PawnEntry::default(); PAWN_TABLE_SIZE];
+        self.classical.reallocate();
     }
 
     pub fn evaluate_result(&self, result: GameResult, color: Color, ply: usize) -> i32 {
@@ -252,16 +258,8 @@ impl Evaluator {
         if let Some(donor) = self.donor {
             return donor(board, self.donor_root);
         }
-        self.evaluate_frozen(board)
-    }
-
-    /// Rarog's own evaluation, the one Phase C fitted and froze, from the
-    /// side to move. Its own tests name it, so that they keep testing it
-    /// whatever `evaluate` returns.
-    pub fn evaluate_frozen(&mut self, board: &Board) -> i32 {
-        // Endgame-family occurrence in the search tree, counted on every call
-        // and before the pawn cache is read. Compiled out entirely without
-        // `--features diag`.
+        // Endgame-family occurrence in the search tree, counted on every call.
+        // Compiled out entirely without `--features diag`.
         #[cfg(feature = "diag")]
         {
             let counts = |c: Color| {
@@ -275,6 +273,13 @@ impl Evaluator {
             };
             crate::diag::record_endgame_family(counts(Color::White), counts(Color::Black));
         }
+        self.classical.evaluate(board)
+    }
+
+    /// Rarog's own evaluation, the one Phase C fitted and froze, from the
+    /// side to move. Its own tests name it, so that they keep testing it
+    /// whatever `evaluate` returns.
+    pub fn evaluate_frozen(&mut self, board: &Board) -> i32 {
         // No whole-evaluation cache: the search stores every raw evaluation
         // in its transposition table, and a cache behind it met one call in
         // four thousand while its lookup missed the processor's caches on

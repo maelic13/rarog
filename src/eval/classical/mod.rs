@@ -85,11 +85,15 @@ type Psq = Box<PsqTables>;
 /// allocates nothing; an entry is used only when its key, the pawns or the
 /// piece counts themselves, is the position's, so a value never depends on
 /// what was evaluated before.
+#[derive(Clone)]
 pub struct ClassicalEvaluator {
     pawns: Vec<PawnEntry>,
     material: Vec<MaterialEntry>,
     params: Weights,
     psq: Psq,
+    /// The lazy exit's threshold: the weights' `lazy_threshold` until the
+    /// search sets its `LazyMargin`, in these units.
+    lazy_threshold: i32,
 }
 
 impl Default for ClassicalEvaluator {
@@ -105,6 +109,7 @@ impl Default for ClassicalEvaluator {
         Self {
             pawns: vec![PawnEntry::EMPTY; pawns::TABLE_SIZE],
             material: vec![MaterialEntry::EMPTY; material::TABLE_SIZE],
+            lazy_threshold: ClassicalParams::DEFAULT.lazy_threshold[0],
             params,
             psq,
         }
@@ -129,6 +134,7 @@ impl ClassicalEvaluator {
     /// hold values of the old ones.
     pub fn set_params(&mut self, params: ClassicalParams) {
         *self.psq = build_psq(&params);
+        self.lazy_threshold = params.lazy_threshold[0];
         self.params = params;
         self.clear();
     }
@@ -139,6 +145,22 @@ impl ClassicalEvaluator {
     pub fn clear(&mut self) {
         self.pawns.fill(PawnEntry::EMPTY);
         self.material.fill(MaterialEntry::EMPTY);
+    }
+
+    /// The tables allocated again, empty; the old ones are released first.
+    pub fn reallocate(&mut self) {
+        self.pawns = Vec::new();
+        self.material = Vec::new();
+        self.pawns = vec![PawnEntry::EMPTY; pawns::TABLE_SIZE];
+        self.material = vec![MaterialEntry::EMPTY; material::TABLE_SIZE];
+    }
+
+    /// Sets the lazy exit's threshold; whether it changed, and with it the
+    /// values of some positions.
+    pub fn set_lazy_threshold(&mut self, threshold: i32) -> bool {
+        let changed = self.lazy_threshold != threshold;
+        self.lazy_threshold = threshold;
+        changed
     }
 
     /// The raw evaluation in Rarog's units, from the side to move.
@@ -156,6 +178,7 @@ impl ClassicalEvaluator {
     /// The value in the evaluation's own units, from the side to move, and
     /// how it was reached.
     pub fn value(&mut self, board: &Board) -> ClassicalValue {
+        let lazy_threshold = self.lazy_threshold;
         let p: &ClassicalParams = &self.params;
         let material = material::probe(&mut self.material, board, p);
         if let Some(ending) = material.value_fn {
@@ -173,7 +196,7 @@ impl ClassicalEvaluator {
         let npm =
             non_pawn_material(board, p, Color::White) + non_pawn_material(board, p, Color::Black);
         let lazy = (score.mg + score.eg) / 2;
-        if lazy.abs() > p.lazy_threshold[0] + npm / p.lazy_material_div[0] {
+        if lazy.abs() > lazy_threshold.saturating_add(npm / p.lazy_material_div[0]) {
             return ClassicalValue {
                 value: from_side_to_move(board, lazy),
                 path: EvalPath::Lazy,
