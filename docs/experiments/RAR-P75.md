@@ -8,7 +8,12 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Kind:** performance qualification and a zero-game census (PLAN
   E.4.4.3). Evidence layer: node counts, call counts, nodes a second and
   shares of CPU samples; none is Elo.
-- Disposition: open
+- Disposition: accepted — the cost premise holds: the port is **+15.4%**
+  (+15.2% .. +15.6%) faster than the `clock0` bridge on the game positions
+  and +17.6% on `bench 13`; against the head +2.4% on the game positions
+  and +1.0% on the bench, on a tree 1.164 times the head's at depth 14;
+  one repair item before the tune, the piece-square sum recomputed at
+  every call (1.60% of the samples); the tail carried to F.6 with D.19's
 - **Arms.**
   - *The port*: `e4-rebuild` at `2a827c5` (engine source of its head),
     `bench 13` **4,391,755 / EBF 2.341**.
@@ -129,3 +134,130 @@ step); builds run before them and nothing runs during them.
   the tail (an observation read from counts is a hypothesis); otherwise
   the positions are carried to F.6 with D.19's.
 - The prediction misses where a figure lies outside its band.
+
+## Results (2026-12-04)
+
+Evidence: `local/analysis/artifacts/e443-2026-12-04/` (the binaries and
+their hashes, the pools and manifests, `reads/`, `profile/`, `counts/`,
+the tree runs, and the drivers with `scripts.sha256`).
+
+### A deviation in read 4's arm
+
+The registered bridge pool, one plain build copied four times, was refused
+by `nps_read.py` before any cycle ("two pool binaries are identical"; the
+refusals are kept as `reads/bridge-port-*.refused*.log`); nothing was
+measured on it. The bridge pool read is four links of the clean port
+commit (`1ce965b`), the crate's `src/lib.rs` touched before each, as
+`nps_build_pool.ps1 -NoPgo` builds a plain pool: four distinct files,
+the same code once the link's own stamps are zeroed (content
+`814D70593603116C`, the same as the copies'), each at `bench 13`
+4,391,755 (`pools/bridge-plain4`, `bridge_reads.py`). The port's plain
+pool is four such links too, so both arms are plain pools of one code.
+
+### Reads 1 and 2, the tree and the calls
+
+- The port's positions visited equal the bridge's at every depth on all
+  200 positions. Port over the head at depth 14: **1.164**; 2.5% of the
+  positions above four times the head's, 1.0% above ten, the largest
+  26.3 times. Against RAR-E76's `clock0` arm, 10 positions differ, the
+  geometric mean of their ratios 1.000: the port's draw verdict.
+- The tail: two decided endings stay above ten times the head's, king
+  and rook against king (position 192) at 12.5 and position 53 at 26.3;
+  position 84 falls from 13.6 to 8.9 with the port's verdict. `bench 13`'s
+  position 15 is 831,333 nodes on the port, 4.1 times the head's
+  205,051 (RAR-E76's `clock0` arm 783,166). No intervention was run, so
+  by decision 3 no cause is named: the positions go to F.6 with D.19's
+  stall.
+- Evaluations a node on D.16.3.1's 281 game positions: the head
+  **0.483** (node 0.262, quiescence 0.221), RAR-P69's figure reproduced,
+  the port **0.489** (0.271, 0.218); the table supplies 41.5% of the raw
+  evaluations on both. On `bench 13` the head 0.500 and the port 0.496,
+  and the port's count of calls is `port-check`'s 2,178,167. The
+  denominator is a counter at the search's node increment, equal to
+  `bench`'s nodes, since the drivers' last-reported counts stop short
+  (30.4 M of 40.3 M). The two call the evaluation equally often; a
+  difference in cost a node is a difference in cost a call.
+
+### Reads 3 and 4, the node rate
+
+PROCESS's two-step pooled reads, six cycles each, host CPU at most 1.5%
+before every cycle, every verdict `accepted` by `nps_read.py` (one
+cycle of the bridge's bench read marked disturbed on its base arm):
+
+| Read | Base | Candidate | Delta, 95% interval |
+|---|---|---|---|
+| Port against the bridge, plain, `bench 13` | 1,709,442 | 2,009,961 | **+17.58%** (+17.26% .. +17.90%) |
+| Port against the bridge, plain, game positions | 1,568,264 | 1,809,227 | **+15.36%** (+15.17% .. +15.56%) |
+| Port against the head, PGO, `bench 13` | 2,523,429 | 2,549,275 | +1.02% (+0.81% .. +1.24%) |
+| Port against the head, PGO, game positions | 2,211,707 | 2,264,257 | +2.38% (+2.03% .. +2.73%) |
+
+- Decision 1 does not fire: the port resolves faster than the bridge on
+  both workloads, and E.4.0's cost premise holds.
+- Against the head the trees differ, so the rate is not a speed read
+  (`nps_read.py`'s warning). The bench's time beside it: the port takes
+  **1.177 times** the head's time for `bench 13` (4,391,755 nodes at
+  2,549,275 against 3,694,298 at 2,523,429). At depth 14 on the game
+  positions, 1.164 / 1.024, about 1.14 times, an estimate joining a
+  depth read and a node-budget read. The paired run plays with this:
+  about +5 Elo of node rate (2 Elo a 1%, the prior), and the larger tree
+  is the evaluation's own effect, which its games include.
+
+### Read 5, the profile
+
+Four passes over the 281 positions at 150,000 nodes, 43,786 samples
+(10,872 to 10,981 a pass, every driver exit 0), on the PGO port with its
+PDB (`profile/charge.txt`, `charge.json`). The evaluation is **24.95%**
+of the samples (D.16.3.1: Rarog's 25.9% of the head's kernel).
+
+| Function (innermost frame in `src/eval/classical`) | Share |
+|---|---|
+| `pieces::Maps::pieces` | 4.43% |
+| `pieces::Maps::king` | 2.51% |
+| `psq_score` | 1.60% |
+| `pieces::Maps::new` | 1.47% |
+| `Score`'s `add` | 1.46% |
+| `pieces::Maps::threats` | 1.16% |
+| `pieces::slider_blockers` | 1.12% |
+| every other, each below 1% | 11.20% |
+
+By term, `pieces::evaluate` is 16.35%, the pawn entry's king safety, the
+piece-square sum and the material probe 1.6% each, the pawn probe 1.44%.
+
+Decision 2, item by item:
+
+- **`psq_score`, 1.60%: an item.** It sums the material and piece-square
+  values over every man at every call, work the parent's call already
+  did but for the moved men. The rewrite keeps the sum on the board,
+  updated by each move, at the exact fingerprint; it moves a few
+  additions a move into `make_move`, so what it gains is read, not
+  assumed. The tune and texel builds, whose tables are set at run time,
+  keep the full sum.
+- `Maps::pieces`, `Maps::king`, `Maps::threats`, `Maps::new`: the terms'
+  own work, done once a call and read; not items.
+- `slider_blockers`, 1.12%: the two kings' blockers, which the board does
+  not keep (its move generator computes its own pins when it generates);
+  nothing is computed twice. Not an item.
+- `Score`'s arithmetic (`add` 1.46%, `sub` 0.51%, `mul` 0.49%): both
+  halves are read by the taper; a packed score would do the same work in
+  fewer instructions, which is the terms' own cost made cheaper, not work
+  removed. Not an item; a candidate for later speed work.
+- The material key counted from the board (`material::counts`, 0.62%)
+  and the pawn probe's key (0.63%) are below the threshold.
+
+### Calibration
+
+- Tree equal to the bridge's (0.97): hit. Port over head 1.164 in
+  [1.03, 1.23]: hit. Three decided endings stay above ten times (0.75):
+  **miss**, two stay.
+- Evaluations a node 0.489 in [0.43, 0.53]: hit.
+- Port against the head, game positions, +2.38% in [−15%, +5%]: hit, on
+  the side given 0.25; the bench's +1.02% inside its wider band.
+- Port against the bridge, +15.36% and +17.58% against +6% [−2%, +14%]:
+  **miss, high on both**. The bridge arm costs more than the basis
+  allowed (RAR-O13's 8.8% of a node for `sf_16`'s conversion and call):
+  its call, the DLL's `g++` code or both; the read does not separate
+  them.
+- At least one profile item (0.6): hit, the one the prediction named
+  first; the material key it named second is below the threshold.
+- The most likely failure, a port more than 15% slower than the head,
+  did not occur.

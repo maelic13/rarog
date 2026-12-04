@@ -409,7 +409,7 @@ Phase E's open steps were renumbered into their order of work on
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | E.4.4 | READY_FOR_IMPLEMENTATION | I2 | First in Phase E's order (maintainer direction 2026-12-03: the largest expected gains first). The evaluation rebuilt in `sf_11`'s form, decided at E.4.0 (2026-11-24) on its packet (`analysis/e40_donor_and_form_2026-11-24.md`), prior +55 [+30, +80]; it needs the donor bridge's patch and the terms harness under `local/tools/donor-eval/`. E.4.4.0 (2026-12-04, `analysis/e440_port_definition_2026-12-04.md`, RAR-E76) defined the port at halfmove clock 0, gave it a tracked fixture and re-ordered the steps. It closes with E.4.4.5's gate. It works on `e4-rebuild`, cut from the 2.8.0 release (`23b60bc`) |
-| E.4.4.3 | RESEARCH | V | E.4.4.2 until 2026-12-04. Not started; next, since E.4.4.2 closed 2026-12-04 (the kernel on the port, `bench 13` 4,391,755 / EBF 2.341). The port's cost, its profile and its tree |
+| E.4.4.3 | READY_FOR_IMPLEMENTATION | I2 | E.4.4.2 until 2026-12-04. Read 2026-12-04 (RAR-P75): the port 15.4% faster than the `clock0` bridge, so the cost premise holds, and 2.4% faster than the head's node rate on a tree 1.164 times its size; the tail goes to F.6. Left: its one repair before the tune, the piece-square sum kept on the board, at the exact fingerprint with the pooled read (class `I2` for the repair; the reads were `V`) |
 | E.4.4.4 | RESEARCH | R2 | E.4.4.3 until 2026-12-04. Not started. Rule 8's unfitted paired run first, then the Syzygy screen and the sweep, then the maintainer's tune |
 | E.4.4.5 | RESEARCH | V | E.4.4.4 until 2026-12-04. Not started. The gate, registered before any game, and beside it the meter against Stockfish 16 HCE at `3+0.03` and `10+0.1` |
 | E.7 | RESEARCH | R3 | E.5 until 2026-12-03. Not started; it follows the rebuild's gate, band 0 to +25 |
@@ -439,7 +439,7 @@ Phase E's open steps were renumbered into their order of work on
 | Evaluation deficit | **+99.2 ± 16.6 Elo at equal nodes** (RAR-O07, 2026-10-21): Stockfish's classical HCE over Rarog's frozen evaluation inside Stockfish's search, from +181.7 ± 19.0 at Phase C's start (RAR-O05), 82.5 ± 25.2 closed. The donor's remaining king signal is the index's structure (RAR-E72, RAR-E73); Phase F supersedes the classical evaluation, and an evaluation change under a fitted search follows PROCESS |
 | Speed | The adopted kernel in games at `3+0.03` 1T (RAR-M90, Colosseum CLI 0.5.0): **1.92 M** nodes a second against 2.7.0's 1.96 M in the same games (−2.5%, another build), 2.2 plies deeper (16.33 against 14.14 without mate scores) at the same 66 ms a move. Against `d7classic` (RAR-S136): level at `3+0.03` (1.83 M against 1.82 M), −3% at `10+0.1` (1.91 M against 1.97 M), +3% at four threads (8.26 M against 8.00 M). No pooled bench read across the two kernels, whose bench trees differ (D.7.14); D.7.8.12's speed pass +2.71% pooled NPS before the fit. Earlier: the C head +28.92% pooled-PGO bench NPS over the B.9 head (RAR-P39) |
 | Conversion | The adopted kernel **20.6 draws and 2.8 losses per 1,000 games** after a persistent piece-up (161 and 22 of 7,800, Poisson 95% 17.6–24.1 and 1.8–4.3; RAR-M90), against 2.7.0's 15.4 and 3.2 in RAR-M89's games; most of the rise is in the ending (131 draws against 82). The kernel also wins more (3,487 games against 3,103) and the count is a game, not a chance, so a worse rate is not shown: unresolved. Earlier: the C head 13.8 and 0.0 (RAR-M73), 2.4.0 24.4 and 5.3 |
-| Active experiment | None open. **RAR-O14**, played 2026-12-04: `sf_11`'s evaluation at halfmove clock 0 inside the kernel (the function E.4.4.1 ports) against the head at 186,000 nodes a move, 2,000 games, **+79.0 ± 10.8 Elo** (predicted +78 [+62, +94], a hit), so the port is written and +79.0 is its equal-node prior until rule 8's paired run (E.4.4.4). The 2.8.0 release reads, RAR-S144 and RAR-M94, passed 2026-12-04. Phase D closed 2026-12-03; what it carried forward is in the open retry map of `docs/EXPERIMENTS.md`: D.19's and D.9.3's search explosion at F.6, D.23.2 and D.23.1's retry at H.5, D.14's vote at a read at eight threads or more |
+| Active experiment | None open. **RAR-O14**, played 2026-12-04: `sf_11`'s evaluation at halfmove clock 0 inside the kernel (the function E.4.4.1 ports) against the head at 186,000 nodes a move, 2,000 games, **+79.0 ± 10.8 Elo** (predicted +78 [+62, +94], a hit), so the port is written and +79.0 is its equal-node prior until rule 8's paired run (E.4.4.4). **RAR-P75**, read 2026-12-04: the port's node rate +15.4% against the `clock0` bridge and +2.4% against the head's on a tree 1.164 times its size; one repair before the tune (E.4.4.3). The 2.8.0 release reads, RAR-S144 and RAR-M94, passed 2026-12-04. Phase D closed 2026-12-03; what it carried forward is in the open retry map of `docs/EXPERIMENTS.md`: D.19's and D.9.3's search explosion at F.6, D.23.2 and D.23.1's retry at H.5, D.14's vote at a read at eight threads or more |
 
 ### Holds and obligations
 
@@ -1224,7 +1224,7 @@ E.4.4.5.
           all six configurations and on the bridge, `cargo fmt
           --check`). The fingerprint is **4,391,755 / EBF 2.341**. The
           evidence is under `local/analysis/artifacts/e442-2026-12-04/`.
-        - **E.4.4.3 Its cost and its tree — `V`.** E.4.4.2 until
+        - **E.4.4.3 Its cost and its tree — `I2`, its reads `V`.** E.4.4.2 until
           2026-12-04. The port's node rate by
           D.16's bench and game-position reads against the head and the
           `clock0` bridge arm, and `tree_stats.py` at depth 14 on the 200
@@ -1261,6 +1261,28 @@ E.4.4.5.
           read as D.9.3's search explosion met at a lower depth. The
           port's tree on these positions is read here and its cause
           named, or carried to F.6 with D.19's.
+          *Read 2026-12-04 (RAR-P75; evidence under
+          `local/analysis/artifacts/e443-2026-12-04/`):* the port's tree
+          equals the bridge's on all 200 positions, 1.164 times the
+          head's at depth 14. It calls the evaluation as often as the
+          head (0.489 a node against 0.483). Its node rate is **+15.4%**
+          against the `clock0` bridge on the game positions (+17.6% on
+          `bench 13`), so the cost premise holds, and +2.4% against the
+          head's (+1.0% on the bench), where the trees differ: `bench 13`
+          takes 1.177 times the head's time. The evaluation is 24.95% of
+          the port's profile samples (Rarog's was 25.9%). One item by the
+          registered rule: `psq_score`, 1.60%, the piece-square sum taken
+          over every man at every call. The tail is not explained by an
+          intervention, so it goes to F.6: king and rook against king and
+          position 53 stay above ten times the head's, and `bench 13`'s
+          position 15 is 4.1 times.
+          *Left, before E.4.4.4 (`I2`):* the piece-square sum kept on the
+          board and updated by each move, the tune and texel builds keeping
+          the full sum. One engine commit at `bench 13` 4,391,755 exact,
+          with a test that the kept sum equals the full one, and PROCESS's
+          pooled PGO read against `1ce965b`'s pool
+          (`local/analysis/artifacts/e443-2026-12-04/pools/port-pgo`), kept
+          unless it reads slower. Then E.4.4.3 is done.
         - **E.4.4.4 The paired run, the sweep and the tune — `R2`, then the maintainer's
           SPSA.** E.4.4.3 until 2026-12-04.
           *First, rule 8's paired run (entered 2026-12-04):* the
@@ -2072,6 +2094,11 @@ carries the architecture (F.6).
   search past twice the depth (1 stall of 30 against 9 of 60). The
   line bound at four times the depth ends the stall at depth 13 (0
   of 30) at a `bench 13` cost of −4.7%, not split by position.
+  *From E.4.4.3 (2026-12-04; RAR-P75):* the same tail on the port of
+  `sf_11`'s evaluation, no cause shown by an intervention. At depth 14
+  king and rook against king (`6K1/8/5k2/8/8/8/4R3/8 b - - 0 56`) is 12.5
+  times the old evaluation's tree and `7R/6P1/5n2/6kP/8/8/1b2KP2/8 w - - 7 59`
+  26.3 times; bench position 15 is 831,333 nodes at depth 13, 4.1 times.
 - **F.7 Architecture ladder: output buckets, king buckets, relation/threat inputs; one axis at a time — `R3` with `I2`/`V` sub-steps.** Output buckets,
   king buckets with mirroring, then relation and threat inputs, one axis
   at a time (Stockfish's threat inputs the reference; an AGPL engine's are
