@@ -72,7 +72,7 @@ leaf continues here, this is the mapping; everything else is history.
 | E.4.1 (the tuner before any fit), E.4.2 (endgame knowledge), E.4.5 (the fitting method), E.5 (the kernel's mechanisms priced), as numbered until 2026-12-03 | E.9.2, E.8, E.9.1, E.7 | renumbered 2026-12-03 into Phase E's order of work, by expected gain after the rebuild; E.4.2's Syzygy screen and its scale candidates run in E.4.4.4 (E.4.4.3 until 2026-12-04); `analysis/d21_review_2026-12-01.md` names E.5 and RAR-E75 names E.4.2 |
 | E.4.3 (the king-danger index rebuilt in the donor's structure) | E.4.4.1 | folded 2026-12-03 on E.4.0's decision (2026-11-24): the port carries the donor's attack maps and danger index, and EVAL-13's regulariser is a candidate in E.9.3; its text is `docs/PLAN.md` at `f7ee461`; the number is retired |
 | E.4.4.2 (the port's cost and its tree), E.4.4.3 (the sweep and the tune), E.4.4.4 (the gate), as numbered until 2026-12-04 | E.4.4.3, E.4.4.4, E.4.4.5 | renumbered 2026-12-04 on E.4.4.0's packet (`analysis/e440_port_definition_2026-12-04.md`; the maintainer's instruction for that session allowed E.4's re-ordering and re-numbering): the switch of the kernel to the port became its own leaf, E.4.4.2, after the port built beside the present evaluation (E.4.4.1), and E.4.4.0 records the research that defined both; none of the three renumbered leaves had started; RAR-E75 names E.4.4.3's sweep, and a record written before that date keeps the old number |
-| E.11 (the hand-crafted gate, a leaf until 2026-12-04) | E.11.2 | 2026-12-04, Phase E's re-plan (`analysis/e_replan_2026-12-04.md`; the maintainer's directions of that day allowed every open step's re-ordering and re-numbering): E.11 keeps its number as the step and has two leaves, E.11.1, a last meter that can still open work, and E.11.2, the gate. E.6 (E.6.1 and E.6.2, the port's evaluation at the donor's cost) and E.12.4 (the rating lists asked to test the release) are new; E.6 is the number the row for E.1 to E.3.4 says no step held. No other open number changed. Work that moved between steps that stay: E.4.4.4's tune of the scale and the family scales to E.9.4, its endgame candidates to E.8 and E.9.4, E.7's refit to E.10, RAR-E75's two families without evidence from E.8 to H.1's list. A record written before that date that names E.11 means the gate |
+| E.11 (the hand-crafted gate, a leaf until 2026-12-04) | E.11.2 | 2026-12-04, Phase E's re-plan (`analysis/e_replan_2026-12-04.md`; the maintainer's directions of that day allowed every open step's re-ordering and re-numbering): E.11 keeps its number as the step and has two leaves, E.11.1, a last meter that can still open work, and E.11.2, the gate. E.6 (E.6.1 and E.6.2, the port's evaluation at the donor's cost) and E.12.4 (the rating lists asked to test the release) are new; E.6 is the number the row for E.1 to E.3.4 says no step held. No other open number changed. Work that moved between steps that stay: E.4.4.4's tune of the scale and the family scales to E.9.4, its endgame candidates to E.8 and E.9.4, E.7's refit to E.10, RAR-E75's two families without evidence from E.8 to H.1's list. A record written before that date that names E.11 means the gate. E.13 (the proved-mate stop's card) was added later the same day on the maintainer's direction: the phase's next unused number, worked after E.4.4.5 by the register's order |
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
@@ -110,8 +110,18 @@ leaf continues here, this is the mapping; everything else is history.
   returned two procedure questions to the agent, open in PLAN's holds
   with its recommendation: the margin block as E.4.4.4's one tune, and
   a flagged unit that passes gate 1 carrying its margins to E.10.
-  RAR-P77's first timed run was disturbed by its own stop rule and is
-  run again once.
+  RAR-P77's timed passes ran twice and both runs tripped the read's
+  stop rule; read as ranges, the port's node costs 1.25 to 1.27 times
+  Stockfish 16 HCE's, the evaluation's excess (+19 to +21 ns) is all
+  in its entry and set-up, and the search side's is +78 to +81.
+  *Two further directions of the maintainer that day.* The evaluation
+  is to be Rarog's own: its constants recalculated in Rarog's units
+  and the final multiplication by 684/1024 dropped, first in E.4.4.4,
+  then moved by the fits; the agent reported that Basilisk kept its
+  one conversion and made its constants its own by fitting alone, and
+  the direction stands. And E.13 was added, a card on the proved-mate
+  stop of D.1.3, which Stockfish 11, Stockfish 16 and Reckless do not
+  have under a clock and which was written for the classic kernel.
 
 - **2026-12-04 — E.4.4.0 done: the parity port defined at halfmove
   clock 0 and given a tracked fixture; E.4.4 re-ordered.** Research

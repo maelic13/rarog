@@ -185,3 +185,65 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   the prediction's. If the second run is disturbed as well it is recorded
   with its spreads and the maintainer decides whether a third is worth
   the host; the rule gives one repeat.
+- **Read 2, the second run (2026-12-04, the maintainer's host): disturbed
+  as well.** `rates.json` (SHA-256 `2170813D…A89EDBD0`); every search
+  reported, each host check passed on its first try (busy 0.6% to 2.7%).
+  Nodes a second pooled, and the passes' distance: the port 2,465,160
+  (**1.60%**: 2,484,992 and 2,445,643); the profiled port 2,413,249
+  (**2.55%**: 2,444,464 and 2,382,821); 2.8.0 2,396,857 (0.34%);
+  Stockfish 16 HCE 3,132,555 (0.33%); Stockfish 11 3,147,742 (0.46%). The
+  rule's one repeat is spent, and by the rule neither run is a clean read.
+- **What the two runs support (read 3; `p77_table.py`, its output
+  `table.txt`).** Each engine has four passes. In each run the slow
+  passes are neighbours in the order of running (the last two of run 1,
+  the first two of run 2's second pass); every other pass of an engine
+  agrees with its fellows within 1.1%. The table is therefore read four
+  ways, each run pooled, the four passes pooled, and each engine's
+  fastest pass, and every figure is quoted as its range over the four.
+  - *Rates.* The port 2.465M to 2.485M nodes a second (402.4 to 405.7 ns
+    a node); Stockfish 16 HCE 3.078M to 3.138M (318.7 to 324.9 ns); the
+    port's node **1.246 to 1.271** times Stockfish 16's; the port over
+    2.8.0 +2.9% to +3.8%. Stockfish 11's node is level with Stockfish
+    16's (316.9 to 323.0 ns).
+  - *The profiled port's blocks, ns a node, and their excess over
+    Stockfish 16 HCE's:* the evaluation 97.5 to 98.8, **+19.1 to +21.3**;
+    the search side 191.8 to 194.3, **+77.7 to +81.4**; the table 29.7 to
+    30.1, −7.7 to −8.7; the board 86.1 to 87.2, −3.1 to −5.5; other 3.9
+    to 4.0, +3.4. A node: the rated port +80.1 to +86.4, the profiled
+    port +86.1 to +95.2.
+  - *Inside the evaluation:* its entry and set-up (E1) 33.4 to 33.9 ns
+    against Stockfish 16's 12.9 to 13.1, **+20.5 to +21.0**; its terms
+    64.1 to 64.9 against 64.6 to 65.8, −1.4 to +0.3. The whole excess is
+    E1; the terms cost what Stockfish 16's cost. The rated port's node is
+    6.0 to 8.7 ns cheaper than the profiled port's, which is the
+    piece-square sum E.4.4.3 took out (1.60% of the samples, 6.5 ns), so
+    about 14 ns of E1's excess is left on the rated port, inferred.
+  - *The three frozen uses, the same on every reading.* (1) The
+    evaluation's excess is not under 10 ns a node, so E.6 does not close
+    on that rule at its card. (2) The search side's excess is +78 to +81
+    ns a node, which replaces D.16.3.1's +76.7 in E.7's arithmetic.
+    (3) The port's node costs 1.25 to 1.27 times Stockfish 16's: 41 to 45
+    Elo at RAR-M92's 1.67 a percent, inferred from a rate and not a
+    measured Elo.
+- **Calibration of read 2 (2026-12-04; ranges, since no run was clean).**
+  Inside their bands: the port's rate (2.50M [2.42M, 2.58M]), the ratio
+  (1.28 [1.24, 1.33], low), the port over 2.8.0 (+3% [−1%, +6%]), the
+  evaluation's nanoseconds (101 [97, 105], low), the search side's
+  excess (+70 [+57, +83], high), the table's (−7 [−11, −3]), the board's
+  (+3 [−6, +11], low) and the node's (+92 [+80, +105], at its lower
+  edge). On the edge: the evaluation's excess, +25 [+20, +31], inside on
+  three readings and 0.9 under on one. **A miss:** Stockfish 16 HCE's
+  rate, 3.21M [3.15M, 3.27M], read 2% to 4% under on every reading. The
+  binary is the one D.16.3.1 read at 3.214M, and 2.8.0 reads 416.5 to
+  420.5 ns where the head of that day, with the same fingerprint, read
+  412.7, so the host ran 2% to 4% slower than on 2026-11-23: a miss
+  in confidence, the band taking one day's rate for the host's. The stop
+  rule tripped twice, which the agent reads as an instrument error of
+  this registration: 1.5% between two passes is inside what this host
+  did in three minutes on this day. A
+  read of this kind takes more passes and reads each engine's fastest or
+  the pool (PROCESS's pooled read), which E.6.1's card does.
+- **Standing.** Open. The agent recommends closing on these ranges: each
+  frozen use reads the same on all four, and E.6.1's card profiles and
+  times the gated head afresh (*Retry trigger*). A third run is the
+  maintainer's to ask for.
