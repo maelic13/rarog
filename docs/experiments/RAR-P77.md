@@ -169,3 +169,19 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   evaluation's share was read before the prediction and is restated by the
   mapping above, not predicted. The nanoseconds and the excesses are
   read 2's, and the disposition stays open until it.
+- **Read 2, the first run (2026-12-04, the maintainer's host): disturbed
+  by the stop rule, not a result.** Every search reported, the host check
+  passed at each pass on its first try (busy 0.4% to 3.3%), and the file
+  is kept as `rates_run1.json` beside the driver (SHA-256
+  `134447CE…3298F3A1`). Nodes a second, the two passes pooled, and how far
+  apart the passes were: the port 2,469,462 (0.84%); the profiled port
+  2,433,321 (0.14%); 2.8.0 2,378,202 (0.23%); Stockfish 16 HCE 3,077,910
+  (1.05%); Stockfish 11 3,095,608 (**3.59%**: 3,152,116 and 3,041,091).
+  Stockfish 11's passes are more than 1.5% apart, so by the stop rule the
+  read is disturbed and is run again once, whole. The two engines that
+  ran last in a pass are the two whose second pass fell, which fits load
+  arriving at the end of the run and is not shown. Nothing is read from
+  this run: no table, no calibration, and the plan's speed figures stay
+  the prediction's. If the second run is disturbed as well it is recorded
+  with its spreads and the maintainer decides whether a third is worth
+  the host; the rule gives one repeat.

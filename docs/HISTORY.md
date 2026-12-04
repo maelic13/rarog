@@ -104,8 +104,14 @@ leaf continues here, this is the mapping; everything else is history.
   its network off, so the gate stays Rarog's own field. RAR-P77 was
   registered for the port's node beside Stockfish 16's, and its first
   read puts the evaluation's excess in its entry and set-up, not in a
-  term. The order is proposed: nothing is built until the maintainer
-  approves it.
+  term. The order was proposed, nothing built until approved.
+  *Approved by the maintainer the same day*, who bound the gate's reads
+  at four threads and at one longer control (E.11.2, item 4) and
+  returned two procedure questions to the agent, open in PLAN's holds
+  with its recommendation: the margin block as E.4.4.4's one tune, and
+  a flagged unit that passes gate 1 carrying its margins to E.10.
+  RAR-P77's first timed run was disturbed by its own stop rule and is
+  run again once.
 
 - **2026-12-04 — E.4.4.0 done: the parity port defined at halfmove
   clock 0 and given a tracked fixture; E.4.4 re-ordered.** Research
