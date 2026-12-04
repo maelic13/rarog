@@ -13,6 +13,8 @@
 compile_error!("build with one donor: --features sf11 or --features sf16");
 #[cfg(all(feature = "sf11", feature = "sf16"))]
 compile_error!("build with one donor, not both");
+#[cfg(all(feature = "port-check", not(feature = "sf11")))]
+compile_error!("port-check compares the port of sf_11's evaluation: build it with sf11");
 
 use std::fs;
 use std::io::Write as _;
@@ -178,7 +180,53 @@ fn donor_eval(board: &Board, root: Option<i32>) -> i32 {
         rarog_donor_rebuild(&donor_position(std::hint::black_box(board), root));
     }
     let value = rarog_donor_eval(&donor_position(board, root));
+    #[cfg(feature = "port-check")]
+    port_check::compare(board, value);
     value * SCALE_1024 / 1024
+}
+
+/// The port held to the DLL at every evaluation the search makes.
+#[cfg(feature = "port-check")]
+mod port_check {
+    use std::cell::RefCell;
+    use std::process;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    use rarog::board::Board;
+    use rarog::eval::classical::ClassicalEvaluator;
+
+    thread_local! {
+        /// Each searching thread's port, with its own tables, as the
+        /// engine will hold it.
+        static PORT: RefCell<ClassicalEvaluator> = RefCell::new(ClassicalEvaluator::default());
+    }
+
+    /// Evaluations compared, over every thread.
+    static COMPARED: AtomicU64 = AtomicU64::new(0);
+
+    /// Stops the process with the position at the first value of the port
+    /// that is not the DLL's, both in the donor's units.
+    pub(super) fn compare(board: &Board, donor: i32) {
+        let port = PORT.with_borrow_mut(|port| port.value(board));
+        if port.value != donor {
+            eprintln!(
+                "port-check: difference after {} evaluations at {}: DLL {donor}, port {} ({:?})",
+                COMPARED.load(Ordering::Relaxed),
+                board.to_fen(),
+                port.value,
+                port.path,
+            );
+            process::exit(3);
+        }
+        COMPARED.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub(super) fn report() {
+        println!(
+            "port-check: {} evaluations compared, no difference",
+            COMPARED.load(Ordering::Relaxed)
+        );
+    }
 }
 
 fn read_fens(path: &str) -> Vec<Board> {
@@ -408,6 +456,8 @@ fn main() {
     REPEAT.set(repeat).expect("set once");
     assert!(rarog::eval::install_donor(donor_eval), "installed once");
     engine_main(args);
+    #[cfg(feature = "port-check")]
+    port_check::report();
 }
 
 /// `src/main.rs`'s `main` from here on, unchanged but for its arguments.

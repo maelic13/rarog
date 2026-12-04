@@ -21,6 +21,12 @@ sf16 = []
 # factor reads the clock, which Rarog's evaluator may not; this is the
 # function the evaluation port equals (../README.md, The port's parity table).
 clock0 = []
+# Every evaluation the DLL makes is made again by Rarog's port of `sf_11`'s
+# evaluation (`rarog::eval::classical`), which equals the donor at clock 0;
+# the first difference stops the process with its FEN, and the count of
+# evaluations compared is printed at the end (../README.md, The port's
+# parity table).
+port-check = ["clock0"]
 # The kernel's rate probes, for diagnosis only (never in a read's binary).
 probes = ["rarog/probes"]
 

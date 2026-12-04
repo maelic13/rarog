@@ -109,10 +109,11 @@ raw evaluation is that value times `SCALE_1024` over 1024, truncated
 toward zero. The `clock0` bridge is that function inside the kernel, so
 the port's `bench` equals the `clock0` bridge's.
 
-`tests/data/eval-parity-sf11-v1.tsv` is the port's fixture: 6,081
+`tests/data/eval-parity-sf11-v1.tsv` is the port's fixture: 6,151
 positions with the donor's value, the path it took (`full`, the `lazy`
 exit, or a specialised `endgame` function) and where the position came
-from. They run every line and take every branch of the tag's
+from, the 6,081 selected for coverage below and 70 witnesses for the
+port's weights appended after them (*Witnesses*). The 6,081 run every line and take every branch of the tag's
 `evaluate.cpp`, `pawns.cpp`, `material.cpp`, `endgame.cpp` and
 `bitbase.cpp` that a pool of 356,719 candidates does, which is all of
 them but: the trace printer and its guard, Chess960's cornered bishop,
@@ -168,6 +169,40 @@ write unless the bridge and the harness agree on every value, and
 against the tracked one. RAR-E76 has the inputs' and outputs' hashes; the
 pool with its two tables is under
 `local/analysis/artifacts/e441-2026-12-04/`.
+
+### Witnesses
+
+Lines and branches do not count weights: a table entry no fixture
+position reads is not held. `src/eval/classical/sensitivity_tests.rs`
+changes each of the port's weights by one either way under `texel` and
+requires a fixture value to move; a change no legal position can see is
+listed there with its reason. For the rest the fixture did not pin,
+witnesses were appended, each valued by the donor and never by the port:
+
+1. The finder, `cargo test --release --features texel --lib
+   find_witnesses -- --ignored`, with `RAROG_WITNESS_FROM` naming the
+   pool's `pool-parity.tsv` and `RAROG_WITNESS_OUT` a file, wrote the first
+   pool row each change moves: 66 positions, which keep their pool
+   source tags.
+2. No pool position pins the phase's two limits or the space threshold:
+   its 309 non-pawn materials hold no total a one-unit change of a limit
+   moves the phase at, and none of 12,221. Four positions written by hand
+   do, random legal placements of four materials from which the finder
+   chose (`man:phase-limits`, `man:midgame-limit`, `man:endgame-limit`,
+   `man:space-threshold`; the generator is `witnesses/craft.py` under
+   the artifact folder above).
+3. The fixture's list with the 70 appended, valued by `donor-parity` on
+   the `clock0` bridge RAR-O14 played and by the terms harness, written by
+   `write_fixture.py`; its first 6,081 rows are unchanged.
+
+## The port inside the kernel
+
+`--features sf11,port-check` (which takes `clock0`) evaluates every
+position the DLL evaluates with the port as well, each thread with its
+own tables. At the first value that differs, in the donor's units, it
+prints the FEN and both values and exits 3; at the end it prints how many
+evaluations it compared. Its `bench 13` and `bench 11` are the `clock0`
+bridge's, 5,009,058 and 1,303,042 nodes.
 
 ## Bridge price
 
