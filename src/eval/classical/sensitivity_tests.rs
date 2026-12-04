@@ -7,6 +7,10 @@ use crate::board::Board;
 
 const FIXTURE: &str = include_str!("../../../tests/data/eval-parity-sf11-v1.tsv");
 
+/// Rarog's tune coordinates, not the donor's weights: identity at their
+/// default, read by `every_family_scale_is_live` instead.
+const TUNE_COORDINATES: &[&str] = &["family_scale"];
+
 /// Changes no legal position can see: name, index, the changes, reason.
 const UNREACHABLE: &[(&str, usize, &[i32], &str)] = &[
     (
@@ -138,6 +142,9 @@ fn unpinned(
     let mut unpinned = Vec::new();
     let mut weights = 0;
     for &(name, len) in ClassicalParams::NAMES {
+        if TUNE_COORDINATES.contains(&name) {
+            continue;
+        }
         for index in 0..len {
             weights += 1;
             for delta in [1, -1] {
@@ -256,5 +263,27 @@ fn every_weight_moves_a_fixture_value_both_ways() {
         stale.is_empty(),
         "listed as unreachable but pinned: {}",
         stale.join(", ")
+    );
+}
+
+/// Each family scale reaches its family: at 0 it moves a fixture value.
+#[test]
+fn every_family_scale_is_live() {
+    let boards = boards();
+    let mut evaluator = ClassicalEvaluator::default();
+    let base = values(&mut evaluator, &boards);
+    let families = ClassicalParams::DEFAULT.family_scale.len();
+    let dead: Vec<usize> = (0..families)
+        .filter(|&family| {
+            let mut params = ClassicalParams::DEFAULT;
+            params.family_scale[family] = 0;
+            evaluator.set_params(params);
+            !moves_a_value(&mut evaluator, &boards, &base)
+        })
+        .collect();
+    assert_eq!(families, 13);
+    assert!(
+        dead.is_empty(),
+        "family scales that move no fixture value: {dead:?}"
     );
 }

@@ -361,6 +361,15 @@ define_classical_params! {
     // --- The scale to Rarog's units -----------------------------------------
     /// The raw evaluation is the value times this over 1024, truncated.
     scale_1024: 1 = [684];
+
+    // --- Rarog's tune coordinates -------------------------------------------
+    /// Each family of terms at this scale in 1024ths, applied to the family's
+    /// two halves where they are added, White's minus Black's; 1024 is the
+    /// evaluation itself. Not one of the donor's weights: the coordinates a
+    /// sweep or a tune reads. In `family` order: material and piece-square,
+    /// imbalance, pawns, knights, bishops, rooks, queens, mobility, king,
+    /// threats, passed pawns, space, initiative.
+    family_scale: 13 = [1024; 13];
 }
 
 /// The material and piece-square sum of one man, by colour, piece and square,

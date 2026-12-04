@@ -7,9 +7,9 @@
 
 use super::pawns::PawnEntry;
 use super::{
-    CENTER, CENTER_FILES, ClassicalParams, CountI32, DARK_SQUARES, KING_FLANK, Score, distance,
-    down, edge_file, file_mask, file_of, forward, forward_file, make_square, opposite,
-    passed_pawn_span, pawn_attacks, pawn_double_attacks, pieces_of, rank_mask, rank_of,
+    CENTER, CENTER_FILES, ClassicalParams, CountI32, DARK_SQUARES, KING_FLANK, Score, at_scale,
+    distance, down, edge_file, family, file_mask, file_of, forward, forward_file, make_square,
+    opposite, passed_pawn_span, pawn_attacks, pawn_double_attacks, pieces_of, rank_mask, rank_of,
     relative_rank, up,
 };
 use crate::board::geometry::{between, ray_through};
@@ -48,10 +48,11 @@ pub(super) fn evaluate(
     let mut maps = Maps::new(board, pawns);
     let mut score = Score::ZERO;
     for piece in [Piece::Knight, Piece::Bishop, Piece::Rook, Piece::Queen] {
-        score += maps.pieces(board, p, pawns, Color::White, piece)
+        let terms = maps.pieces(board, p, pawns, Color::White, piece)
             - maps.pieces(board, p, pawns, Color::Black, piece);
+        score += at_scale(p, family::KNIGHTS + piece as usize - 1, terms);
     }
-    score += maps.mobility[0] - maps.mobility[1];
+    score += at_scale(p, family::MOBILITY, maps.mobility[0] - maps.mobility[1]);
 
     let npm: i32 = [Piece::Knight, Piece::Bishop, Piece::Rook, Piece::Queen]
         .into_iter()
@@ -59,12 +60,16 @@ pub(super) fn evaluate(
             super::CountI32::count_i32(pieces_of(board, piece)) * p.piece_value_mg[piece as usize]
         })
         .sum();
-    score += maps.king(board, p, Color::White, shelter[0])
+    let king = maps.king(board, p, Color::White, shelter[0])
         - maps.king(board, p, Color::Black, shelter[1]);
-    score += maps.threats(board, p, Color::White) - maps.threats(board, p, Color::Black);
-    score +=
+    score += at_scale(p, family::KING, king);
+    let threats = maps.threats(board, p, Color::White) - maps.threats(board, p, Color::Black);
+    score += at_scale(p, family::THREATS, threats);
+    let passed =
         maps.passed(board, p, pawns, Color::White) - maps.passed(board, p, pawns, Color::Black);
-    score += maps.space(board, p, npm, Color::White) - maps.space(board, p, npm, Color::Black);
+    score += at_scale(p, family::PASSED, passed);
+    let space = maps.space(board, p, npm, Color::White) - maps.space(board, p, npm, Color::Black);
+    score += at_scale(p, family::SPACE, space);
     score
 }
 

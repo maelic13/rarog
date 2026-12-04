@@ -191,10 +191,18 @@ impl ClassicalEvaluator {
             };
         }
 
-        let mut score =
-            psq_score(board, &self.psq) + Score::new(material.imbalance, material.imbalance);
+        let mut score = at_scale(p, family::MATERIAL, psq_score(board, &self.psq))
+            + at_scale(
+                p,
+                family::IMBALANCE,
+                Score::new(material.imbalance, material.imbalance),
+            );
         let pawn_entry = pawns::probe(&mut self.pawns, board, p);
-        score += pawn_entry.score[Color::White as usize] - pawn_entry.score[Color::Black as usize];
+        score += at_scale(
+            p,
+            family::PAWNS,
+            pawn_entry.score[Color::White as usize] - pawn_entry.score[Color::Black as usize],
+        );
 
         let npm =
             non_pawn_material(board, p, Color::White) + non_pawn_material(board, p, Color::Black);
@@ -212,7 +220,11 @@ impl ClassicalEvaluator {
         ];
         let pawn_entry: &PawnEntry = pawn_entry;
         score += pieces::evaluate(board, p, pawn_entry, shelter);
-        score += initiative(board, p, pawn_entry, score);
+        score += at_scale(
+            p,
+            family::INITIATIVE,
+            initiative(board, p, pawn_entry, score),
+        );
 
         let sf = scale_factor(board, p, &material, score.eg);
         let tapered = score.mg * material.phase
@@ -232,6 +244,33 @@ impl ClassicalEvaluator {
 pub(crate) fn is_draw_verdict(board: &Board) -> bool {
     let p = &ClassicalParams::DEFAULT;
     material::ending_of(board, p).is_some_and(|ending| endgame::value(ending, board, p) == 0)
+}
+
+/// The families of terms the tune build scales, as `family_scale` indexes
+/// them.
+mod family {
+    pub(super) const MATERIAL: usize = 0;
+    pub(super) const IMBALANCE: usize = 1;
+    pub(super) const PAWNS: usize = 2;
+    /// Knights; bishops, rooks and queens follow in piece order.
+    pub(super) const KNIGHTS: usize = 3;
+    pub(super) const MOBILITY: usize = 7;
+    pub(super) const KING: usize = 8;
+    pub(super) const THREATS: usize = 9;
+    pub(super) const PASSED: usize = 10;
+    pub(super) const SPACE: usize = 11;
+    pub(super) const INITIATIVE: usize = 12;
+}
+
+/// A family's contribution at its scale. At 1024 it is the contribution
+/// itself, which a production build folds away.
+fn at_scale(p: &ClassicalParams, family: usize, score: Score) -> Score {
+    let scale = p.family_scale[family];
+    if scale == 1024 {
+        score
+    } else {
+        Score::new(score.mg * scale / 1024, score.eg * scale / 1024)
+    }
 }
 
 /// White's value from the side to move.
