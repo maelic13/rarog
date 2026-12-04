@@ -10,7 +10,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   programme: E.0's levers 2, 5 and 9, the step the re-plan of 2026-12-04
   enters as E.6, and E.7). Evidence layer: shares of CPU samples, nodes a
   second and nanoseconds a node; none is Elo.
-- Disposition: open
+- Disposition: observation
 - **Research question:** D.16.3.1 set the old head's node beside Stockfish
   16 HCE's: 412.7 ns against 311.2, three quarters of the difference on
   the search side and a third in the evaluation (107.1 against 75.6 ns).
@@ -243,7 +243,9 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   did in three minutes on this day. A
   read of this kind takes more passes and reads each engine's fastest or
   the pool (PROCESS's pooled read), which E.6.1's card does.
-- **Standing.** Open. The agent recommends closing on these ranges: each
-  frozen use reads the same on all four, and E.6.1's card profiles and
-  times the gated head afresh (*Retry trigger*). A third run is the
-  maintainer's to ask for.
+- **Closed 2026-12-04 as an observation, on the ranges.** The maintainer
+  asked whether a third run was wanted and the agent answered no: each
+  frozen use reads the same on all four readings, and E.6.1's card
+  profiles and times the gated head afresh (*Retry trigger*). No figure
+  of this record is a clean timed read; each is a range and is quoted as
+  one.

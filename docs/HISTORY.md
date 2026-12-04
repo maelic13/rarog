@@ -116,10 +116,15 @@ leaf continues here, this is the mapping; everything else is history.
   in its entry and set-up, and the search side's is +78 to +81.
   *Two further directions of the maintainer that day.* The evaluation
   is to be Rarog's own: its constants recalculated in Rarog's units
-  and the final multiplication by 684/1024 dropped, first in E.4.4.4,
-  then moved by the fits; the agent reported that Basilisk kept its
-  one conversion and made its constants its own by fitting alone, and
-  the direction stands. And E.13 was added, a card on the proved-mate
+  and the final multiplication by 684/1024 dropped, then moved by the
+  fits. It was entered first in E.4.4.4 and moved the same day, by
+  the maintainer's decision, to just before the first fit (E.9.2), so
+  that E.6 and E.8 still rewrite the code against the exact check on
+  the donor's values; the agent had reported that Basilisk kept its
+  one conversion and made its constants its own by fitting alone.
+  The maintainer also decided that inside Phase E a flagged unit that
+  passes gate 1 carries its margins to E.10 (PROCESS, step 4), and
+  RAR-P77 closed on its ranges with no third run. And E.13 was added, a card on the proved-mate
   stop of D.1.3, which Stockfish 11, Stockfish 16 and Reckless do not
   have under a clock and which was written for the classic kernel.
 

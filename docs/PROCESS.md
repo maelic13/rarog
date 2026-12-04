@@ -793,7 +793,14 @@ PLAN Phase C's cluster shape carries them for Phase C):
    2026-10-08, after RAR-E24's block measured +19.3 ± 9.3 Elo over the
    untuned margins on a flagged unit that had already passed gate 1; it
    withdraws the same day's rule that ran the block only on a gate-1
-   failure). The block is one
+   failure). **Inside Phase E** (maintainer decision 2026-12-04) a
+   flagged unit that passes gate 1 lands on gate 1 with the head's
+   margins, its flag recorded, and E.10's closing fit, which holds
+   these 69 coordinates, is its block; RAR-E24's gain is collected
+   there, once, on the final evaluation. A unit that fails gate 1
+   runs its block and gate 2 as above, which refits for every unit
+   landed before it. Nothing is released inside the phase, so no
+   head ships between. The block is one
    rule-7c SPSA block (2,000 iterations × 30 games) over the fixed surface
    below, evaluation weights fixed, seeds the head's values, registered
    before the first game. The surface is the same for every unit so that
