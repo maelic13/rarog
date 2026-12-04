@@ -10,7 +10,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   clears a cluster for its fit. It accepts nothing and lands no code; the
   unit lands only by E.4.4.5's gate. Evidence layer: Elo in games on the
   clock.
-- Disposition: open
+- Disposition: observation — played 2026-12-04: **+79.4 ± 10.3 Elo** for the port over 2.8.0 at `3+0.03`, at or above +25, so the unit is cleared for its fit (use 1).
 - **Research question:** the rebuild was decided on RAR-O13's equal-node
   read and kept by RAR-O14's (+79.0 ± 10.8 Elo at equal nodes for the
   function the port computes). Does the port, unfitted and at its own
@@ -134,5 +134,43 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   The maintainer's command, from any directory in PowerShell 7 on the
   machine's own terminal:
   `pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e444-2026-12-04\run_e77.ps1`.
+- **Result (played 2026-12-04 17:07–17:30 local by the maintainer through
+  `run_e77.ps1`, exit 0, from the registration commit `6bc774d`, the tree
+  clean):** manifest
+  `local/tools/results/colosseum_match_rar-e77-paired_20261204_170750.manifest.txt`,
+  the host 1.0% busy at start, both SHA-256s and both fingerprints as
+  registered. The manifest's own lines: `run_status: completed`,
+  `scored_games: 2000`, `completed_pairs: 1000 (2000 paired games)`,
+  `pentanomial: 13, 135, 358, 378, 116 (recount of games.pgn agrees)`,
+  `faults: time: 0-0; other: 0-0; 0 of 20 allowed`,
+  `time_losses: e444port 0, v280 0`, `engine_faults: none`,
+  `infra_faults: 0`. Colosseum's report at the run's end (its log, the port
+  as engine A): `score 1224.5/2000 (61.2%)`, `W/D/L 836/777/387`,
+  **`Elo +79.4 +/- 10.3; nElo +121.3 +/- 15.2 over 2000 paired games`**,
+  `abnormal games: none`. The port over 2.8.0, 95% interval: **+79.4 ± 10.3
+  Elo**, +121.3 ± 15.2 nElo; the pentanomial is the port's, LL to WW.
+  Its search lines: the port 131,921 nodes a move, 66.4 ms a move, 1.99M
+  nodes a second, depth without mate scores 17.09 over 134,226 moves; 2.8.0
+  128,158 nodes a move, 67.2 ms, 1.91M, 16.77 over 134,635. The harness's
+  rates are 14 games at a time and not a timed read: the port's is 4.1%
+  above the base's, and it is 0.32 plies deeper.
+- **The frozen use, applied as written:** the point estimate, +79.4, is at
+  or above +25 by about ten standard errors (one is about 5.3), so not
+  within one of the threshold (use 3) and not negative (use 4). **Use 1:**
+  the unit is cleared for its fit. E.4.4.4 continues with the Syzygy screen
+  and rule 4's sweep, and **+79.4 ± 10.3 is the unfitted unit's figure**
+  that E.4.4.5's registration re-bases its prior on.
+- **PREDICTION CALIBRATION (appended after exposure):** +79.4 against
+  **+85 [+72, +98]**: a **hit**, 5.6 below the centre. At or above +25 as
+  stated (above 0.99); above RAR-O14's +79.0 by point estimate (stated
+  0.7), by 0.4, not resolved. The diagnostics: the node rate 4.1% above the
+  base's (2% to 5% expected) and no time loss, as stated; depth 0.32 plies
+  above the base's, just outside the 0.3 expected. What did not show is the
+  node rate's share: the centre added +6 for it to the equal-node figure,
+  and the clock read equals the equal-node read (+79.4 against +79.0).
+  The two reads cannot say whether the rate's share came in small, as
+  RAR-O13's clock calibration had warned, or the move from equal nodes to
+  the clock cost what the rate gave. A miss in magnitude inside the band;
+  the confidence was about right.
 - **Retry trigger:** none on this instrument; the fitted unit is read by
   E.4.4.5's gate.
