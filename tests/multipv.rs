@@ -250,9 +250,9 @@ fn four_threads_with_three_lines_report_distinct_legal_lines() {
 }
 
 /// The kernel opens each line's window round that line's own average; its
-/// lines must be distinct, exact and in Rarog's units.
+/// lines must be distinct, exact and in search units.
 #[test]
-fn lines_are_distinct_exact_and_in_rarogs_units() {
+fn lines_are_distinct_exact_and_in_search_units() {
     for fen in [
         MIDDLEGAME,
         "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
@@ -265,8 +265,8 @@ fn lines_are_distinct_exact_and_in_rarogs_units() {
         assert_well_formed(fen, &lines, 3);
         assert_eq!(bestmove.to_string(), lines[0].pv[0], "{fen}");
     }
-    // A queen up reads about a queen in Rarog's units; in the kernel's own
-    // units, 2536/1024 of them, it would read over two thousand.
+    // A queen up reads about a queen in search units; in the unit the kernel
+    // was ported in, 2536/1024 of them, it would read over two thousand.
     let queen_up = "rnb1kbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3";
     let (lines, _, _) = search_lines(queen_up, 8, |options| {
         options.engine.multi_pv = 3;

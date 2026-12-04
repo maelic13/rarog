@@ -4,9 +4,9 @@
 //! the seed table ([`rules`]), so each can be tested on chosen inputs, and
 //! instrumentation reads the decisions instead of sitting between them.
 //!
-//! The kernel works in Rarog's evaluation units, its seeds fitted on Rarog's
-//! evaluation ([`rules::Seeds`]). Its exchange values are seeds too, in a
-//! unit of their own.
+//! The kernel works in search units, its seeds fitted on Rarog's evaluation
+//! ([`rules::Seeds`]). Its exchange values are seeds too, in a unit of
+//! their own.
 
 /// Count one asking of the rule `kind` and whether it fired, in a build with
 /// the `probes` feature; nothing otherwise, where `fired` is not evaluated.

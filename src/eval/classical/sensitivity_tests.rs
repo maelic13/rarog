@@ -116,7 +116,7 @@ fn values(evaluator: &mut ClassicalEvaluator, boards: &[Board]) -> Vec<(i32, i32
         .iter()
         .map(|board| {
             let value = evaluator.value(board).value;
-            (value, evaluator.to_rarog_units(value))
+            (value, evaluator.to_search_units(value))
         })
         .collect()
 }
@@ -129,7 +129,7 @@ fn moves_a_value(
 ) -> bool {
     boards.iter().zip(base).any(|(board, &expected)| {
         let value = evaluator.value(board).value;
-        (value, evaluator.to_rarog_units(value)) != expected
+        (value, evaluator.to_search_units(value)) != expected
     })
 }
 
@@ -207,7 +207,7 @@ fn find_witnesses() {
         evaluator.set_params(params);
         let found = pool.iter().find(|(_, board, value)| {
             let moved = evaluator.value(board).value;
-            (moved, evaluator.to_rarog_units(moved)) != (*value, evaluator.to_rarog_units(*value))
+            (moved, evaluator.to_search_units(moved)) != (*value, evaluator.to_search_units(*value))
         });
         match found {
             Some((fen, _, _)) => {

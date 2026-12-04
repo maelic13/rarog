@@ -16,7 +16,7 @@ use rarog::eval::classical::{ClassicalEvaluator, EvalPath};
 
 const FIXTURE: &str = include_str!("data/eval-parity-sf11-v1.tsv");
 
-/// The frozen scale from the donor's units to Rarog's, in 1/1024.
+/// The frozen scale from evaluation units to search units, in 1/1024.
 const SCALE_1024: i32 = 684;
 
 /// Failures printed in full; the rest are counted.
@@ -110,7 +110,7 @@ fn report(name: &str, checked: usize, failures: &[String]) {
 }
 
 #[test]
-fn every_fixture_row_equals_the_donor_in_its_units_and_after_the_scale() {
+fn every_fixture_row_equals_the_donor_in_evaluation_and_search_units() {
     let (checked, failures) = check(FIXTURE);
     assert_eq!(checked, 6_151, "the fixture's row count");
     report("eval-parity-sf11-v1", checked, &failures);

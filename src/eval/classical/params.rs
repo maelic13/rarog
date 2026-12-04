@@ -359,7 +359,7 @@ define_classical_params! {
     /// relative rank.
     krppkrp_scale: 8 = [0, 9, 10, 14, 21, 44, 0, 0];
 
-    // --- The scale to Rarog's units -----------------------------------------
+    // --- The scale to search units ------------------------------------------
     /// The raw evaluation is the value times this over 1024, truncated.
     scale_1024: 1 = [684];
 

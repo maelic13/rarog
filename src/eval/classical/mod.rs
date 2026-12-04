@@ -1,9 +1,9 @@
 //! The classical evaluation: Stockfish 11's `Eval::evaluate`, written in
 //! Rarog's structure, at contempt 0 and halfmove clock 0.
 //!
-//! [`ClassicalEvaluator::value`] returns the value in the evaluation's own
-//! units (a pawn is 128 in the middlegame and 213 in the endgame) from the
-//! side to move; [`ClassicalEvaluator::evaluate`] returns it in Rarog's, the
+//! [`ClassicalEvaluator::value`] returns the value in evaluation units (a
+//! pawn is 128 in the middlegame and 213 in the endgame) from the side to
+//! move; [`ClassicalEvaluator::evaluate`] returns it in search units, the
 //! value times `scale_1024` over 1024, truncated toward zero. Nothing reads
 //! the halfmove clock: the search stores a raw evaluation in its
 //! transposition table, keyed without the clock, and damps by the clock
@@ -61,7 +61,7 @@ pub enum EvalPath {
     Endgame,
 }
 
-/// A value in the evaluation's own units, from the side to move, and the
+/// A value in evaluation units, from the side to move, and the
 /// part of the evaluation that produced it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ClassicalValue {
@@ -161,19 +161,19 @@ impl ClassicalEvaluator {
         changed
     }
 
-    /// The raw evaluation in Rarog's units, from the side to move.
+    /// The raw evaluation in search units, from the side to move.
     pub fn evaluate(&mut self, board: &Board) -> i32 {
         let value = self.value(board).value;
-        self.to_rarog_units(value)
+        self.to_search_units(value)
     }
 
-    /// A value in the evaluation's units in Rarog's: times `scale_1024`
-    /// over 1024, truncated toward zero.
-    pub fn to_rarog_units(&self, value: i32) -> i32 {
+    /// A value in evaluation units converted to search units: times
+    /// `scale_1024` over 1024, truncated toward zero.
+    pub fn to_search_units(&self, value: i32) -> i32 {
         value * self.params.scale_1024[0] / 1024
     }
 
-    /// The value in the evaluation's own units, from the side to move, and
+    /// The value in evaluation units, from the side to move, and
     /// how it was reached.
     pub fn value(&mut self, board: &Board) -> ClassicalValue {
         let lazy_threshold = self.lazy_threshold;

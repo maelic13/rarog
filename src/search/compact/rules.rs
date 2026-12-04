@@ -3,7 +3,7 @@
 //!
 //! A rule reads nothing but its arguments, so a test can call it on chosen
 //! inputs and a probe can count its firings without sitting inside the
-//! node. The seeds are in Rarog's units and fitted on its evaluation.
+//! node. The seeds are in search units, fitted on Rarog's evaluation.
 //!
 //! A score is valid unless it is `VALUE_NONE`, the evaluation of a node in
 //! check and the score of an absent table entry; a decisive score is a win
@@ -12,7 +12,7 @@
 use crate::score::{INF_SCORE, TB_WIN_SCORE, VALUE_NONE, is_decisive, is_loss, is_win};
 use crate::tt::Bound;
 
-/// Every constant the kernel's rules read, in Rarog's units. A fraction
+/// Every constant the kernel's rules read, in search units. A fraction
 /// written `*_t` is in ten-thousandths; a name ending `_16` is in sixteenths
 /// of a unit and one ending `_1024` in 1024ths, where a whole unit would move
 /// the value by more than 1%.

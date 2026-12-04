@@ -97,7 +97,7 @@ impl Evaluator {
         }
     }
 
-    /// The raw evaluation from the side to move, in Rarog's units. The
+    /// The raw evaluation from the side to move, in search units. The
     /// halfmove clock is not read: the search stores this value in its
     /// transposition table, keyed without the clock, and damps by the clock
     /// itself.
