@@ -409,7 +409,7 @@ Phase E's open steps were renumbered into their order of work on
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | E.4.4 | READY_FOR_IMPLEMENTATION | I2 | First in Phase E's order (maintainer direction 2026-12-03: the largest expected gains first). The evaluation rebuilt in `sf_11`'s form, decided at E.4.0 (2026-11-24) on its packet (`analysis/e40_donor_and_form_2026-11-24.md`), prior +55 [+30, +80]; it needs the donor bridge's patch and the terms harness under `local/tools/donor-eval/`. E.4.4.0 (2026-12-04, `analysis/e440_port_definition_2026-12-04.md`, RAR-E76) defined the port at halfmove clock 0, gave it a tracked fixture and re-ordered the steps. It closes with E.4.4.5's gate. It works on `e4-rebuild`, cut from the 2.8.0 release (`23b60bc`) |
-| E.4.4.3 | READY_FOR_IMPLEMENTATION | I2 | E.4.4.2 until 2026-12-04. Read 2026-12-04 (RAR-P75): the port 15.4% faster than the `clock0` bridge, so the cost premise holds, and 2.4% faster than the head's node rate on a tree 1.164 times its size; the tail goes to F.6. Left: its one repair before the tune, the piece-square sum kept on the board, at the exact fingerprint with the pooled read (class `I2` for the repair; the reads were `V`) |
+| E.4.4.3 | IMPLEMENTED | V | E.4.4.2 until 2026-12-04. Read 2026-12-04 (RAR-P75): the port 15.4% faster than the `clock0` bridge, so the cost premise holds, and 2.4% faster than the head's node rate on a tree 1.164 times its size; the tail goes to F.6. Its one repair, the piece-square sum kept on the board, is implemented at the exact fingerprint (`e4fa8c1`, 2026-12-04). Left: its pooled speed read, RAR-P76, on an idle host, then the record |
 | E.4.4.4 | RESEARCH | R2 | E.4.4.3 until 2026-12-04. Not started. Rule 8's unfitted paired run first, then the Syzygy screen and the sweep, then the maintainer's tune |
 | E.4.4.5 | RESEARCH | V | E.4.4.4 until 2026-12-04. Not started. The gate, registered before any game, and beside it the meter against Stockfish 16 HCE at `3+0.03` and `10+0.1` |
 | E.7 | RESEARCH | R3 | E.5 until 2026-12-03. Not started; it follows the rebuild's gate, band 0 to +25 |
@@ -1224,7 +1224,7 @@ E.4.4.5.
           all six configurations and on the bridge, `cargo fmt
           --check`). The fingerprint is **4,391,755 / EBF 2.341**. The
           evidence is under `local/analysis/artifacts/e442-2026-12-04/`.
-        - **E.4.4.3 Its cost and its tree — `I2`, its reads `V`.** E.4.4.2 until
+        - **E.4.4.3 Its cost and its tree — `V`, its repair `I2`.** E.4.4.2 until
           2026-12-04. The port's node rate by
           D.16's bench and game-position reads against the head and the
           `clock0` bridge arm, and `tree_stats.py` at depth 14 on the 200
@@ -1283,6 +1283,20 @@ E.4.4.5.
           pooled PGO read against `1ce965b`'s pool
           (`local/analysis/artifacts/e443-2026-12-04/pools/port-pgo`), kept
           unless it reads slower. Then E.4.4.3 is done.
+          *Implemented 2026-12-04:* `7967e4b` raises the board's footprint
+          guards to 272 bytes and its undo record's to 64 (the
+          representation comparison they guard is unchanged: at 272
+          against 224 the two layouts span the same five and four cache
+          lines as at 264 against 216), and `e4fa8c1` keeps the sum as the
+          derived keys are kept: each piece change updates it, unmake
+          restores it from the record, debug builds and the consistency
+          check recompute it. `bench 13` **4,391,755 / EBF 2.341** and
+          `bench 11` 1,303,042, unchanged; debug 540 and release 542 tests
+          and the new walk (five positions to depth 3, the kept sum against
+          the full one after every make and unmake); the `texel` and `tune`
+          lib tests; clippy at zero in every CI configuration, all features,
+          the PEXT tier and the bridge; `cargo fmt --check`. The speed read
+          is RAR-P76, registered before any measured build.
         - **E.4.4.4 The paired run, the sweep and the tune — `R2`, then the maintainer's
           SPSA.** E.4.4.3 until 2026-12-04.
           *First, rule 8's paired run (entered 2026-12-04):* the
