@@ -69,10 +69,35 @@ leaf continues here, this is the mapping; everything else is history.
 | D.6.28 (clock use) | D.7.9 | moved 2026-11-19 with its text (maintainer decision): a time manager changed after the fit would move the fit's baseline, and its constants join the fit's surface |
 | D.7.8.7 (correction tables shared between threads) | D.13 | moved 2026-11-20 with its card (maintainer decision): thread work that leaves one thread's play unchanged, built after D.7; the number is retired |
 | E.1 (the attribution checkpoint), E.2 (the four-engine target gate), E.3.4 (the release cut), as numbered until 2026-12-03 | E.12.1, E.12.2, E.12.3 | renumbered 2026-12-03 (maintainer direction: Phase E's largest expected gains first, and the phase done whole before its release) when the phase's release was placed at its end; E.12.1 was rewritten as the release's checkpoint, each read with its use, and E.3 closed as the release machinery. For some hours of that day, on the branch only, they were E.6.1 to E.6.3, a release after the rebuild's gate; no step is numbered E.6. A record written before that date keeps the old number |
-| E.4.1 (the tuner before any fit), E.4.2 (endgame knowledge), E.4.5 (the fitting method), E.5 (the kernel's mechanisms priced), as numbered until 2026-12-03 | E.9.2, E.8, E.9.1, E.7 | renumbered 2026-12-03 into Phase E's order of work, by expected gain after the rebuild; E.4.2's Syzygy screen and its scale candidates run in E.4.4.3; `analysis/d21_review_2026-12-01.md` names E.5 and RAR-E75 names E.4.2 |
+| E.4.1 (the tuner before any fit), E.4.2 (endgame knowledge), E.4.5 (the fitting method), E.5 (the kernel's mechanisms priced), as numbered until 2026-12-03 | E.9.2, E.8, E.9.1, E.7 | renumbered 2026-12-03 into Phase E's order of work, by expected gain after the rebuild; E.4.2's Syzygy screen and its scale candidates run in E.4.4.4 (E.4.4.3 until 2026-12-04); `analysis/d21_review_2026-12-01.md` names E.5 and RAR-E75 names E.4.2 |
 | E.4.3 (the king-danger index rebuilt in the donor's structure) | E.4.4.1 | folded 2026-12-03 on E.4.0's decision (2026-11-24): the port carries the donor's attack maps and danger index, and EVAL-13's regulariser is a candidate in E.9.3; its text is `docs/PLAN.md` at `f7ee461`; the number is retired |
+| E.4.4.2 (the port's cost and its tree), E.4.4.3 (the sweep and the tune), E.4.4.4 (the gate), as numbered until 2026-12-04 | E.4.4.3, E.4.4.4, E.4.4.5 | renumbered 2026-12-04 on E.4.4.0's packet (`analysis/e440_port_definition_2026-12-04.md`; the maintainer's instruction for that session allowed E.4's re-ordering and re-numbering): the switch of the kernel to the port became its own leaf, E.4.4.2, after the port built beside the present evaluation (E.4.4.1), and E.4.4.0 records the research that defined both; none of the three renumbered leaves had started; RAR-E75 names E.4.4.3's sweep, and a record written before that date keeps the old number |
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
+
+- **2026-12-04 — E.4.4.0 done: the parity port defined at halfmove
+  clock 0 and given a tracked fixture; E.4.4 re-ordered.** Research
+  only, no engine change (`analysis/e440_port_definition_2026-12-04.md`,
+  RAR-E76). E.4.4.1 had been marked ready on E.4.0's handoff and was
+  not. The table it was held to, the bridge's on B.0's 10,039 positions,
+  leaves 139 of 371 branches of `sf_11`'s `endgame.cpp` untaken, six
+  drawing rules, and was not tracked. `sf_11`'s scale factor reads the
+  halfmove clock, which Rarog's evaluator may not, and E.4.0's packet
+  had said the donor carries no second damping. The port now equals the
+  donor at clock 0. `tests/data/eval-parity-sf11-v1.tsv` (`ed73c361`)
+  holds 6,081 positions that take every branch a pool of 356,719 does,
+  each value agreed by the bridge's DLL, a second build of the tag and,
+  to its printed precision, the release binary; the recipe is in
+  `tools/donor-eval` (`38192a5`).
+  The bridge at clock 0 is the port inside the kernel: `bench 13`
+  5,009,058 / EBF 2.353 against the clock-reading arm's 36,676,948, and
+  trees 1.164 times the head's at depth 14 on the game positions against
+  1.217, with three decided endings still above ten times. E.4.4 was
+  re-ordered: the port beside the present evaluation (E.4.4.1), the
+  switch (E.4.4.2, new), then the cost, the tune and the gate as E.4.4.3
+  to E.4.4.5, rule 8's paired run opening E.4.4.4. No game was played:
+  RAR-O13's `sf_11` arm ran the clock-reading function, and nothing yet
+  says what the clock-0 function scores.
 
 - **2026-12-04 — Rarog 2.8.0 released (maintainer decision 2026-12-03),
   an unscheduled release at Phase E's start.** It carries everything on

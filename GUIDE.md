@@ -52,10 +52,12 @@ EBF 2.324.
     - [x] **E.4.0** The donor and the form — DONE 2026-11-24
         - [x] **E.4.0.1** The donor's evaluation inside the kernel — DONE 2026-11-24
     - [ ] **E.4.4** The evaluation rebuilt in `sf_11`'s form — **READY_FOR_IMPLEMENTATION / I2**
-        - [ ] **E.4.4.1** The parity port — **READY_FOR_IMPLEMENTATION / I2**
-        - [ ] **E.4.4.2** Its cost and its tree — **RESEARCH / V**
-        - [ ] **E.4.4.3** The sweep and the tune — **RESEARCH / R2**
-        - [ ] **E.4.4.4** The gate — **RESEARCH / V**
+        - [x] **E.4.4.0** The port's definition and its fixture — DONE 2026-12-04
+        - [ ] **E.4.4.1** The parity port, beside the present evaluation — **READY_FOR_IMPLEMENTATION / I2**
+        - [ ] **E.4.4.2** The switch: the kernel on the port — **READY_FOR_IMPLEMENTATION / I2**
+        - [ ] **E.4.4.3** Its cost and its tree — **RESEARCH / V**
+        - [ ] **E.4.4.4** The paired run, the sweep and the tune — **RESEARCH / R2**
+        - [ ] **E.4.4.5** The gate — **RESEARCH / V**
 - [ ] **E.7** The kernel's own mechanisms priced on the clock, under the rebuilt evaluation — **RESEARCH / R3**
 - [ ] **E.8** Endgame knowledge beside the donor's: verdicts, scale and conversion where the port loses — **RESEARCH / R2**
 - [ ] **E.9** The evaluation fitted: statically where an objective is admissible, then its constants by games — **R3**
