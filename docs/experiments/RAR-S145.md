@@ -6,7 +6,7 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
   and before any reading. The wire read, the sweep and a smoke are the
   agent's, at zero games (the smoke plays 120 games read for faults
   only); the tune is the maintainer's.
-- Disposition: registered — no reading yet.
+- Disposition: open — the sweep opened the tune (2026-12-04); the block handed to the maintainer, no game played.
 - **Kind:** PLAN E.4.4.4's one tune (maintainer decision 2026-12-04), the
   fit of the rebuilt evaluation's consumers before the unit's gate (rule
   7b): PROCESS, *Evaluation change under a fitted search*, step 4, by rule
@@ -161,3 +161,58 @@ centres are not read.
   until E.10.
 - Not Elo: WAC and bench nodes explain and screen; the gate at E.4.4.5
   measures.
+
+## Readings and amendments (2026-12-04, before any game of the tune)
+
+- **The binary:** `tools/test_engines/rarog-e444block-tune.exe`, built
+  from a clean tree at `b4e1924`, `id name Rarog dev-20261204-b4e19246`,
+  SHA-256 `D13F7B3D8C64D79957154D41B8DD7E0369F7C49CF50FB0B77124B728E6C16A0C`,
+  `bench 13` 4,391,755; its listing holds the 69 names. `2a4d71d`, after
+  the build, renames the evaluation's conversion and comments only
+  (`to_search_units`), so the binary is the head's behaviour.
+- **The surface files** (`902418d`): `config_e444block.json` (69
+  coordinates, seeds and ranges from the listing, `LazyMargin`
+  `[700, 2800]`), `fixed_e444block.json`, and the rule 7c conversion at
+  6,000, which names no coordinate short of two steps of room; its
+  `--check` passes. PROCESS step 8's `tools/audit_spsa_coverage.ps1` left
+  the tree at D.18's prune (`e81a366`, 2026-12-03); what it checked, the
+  surface against the binary, is the listing guard of `block.py` and the
+  converter's `--check`.
+- **Wire read:** 69 of 69 move the bench; none inactive
+  (`analysis/e444_sweep_2026-12-04.md`).
+- **Sweep:** floor 5; `LazyMargin` and `KSingularPerPly1024` curved,
+  `KRfpSquare16`, `KFpLinear16` and `KProbcutMargin` monotone. **A curved
+  coordinate opens the tune.** Full table and calibration:
+  `analysis/e444_sweep_2026-12-04.md`.
+- **Smoke** (`local/analysis/artifacts/e444-2026-12-04/smoke-block`, seed
+  7, exit 0): 4 of 4 iterations, 120 games, faults `time: 0-0; other:
+  0-0`, `clamped none`, every option accepted. Its rate, 4,717 games an
+  hour on 15 slots, restates the hours: **about 12.7 hours to the 2,000
+  checkpoint**, 6.4 for each 1,000 after, 38 to the ceiling.
+- **Found, not predicted: the runaway trees.** At plus or minus two
+  steps, 17 of the 69 coordinates send the fixed-depth `bench 13` past
+  120 seconds, every case on bench position 15 (D.19's stalled pawn
+  ending, F.6) or 39, both decided. In play the clock bounds every
+  search; the smoke lost no game on time. PLAN's direction for that tail
+  stands (E.8 reads its cost in results first), so it does not hold the
+  tune. **Amendment to the use, before any game:** after the theta
+  audit, each coordinate that moved a full step is read on positions 15
+  and 39 at depth 13 with theta against the seeds, and one whose move
+  lowers either by an order of magnitude is reported as possibly fitted
+  around the tail. That reading changes no theta (PROCESS step 9).
+- **The evaluation's conversion is kept** (maintainer decision
+  2026-12-04): the tune runs with 684/1024 fixed, as registered.
+
+## Handed to the maintainer (2026-12-04)
+
+The driver `local/analysis/artifacts/e444-2026-12-04/run_s145.ps1`
+(`-Run tune`, the default) checks the binary's SHA-256, passes no fixed
+fault limit and retries a start refused for a busy host once a minute. Its
+`-DryRun` passed: the runner pinned (colosseum-cli 0.5.0, `81EA6CBA…`),
+the fingerprint as registered, the surface verified at 69 coordinates for
+the 6,000 ceiling, the resolved configuration the policy's in every
+checked field, `3+0.03`, 15 slots, no adjudication, seed 2026120418. It
+plays to the 2,000 checkpoint and stops there for the read
+(`tools/spsa_read.py`); the same command resumes it.
+
+`pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e444-2026-12-04\run_s145.ps1`

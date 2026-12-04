@@ -902,7 +902,9 @@ Before any SPSA:
    gain (`r_end` 0.00155), the checkpoints and the estimator, before
    launch. The test, the checkpoints and the ceiling never change after
    the first game.
-8. Run `./tools/audit_spsa_coverage.ps1` and register surface, fixed values,
+8. Check the surface against the tune binary's listing and with the
+   converter's `--check` (below; the coverage audit's script left the
+   tree at D.18's prune, 2026-12-03), and register surface, fixed values,
    iterations, games per iteration, slots, the budget in games, gain and
    estimator before launch. On Colosseum the shape is **15 slots and 30 games
    per iteration**, so the ceiling's budget is `iterations x 30` games
@@ -1253,7 +1255,6 @@ python tools/nps_read.py --base <base pool> --cand <cand pool> --out local/analy
 python tools/nps_read.py --extend local/analysis/artifacts/<name>/read
 # The game-position read: the same pools and steps on the frozen set (D.16.1)
 python tools/nps_read.py --base <base pool> --cand <cand pool> --positions tools/nps_positions_v1.jsonl --out local/analysis/artifacts/<name>/games --label "<experiment>"
-./tools/audit_spsa_coverage.ps1
 pwsh -NoProfile -File tools/diag/test_colosseum_guards.ps1
 python -m unittest discover -s tools/diag -p "test_colosseum_parity.py"
 ```

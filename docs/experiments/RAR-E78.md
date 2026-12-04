@@ -8,7 +8,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   endgame step on 2026-12-03). It accepts nothing and lands no code.
   Evidence layer: the search's score at a fixed node budget against
   Syzygy's WDL truth; not Elo.
-- Disposition: registered — no read yet.
+- Disposition: observation — read 2026-12-04: no family handed to E.8; 88 of 2,000 games (4.4%) reach a drawn position the port reads beyond ±100.
 - **Research question:** D.6's endgame cards (D.6.9, D.6.10, D.6.21 to
   D.6.26, moved into E.4.2 on 2026-11-22, now E.8) were written against
   Rarog's own evaluation, which E.4.4.2 deleted. The port carries
@@ -112,6 +112,56 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
     exposure line in read 2 is named as dropped by exposure.
   - With no family handed, E.8's item 3 records the screen clean, and its
     other items stand as they are.
+- **Result (read 2026-12-04, once each, after the registration commit
+  `b4e1924`; zero games):**
+  - *Read 1* (`drawn-port.json`, exit 0; the 19 census families' cohort
+    hashes equal to census v2's), drawn positions above +100 cp, census v2
+    (2.5.0-era) → the port: KR-KB 99.6% of 1,002 (mean +307) → **0.8%**
+    (+32); KR-KN 100% of 796 (+346) → **1.4%** (+37); KRP-KB 100% of 38
+    (+325) → **13.2%** (+50); KBP-KB 60.4% → 2.6%; KBP-KN 51.3% → 5.5%;
+    KRP-KR 29.9% → 3.1%; KR-KP 26.4% → 14.4%; KP-K 4.6% → 0; KPP-K 8% → 0;
+    KP-KP 3.8% → 2.4%; KNN-K 0 → 0. Two rise: **KBP-K 24.6% → 43.9%**
+    (57 drawn; mean +90 → +430) and **KNN-KP 57.6% → 71.9%** (1,009 drawn;
+    +159 → +192). The eleven pawnless families: KRB-KR 1.7%, KRN-KR 0.5%,
+    KRB-KRP 0.9%, KRN-KRP 1.3%, KR-KBP 1.3%, KR-KNP 1.9%, and KB-KP, KN-KP,
+    KB-KNP, KB-KPP, KN-KPP 0%. KBB-K, KBN-K, KQ-K, KQ-KP, KQ-KR and KR-K
+    have too few draws to rate (the tool's 25), as in the census.
+  - *Read 2* (`syzygy_games.json`, exit 0; the PGN's SHA-256 and the
+    engine's as registered): 49,873 unique tablebase positions of the
+    2,000 games, 28,584 drawn and 20,764 won for the side ahead; **605
+    drawn positions overclaimed (2.1%), in 88 games (4.4%)**; 18 won
+    positions read at or below 0 for the winner. No family passes the
+    rule. Most reached: KR-KP and KRP-KR, 13 games each with an
+    overclaimed draw (0.65%), at 5.1% and 1.2% of their drawn positions;
+    KRPP-KR 9 games (7.3%). Three families are overclaimed in more than
+    half their drawn positions: **KBP-K** 66.7% of 279 (mean |score|
+    1,166), KNN-KP 100% of 84, KBN-KP 60% of 50; they reach 2, 1 and 1
+    games.
+- Disposition: **no family is handed to E.8.** Dropped by exposure: KBP-K,
+  KNN-KP and KBN-KP (a residual in read 2 under 0.5% of games) and KNN-KP
+  again in read 1.
+  - The donor's functions and pawnless scale remove D.6.26's and
+    RAR-E36's overclaims: the rook against a minor and the pawnless
+    families read under 2%, from 95 to 100%.
+  - KBP-K's wrong-bishop draws read worse than on the old evaluation, up
+    to over a thousand: the case D.6.23 records and E.8's item 4 (dead
+    draws off zero) holds. Two games in 2,000 reach it.
+- **PREDICTION CALIBRATION (appended after exposure):**
+  - Original prediction (not rewritten): items 1 to 3 above.
+  - Observed: (1) KR-KN 1.4% and KR-KB 0.8%, hits; KRB-KR 1.7% and
+    KRN-KR 0.5%, hits; **KRP-KB 13.2%, a miss** (predicted at or above
+    50%). (2) no family handed, a hit. (3) 4.4% of games, a hit.
+  - Which assumption failed: that only the donor's rook-pawn scale
+    reaches KRP-KB. The general evaluation with the pawnless scale's
+    neighbours and the search at 60,000 nodes read most of those draws
+    under +100. Miss in mechanism. Not predicted: KBP-K and KNN-KP read
+    worse than on Rarog's own evaluation.
+- **Conditional lesson:** the donor's specialised functions fix the
+  families they name; the families next to them (a bishop and pawn alone,
+  two knights against a pawn) can read worse than a hand-written
+  recogniser did.
+- **Retry trigger or `closed`:** closed. KBP-K and KNN-KP reopen at E.8 if
+  its read of the port's games shows them costing results.
 - **Artifacts:** `local/analysis/artifacts/e444-2026-12-04/`
   (`syzygy_games.py`, `syzygy_count.json`, `drawn-port.json`,
   `syzygy_games.json`, logs).
