@@ -1,7 +1,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use rarog::board::{Bitboard, Board, Color, GameResult, Piece, STARTING_FEN, Square, UciMove};
-use rarog::eval::piece_value;
+use rarog::board::{
+    Bitboard, Board, Color, GameResult, PRODUCTION_SEE_VALUES, Piece, STARTING_FEN, Square, UciMove,
+};
+
+/// The exchange value `see` counts a piece at.
+fn piece_value(piece: Piece) -> i32 {
+    PRODUCTION_SEE_VALUES.as_array()[piece as usize]
+}
 
 const ORACLE_FENS: &[&str] = &[
     STARTING_FEN,
