@@ -252,6 +252,13 @@ impl Evaluator {
         if let Some(donor) = self.donor {
             return donor(board, self.donor_root);
         }
+        self.evaluate_frozen(board)
+    }
+
+    /// Rarog's own evaluation, the one Phase C fitted and froze, from the
+    /// side to move. Its own tests name it, so that they keep testing it
+    /// whatever `evaluate` returns.
+    pub fn evaluate_frozen(&mut self, board: &Board) -> i32 {
         // Endgame-family occurrence in the search tree, counted on every call
         // and before the pawn cache is read. Compiled out entirely without
         // `--features diag`.

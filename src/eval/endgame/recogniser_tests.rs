@@ -6,7 +6,7 @@ fn board(fen: &str) -> Board {
 }
 
 fn static_eval(fen: &str) -> i32 {
-    Evaluator::default().evaluate(&board(fen))
+    Evaluator::default().evaluate_frozen(&board(fen))
 }
 
 /// The same position with the colours swapped: ranks reversed, piece
@@ -268,8 +268,9 @@ fn knnkp_stays_above_its_one_capture_neighbours() {
                 place(bk, 'k'),
                 place(bp, 'p'),
             ];
-            let mut score =
-                |pieces: &[(usize, char)]| evaluator.evaluate(&board(&fen_of(pieces, !mirrored)));
+            let mut score = |pieces: &[(usize, char)]| {
+                evaluator.evaluate_frozen(&board(&fen_of(pieces, !mirrored)))
+            };
             let fen = fen_of(&full, !mirrored);
             let adjusted = score(&full);
             let sign = if mirrored { -1 } else { 1 };

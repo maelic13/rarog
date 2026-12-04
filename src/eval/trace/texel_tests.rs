@@ -25,7 +25,7 @@ fn trace_reconstructs_eval_exactly_over_random_playouts() {
     for _ in 0..400 {
         let mut board = Board::starting_position();
         for _ in 0..40 {
-            let _ = evaluator.evaluate(&board);
+            let _ = evaluator.evaluate_frozen(&board);
             let trace = evaluator.last_trace();
             let recon = trace.reconstruct(&defaults);
             assert_eq!(
@@ -53,7 +53,7 @@ fn trace_reconstructs_eval_exactly_over_random_playouts() {
 
 fn trace_of(ev: &mut Evaluator, fen: &str) -> super::EvalTrace {
     let board = Board::from_fen(fen).unwrap_or_else(|e| panic!("bad FEN {fen}: {e}"));
-    let _ = ev.evaluate(&board);
+    let _ = ev.evaluate_frozen(&board);
     ev.last_trace()
 }
 
@@ -150,8 +150,8 @@ fn delta_scale_follows_the_evaluator_not_the_clock() {
             "clock moved the delta scale"
         );
         assert_eq!(
-            ev.evaluate(&fresh),
-            ev.evaluate(&late),
+            ev.evaluate_frozen(&fresh),
+            ev.evaluate_frozen(&late),
             "clock moved the score"
         );
         match expected {

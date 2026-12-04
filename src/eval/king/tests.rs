@@ -258,7 +258,7 @@ fn the_pawn_entry_recomputes_the_shelter_for_a_moved_king() {
     let fresh = |board: &Board| {
         let mut ev = Evaluator::default();
         ev.set_lazy_margin(i32::MAX);
-        ev.evaluate(board)
+        ev.evaluate_frozen(board)
     };
     let mut ev = Evaluator::default();
     ev.set_lazy_margin(i32::MAX);
@@ -270,7 +270,7 @@ fn the_pawn_entry_recomputes_the_shelter_for_a_moved_king() {
         &on_g1,
         &on_e1_castling,
     ] {
-        assert_eq!(ev.evaluate(board), fresh(board));
+        assert_eq!(ev.evaluate_frozen(board), fresh(board));
     }
     let shelter = |board: &Board| {
         let attacks = pawn_attacks(board);
