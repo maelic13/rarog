@@ -104,23 +104,25 @@ struct UnmakeInfo {
 /// and the compact `UnmakeInfo` over copying per-ply state. Both decisions are
 /// footprint arguments, so the footprint is guarded rather than left to drift:
 ///
-/// - `Board` is 264 bytes. The six-board variant would save 48 and neither
-///   figure is near any cache boundary that matters, while the extra mask would
-///   land on every `pieces()` call site, over a hundred of them in evaluation.
-/// - `UnmakeInfo` is bounded at 56 bytes: 24 of state and room for the
-///   derived keys unmake restores. A 240-ply search stack then costs under
-///   14 KiB and stays in L1; copying whole board state per ply instead
-///   would cost 240 x 264 = 62 KiB and leave it.
+/// - `Board` is bounded at 272 bytes: 264 of position and keys and room for
+///   one more 8-byte derived value. The six-board variant would save 48, and
+///   at 272 against 224 each still spans the cache lines it spanned at 264
+///   against 216, five and four, while the extra mask would land on every
+///   `pieces()` call site, over a hundred of them in evaluation.
+/// - `UnmakeInfo` is bounded at 64 bytes: 24 of state and room for the
+///   derived values unmake restores. A 240-ply search stack then costs 15 KiB
+///   and stays in L1; copying whole board state per ply instead would cost
+///   240 x 272 = 64 KiB and leave it.
 ///
 /// Upper bounds, not equalities: padding may differ between supported targets,
 /// and only growth would invalidate the decision.
 const _: () = assert!(
-    core::mem::size_of::<Board>() <= 264,
-    "Board grew past the 264 bytes 4.11b.14 measured; re-open the PLAN 4.11b.14 representation comparison before accepting the growth"
+    core::mem::size_of::<Board>() <= 272,
+    "Board grew past 272 bytes; re-open the colour-piece representation comparison before accepting the growth"
 );
 const _: () = assert!(
-    core::mem::size_of::<UnmakeInfo>() <= 56,
-    "UnmakeInfo grew past 56 bytes; a 240-ply stack no longer costs under 14 KiB and PLAN 4.11b.14's per-ply restoration argument needs re-checking"
+    core::mem::size_of::<UnmakeInfo>() <= 64,
+    "UnmakeInfo grew past 64 bytes; a 240-ply stack no longer costs 15 KiB and the per-ply restoration argument needs re-checking"
 );
 
 /// By piece type, the masks of the derived keys a piece's key enters: the
