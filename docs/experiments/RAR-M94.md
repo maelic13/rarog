@@ -1,4 +1,4 @@
-# RAR-M94 — The 2.8.0 release reads: the release head against Rarog 2.7.0 at 3+0.03, 10+0.1 and four threads — REGISTERED 2026-12-03, before the build and before any game
+# RAR-M94 — The 2.8.0 release reads: the release head against Rarog 2.7.0 at 3+0.03, 10+0.1 and four threads — REGISTERED 2026-12-03, before the build and before any game; PLAYED 2026-12-04: +83.0, +67.9, +96.6; the rule passes
 
 Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -113,8 +113,42 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   `id name Rarog dev-20261203-2bf32d52`, `bench 13` 3,694,298, engine
   inputs equal to `f7ee461`'s. Nothing else changes: reads, seeds, sizes,
   rules and predictions stand as frozen.
-- **Result:** (appended after the games)
-- Disposition: open
+- **Result (played 2026-12-03 23:27 to 2026-12-04 01:17 UTC by the
+  maintainer through the driver; each manifest: repository `d1b22e0`
+  clean, host idle at the start (3.9%, 0.0%, 2.1%), both registered
+  binaries by SHA-256, `git_sha`, rustc 1.100.1, `pext-pgo` and `bench`,
+  exit 0, status completed, the pentanomial recount of `games.pgn`
+  agreeing, 0 faults, 0 time losses, no abnormal games):** Colosseum's
+  reports, trusted as reported:
+  1. **STC** (`local/tools/results/colosseum_match_rar-m94-stc_20261204_002743.manifest.txt`,
+     `games.pgn` `EA6BAFC1…`): **+83.0 ± 9.0 Elo**, nElo +146.2 ± 15.2,
+     W-D-L 755-959-286, pentanomial [7, 96, 387, 441, 69], 1,000 pairs.
+  2. **LTC** (`local/tools/results/colosseum_match_rar-m94-ltc_20261204_004910.manifest.txt`,
+     `games.pgn` `FDE24D32…`): **+67.9 ± 11.6 Elo**, nElo +129.9 ± 21.5,
+     W-D-L 336-521-143, pentanomial [1, 53, 216, 212, 18], 500 pairs.
+  3. **4T** (`local/tools/results/colosseum_match_rar-m94-4t_20261204_012715.manifest.txt`,
+     explicit placement, `games.pgn` `210BC969…`): **+96.6 ± 12.3 Elo**,
+     nElo +177.9 ± 21.5, W-D-L 389-493-118, pentanomial [0, 43, 178, 244,
+     35], 500 pairs.
+  Context, not judged: at `3+0.03` the head searches 1.98M nodes a second
+  against 2.7.0's 2.02M and goes 1.6 plies deeper (16.30 against 14.66
+  mean); at four threads 8.54M against 8.32M, 4.3 times its one-thread
+  rate, so the placement held. The head's `harness_hold_ms` is larger
+  (STC p999 261 ms against 108, LTC 848 against 332); it is the charged
+  time less the last `info` line's and counts the iteration the kernel's
+  driver discards, as in RAR-S136 and RAR-M90, not a hold.
+- Disposition: accepted — the release rule passes on all three: STC
+  +83.0 with its lower bound +74.0 (rule: at least +40, lower bound above
+  +25); LTC lower bound +56.3 and 4T lower bound +84.3 (rule: above 0).
+  The release head qualifies as 2.8.0 against 2.7.0; the tag is the
+  maintainer's.
+- **PREDICTION CALIBRATION (appended after exposure):** STC predicted +78
+  in [+60, +96]: hit (+83.0). LTC +72 in [+48, +96]: hit (+67.9); the
+  surprise named, read 2 under its band, did not come. 4T +80 in [+50,
+  +110]: hit (+96.6), on the high side, as RAR-M76's four-thread read
+  was against its predecessor. The rule passes (0.95): yes. RAR-M95's
+  possible drop since the `d9` head is not seen here: +83.0 against
+  RAR-M90's +78.3 [+60.6, +96.4] for the adopted kernel against 2.7.0.
 - **Retry trigger:** `closed` once read; the release itself is the
   maintainer's.
 - **Artifacts:** the driver and its log in

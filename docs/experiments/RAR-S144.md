@@ -1,4 +1,4 @@
-# RAR-S144 — The with-tables activation read on the 2.8.0 release head against 2.7.0: RAR-S140's design, the release check — REGISTERED 2026-12-03, before the build and before any game
+# RAR-S144 — The with-tables activation read on the 2.8.0 release head against 2.7.0: RAR-S140's design, the release check — REGISTERED 2026-12-03, before the build and before any game; READ 2026-12-04: passed
 
 Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -64,8 +64,35 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
   `id name Rarog dev-20261203-2bf32d52`, `bench 13` 3,694,298, engine
   inputs equal to `f7ee461`'s. Nothing else changes: reads, seeds, sizes,
   rules and predictions stand as frozen.
-- **Result:** (appended after the games)
-- Disposition: open
+- **Result (played 2026-12-03 23:24:11 to 23:27 UTC by the maintainer,
+  the driver's first read; manifest
+  `local/tools/results/colosseum_match_rar-s144-rel280_20261204_002411.manifest.txt`,
+  repository `d1b22e0` clean, host 2.2% at the start, both registered
+  binaries by SHA-256, rustc 1.100.1 and `bench`, 1,500 games, exit 0):**
+  - **Colosseum's report:** 750 pairs, pentanomial [0, 0, 750, 0, 0] (the
+    recount of `games.pgn` agrees); each side 456 wins as White and 456
+    losses as Black, 294 draws each way; terminations Checkmate 912,
+    InsufficientMaterial 389, Threefold 118, FiftyMove 56, Stalemate 25;
+    time losses 0 and 0; faults none; Elo undefined at zero variance.
+  - **`tb_activation.py`** (exit 0, `tb_activation.json`): every game a
+    normal termination; tablebase-root moves 25,717 of 25,717 for the
+    head and 25,624 of 25,624 for 2.7.0; clean-win games 456 each, all
+    456 converted, 0 unconverted; head mean 51.1 ms a tablebase-root move
+    (max 132), 2.7.0 42.9 ms (max 170); over the optimum plus the box,
+    reported only, the head 82 of 25,717 moves (0.32%) and 2.7.0 3,402
+    (13.3%).
+  - **Context, not judged:** the head 24.55 plies deep on average against
+    2.7.0's 20.14, at 3.23M against 3.40M nodes a second.
+- Disposition: accepted — read 2026-12-04: the release head passed; 456
+  of 456 clean tablebase wins converted, no time loss or fault, every
+  game normal, 100% of its moves from a tablebase root.
+- **PREDICTION CALIBRATION (appended after exposure):** every prediction
+  held: the share about 100% on both sides, 0 unconverted wins, 0 time
+  losses and faults, every game normal, moves over the optimum plus the
+  box under 1% (0.32%, against RAR-S140's 0.12% under the clock before
+  its refit), and the pentanomial all draws of pairs. The failure named
+  most likely, a time loss under the refitted clock, did not occur. The
+  pass (0.95): yes.
 - **Retry trigger:** `closed` once read.
 - **Artifacts:** `tools/results/rar-s144-rel280` with its manifest and
   `tb_activation.json`; the driver's log in
