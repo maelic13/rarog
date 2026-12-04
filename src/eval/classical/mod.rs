@@ -1,0 +1,557 @@
+//! The classical evaluation: Stockfish 11's `Eval::evaluate`, written in
+//! Rarog's structure, at contempt 0 and halfmove clock 0.
+//!
+//! [`ClassicalEvaluator::value`] returns the value in the evaluation's own
+//! units (a pawn is 128 in the middlegame and 213 in the endgame) from the
+//! side to move; [`ClassicalEvaluator::evaluate`] returns it in Rarog's, the
+//! value times `scale_1024` over 1024, truncated toward zero. Nothing reads
+//! the halfmove clock: the search stores a raw evaluation in its
+//! transposition table, keyed without the clock, and damps by the clock
+//! itself.
+//!
+//! The order is the definition. A specialised endgame value, when the
+//! material has one, is the whole answer. Otherwise the material and
+//! piece-square sum, the imbalance and the pawn table make a first score,
+//! and when that is already far from level it is returned as it stands (the
+//! lazy exit). Otherwise the attack maps are built and pieces, mobility,
+//! king safety, threats, passed pawns, space and initiative are added, the
+//! two halves are tapered by the phase with the endgame half scaled, and the
+//! tempo is added for the side to move. Every division truncates toward zero
+//! in the order written, and the two halves of a score are added and divided
+//! separately.
+//!
+//! A position in check has no defined value: the search never asks for one,
+//! and a tool that does gets a number without a panic.
+
+mod endgame;
+mod material;
+mod params;
+mod pawns;
+mod pieces;
+#[cfg(all(test, feature = "texel"))]
+mod sensitivity_tests;
+
+use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
+
+use crate::board::{Bitboard, Board, Color, Piece, Square};
+use material::MaterialEntry;
+#[cfg(not(any(feature = "tune", feature = "texel", test)))]
+use params::{CompiledParams, CompiledPsq};
+#[cfg(any(feature = "tune", feature = "texel", test))]
+use params::{PsqTables, build_psq};
+use pawns::PawnEntry;
+
+pub use params::ClassicalParams;
+
+/// The phase's steps: 128 is the middlegame, 0 the endgame.
+const PHASE_MIDGAME: i32 = 128;
+/// The scale factor that leaves the endgame half as it is.
+const SCALE_NORMAL: i32 = 64;
+/// The largest value a specialised ending returns, below the mate scores.
+const KNOWN_VALUE_CAP: i32 = 31_507;
+
+/// Which part of the evaluation produced a value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EvalPath {
+    /// The whole evaluation.
+    Full,
+    /// The lazy exit: the first score was far from level.
+    Lazy,
+    /// A specialised endgame value.
+    Endgame,
+}
+
+/// A value in the evaluation's own units, from the side to move, and the
+/// part of the evaluation that produced it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ClassicalValue {
+    pub value: i32,
+    pub path: EvalPath,
+}
+
+/// The weights an evaluator reads: compiled in, or changeable in the builds
+/// that change them.
+#[cfg(not(any(feature = "tune", feature = "texel", test)))]
+type Weights = CompiledParams;
+#[cfg(any(feature = "tune", feature = "texel", test))]
+type Weights = ClassicalParams;
+#[cfg(not(any(feature = "tune", feature = "texel", test)))]
+type Psq = CompiledPsq;
+#[cfg(any(feature = "tune", feature = "texel", test))]
+type Psq = Box<PsqTables>;
+
+/// One thread's classical evaluator: its pawn and material tables and its
+/// weights. The tables are made with the evaluator and an evaluation
+/// allocates nothing; an entry is used only when its key, the pawns or the
+/// piece counts themselves, is the position's, so a value never depends on
+/// what was evaluated before.
+pub struct ClassicalEvaluator {
+    pawns: Vec<PawnEntry>,
+    material: Vec<MaterialEntry>,
+    params: Weights,
+    psq: Psq,
+}
+
+impl Default for ClassicalEvaluator {
+    fn default() -> Self {
+        #[cfg(any(feature = "tune", feature = "texel", test))]
+        let (params, psq) = {
+            let params = ClassicalParams::DEFAULT;
+            let psq = Box::new(build_psq(&params));
+            (params, psq)
+        };
+        #[cfg(not(any(feature = "tune", feature = "texel", test)))]
+        let (params, psq) = (CompiledParams, CompiledPsq);
+        Self {
+            pawns: vec![PawnEntry::EMPTY; pawns::TABLE_SIZE],
+            material: vec![MaterialEntry::EMPTY; material::TABLE_SIZE],
+            params,
+            psq,
+        }
+    }
+}
+
+#[cfg(any(feature = "tune", feature = "texel", test))]
+impl ClassicalEvaluator {
+    /// An evaluator on other weights.
+    pub fn with_params(params: ClassicalParams) -> Self {
+        let mut evaluator = Self::default();
+        evaluator.set_params(params);
+        evaluator
+    }
+
+    /// The weights this evaluator reads.
+    pub fn params(&self) -> &ClassicalParams {
+        &self.params
+    }
+
+    /// Changes the weights; the tables are emptied, since their entries
+    /// hold values of the old ones.
+    pub fn set_params(&mut self, params: ClassicalParams) {
+        *self.psq = build_psq(&params);
+        self.params = params;
+        self.clear();
+    }
+}
+
+impl ClassicalEvaluator {
+    /// Empties the pawn and material tables.
+    pub fn clear(&mut self) {
+        self.pawns.fill(PawnEntry::EMPTY);
+        self.material.fill(MaterialEntry::EMPTY);
+    }
+
+    /// The raw evaluation in Rarog's units, from the side to move.
+    pub fn evaluate(&mut self, board: &Board) -> i32 {
+        let value = self.value(board).value;
+        self.to_rarog_units(value)
+    }
+
+    /// A value in the evaluation's units in Rarog's: times `scale_1024`
+    /// over 1024, truncated toward zero.
+    pub fn to_rarog_units(&self, value: i32) -> i32 {
+        value * self.params.scale_1024[0] / 1024
+    }
+
+    /// The value in the evaluation's own units, from the side to move, and
+    /// how it was reached.
+    pub fn value(&mut self, board: &Board) -> ClassicalValue {
+        let p: &ClassicalParams = &self.params;
+        let material = material::probe(&mut self.material, board, p);
+        if let Some(ending) = material.value_fn {
+            return ClassicalValue {
+                value: endgame::value(ending, board, p),
+                path: EvalPath::Endgame,
+            };
+        }
+
+        let mut score =
+            psq_score(board, &self.psq) + Score::new(material.imbalance, material.imbalance);
+        let pawn_entry = pawns::probe(&mut self.pawns, board, p);
+        score += pawn_entry.score[Color::White as usize] - pawn_entry.score[Color::Black as usize];
+
+        let npm =
+            non_pawn_material(board, p, Color::White) + non_pawn_material(board, p, Color::Black);
+        let lazy = (score.mg + score.eg) / 2;
+        if lazy.abs() > p.lazy_threshold[0] + npm / p.lazy_material_div[0] {
+            return ClassicalValue {
+                value: from_side_to_move(board, lazy),
+                path: EvalPath::Lazy,
+            };
+        }
+
+        let shelter = [
+            pawn_entry.king_safety(board, p, Color::White),
+            pawn_entry.king_safety(board, p, Color::Black),
+        ];
+        let pawn_entry: &PawnEntry = pawn_entry;
+        score += pieces::evaluate(board, p, pawn_entry, shelter);
+        score += initiative(board, p, pawn_entry, score);
+
+        let sf = scale_factor(board, p, &material, score.eg);
+        let tapered = score.mg * material.phase
+            + score.eg * (PHASE_MIDGAME - material.phase) * sf / SCALE_NORMAL;
+        let value = tapered / PHASE_MIDGAME;
+        ClassicalValue {
+            value: from_side_to_move(board, value) + p.tempo[0],
+            path: EvalPath::Full,
+        }
+    }
+}
+
+/// White's value from the side to move.
+fn from_side_to_move(board: &Board, value: i32) -> i32 {
+    if board.side_to_move() == Color::White {
+        value
+    } else {
+        -value
+    }
+}
+
+/// The material and piece-square sum, from White.
+fn psq_score(board: &Board, psq: &params::PsqTables) -> Score {
+    let mut score = Score::ZERO;
+    for color in [Color::White, Color::Black] {
+        for piece in Piece::ALL {
+            for sq in board.pieces(color, piece) {
+                score.mg += psq.mg[color as usize][piece as usize][sq.index()];
+                score.eg += psq.eg[color as usize][piece as usize][sq.index()];
+            }
+        }
+    }
+    score
+}
+
+/// A side's knights, bishops, rooks and queens at their middlegame values.
+fn non_pawn_material(board: &Board, p: &ClassicalParams, color: Color) -> i32 {
+    [Piece::Knight, Piece::Bishop, Piece::Rook, Piece::Queen]
+        .into_iter()
+        .map(|piece| count(board, color, piece) * p.piece_value_mg[piece as usize])
+        .sum()
+}
+
+/// The initiative: a correction toward the side ahead, from how complex the
+/// position is, which never changes the sign of either half.
+fn initiative(board: &Board, p: &ClassicalParams, pawn_entry: &PawnEntry, score: Score) -> Score {
+    let white_king = board.king_sq(Color::White);
+    let black_king = board.king_sq(Color::Black);
+    let outflanking = file_distance(white_king, black_king) - rank_distance(white_king, black_king);
+    let infiltration = rank_of(white_king) > 3 || rank_of(black_king) < 4;
+    let pawns = pieces_of(board, Piece::Pawn);
+    let both_flanks = (pawns & QUEEN_SIDE).any() && (pawns & KING_SIDE).any();
+    let passed = pawn_entry.passed_count();
+    let almost_unwinnable = passed == 0 && outflanking < 0 && !both_flanks;
+    let npm_none =
+        non_pawn_material(board, p, Color::White) + non_pawn_material(board, p, Color::Black) == 0;
+
+    let c = &p.complexity;
+    let complexity = c[0] * passed
+        + c[1] * pawns.count_i32()
+        + c[2] * outflanking
+        + c[3] * i32::from(infiltration)
+        + c[4] * i32::from(both_flanks)
+        + c[5] * i32::from(npm_none)
+        - c[6] * i32::from(almost_unwinnable)
+        - c[7];
+
+    let mg = score.mg.signum()
+        * (complexity + p.initiative_mg_offset[0])
+            .min(0)
+            .max(-score.mg.abs());
+    let eg = score.eg.signum() * complexity.max(-score.eg.abs());
+    Score::new(mg, eg)
+}
+
+/// The endgame half's scale for the side ahead in it: the material entry's,
+/// or when that is the normal one, the general rules.
+fn scale_factor(board: &Board, p: &ClassicalParams, material: &MaterialEntry, eg: i32) -> i32 {
+    let strong = if eg > 0 { Color::White } else { Color::Black };
+    let mut sf = material.scale_factor(board, p, strong);
+    if sf == SCALE_NORMAL {
+        let opposite_bishops = opposite_bishops(board);
+        let npm =
+            non_pawn_material(board, p, Color::White) + non_pawn_material(board, p, Color::Black);
+        if opposite_bishops && npm == 2 * p.piece_value_mg[Piece::Bishop as usize] {
+            sf = p.opposite_bishops_scale[0];
+        } else {
+            let per_pawn = p.scale_per_pawn[usize::from(!opposite_bishops)];
+            sf = sf.min(p.scale_base[0] + per_pawn * count(board, strong, Piece::Pawn));
+        }
+        sf = (sf + p.scale_clock_zero[0]).max(0);
+    }
+    sf
+}
+
+/// One bishop each, on squares of opposite colours.
+fn opposite_bishops(board: &Board) -> bool {
+    let white = board.pieces(Color::White, Piece::Bishop);
+    let black = board.pieces(Color::Black, Piece::Bishop);
+    white.count() == 1 && black.count() == 1 && opposite_colors(white.lsb(), black.lsb())
+}
+
+// --- Scores -------------------------------------------------------------------
+
+/// A middlegame and an endgame value, added and divided separately.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) struct Score {
+    pub(super) mg: i32,
+    pub(super) eg: i32,
+}
+
+impl Score {
+    pub(super) const ZERO: Self = Self { mg: 0, eg: 0 };
+
+    pub(super) const fn new(mg: i32, eg: i32) -> Self {
+        Self { mg, eg }
+    }
+
+    /// A `[mg, eg]` weight.
+    pub(super) const fn pair(weight: [i32; 2]) -> Self {
+        Self {
+            mg: weight[0],
+            eg: weight[1],
+        }
+    }
+}
+
+impl Add for Score {
+    type Output = Self;
+    fn add(self, rhs: Self) -> Self {
+        Self::new(self.mg + rhs.mg, self.eg + rhs.eg)
+    }
+}
+
+impl Sub for Score {
+    type Output = Self;
+    fn sub(self, rhs: Self) -> Self {
+        Self::new(self.mg - rhs.mg, self.eg - rhs.eg)
+    }
+}
+
+impl Neg for Score {
+    type Output = Self;
+    fn neg(self) -> Self {
+        Self::new(-self.mg, -self.eg)
+    }
+}
+
+impl AddAssign for Score {
+    fn add_assign(&mut self, rhs: Self) {
+        *self = *self + rhs;
+    }
+}
+
+impl SubAssign for Score {
+    fn sub_assign(&mut self, rhs: Self) {
+        *self = *self - rhs;
+    }
+}
+
+impl Mul<i32> for Score {
+    type Output = Self;
+    fn mul(self, rhs: i32) -> Self {
+        Self::new(self.mg * rhs, self.eg * rhs)
+    }
+}
+
+impl Div<i32> for Score {
+    type Output = Self;
+    fn div(self, rhs: i32) -> Self {
+        Self::new(self.mg / rhs, self.eg / rhs)
+    }
+}
+
+// --- Geometry -----------------------------------------------------------------
+
+const FILE_A: Bitboard = Bitboard(0x0101_0101_0101_0101);
+const FILE_H: Bitboard = Bitboard(0x8080_8080_8080_8080);
+const RANK_1: Bitboard = Bitboard(0xFF);
+const RANK_8: Bitboard = Bitboard(0xFF << 56);
+const QUEEN_SIDE: Bitboard = Bitboard(0x0F0F_0F0F_0F0F_0F0F);
+const KING_SIDE: Bitboard = Bitboard(0xF0F0_F0F0_F0F0_F0F0);
+const CENTER_FILES: Bitboard = Bitboard(0x3C3C_3C3C_3C3C_3C3C);
+/// d4, e4, d5 and e5.
+const CENTER: Bitboard = Bitboard(0x0000_0018_1800_0000);
+const DARK_SQUARES: Bitboard = Bitboard(0xAA55_AA55_AA55_AA55);
+
+/// The files of the king's flank, by the king's file.
+const KING_FLANK: [Bitboard; 8] = [
+    Bitboard(QUEEN_SIDE.0 ^ file_mask(3).0),
+    QUEEN_SIDE,
+    QUEEN_SIDE,
+    CENTER_FILES,
+    CENTER_FILES,
+    KING_SIDE,
+    KING_SIDE,
+    Bitboard(KING_SIDE.0 ^ file_mask(4).0),
+];
+
+const fn file_mask(file: u8) -> Bitboard {
+    Bitboard(FILE_A.0 << file)
+}
+
+const fn rank_mask(rank: u8) -> Bitboard {
+    Bitboard(RANK_1.0 << (8 * rank))
+}
+
+const fn file_of(sq: Square) -> u8 {
+    sq.0 & 7
+}
+
+const fn rank_of(sq: Square) -> u8 {
+    sq.0 >> 3
+}
+
+const fn make_square(file: u8, rank: u8) -> Square {
+    Square(rank * 8 + file)
+}
+
+/// The rank from `color`'s side, 0 to 7.
+const fn relative_rank(color: Color, sq: Square) -> u8 {
+    match color {
+        Color::White => rank_of(sq),
+        Color::Black => 7 - rank_of(sq),
+    }
+}
+
+/// The square seen from `color`'s side: Black's mirrored to White's.
+const fn relative_square(color: Color, sq: Square) -> Square {
+    match color {
+        Color::White => sq,
+        Color::Black => Square(sq.0 ^ 56),
+    }
+}
+
+/// The square vertically mirrored.
+const fn flip_rank(sq: Square) -> Square {
+    Square(sq.0 ^ 56)
+}
+
+/// The square one step toward `color`'s promotion rank. The caller knows
+/// the square is not on that rank.
+const fn forward(color: Color, sq: Square) -> Square {
+    match color {
+        Color::White => Square(sq.0 + 8),
+        Color::Black => Square(sq.0 - 8),
+    }
+}
+
+/// The square one step back from `color`'s promotion rank.
+const fn backward(color: Color, sq: Square) -> Square {
+    forward(opposite(color), sq)
+}
+
+const fn opposite(color: Color) -> Color {
+    match color {
+        Color::White => Color::Black,
+        Color::Black => Color::White,
+    }
+}
+
+fn file_distance(a: Square, b: Square) -> i32 {
+    (i32::from(file_of(a)) - i32::from(file_of(b))).abs()
+}
+
+fn rank_distance(a: Square, b: Square) -> i32 {
+    (i32::from(rank_of(a)) - i32::from(rank_of(b))).abs()
+}
+
+/// The king's distance.
+fn distance(a: Square, b: Square) -> i32 {
+    file_distance(a, b).max(rank_distance(a, b))
+}
+
+/// The file mapped onto files a to d.
+const fn edge_file(file: u8) -> u8 {
+    if file < 4 { file } else { 7 - file }
+}
+
+fn opposite_colors(a: Square, b: Square) -> bool {
+    DARK_SQUARES.contains(a) != DARK_SQUARES.contains(b)
+}
+
+/// The ranks strictly ahead of `sq` for `color`.
+const fn forward_ranks(color: Color, sq: Square) -> Bitboard {
+    match color {
+        Color::White => Bitboard(!RANK_1.0 << (8 * rank_of(sq))),
+        Color::Black => Bitboard(!RANK_8.0 >> (8 * (7 - rank_of(sq)))),
+    }
+}
+
+/// The squares ahead of `sq` on its file, for `color`.
+const fn forward_file(color: Color, sq: Square) -> Bitboard {
+    Bitboard(forward_ranks(color, sq).0 & file_mask(file_of(sq)).0)
+}
+
+/// The files beside `sq`'s.
+const fn adjacent_files(sq: Square) -> Bitboard {
+    let file = file_mask(file_of(sq));
+    Bitboard(file.east().0 | file.west().0)
+}
+
+/// The squares ahead of `sq` on the files beside it.
+const fn pawn_attack_span(color: Color, sq: Square) -> Bitboard {
+    Bitboard(forward_ranks(color, sq).0 & adjacent_files(sq).0)
+}
+
+/// The squares ahead of `sq` on its file and the files beside it.
+const fn passed_pawn_span(color: Color, sq: Square) -> Bitboard {
+    Bitboard(forward_ranks(color, sq).0 & (adjacent_files(sq).0 | file_mask(file_of(sq)).0))
+}
+
+/// The set moved one rank toward `color`'s promotion rank.
+const fn up(color: Color, bb: Bitboard) -> Bitboard {
+    match color {
+        Color::White => bb.north(),
+        Color::Black => bb.south(),
+    }
+}
+
+/// The set moved one rank toward `color`'s first rank.
+const fn down(color: Color, bb: Bitboard) -> Bitboard {
+    up(opposite(color), bb)
+}
+
+/// The squares `color`'s pawns on `pawns` attack.
+const fn pawn_attacks(color: Color, pawns: Bitboard) -> Bitboard {
+    match color {
+        Color::White => Bitboard(pawns.north_west().0 | pawns.north_east().0),
+        Color::Black => Bitboard(pawns.south_west().0 | pawns.south_east().0),
+    }
+}
+
+/// The squares two of `color`'s pawns on `pawns` attack.
+const fn pawn_double_attacks(color: Color, pawns: Bitboard) -> Bitboard {
+    match color {
+        Color::White => Bitboard(pawns.north_west().0 & pawns.north_east().0),
+        Color::Black => Bitboard(pawns.south_west().0 & pawns.south_east().0),
+    }
+}
+
+/// The most advanced square of `bb` for `color`.
+fn frontmost(color: Color, bb: Bitboard) -> Square {
+    match color {
+        Color::White => bb.msb(),
+        Color::Black => bb.lsb(),
+    }
+}
+
+/// Both colours' men of a kind.
+fn pieces_of(board: &Board, piece: Piece) -> Bitboard {
+    board.pieces(Color::White, piece) | board.pieces(Color::Black, piece)
+}
+
+fn count(board: &Board, color: Color, piece: Piece) -> i32 {
+    board.pieces(color, piece).count_i32()
+}
+
+/// A count as the evaluation's integer.
+trait CountI32 {
+    fn count_i32(self) -> i32;
+}
+
+impl CountI32 for Bitboard {
+    fn count_i32(self) -> i32 {
+        crate::infra::to_i32(self.count())
+    }
+}

@@ -12,6 +12,7 @@
 //! evaluator single-pass and allocation-free.
 
 mod attacks;
+pub mod classical;
 pub(crate) mod endgame;
 mod initiative;
 mod king;
