@@ -36,6 +36,7 @@ impl Board {
             pawn_hash: 0,
             minor_hash: 0,
             non_pawn_hash: [0; 2],
+            psq: PsqSum::ZERO,
             checkers: Bitboard::EMPTY,
             history: Vec::new(),
         };
@@ -82,6 +83,7 @@ impl Board {
             pawn_hash: 0,
             minor_hash: 0,
             non_pawn_hash: [0; 2],
+            psq: PsqSum::ZERO,
             checkers: Bitboard::EMPTY,
             history: Vec::with_capacity(128),
         };
@@ -285,6 +287,7 @@ impl Board {
         let mut pawn_hash = 0u64;
         let mut minor_hash = 0u64;
         let mut non_pawn_hash = [0u64; 2];
+        let mut psq = PsqSum::ZERO;
 
         for index in 0..64u8 {
             let sq = Square(index);
@@ -294,6 +297,7 @@ impl Board {
             let bb = Bitboard::from(sq);
             pieces[color as usize * 6 + piece as usize] |= bb;
             occupancy[color as usize] |= bb;
+            psq.add(color, piece, sq);
             let piece_key = ZOBRIST.piece(color, piece, sq);
             hash ^= piece_key;
             match piece {
@@ -359,6 +363,12 @@ impl Board {
                     self.non_pawn_hash[i], non_pawn_hash[i]
                 ));
             }
+        }
+        if self.psq != psq {
+            return Err(format!(
+                "piece-square sum desynced: incremental {:?}, recomputed {psq:?}",
+                self.psq
+            ));
         }
         let checkers = self.calculate_checkers();
         if self.checkers != checkers {

@@ -13,6 +13,7 @@
 //! endgame rules (the ranks, files and distances a rule's conditions name),
 //! which say where a rule applies rather than weigh anything.
 
+use super::Score;
 use crate::board::Color;
 
 /// Declares the weight list as a struct of `[i32; N]` fields, so that each
@@ -548,20 +549,29 @@ impl std::ops::Deref for CompiledParams {
     }
 }
 
-/// The tables of the compiled-in weights, built at compile time.
-#[cfg(not(any(feature = "tune", feature = "texel", test)))]
-#[derive(Clone, Copy)]
-pub(super) struct CompiledPsq;
+/// The compiled-in weights' material and piece-square value of one man, by
+/// colour, piece and square, from White, its two halves side by side: the
+/// table the board keeps its [`PsqSum`](super::PsqSum) with, built at
+/// compile time.
+pub(super) static MAN_VALUES: [[[Score; 64]; 6]; 2] =
+    man_values(&build_psq(&ClassicalParams::DEFAULT));
 
-#[cfg(not(any(feature = "tune", feature = "texel", test)))]
-static COMPILED_PSQ: PsqTables = build_psq(&ClassicalParams::DEFAULT);
-
-#[cfg(not(any(feature = "tune", feature = "texel", test)))]
-impl std::ops::Deref for CompiledPsq {
-    type Target = PsqTables;
-
-    #[inline(always)]
-    fn deref(&self) -> &PsqTables {
-        &COMPILED_PSQ
+/// `psq` with each man's two halves side by side, one load apart.
+const fn man_values(psq: &PsqTables) -> [[[Score; 64]; 6]; 2] {
+    let mut men = [[[Score::ZERO; 64]; 6]; 2];
+    let mut color = 0;
+    while color < 2 {
+        let mut piece = 0;
+        while piece < 6 {
+            let mut sq = 0;
+            while sq < 64 {
+                men[color][piece][sq] =
+                    Score::new(psq.mg[color][piece][sq], psq.eg[color][piece][sq]);
+                sq += 1;
+            }
+            piece += 1;
+        }
+        color += 1;
     }
+    men
 }

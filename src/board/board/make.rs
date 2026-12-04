@@ -3,10 +3,11 @@
 
 use super::*;
 
-/// Whether unmake's piece changes toggle the derived keys as make's do.
-/// Unmake restores the keys from its record; debug builds also recompute
-/// them and check the record against the recomputation.
-const UNMAKE_RECOMPUTES_KEYS: bool = cfg!(debug_assertions);
+/// Whether unmake's piece changes update the derived keys and the
+/// piece-square sum as make's do. Unmake restores them from its record;
+/// debug builds also recompute them and check the record against the
+/// recomputation.
+const UNMAKE_RECOMPUTES_DERIVED: bool = cfg!(debug_assertions);
 
 impl Board {
     /// Apply a move in-place, computing the new checker set from scratch. The
@@ -55,6 +56,7 @@ impl Board {
         let old_pawn_hash = self.pawn_hash;
         let old_minor_hash = self.minor_hash;
         let old_non_pawn_hash = self.non_pawn_hash;
+        let old_psq = self.psq;
         let mut captured = 255;
 
         // Halfmove clock: reset on pawn move or capture; increment otherwise.
@@ -193,6 +195,7 @@ impl Board {
             pawn_hash: old_pawn_hash,
             minor_hash: old_minor_hash,
             non_pawn_hash: old_non_pawn_hash,
+            psq: old_psq,
             checkers: old_checkers,
         });
         self.checkers = match check_hint {
@@ -254,6 +257,7 @@ impl Board {
             pawn_hash: self.pawn_hash,
             minor_hash: self.minor_hash,
             non_pawn_hash: self.non_pawn_hash,
+            psq: self.psq,
             checkers: old_checkers,
         });
         self.checkers = Bitboard::EMPTY;
@@ -304,21 +308,21 @@ impl Board {
             // Fused ordinary relocation; mirrors the make-side path.
             debug_assert!(self.mailbox[to.index()] < 12);
             let p = self.occupant_type(to);
-            self.move_piece::<UNMAKE_RECOMPUTES_KEYS>(us, p, to, from);
+            self.move_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, p, to, from);
         } else {
             let moved_piece = if flags >= PROMO_KNIGHT {
                 // Promotion: remove the promo piece, restore a pawn
                 let promo = mv.promo_piece();
-                self.remove_piece::<UNMAKE_RECOMPUTES_KEYS>(us, promo, to);
+                self.remove_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, promo, to);
                 Piece::Pawn
             } else {
                 debug_assert!(self.mailbox[to.index()] < 12);
                 let p = self.occupant_type(to);
-                self.remove_piece::<UNMAKE_RECOMPUTES_KEYS>(us, p, to);
+                self.remove_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, p, to);
                 p
             };
 
-            self.add_piece::<UNMAKE_RECOMPUTES_KEYS>(us, moved_piece, from);
+            self.add_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, moved_piece, from);
         }
 
         // Restore captured piece
@@ -338,7 +342,7 @@ impl Board {
             } else {
                 to
             };
-            self.add_piece::<UNMAKE_RECOMPUTES_KEYS>(cap_color, cap_piece, cap_sq);
+            self.add_piece::<UNMAKE_RECOMPUTES_DERIVED>(cap_color, cap_piece, cap_sq);
         }
 
         // Undo castling rook move
@@ -349,8 +353,8 @@ impl Board {
                 } else {
                     (Square::H8, Square::F8)
                 };
-                self.remove_piece::<UNMAKE_RECOMPUTES_KEYS>(us, Piece::Rook, rook_to);
-                self.add_piece::<UNMAKE_RECOMPUTES_KEYS>(us, Piece::Rook, rook_from);
+                self.remove_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, Piece::Rook, rook_to);
+                self.add_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, Piece::Rook, rook_from);
             }
             CASTLE_QUEENSIDE => {
                 let (rook_from, rook_to) = if us == Color::White {
@@ -358,8 +362,8 @@ impl Board {
                 } else {
                     (Square::A8, Square::D8)
                 };
-                self.remove_piece::<UNMAKE_RECOMPUTES_KEYS>(us, Piece::Rook, rook_to);
-                self.add_piece::<UNMAKE_RECOMPUTES_KEYS>(us, Piece::Rook, rook_from);
+                self.remove_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, Piece::Rook, rook_to);
+                self.add_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, Piece::Rook, rook_from);
             }
             _ => {}
         }
@@ -367,12 +371,14 @@ impl Board {
         debug_assert!(
             self.pawn_hash == info.pawn_hash
                 && self.minor_hash == info.minor_hash
-                && self.non_pawn_hash == info.non_pawn_hash,
-            "unmake of {mv}: the recomputed derived keys differ from the undo record's"
+                && self.non_pawn_hash == info.non_pawn_hash
+                && self.psq == info.psq,
+            "unmake of {mv}: the recomputed derived values differ from the undo record's"
         );
         self.pawn_hash = info.pawn_hash;
         self.minor_hash = info.minor_hash;
         self.non_pawn_hash = info.non_pawn_hash;
+        self.psq = info.psq;
     }
 
     /// Toggle `key` into the pawn, minor-piece and non-pawn keys a piece of
@@ -386,17 +392,24 @@ impl Board {
         self.non_pawn_hash[color as usize] ^= key & non_pawn;
     }
 
-    /// Place a piece; `KEYS` toggles the derived keys too.
+    /// Place a piece; `DERIVED` updates the derived keys and the piece-square
+    /// sum too.
     #[inline(always)]
-    pub(super) fn add_piece<const KEYS: bool>(&mut self, color: Color, piece: Piece, sq: Square) {
+    pub(super) fn add_piece<const DERIVED: bool>(
+        &mut self,
+        color: Color,
+        piece: Piece,
+        sq: Square,
+    ) {
         let bb = Bitboard::from(sq);
         self.mailbox[sq.index()] = encode_piece(color, piece);
         self.pieces[color as usize * 6 + piece as usize] |= bb;
         self.occupancy[color as usize] |= bb;
         self.all_occ |= bb;
-        if KEYS {
+        if DERIVED {
             let piece_key = ZOBRIST.piece(color, piece, sq);
             self.toggle_derived_keys(color, piece, piece_key);
+            self.psq.add(color, piece, sq);
         }
     }
 
@@ -406,7 +419,7 @@ impl Board {
     /// `QUIET` moves. The combined from/to mask and paired key are exactly the
     /// XOR of [`Board::remove_piece`] and [`Board::add_piece`].
     #[inline(always)]
-    fn move_piece<const KEYS: bool>(
+    fn move_piece<const DERIVED: bool>(
         &mut self,
         color: Color,
         piece: Piece,
@@ -421,23 +434,26 @@ impl Board {
         self.pieces[color as usize * 6 + piece as usize] ^= mask;
         self.occupancy[color as usize] ^= mask;
         self.all_occ ^= mask;
-        if KEYS {
+        if DERIVED {
             let key = ZOBRIST.piece(color, piece, from) ^ ZOBRIST.piece(color, piece, to);
             self.toggle_derived_keys(color, piece, key);
+            self.psq.relocate(color, piece, from, to);
         }
     }
 
-    /// Lift a piece; `KEYS` toggles the derived keys too.
+    /// Lift a piece; `DERIVED` updates the derived keys and the piece-square
+    /// sum too.
     #[inline(always)]
-    fn remove_piece<const KEYS: bool>(&mut self, color: Color, piece: Piece, sq: Square) {
+    fn remove_piece<const DERIVED: bool>(&mut self, color: Color, piece: Piece, sq: Square) {
         let bb = Bitboard::from(sq);
         self.mailbox[sq.index()] = NO_PIECE;
         self.pieces[color as usize * 6 + piece as usize] ^= bb;
         self.occupancy[color as usize] ^= bb;
         self.all_occ ^= bb;
-        if KEYS {
+        if DERIVED {
             let piece_key = ZOBRIST.piece(color, piece, sq);
             self.toggle_derived_keys(color, piece, piece_key);
+            self.psq.remove(color, piece, sq);
         }
     }
 

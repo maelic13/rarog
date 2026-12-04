@@ -3,6 +3,7 @@
 /// Uses 12 bitboards (one per color×piece), two occupancy bitboards, and an
 /// incremental Zobrist hash.  Make/unmake are performed in-place with an
 /// internal history stack — no full-struct copies needed.
+use crate::eval::classical::PsqSum;
 use crate::infra;
 use std::fmt;
 
@@ -95,6 +96,8 @@ struct UnmakeInfo {
     pawn_hash: u64,
     minor_hash: u64,
     non_pawn_hash: [u64; 2],
+    /// The piece-square sum before the move, restored as the keys are.
+    psq: PsqSum,
     checkers: Bitboard,
 }
 
@@ -104,8 +107,8 @@ struct UnmakeInfo {
 /// and the compact `UnmakeInfo` over copying per-ply state. Both decisions are
 /// footprint arguments, so the footprint is guarded rather than left to drift:
 ///
-/// - `Board` is bounded at 272 bytes: 264 of position and keys and room for
-///   one more 8-byte derived value. The six-board variant would save 48, and
+/// - `Board` is bounded at 272 bytes: 264 of position and keys, and the
+///   evaluation's piece-square sum. The six-board variant would save 48, and
 ///   at 272 against 224 each still spans the cache lines it spanned at 264
 ///   against 216, five and four, while the extra mask would land on every
 ///   `pieces()` call site, over a hundred of them in evaluation.
@@ -200,6 +203,10 @@ pub struct Board {
     pawn_hash: u64,
     minor_hash: u64,
     non_pawn_hash: [u64; 2],
+    /// The evaluation's material and piece-square sum, kept as the derived
+    /// keys are: a move changes two to four of its terms, and the
+    /// evaluation reads it at every call.
+    psq: PsqSum,
     checkers: Bitboard,
     history: Vec<UnmakeInfo>,
 }
@@ -256,6 +263,7 @@ impl Clone for Board {
             pawn_hash: self.pawn_hash,
             minor_hash: self.minor_hash,
             non_pawn_hash: self.non_pawn_hash,
+            psq: self.psq,
             checkers: self.checkers,
             history,
         }
@@ -641,6 +649,15 @@ impl Board {
     #[inline(always)]
     pub fn non_pawn_key(&self, color: Color) -> u64 {
         self.non_pawn_hash[color as usize]
+    }
+
+    /// The compiled-in weights' material and piece-square sum, from White.
+    /// The builds whose weights change sum every man instead, so they have
+    /// it only in their tests.
+    #[cfg(any(not(any(feature = "tune", feature = "texel")), test))]
+    #[inline(always)]
+    pub(crate) fn psq_sum(&self) -> PsqSum {
+        self.psq
     }
 }
 

@@ -36,7 +36,7 @@ use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
 use crate::board::{Bitboard, Board, Color, Piece, Square};
 use material::MaterialEntry;
 #[cfg(not(any(feature = "tune", feature = "texel", test)))]
-use params::{CompiledParams, CompiledPsq};
+use params::CompiledParams;
 #[cfg(any(feature = "tune", feature = "texel", test))]
 use params::{PsqTables, build_psq};
 use pawns::PawnEntry;
@@ -75,10 +75,6 @@ pub struct ClassicalValue {
 type Weights = CompiledParams;
 #[cfg(any(feature = "tune", feature = "texel", test))]
 type Weights = ClassicalParams;
-#[cfg(not(any(feature = "tune", feature = "texel", test)))]
-type Psq = CompiledPsq;
-#[cfg(any(feature = "tune", feature = "texel", test))]
-type Psq = Box<PsqTables>;
 
 /// One thread's classical evaluator: its pawn and material tables and its
 /// weights. The tables are made with the evaluator and an evaluation
@@ -90,7 +86,10 @@ pub struct ClassicalEvaluator {
     pawns: Vec<PawnEntry>,
     material: Vec<MaterialEntry>,
     params: Weights,
-    psq: Psq,
+    /// The material and piece-square tables of weights that can change; a
+    /// production build reads the sum the board keeps instead.
+    #[cfg(any(feature = "tune", feature = "texel", test))]
+    psq: Box<PsqTables>,
     /// The lazy exit's threshold: the weights' `lazy_threshold` until the
     /// search sets its `LazyMargin`, in these units.
     lazy_threshold: i32,
@@ -98,23 +97,19 @@ pub struct ClassicalEvaluator {
 
 impl Default for ClassicalEvaluator {
     fn default() -> Self {
-        #[cfg(any(feature = "tune", feature = "texel", test))]
-        let (params, psq) = {
-            #[cfg(feature = "tune")]
-            let params = ClassicalParams::load_from_env();
-            #[cfg(not(feature = "tune"))]
-            let params = ClassicalParams::DEFAULT;
-            let psq = Box::new(build_psq(&params));
-            (params, psq)
-        };
+        #[cfg(feature = "tune")]
+        let params = ClassicalParams::load_from_env();
+        #[cfg(all(any(feature = "texel", test), not(feature = "tune")))]
+        let params = ClassicalParams::DEFAULT;
         #[cfg(not(any(feature = "tune", feature = "texel", test)))]
-        let (params, psq) = (CompiledParams, CompiledPsq);
+        let params = CompiledParams;
         Self {
             pawns: vec![PawnEntry::EMPTY; pawns::TABLE_SIZE],
             material: vec![MaterialEntry::EMPTY; material::TABLE_SIZE],
             lazy_threshold: params.lazy_threshold[0],
+            #[cfg(any(feature = "tune", feature = "texel", test))]
+            psq: Box::new(build_psq(&params)),
             params,
-            psq,
         }
     }
 }
@@ -191,7 +186,13 @@ impl ClassicalEvaluator {
             };
         }
 
-        let mut score = at_scale(p, family::MATERIAL, psq_score(board, &self.psq))
+        // The board keeps the compiled-in weights' sum; weights that can
+        // change are summed over every man.
+        #[cfg(not(any(feature = "tune", feature = "texel", test)))]
+        let psq = board.psq_sum().0;
+        #[cfg(any(feature = "tune", feature = "texel", test))]
+        let psq = psq_score(board, &self.psq);
+        let mut score = at_scale(p, family::MATERIAL, psq)
             + at_scale(
                 p,
                 family::IMBALANCE,
@@ -282,8 +283,9 @@ fn from_side_to_move(board: &Board, value: i32) -> i32 {
     }
 }
 
-/// The material and piece-square sum, from White.
-fn psq_score(board: &Board, psq: &params::PsqTables) -> Score {
+/// The material and piece-square sum over every man, from White.
+#[cfg(any(feature = "tune", feature = "texel", test))]
+fn psq_score(board: &Board, psq: &PsqTables) -> Score {
     let mut score = Score::ZERO;
     for color in [Color::White, Color::Black] {
         for piece in Piece::ALL {
@@ -432,6 +434,36 @@ impl Div<i32> for Score {
     type Output = Self;
     fn div(self, rhs: i32) -> Self {
         Self::new(self.mg / rhs, self.eg / rhs)
+    }
+}
+
+/// The material and piece-square sum of the compiled-in weights, from White,
+/// which the board keeps as men are placed, lifted and moved: a move changes
+/// two to four of its terms, and the evaluation reads it at every call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct PsqSum(Score);
+
+impl PsqSum {
+    /// No men.
+    pub(crate) const ZERO: Self = Self(Score::ZERO);
+
+    /// A man placed on `sq`.
+    #[inline(always)]
+    pub(crate) fn add(&mut self, color: Color, piece: Piece, sq: Square) {
+        self.0 += params::MAN_VALUES[color as usize][piece as usize][sq.index()];
+    }
+
+    /// A man lifted from `sq`.
+    #[inline(always)]
+    pub(crate) fn remove(&mut self, color: Color, piece: Piece, sq: Square) {
+        self.0 -= params::MAN_VALUES[color as usize][piece as usize][sq.index()];
+    }
+
+    /// A man moved from `from` to the empty `to`.
+    #[inline(always)]
+    pub(crate) fn relocate(&mut self, color: Color, piece: Piece, from: Square, to: Square) {
+        let men = &params::MAN_VALUES[color as usize][piece as usize];
+        self.0 += men[to.index()] - men[from.index()];
     }
 }
 
@@ -627,5 +659,58 @@ trait CountI32 {
 impl CountI32 for Bitboard {
     fn count_i32(self) -> i32 {
         crate::infra::to_i32(self.count())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::board::Move;
+
+    /// The sum the board keeps is the sum over every man of the compiled-in
+    /// weights, after every move made and unmade to depth 3 from positions
+    /// with castling, en passant, promotions and captures of every kind.
+    #[test]
+    fn the_kept_piece_square_sum_is_the_full_sum() {
+        let tables = build_psq(&ClassicalParams::DEFAULT);
+        let fens = [
+            crate::board::STARTING_FEN,
+            "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+            "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+            "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P1q1/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+            "rnbqkb1r/pp1p1ppp/5n2/2pPp3/8/8/PPP1PPPP/RNBQKBNR w KQkq e6 0 4",
+        ];
+        let mut positions = 0;
+        for fen in fens {
+            let mut board = Board::from_fen(fen).expect("a test position");
+            positions += walk(&mut board, &tables, 3);
+        }
+        assert!(
+            positions > 100_000,
+            "the walk reached {positions} positions"
+        );
+    }
+
+    /// Checks the sum at every position below `board` to `depth`, and again
+    /// after each unmake; the number of positions checked.
+    fn walk(board: &mut Board, tables: &PsqTables, depth: u32) -> u64 {
+        assert_eq!(
+            board.psq_sum().0,
+            psq_score(board, tables),
+            "{}",
+            board.to_fen()
+        );
+        if depth == 0 {
+            return 1;
+        }
+        let moves: Vec<Move> = board.generate_legal_moves();
+        let mut positions = 1;
+        for mv in moves {
+            board.make_move(mv);
+            positions += walk(board, tables, depth - 1);
+            board.unmake_move(mv);
+            assert_eq!(board.psq_sum().0, psq_score(board, tables), "after {mv}");
+        }
+        positions
     }
 }
