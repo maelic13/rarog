@@ -7,7 +7,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 - Disposition: observation — B.0's corpus leaves six of `sf_11`'s drawing rules unrun; a tracked fixture of 6,081 positions runs every line and branch a pool of 356,719 does; `sf_11`'s evaluation reads the halfmove clock, and handing it clock 0 takes the kernel's `bench 13` on it from 9.9 times the head's to 1.36 times, while on the 200 game positions the tail RAR-O13 saw shrinks and does not go.
 - **Research question:** PLAN held the port to the bridge's `donor-parity` table on B.0's 10,039 positions. Does that table exercise the donor's evaluation, and is the function it defines one Rarog's evaluator may compute?
 - **Inputs:**
-  - Stockfish at tag `sf_11` (`c3483fa9a7d7c0ffa9fcc32b467ca844cfb63790`), read from `D:\code\stockfish`; its release binary `stockfish-11-x64-bmi2.exe` (`271B62DC…`).
+  - Stockfish at tag `sf_11` (`c3483fa9`; `tools/donor-eval/build_terms.sh` holds the full hash), read from `D:\code\stockfish`; its release binary `stockfish-11-x64-bmi2.exe` (`271B62DC…`).
   - B.0's corpus `local/tools/results/b0-20260913/scale_corpus.txt` (`783A2E5B…`, 10,040 positions, one in check); the kernel's game rows `local/analysis/artifacts/e40-2026-11-24/rows-s139.txt` (`901EF761…`, RAR-S139's games) and the donor arm's `rows-o13-sf11.txt` (`918F3B78…`, RAR-O13's).
   - The bridge DLL RAR-O13 recorded, `sf11_eval.dll` (`DE5387D5…`), and the bridge built at `ed73c361` with and without `clock0`; the head built at the same commit. All `pext`, not PGO, `rustc 1.100.1`.
 - **Instruments** (`tools/donor-eval/README.md`, *The port's parity table*, has the recipe):

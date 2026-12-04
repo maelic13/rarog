@@ -97,7 +97,8 @@ leaf continues here, this is the mapping; everything else is history.
   switch (E.4.4.2, new), then the cost, the tune and the gate as E.4.4.3
   to E.4.4.5, rule 8's paired run opening E.4.4.4. No game was played:
   RAR-O13's `sf_11` arm ran the clock-reading function, and nothing yet
-  says what the clock-0 function scores.
+  says what the clock-0 function scores. RAR-O14, registered the same
+  day, reads it at equal nodes before the port is written.
 
 - **2026-12-04 — Rarog 2.8.0 released (maintainer decision 2026-12-03),
   an unscheduled release at Phase E's start.** It carries everything on

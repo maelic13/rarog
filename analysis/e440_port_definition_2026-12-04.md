@@ -144,14 +144,17 @@ Run (RAR-E76): the coverage of B.0's corpus and of a candidate pool; the
 clock's effect on values; the clock's effect on the kernel's tree, on the
 bench and on the 200 game positions; the donor's symmetry.
 
-Not run, and not required before the port:
+Not run, the maintainer's:
 
 1. *The `clock0` bridge against the head at equal nodes,* 2,000 games, as
-   RAR-O13 read the clock-reading arm. It would say before the port is
-   written whether H1 keeps RAR-O13's gain. It changes the decision only
-   if it reads under E.0's +25, which the trees make unlikely, and rule
-   8's paired run reads the same function natively after the switch. The
-   maintainer may run it while the port is written; nothing waits on it.
+   RAR-O13 read the clock-reading arm: **RAR-O14, registered 2026-12-04
+   with this packet's close.** It says before the port is written whether
+   H1 keeps RAR-O13's gain. It changes the decision only if it reads
+   under E.0's +25, which the trees make unlikely; but it costs half an
+   hour against the sessions the port costs, it is the only game evidence
+   for the function the port computes, and it cannot share the host with
+   an implementation session. It is therefore read first, and E.4.4.1 is
+   held for it unless the maintainer starts the port without it.
 2. *Rule 8's unfitted paired run,* the port against the head on the
    clock, after the switch and the cost step. It clears the unit for its
    fit and re-bases the prior. It is E.4.4.4's first read.
@@ -164,6 +167,8 @@ own registration freezes its number.
 - At the switch the port's `bench 13` is 5,009,058 and its `bench 11`
   1,303,042. This is an acceptance rule, not a forecast: any other number
   is a defect.
+- The `clock0` bridge against the head at equal nodes: +78, 80% band
+  [+62, +94], frozen in RAR-O14 with its basis.
 - The unfitted port against the head at `3+0.03`: about +60, 80% band
   [+30, +90]. Basis: RAR-O13's +68.8 ± 10.4 on the clock for `sf_16`
   through the bridge and +74.4 at equal nodes for `sf_11`; the clock-0
@@ -175,6 +180,8 @@ own registration freezes its number.
 
 ## Falsifiers and stop conditions
 
+- RAR-O14 under +25 at equal nodes: the port is not written and the unit
+  returns to the maintainer (the registration's rule).
 - Parity not reached on the fixture, the pool or the tree check: the
   unit stops (PLAN, E.4.4).
 - A contract test the port cannot pass as written (symmetry, clock
@@ -189,7 +196,9 @@ own registration freezes its number.
 ## Decision
 
 **E.4.4.1 was not ready on 2026-12-03, and is `READY_FOR_IMPLEMENTATION`
-now, on the handoff below.** Three things changed:
+now, on the handoff below, with one read before its first commit**
+(RAR-O14: under +25 at equal nodes the port is not written). Three things
+changed:
 
 1. *The function.* The port equals `sf_11`'s `Eval::evaluate` at contempt
    0 and halfmove clock 0. This is the one change to the semantics the
@@ -210,7 +219,7 @@ now, on the handoff below.** Three things changed:
 ### The function, for both leaves
 
 - `D(position)`: `sf_11`'s `Eval::evaluate` (tag `sf_11`,
-  `c3483fa9a7d7c0ffa9fcc32b467ca844cfb63790`) with contempt 0 and
+  `c3483fa9`; `tools/donor-eval/build_terms.sh` holds the full hash) with contempt 0 and
   `rule50_count() == 0`, from the side to move, in the donor's units, for
   every position not in check. At clock 0 the general scale factor is
   the donor's plus 3: `(0 - 12) / 4` truncates to −3.
