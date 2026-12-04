@@ -68,9 +68,47 @@ leaf continues here, this is the mapping; everything else is history.
 | D.7.7 (the gate), D.7.8 (the problem review), D.7.9 (adoption), D.7.10 (Stockfish's form), as numbered from 2026-11-13 to 2026-11-19 | D.7.13; D.7.8's repairs and the review of D.6 after D.7; D.7.14, the classic kernel's deletion being D.7.7; D.7.15 | renumbered 2026-11-19 (maintainer decisions on `analysis/d7_audit_2026-11-19.md`) so that D.7's open steps run in ascending order: the deletion, the audit's repairs, clock use, the pre-fit read, the finishing fit, the score's calibration, the gate, adoption, the fallback; records written before that date keep the old numbers |
 | D.6.28 (clock use) | D.7.9 | moved 2026-11-19 with its text (maintainer decision): a time manager changed after the fit would move the fit's baseline, and its constants join the fit's surface |
 | D.7.8.7 (correction tables shared between threads) | D.13 | moved 2026-11-20 with its card (maintainer decision): thread work that leaves one thread's play unchanged, built after D.7; the number is retired |
+| E.1 (the attribution checkpoint), E.2 (the four-engine target gate), E.3.4 (the release cut), as numbered until 2026-12-03 | E.12.1, E.12.2, E.12.3 | renumbered 2026-12-03 (maintainer direction: Phase E's largest expected gains first, and the phase done whole before its release) when the phase's release was placed at its end; E.12.1 was rewritten as the release's checkpoint, each read with its use, and E.3 closed as the release machinery. For some hours of that day, on the branch only, they were E.6.1 to E.6.3, a release after the rebuild's gate; no step is numbered E.6. A record written before that date keeps the old number |
+| E.4.1 (the tuner before any fit), E.4.2 (endgame knowledge), E.4.5 (the fitting method), E.5 (the kernel's mechanisms priced), as numbered until 2026-12-03 | E.9.2, E.8, E.9.1, E.7 | renumbered 2026-12-03 into Phase E's order of work, by expected gain after the rebuild; E.4.2's Syzygy screen and its scale candidates run in E.4.4.3; `analysis/d21_review_2026-12-01.md` names E.5 and RAR-E75 names E.4.2 |
+| E.4.3 (the king-danger index rebuilt in the donor's structure) | E.4.4.1 | folded 2026-12-03 on E.4.0's decision (2026-11-24): the port carries the donor's attack maps and danger index, and EVAL-13's regulariser is a candidate in E.9.3; its text is `docs/PLAN.md` at `f7ee461`; the number is retired |
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-04 — Rarog 2.8.0 released (maintainer decision 2026-12-03),
+  an unscheduled release at Phase E's start.** It carries everything on
+  `master` since 2.7.0, to `f7ee461` (PR #32): the compact kernel D.7
+  adopted and Phase D's repairs; `rustc 1.100.1`; fingerprint 3,694,298
+  / EBF 2.324. The registered reads against 2.7.0 passed 2.4.0's rule
+  (RAR-M94): +83.0 ± 9.0 Elo at `3+0.03`, +67.9 ± 11.6 at `10+0.1` and
+  +96.6 ± 12.3 at four threads, each inside its predicted band; the
+  with-tables activation read passed (RAR-S144). The first launch was
+  refused before any game by the harness's compiler check, and 2.7.0 was
+  rebuilt with the same compiler as the head. The release branch moved
+  the version to 2.8.0 and dated the changelog. Phase E follows from the
+  release commit, E.4.4 first.
+
+- **2026-12-03 — Phase E opened, re-ordered and re-numbered; the goal
+  set at its end.** By the maintainer's direction (the largest expected
+  gains first; the phase done whole before its release; it ends above
+  Stockfish 16's hand-crafted evaluation and first among hand-crafted
+  engines), Phase E's open steps were put in their order of work:
+  E.4.4, the evaluation rebuilt in `sf_11`'s form, first; E.7, the
+  kernel's mechanisms priced (E.5 until then); E.8, endgame knowledge
+  beside the donor's (E.4.2); E.9, the evaluation fitted (E.4.5 and
+  E.4.1), with a new leaf, E.9.4, for the constants no static fit
+  reaches, tuned by games; E.10, the search's closing fit, new; E.11,
+  the hand-crafted gate, new; and E.12, the phase's release (E.1, E.2
+  and E.3.4). E.4.3 folded into E.4.4.1, and E.3 closed as the release
+  machinery it was since 2026-11-04. 2.8.0 is to be cut from the head
+  at the phase's start, unscheduled and without a roadmap step, as
+  2.7.0 was, and nothing is released inside the phase. The order
+  replaces "classical work resumes after the release" (maintainer
+  decisions 2026-10-22, 2026-11-24 and 2026-11-26). The steps' bands,
+  summed at their middles, end about 13 Elo below Stockfish 16 HCE,
+  inferred and not measured, and PLAN says so. The same change names
+  `f7ee461` (PR #32, Rust 1.100.1) as `master`'s landed state and
+  drops the hold on the three `oracle/*` tags, which are gone from the
+  remote and from this clone (checked 2026-12-03).
 - **2026-12-03 — Phase D closed; D.18 done.** By the maintainer's word
   D.18 closed `DONE` the day its work was done, with three things of its
   own left as holds in PLAN: the three `oracle/*` tags, deleted by the

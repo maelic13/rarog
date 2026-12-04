@@ -41,10 +41,11 @@ it there.
 On 2026-11-21 the adopted kernel is **96.6 below** it in the same field,
 pinned at RAR-M89's ratings, and **−100.6** [−119.4, −82.3] head to head
 (RAR-M90).
-The maintainer may change the target later. It sets the direction; E.2's
-gate below is unchanged until the maintainer replaces it.
+Since 2026-12-03 it is Phase E's end (maintainer): Rarog above it and
+first among hand-crafted engines, gated at E.11. The four-engine gate
+below is unchanged; it is E.12.2 (E.2 until 2026-12-03).
 
-**The classical target gate (E.2).** Colosseum rating tournament, the
+**The classical target gate (E.12.2).** Colosseum rating tournament, the
 maintainer's fixed pool with Houdini 3 added, `3+0.03`, UHO book, no
 adjudication, at least 400 games per pair, measured **both at 1 thread and at
 4 threads**. The gate is met when Rarog's head-to-head score against each of
@@ -67,7 +68,7 @@ top 100, established by CCRL's own testing after a public release.
 | Evaluation deficit with the same search | Stockfish's classical HCE beats Rarog's frozen evaluation inside Stockfish's search by **+99.2 ± 16.6 Elo at equal nodes** (RAR-O07, 2026-10-21), from +181.7 ± 19.0 at Phase C's start (RAR-O05) | RAR-O05, RAR-O07 |
 | Speed | **3.19 MNPS pooled median** at bench 13, PGO pext 1T, ±0.2% instrument resolution (best-of 3.21, which is the 3.22 previously recorded); Basilisk 3.71; board work 24% of time, evaluation 29%, search loop 23% | RAR-M48; RAR-M36, RAR-M44 |
 | Conversion | **88 draws and 19 losses** after holding a piece-up advantage for 12+ plies, in 3,600 games against the six HCE-era engines on the **2.4.0 release** games — 24.4 and 5.3 per 1,000, unchanged from the 2026-09-04 pool's 57/12 in 2,400 (23.8 and 5.0). Basilisk 1.9.3 in the same tournament: 94 and 12. **RAR-M47's surplus-over-Basilisk reading is not reproduced and is retired**; the stable finding is Rarog's own rate, 80 of the 88 draws by fifty-move or repetition with material in hand; a third independent sample reads 24.2 and 3.3 per 1,000 (RAR-M54, 1,200 games against the same six) | RAR-M49 (release re-read, tournament `5e539523`); RAR-M54 (Super Rating Tournament, 42 engines); instrument RAR-M47 |
-| Fingerprint | `bench 13` **3,694,298 / EBF 2.324** at engine source `64993ff`, on `master` as `b862256` since PR #21 (2026-11-23), as `9195663` since PR #22 and as `70ac02e` since PR #23 (2026-11-24, no behaviour change), as `db51df6` since PR #24 (2026-11-27: the tablebase option repairs and Linux large pages, the fingerprint unchanged), as `7b9e9d8` since PR #25 (2026-11-30: the search code and the clock made Rarog's own, the fingerprint unchanged), as `f474222` since PR #26 (2026-12-01: the exchange test and unmake made faster, the fingerprint unchanged), as `44671dc` since PR #27 (2026-12-01: the correction tables shared between threads, one thread unchanged, the fingerprint unchanged), as `0c0e9ec` since PR #28 (2026-12-01: release archives, the search unchanged), and as `4c91371` since PR #29 (2026-12-01: three removals of unread or twice-computed work, the fingerprint unchanged), as `60b37dd` since PR #30 (2026-12-02: D.22's read, documentation only, the fingerprint unchanged), and as `e81a366` since PR #31 (2026-12-03: the tree pruned, no engine input changed) (D.6.29: quiescence scores a stalemate in Stockfish's narrow form, kept by RAR-S139 on the maintainer's decision); before it 3,374,901 / EBF 2.316 at engine source `91bc561` since 2026-11-22 (D.6.7: the ply cap at the donor's 240, its score bands with it, kept by RAR-S138); before it 3,390,842 / EBF 2.317 at engine source `16f93cb`, on `master` as `94d7f72` since PR #20 (2026-11-22) (D.7.11.8: RAR-S135's centres at 2,000 baked into the kernel's seeds; before it 3,320,355 / EBF 2.317 at `4271031`, D.7.8.3: the root ordered by the kernel's own scorer, kept by RAR-S132; before it 3,348,508 / EBF 2.329 at `e363908`, D.7.8.2: quiescence and evaluation-only entries at the donor's depth, kept by RAR-S131; before it 3,278,226 / EBF 2.313 at `e63b652`, D.7.8.1: ProbCut's exchange bar at the donor's scale, RAR-S130; before it 3,488,485 / EBF 2.336 at `d23b9cf`, D.7.7: the classic kernel deleted, the compact kernel's fingerprint since D.7.6.2, `73966eb`, unchanged; before it the classic kernel's 9,067,595 / EBF 2.479 at `9d7b42f`, D.6.31: a count is a move made, the null move not counted, as Stockfish and Reckless count, RAR-S125; before it 8,935,848 / EBF 2.480 at `0814689`, D.6.30: a proven win kept against a later iteration, repair case 1, `analysis/d630_mate_screen_2026-11-13.md`; before it 9,077,016 / EBF 2.481 at `ba1d2cd`, D.6.8: each position counted once, RAR-S124; before it 11,477,040 / EBF 2.537 at `aee0b3b`, on `master` as `89b4a92`, PR #17, D.6.7: every line bounded at twice the iteration's depth, RAR-S122; before it 13,038,236 / EBF 2.540 at `ee0b3e4`, D.6.2: quiescence and ProbCut generate the quiet queen promotion, RAR-S108; before that 11,946,003 / EBF 2.547 at `72c4e60`, D.6.1: castling classed quiet, RAR-S107; before that 15,625,852 / EBF 2.563 at `1450340`, D.5.5: `Hash` at any size moved every slot, RAR-S106; before that 14,749,043 / EBF 2.564 at `3a16fbb`, D.6.15: a draw verdict takes no correction; before that 13,987,223 / EBF 2.565 at `9fb525e`, C.10's search tune on the frozen evaluation; `rustc 1.100.1` on `rust-1.100.1` since 2026-12-03, the same instructions as 1.100.0, RAR-P74; `rustc 1.100.0` since 2026-11-13, RAR-P58) | RAR-S105, RAR-P58, RAR-P74 |
+| Fingerprint | `bench 13` **3,694,298 / EBF 2.324** at engine source `64993ff`, on `master` as `b862256` since PR #21 (2026-11-23), as `9195663` since PR #22 and as `70ac02e` since PR #23 (2026-11-24, no behaviour change), as `db51df6` since PR #24 (2026-11-27: the tablebase option repairs and Linux large pages, the fingerprint unchanged), as `7b9e9d8` since PR #25 (2026-11-30: the search code and the clock made Rarog's own, the fingerprint unchanged), as `f474222` since PR #26 (2026-12-01: the exchange test and unmake made faster, the fingerprint unchanged), as `44671dc` since PR #27 (2026-12-01: the correction tables shared between threads, one thread unchanged, the fingerprint unchanged), as `0c0e9ec` since PR #28 (2026-12-01: release archives, the search unchanged), and as `4c91371` since PR #29 (2026-12-01: three removals of unread or twice-computed work, the fingerprint unchanged), as `60b37dd` since PR #30 (2026-12-02: D.22's read, documentation only, the fingerprint unchanged), as `e81a366` since PR #31 (2026-12-03: the tree pruned, no engine input changed), and as `f7ee461` since PR #32 (2026-12-03: Rust 1.100.1, the fingerprint unchanged) (D.6.29: quiescence scores a stalemate in Stockfish's narrow form, kept by RAR-S139 on the maintainer's decision); before it 3,374,901 / EBF 2.316 at engine source `91bc561` since 2026-11-22 (D.6.7: the ply cap at the donor's 240, its score bands with it, kept by RAR-S138); before it 3,390,842 / EBF 2.317 at engine source `16f93cb`, on `master` as `94d7f72` since PR #20 (2026-11-22) (D.7.11.8: RAR-S135's centres at 2,000 baked into the kernel's seeds; before it 3,320,355 / EBF 2.317 at `4271031`, D.7.8.3: the root ordered by the kernel's own scorer, kept by RAR-S132; before it 3,348,508 / EBF 2.329 at `e363908`, D.7.8.2: quiescence and evaluation-only entries at the donor's depth, kept by RAR-S131; before it 3,278,226 / EBF 2.313 at `e63b652`, D.7.8.1: ProbCut's exchange bar at the donor's scale, RAR-S130; before it 3,488,485 / EBF 2.336 at `d23b9cf`, D.7.7: the classic kernel deleted, the compact kernel's fingerprint since D.7.6.2, `73966eb`, unchanged; before it the classic kernel's 9,067,595 / EBF 2.479 at `9d7b42f`, D.6.31: a count is a move made, the null move not counted, as Stockfish and Reckless count, RAR-S125; before it 8,935,848 / EBF 2.480 at `0814689`, D.6.30: a proven win kept against a later iteration, repair case 1, `analysis/d630_mate_screen_2026-11-13.md`; before it 9,077,016 / EBF 2.481 at `ba1d2cd`, D.6.8: each position counted once, RAR-S124; before it 11,477,040 / EBF 2.537 at `aee0b3b`, on `master` as `89b4a92`, PR #17, D.6.7: every line bounded at twice the iteration's depth, RAR-S122; before it 13,038,236 / EBF 2.540 at `ee0b3e4`, D.6.2: quiescence and ProbCut generate the quiet queen promotion, RAR-S108; before that 11,946,003 / EBF 2.547 at `72c4e60`, D.6.1: castling classed quiet, RAR-S107; before that 15,625,852 / EBF 2.563 at `1450340`, D.5.5: `Hash` at any size moved every slot, RAR-S106; before that 14,749,043 / EBF 2.564 at `3a16fbb`, D.6.15: a draw verdict takes no correction; before that 13,987,223 / EBF 2.565 at `9fb525e`, C.10's search tune on the frozen evaluation; `rustc 1.100.1` on `master` since 2026-12-03 (PR #32), the same instructions as 1.100.0, RAR-P74; `rustc 1.100.0` from 2026-11-13, RAR-P58) | RAR-S105, RAR-P58, RAR-P74 |
 
 Both halves of the engine have room of the same order. The search half is
 attacked first because it is the larger measured single item, because a
@@ -87,13 +88,14 @@ classical stage.
 | Programme | Measured deficit | Planned recovery | Basis |
 |---|---:|---:|---|
 | B search | 251 equal-time (247.97, RAR-O03) | 120–200 | selectivity explains 272; a Reckless-shaped stack fitted locally. **Measured at B.9: 272 ± 14 recovered**, G(0) −247.97 → +24.24 ± 8.01 (RAR-O04): above the band, the head beats the oracle |
-| C evaluation | 182 same-search at equal nodes, 266 at equal time (RAR-O05; RAR-O02's 329 was the 2.3.2 evaluation); 129 at equal nodes after C.3 (RAR-O06); **99 at C.11 (RAR-O07)** | 100–160 | six families, whole-surface refits, endgame conversion. **C.0 (2026-10-05):** C.0's screen supports two family clusters (king safety, winnability and scale), not six, and its prior for the family clusters together is 30–90 (`analysis/eval_programme_2026-10-05.md`). **C.3.6 (2026-10-09):** C.2's refit and C.3's king unit closed 52 ± 26 of the 182 in the same search (RAR-O06); one reading does not split them, and the refit is not a family cluster. The band is corrected at C.11 by RAR-O07's measurement (registered 2026-10-11), never by an estimate. **Measured at C.11 (RAR-O07, 2026-10-21): 82.5 ± 25.2 recovered at equal nodes**, +181.7 → +99.2 ± 16.6: below the planned 100–160 and in the upper half of C.0's 30–90 prior for the family clusters; Rarog's own strength gain over Phase C is read by C.11's pool gauntlet and E.1, not by this meter |
+| C evaluation | 182 same-search at equal nodes, 266 at equal time (RAR-O05; RAR-O02's 329 was the 2.3.2 evaluation); 129 at equal nodes after C.3 (RAR-O06); **99 at C.11 (RAR-O07)** | 100–160 | six families, whole-surface refits, endgame conversion. **C.0 (2026-10-05):** C.0's screen supports two family clusters (king safety, winnability and scale), not six, and its prior for the family clusters together is 30–90 (`analysis/eval_programme_2026-10-05.md`). **C.3.6 (2026-10-09):** C.2's refit and C.3's king unit closed 52 ± 26 of the 182 in the same search (RAR-O06); one reading does not split them, and the refit is not a family cluster. The band is corrected at C.11 by RAR-O07's measurement (registered 2026-10-11), never by an estimate. **Measured at C.11 (RAR-O07, 2026-10-21): 82.5 ± 25.2 recovered at equal nodes**, +181.7 → +99.2 ± 16.6: below the planned 100–160 and in the upper half of C.0's 30–90 prior for the family clusters; Rarog's own strength gain over Phase C is read by C.11's pool gauntlet and E.12.1 (E.1 until 2026-12-03), not by this meter |
 | D clock, SMP, robustness | unmeasured | 15–40 | Reckless-shaped node-fraction TM; 4T quality |
 | D.7 search shape | 22.5 ± 7.9 at equal clock against Phase B's donor as it is (RAR-O08, match 5); tree shape at equal work +3.5 ± 8.4 (RAR-O09), so most of it is not shape; the speed and clock shares are unread | 0–70 | conditional on D.7.2's reads or the maintainer's decision: the kernel in the donor's whole form, seeded from the hybrid's configuration and fitted. Equal strength is accepted (maintainer decision 2026-11-13), so the band starts at 0. **2026-11-19:** built and fitted once, the kernel reads +56.8 ± 9.5 over its donor's seeds (RAR-S128) and about +50 over the classic by a sum of two reads; repairs, clock use and a finishing fit follow, and D.7.13 is its one gate. **2026-11-21:** the gate accepts (RAR-S136, H1 at 520 pairs), with +67.0 ± 8.1 at `10+0.1` and +73.3 ± 8.1 at four threads against the classic; adopted the same day (D.7.14), the kernel reads 3,508.1, 96.6 below Stockfish 16 HCE and +63.5 over 2.7.0 in RAR-M89's field (RAR-M90) |
 | Speed inside B and C | — | 10–30 | per-node cost of the new search and evaluation modules. **B.9:** the B head is 26.2% slower than 2.4.0 in pooled bench NPS (RAR-P35), after B.7 won back about 20% inside B (+35.5 Elo, RAR-S98); B's gates already include that cost and that recovery, so this row recorded nothing of B's separately and now applies to C. **C.12** owns the recovery (added 2026-10-13) |
+| E classical line | 101.1 head to head against Stockfish 16 HCE at `3+0.03` (RAR-M93, 2026-11-26) | 33–143 | the sum of its steps' bands, 88 at their middles: E.4.4 +55 [+30, +80] (RAR-O13), E.7 0–25, E.8 3–10, E.9's static fit 0–12 and its tune by games 0–8, E.10 0–8 (Phase E's table, 2026-12-03). Inferred and not measured, and the bands are not independent: at their middles the head ends about 13 below the goal |
 
 **Corrected at B.9:** the search programme alone recovered more than its
-band, and the B.9 head scores at least 50% against all four E.2 targets at 1T
+band, and the B.9 head scores at least 50% against all four E.12.2 targets at 1T
 (RAR-M64: Houdini 3 55.4%, rating 3,286.5 on the held scale); 4T is not
 measured. The C and D bands stand until their checkpoints. As first written:
 if those bands are right the classical head lands within reach of Rybka 4.1
@@ -269,6 +271,10 @@ order and acceptance in this roadmap.
     same-search gap against Stockfish's classical HCE (C), the conversion
     instrument (A.5), pooled-PGO NPS, and the pool score against the four
     target engines.
+    *Phase E (2026-12-03):* its meter is the head-to-head against
+    Stockfish 16's hand-crafted evaluation (section 3), read at E.4.4.4
+    and E.11; each other meter is read again where a named decision
+    uses it (`docs/rules/measurement.md`), and E.12.1 lists which.
 11. **Engine, tooling and documentation changes are separate commits.** PLAN
     and GUIDE change together. Completed IDs never change; open IDs may be
     renumbered with a map.
@@ -396,69 +402,131 @@ free number of the step it belongs to, and one that must run earlier is
 placed by renumbering, never by moving its row. The first open row is
 GUIDE's Now (`guide_board.py`). The decisions that ordered Phase D's
 work are with its text in `local/docs/archive/PLAN-phase-D-2026-12-03.md`.
+Phase E's open steps were renumbered into their order of work on
+2026-12-03, the largest expected gains first (Phase E's number map).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E.1 | RESEARCH | V | Held on the maintainer: `d17` is on `master` (`e81a366`, 2026-12-03) and their word after it puts the toolchain update first (the order of work); the release and the start of Phase E are still theirs to decide, and no step of Phase E starts before that. Not started on the release head. Its architecture half was re-run on 2026-11-01, and its with-tables activation read passed on the `d9` head (RAR-S140, 2026-11-27); the attribution re-run, the maturity checklist and that read on the release head are open |
-| E.2 | RESEARCH | V | Not read on this head. The C head passed all four targets at one thread and at four (RAR-M73, RAR-M74, 2026-10-21) |
-| E.3.4 | RESEARCH | M | The release after 2.7.0, its version set when it is cut. The maintainer decides it; `d17` is on `master` (`e81a366`, 2026-12-03) and the toolchain update comes first (the order of work) |
-| E.4.1 | RESEARCH | I1 | Not started; after the release, by the order of work. Its five checks bind the first static fit, E.4.5's |
-| E.4.2 | RESEARCH | R2 | Not started; after the release, by the order of work. D.6's eight endgame items, consolidated |
-| E.4.3 | RESEARCH | R2 | Not started; after the release, by the order of work. The king-danger index in the donor's structure |
-| E.4.4 | RESEARCH | I2 | Not started; after the release, by the order of work. The evaluation rebuilt in `sf_11`'s form, decided at E.4.0 (2026-11-24); it needs the donor bridge's patch under `local/tools/donor-eval/`. It closes with E.4.4.4's gate |
-| E.4.4.1 | RESEARCH | I2 | Not started. The parity port of `sf_11`'s evaluation |
-| E.4.4.2 | RESEARCH | V | Not started. The port's cost and its tree |
-| E.4.4.3 | RESEARCH | R2 | Not started. The sweep, then the maintainer's tune |
-| E.4.4.4 | RESEARCH | V | Not started. The gate, registered before any game |
-| E.4.5 | RESEARCH | R3 | Not started; after the release, by the order of work. It does not block E.4.4, which fits by games |
-| E.5 | RESEARCH | R3 | Not started; after E.4.4's gate |
+| E.4.4 | READY_FOR_IMPLEMENTATION | I2 | First in Phase E's order (maintainer direction 2026-12-03: the largest expected gains first). The evaluation rebuilt in `sf_11`'s form, decided at E.4.0 (2026-11-24) on its packet (`analysis/e40_donor_and_form_2026-11-24.md`), prior +55 [+30, +80]; it needs the donor bridge's patch under `local/tools/donor-eval/`. It closes with E.4.4.4's gate. 2.8.0's tag comes before its work reaches `master` (the holds) |
+| E.4.4.1 | READY_FOR_IMPLEMENTATION | I2 | Not started. The parity port of `sf_11`'s evaluation, on the packet's handoff; a port that cannot reach parity stops the unit |
+| E.4.4.2 | RESEARCH | V | Not started. The port's cost, its profile and its tree |
+| E.4.4.3 | RESEARCH | R2 | Not started. The Syzygy screen and the sweep, then the maintainer's tune |
+| E.4.4.4 | RESEARCH | V | Not started. The gate, registered before any game, and beside it the meter against Stockfish 16 HCE at `3+0.03` and `10+0.1` |
+| E.7 | RESEARCH | R3 | E.5 until 2026-12-03. Not started; it follows the rebuild's gate, band 0 to +25 |
+| E.8 | RESEARCH | R2 | E.4.2 until 2026-12-03. Not started; what the port leaves of D.6's eight endgame items, band +3 to +10 |
+| E.9.1 | RESEARCH | R3 | E.4.5 until 2026-12-03. Not started; an admissible objective before any static fit, band 0 to +12 |
+| E.9.2 | RESEARCH | I1 | E.4.1 until 2026-12-03. Not started; its five checks and the port's trace bind E.9.3's fit |
+| E.9.3 | RESEARCH | V | Opens only on E.9.1's `READY_FOR_IMPLEMENTATION` |
+| E.9.4 | RESEARCH | R2 | Not started; one SPSA by games over the evaluation's constants no static fit reaches, after its zero-game sweep, a planning prior of 0 to +8 |
+| E.10 | RESEARCH | R2 | Not started; the search's closing fit on the final evaluation, one SPSA after its zero-game sweep, a planning prior of 0 to +8 |
+| E.11 | RESEARCH | V | The phase's gate: above Stockfish 16 HCE head to head at `3+0.03` and at `10+0.1`, and first in the hand-crafted field. Its shape is proposed, the maintainer's to settle before its registration |
+| E.12.1 | RESEARCH | V | E.1 until 2026-12-03. The phase's release checkpoint, on the head E.11 read. Its with-tables activation read passed on the `d9` head (RAR-S140, 2026-11-27) |
+| E.12.2 | RESEARCH | V | E.2 until 2026-12-03. Not read on this head. The C head passed all four targets at one thread and at four (RAR-M73, RAR-M74, 2026-10-21); the agent recommends closing it on those reads, which is the maintainer's to decide |
+| E.12.3 | RESEARCH | M | E.3.4 until 2026-12-03. The phase's release, after E.11, its version set at the cut; nothing is released inside the phase |
 
 ### Current checkpoint
 
 | Item | Value |
 |---|---|
-| Next release | Unscheduled, the maintainer's decision: `d17` is on `master` (`e81a366`, 2026-12-03), and the toolchain update to the latest stable Rust comes first by their word of the same day (the order of work). The kernel D.7 adopted releases as 2.8.0; later classical gains (E.4, F.4.1) release as 2.8.0 onward under Phase F's rule, and 3.0.0 is reserved for the first NNUE release, F.9 (maintainer decision 2026-10-22). What the release waited for is done: the originality disclosure (D.11, 2026-11-30), D.15's packaging (2026-12-01) and the pruned tree (D.18, 2026-12-03) |
-| Released baseline | **2.7.0** on `master`, released 2026-11-13 from the `v2.7.0` tag, an unscheduled release cut before D.7; fingerprint **9,077,016 / EBF 2.481**. Against 2.6.0 (RAR-M87): G −7.6 Elo [−14.4, −0.7] against a five-engine field, a loss by its rule, and +10.1 ± 8.7 head to head; shipped for its fixes by the maintainer's decision after the result. 2.6.0 (2026-10-22, 13,987,223 / EBF 2.565) was +153.4 ± 10.7 over 2.5.0 at `3+0.03` (RAR-M76); 2.5.0 (2026-10-05, 11,171,726 / EBF 2.512) +272.4 over 2.4.0 (RAR-M64) |
-| Development head | `master` at `e81a366` ("Prune the tree to the engine, its tools and its open record", PR #31, 2026-12-03: D.17, D.23 with its change reverted, D.19's card and D.18, no engine input changed), and `rust-1.100.1` on it with the toolchain update, qualified and waiting for its pull request: the compact kernel, the only search since D.7.7 deleted the classic kernel (`d23b9cf`, 2026-11-19); fingerprint **3,694,298 / EBF 2.324**; version **2.8.0-dev** (a build reports `dev-<date>-<hash>`); `rustc 1.100.1`, the latest stable (2026-11-25), on `rust-1.100.1` since 2026-12-03 (RAR-P74), and `rustc 1.100.0` on `master` since 2026-11-13. A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md`; the road to this head is in `local/docs/archive/PLAN-phase-D-2026-12-03.md` |
-| Pool position, `3+0.03` 1T | **3,428.8 ± 19.2** (RAR-M73, the C head, 2026-10-21), **+142.3 ± 24.8 over the B.9 head's 3,286.5 ± 15.7** (RAR-M64; 2.4.0 rates 3,001): Houdini 3 +172.8, Critter 1.6a +231.5, Fritz 16 +256.2, Rybka 4.1 +330.2, so all four E.2 targets pass at 1T; Rarog 2.4.0 +363.2 |
-| Pool position, `3+0.03` 4T | **3,433.7 ± 19.3** (RAR-M74, the C head, 2026-10-21), **+93.7 ± 25.5 over the B.9 head's 3,340.0 ± 16.7** (RAR-M66): Houdini 3 +171.7, Critter 1.6a +242.2, Fritz 16 +249.1, Rybka 4.1 +350.3, all four E.2 targets pass at 4T. **Thread scaling fell:** in games the C head is 9.2% slower than the B.9 head at 4T while 29.8% faster at 1T (4T/1T 2.60 against 3.72; Colosseum CLI 0.4.0's figures), and its 4T performance is only +4.9 over its 1T rating (B.9 +53.5); held for D.2 |
+| Next release | **Phase E's release** (E.12), which closes the phase: 2.9.0, since 2.8.0 was cut at the phase's start (2026-12-04). Phase E runs whole before it; nothing is released inside the phase. F.4.1's gain releases after that under Phase F's rule, and 3.0.0 is reserved for the first NNUE release, F.9 (maintainer decision 2026-10-22). |
+| Released baseline | **2.8.0** on `master`, released 2026-12-04 from the `v2.8.0` tag, an unscheduled release at Phase E's start carrying the kernel D.7 adopted and Phase D's repairs; fingerprint **3,694,298 / EBF 2.324**. Against 2.7.0 by 2.4.0's rule (RAR-M94): +83.0 ± 9.0 Elo at `3+0.03`, +67.9 ± 11.6 at `10+0.1` and +96.6 ± 12.3 at four threads; the with-tables activation read passed (RAR-S144). 2.7.0 (2026-11-13, 9,077,016 / EBF 2.481) read G −7.6 Elo [−14.4, −0.7] against a five-engine field and +10.1 ± 8.7 head to head against 2.6.0 (RAR-M87), shipped for its fixes by the maintainer's decision after the result. 2.6.0 (2026-10-22, 13,987,223 / EBF 2.565) was +153.4 ± 10.7 over 2.5.0 at `3+0.03` (RAR-M76); 2.5.0 (2026-10-05, 11,171,726 / EBF 2.512) +272.4 over 2.4.0 (RAR-M64) |
+| Development head | `master` at `f7ee461` ("Update Rust to 1.100.1", PR #32, 2026-12-03: the toolchain pin, RAR-P74 and the 1.100 survey's three adoptions, no behaviour change), and `release-2.8.0` on it with Phase E's re-ordering and the 2.8.0 release commit: the compact kernel, the only search since D.7.7 deleted the classic kernel (`d23b9cf`, 2026-11-19); fingerprint **3,694,298 / EBF 2.324**; version **2.8.0** at the release commit and `2.9.0-dev` from the next branch (PROCESS *Release*, step 6; a development build reports `dev-<date>-<hash>`); `rustc 1.100.1`, the latest stable (2026-11-25), on `master` since 2026-12-03 (RAR-P74; `rustc 1.100.0` from 2026-11-13). A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md`; the road to this head is in `local/docs/archive/PLAN-phase-D-2026-12-03.md` |
+| Pool position, `3+0.03` 1T | **3,428.8 ± 19.2** (RAR-M73, the C head, 2026-10-21), **+142.3 ± 24.8 over the B.9 head's 3,286.5 ± 15.7** (RAR-M64; 2.4.0 rates 3,001): Houdini 3 +172.8, Critter 1.6a +231.5, Fritz 16 +256.2, Rybka 4.1 +330.2, so all four E.12.2 targets pass at 1T; Rarog 2.4.0 +363.2 |
+| Pool position, `3+0.03` 4T | **3,433.7 ± 19.3** (RAR-M74, the C head, 2026-10-21), **+93.7 ± 25.5 over the B.9 head's 3,340.0 ± 16.7** (RAR-M66): Houdini 3 +171.7, Critter 1.6a +242.2, Fritz 16 +249.1, Rybka 4.1 +350.3, all four E.12.2 targets pass at 4T. **Thread scaling fell:** in games the C head is 9.2% slower than the B.9 head at 4T while 29.8% faster at 1T (4T/1T 2.60 against 3.72; Colosseum CLI 0.4.0's figures), and its 4T performance is only +4.9 over its 1T rating (B.9 +53.5); held for D.2 |
 | Pool position, wider field, `3+0.03` 1T | **3,478.9 ± 15.1** (RAR-M75, the C head, 2026-10-22): fourth in a round robin of nine with Houdini 3 and Critter held; Dragon 1 3,628.7, Stockfish 11 3,568.2, Houdini 6.03 3,498.5 (head −9 ± 32), Komodo 13.3 3,416.6 (head +53), Komodo 10.4 3,387.4, Houdini 4 3,303.2 (held 3,310). **CCRL-equivalent:** Blitz 1CPU **3,475 ± 82** (the held scale near 1:1 with it here; about 70 below CCRL Blitz's top-100 cut), 40/15 1CPU 3,407 ± 78 |
-| Pre-NNUE goal, `3+0.03` 1T | **Stockfish 16 `Use NNUE=false`** (maintainer decision 2026-11-18, PLAN section 1). The adopted kernel (`d713kern`) **3,508.1** [3,499.9, 3,516.4] against its **3,604.7**, **96.6 below**, head to head **−100.6** [−119.4, −82.3]; fourth of fourteen, behind Berserk 4.7.0 HCE 3,543.6 and Stockfish 11 3,542.4, ahead of Ethereal 14.40 HCE 3,466.9 and Houdini 6.03 3,461.7; over 2.7.0 +63.5 in the field and +78.3 [+60.6, +96.4] head to head (RAR-M90, 2026-11-21, the field pinned at RAR-M89's ratings). 2.7.0 was 160 below and −164.8 head to head (RAR-M89, Basilisk's BAS-M18, 2026-11-17/18). RAR-M91 reads the merged build again in a twelve-engine round robin (2026-11-22, 52,800 games): **3,500.6** [3,495.1, 3,506.3], **−103.3** [−121.0, −86.0] head to head, fourth of twelve, Komodo 14.1 placed at 3,468.8. RAR-M93 reads the `d9` head (2026-11-26, 9,331 games of a stopped six-engine round robin): **3,502.3** [3,492.6, 3,511.4], **−101.1** [−121.0, −81.8] head to head, unchanged since D.7; Basilisk's rebuilt evaluation (`41d952f`) 3,578.8, **−77.2** [−96.4, −58.4] head to head for Rarog |
+| Pre-NNUE goal, `3+0.03` 1T | **Stockfish 16 `Use NNUE=false`** (maintainer decision 2026-11-18, PLAN section 1); since 2026-12-03 it is Phase E's end, Rarog above it and first among hand-crafted engines, gated at E.11. The adopted kernel (`d713kern`) **3,508.1** [3,499.9, 3,516.4] against its **3,604.7**, **96.6 below**, head to head **−100.6** [−119.4, −82.3]; fourth of fourteen, behind Berserk 4.7.0 HCE 3,543.6 and Stockfish 11 3,542.4, ahead of Ethereal 14.40 HCE 3,466.9 and Houdini 6.03 3,461.7; over 2.7.0 +63.5 in the field and +78.3 [+60.6, +96.4] head to head (RAR-M90, 2026-11-21, the field pinned at RAR-M89's ratings). 2.7.0 was 160 below and −164.8 head to head (RAR-M89, Basilisk's BAS-M18, 2026-11-17/18). RAR-M91 reads the merged build again in a twelve-engine round robin (2026-11-22, 52,800 games): **3,500.6** [3,495.1, 3,506.3], **−103.3** [−121.0, −86.0] head to head, fourth of twelve, Komodo 14.1 placed at 3,468.8. RAR-M93 reads the `d9` head (2026-11-26, 9,331 games of a stopped six-engine round robin): **3,502.3** [3,492.6, 3,511.4], **−101.1** [−121.0, −81.8] head to head, unchanged since D.7; Basilisk's rebuilt evaluation (`41d952f`) 3,578.8, **−77.2** [−96.4, −58.4] head to head for Rarog |
 | Search deficit | The head is **+59.8 ± 8.1** over Stockfish classical's search on Rarog's evaluation, the bridge returned as time odds, and **−22.5 ± 7.9** against Reckless's search, Phase B's donor unchanged (RAR-O08, 2026-11-13); the second figure bundles tree shape, clock use and kernel speed; at equal work the shape reads level, `reckless-hce` +3.47 ± 8.37 (RAR-O09, 2026-11-14). Earlier meter, through a slower bridge: G(0) +24.24 ± 8.01 against the oracle (RAR-O04), from −247.97 at 2.4.0 (RAR-O03) |
 | Evaluation deficit | **+99.2 ± 16.6 Elo at equal nodes** (RAR-O07, 2026-10-21): Stockfish's classical HCE over Rarog's frozen evaluation inside Stockfish's search, from +181.7 ± 19.0 at Phase C's start (RAR-O05), 82.5 ± 25.2 closed. The donor's remaining king signal is the index's structure (RAR-E72, RAR-E73); Phase F supersedes the classical evaluation, and an evaluation change under a fitted search follows PROCESS |
 | Speed | The adopted kernel in games at `3+0.03` 1T (RAR-M90, Colosseum CLI 0.5.0): **1.92 M** nodes a second against 2.7.0's 1.96 M in the same games (−2.5%, another build), 2.2 plies deeper (16.33 against 14.14 without mate scores) at the same 66 ms a move. Against `d7classic` (RAR-S136): level at `3+0.03` (1.83 M against 1.82 M), −3% at `10+0.1` (1.91 M against 1.97 M), +3% at four threads (8.26 M against 8.00 M). No pooled bench read across the two kernels, whose bench trees differ (D.7.14); D.7.8.12's speed pass +2.71% pooled NPS before the fit. Earlier: the C head +28.92% pooled-PGO bench NPS over the B.9 head (RAR-P39) |
 | Conversion | The adopted kernel **20.6 draws and 2.8 losses per 1,000 games** after a persistent piece-up (161 and 22 of 7,800, Poisson 95% 17.6–24.1 and 1.8–4.3; RAR-M90), against 2.7.0's 15.4 and 3.2 in RAR-M89's games; most of the rise is in the ending (131 draws against 82). The kernel also wins more (3,487 games against 3,103) and the count is a game, not a chance, so a worse rate is not shown: unresolved. Earlier: the C head 13.8 and 0.0 (RAR-M73), 2.4.0 24.4 and 5.3 |
-| Active experiment | None running and none registered. Phase D closed 2026-12-03; what it carried forward is in the open retry map of `docs/EXPERIMENTS.md`: D.19's and D.9.3's search explosion at F.6, D.23.2 and D.23.1's retry at H.5, D.14's vote at a read at eight threads or more |
+| Active experiment | None registered. The 2.8.0 release reads, RAR-S144 and RAR-M94, passed 2026-12-04. Phase D closed 2026-12-03; what it carried forward is in the open retry map of `docs/EXPERIMENTS.md`: D.19's and D.9.3's search explosion at F.6, D.23.2 and D.23.1's retry at H.5, D.14's vote at a read at eight threads or more |
 
 ### Holds and obligations
 
 | Open hold / obligation | Resume or resolve when | Must be resolved before |
 |---|---|---|
+| **The 2.8.0 release**, unscheduled and without a roadmap step (maintainer, 2026-12-03): cut from the head by PROCESS *Release*. Owed on the release head before the tag: section 4's reads against 2.7.0 at `3+0.03`, at `10+0.1` and at four threads, registered before any game, and the with-tables activation read (D.9.4, RAR-S140's design) | Registered 2026-12-03 on the maintainer's word as RAR-S144 and RAR-M94, before the build and any game, and played 2026-12-04 (`local/analysis/artifacts/rel280/run_rel280.ps1`): both passed, +83.0 ± 9.0 Elo at `3+0.03`, +67.9 ± 11.6 at `10+0.1`, +96.6 ± 12.3 at four threads, every clean tablebase win converted. The release commit is on `release-2.8.0`; the maintainer's squash PR and the `v2.8.0` tag remain (PROCESS *Release*, steps 1 to 4) | The tag. E.4.4's work stays on its branch until then, and the first branch to reach `master` after the tag bumps the version to `2.9.0-dev` (PROCESS, *Release*, step 6) |
 | Originality, resolved 2026-11-30 (D.11 done): what Rarog took from Reckless (AGPL-3.0 since 2026-01-26) is kept as ideas by maintainer decision 2026-11-27 (PLAN D.11.2); Reckless is not a donor or named as one in the code or the documents, and README credits it for ideas. The code is Rarog's (D.11.3.3, `43e6b35`), the patches and trace tool left the tree (D.11.3.1), and 22 of the clock's 23 constants differ from the values taken (D.11.3.4; `TmOverheadMs` 15 is the fit's own optimum). The published history still holds the untracked patches | **D.15.1** shipped `LICENSE` and Fathom's MIT notice in the archives (done 2026-12-01); **D.18** pruned the tree (2026-12-03) and by maintainer decision keeps the public history, which still holds the untracked patches | The release after 2.7.0 |
 | Constants not fitted on Rarog after D.7.11 (`analysis/d711_fit_2026-11-20.md`, *What stays unfitted*): the clock's twenty-three (Rarog's since 2026-11-30: nineteen fitted, RAR-R35, three chosen and read, RAR-R36); the two thread spreads; `LazyMargin` against the new kernel; sixteen whole-unit seeds, fitted once in whole units. PROCESS's margin block is restated in the kernel's options (D.7.14, 2026-11-21) | Each at its owner step, where it is noted: the clock done at D.11.3.4 (2026-11-30); the spreads at **G.1**, on a four-thread deficit; `LazyMargin` at the next evaluation change (**E.4**, then **F.4.1**) through the margin block (69 coordinates since **D.7.14**); the whole-unit seeds at **F.6**; the eight seeds no bench reaches at **D.8.21**, open since D.7.14, which asks whether any is removed | The margin block before any evaluation change is registered; the others at their steps |
-| The three `oracle/*` tags are still on the remote and in this clone. D.18 decided their deletion and bundled them (`local/refs/oracle-tags-2026-12-03.bundle`). `d17` is on `master` (`e81a366`, 2026-12-03) and nothing there cites a commit only they reach: `check_citations.py` passes at `e81a366` in a clone holding the branches, the pull-request refs and the `v*` tags and no `oracle/*` tag (2026-12-03) | The maintainer, now due: `git push origin --delete refs/tags/oracle/hybrid refs/tags/oracle/hybrid-ablate refs/tags/oracle/hybrid-diag`, then `git tag -d oracle/hybrid oracle/hybrid-ablate oracle/hybrid-diag` | The release after 2.7.0 |
 | The maintainer's own look at what the remote holds after D.18 and at what its two sweeps took (HISTORY, 2026-12-03), promised for after the pull request; D.18 closed before it by the maintainer's word | A file that should stay is named in the document or code that needs it and moved back from `local/`; one that should go is named to the agent | No step waits on it |
 
 Follow the earliest unblocked leaf in the register's order, which the board's Now shows.
 
-**Order of work** (maintainer decisions 2026-11-23 and 2026-11-26): **Phase E** as numbered: E.1, E.2, E.3,
-then E.4.1 onward, and **E.5** after E.4.4's gate. `d17` is on `master` as `e81a366` (PR #31, 2026-12-03),
-and the maintainer's word after it (2026-12-03) puts one between-units change first: **the toolchain goes
-to the latest stable Rust**, 1.100.1 when this was written, on the branch `rust-1.100.1`, qualified as
-RAR-P58 qualified the last update (PROCESS, *Toolchain and harness notes*: the exact fingerprint, the
-tests and the lints, and the speed read registered before any build and recorded, a slowdown not
-reverting it). Done on the branch 2026-12-03 (RAR-P74): the fingerprint exact, the tests and the
-lints at zero, and the two compilers' builds the same instructions, so no timed read by the
-maintainer's decision; it reaches `master` through their pull request. With it, PROCESS's
-toolchain procedure (*Toolchain and harness notes*) compares the code before any timed read and
-surveys every minor release's features, and the 1.100 survey
-(`analysis/rust_1.100_features_2026-12-03.md`) found three small adoptions, landed on the
-maintainer's word the same day (`Vec::from_fn`, `str::trim_prefix`/`trim_suffix`, Cargo's
-unused-dependency lint at `deny`; the fingerprint unchanged), and defers the large-page
-allocator's move to a custom allocator to the next big table. The release and the start
-of Phase E stay the maintainer's to decide, and no step of Phase E starts before that word.
+**Order of work** (maintainer direction 2026-12-03, replacing the order of 2026-11-23 and 2026-11-26):
+first **2.8.0**, cut from the head without a roadmap step (the holds above); then **Phase E** as
+numbered and whole, the largest expected gains first. **E.4.4**, the evaluation rebuilt in `sf_11`'s
+form, with its gate; **E.7** to **E.10** by their bands (Phase E's table), endgame knowledge before
+the fit and the search's closing fit last; **E.11**, the gate against Stockfish 16's hand-crafted
+evaluation and the hand-crafted field; **E.12**, the phase's release. Nothing is released inside
+the phase. The maintainer opened Phase E on 2026-12-03 with this order. `master` is at `f7ee461`
+(PR #32, 2026-12-03): the toolchain at Rust 1.100.1, qualified as RAR-P58 qualified the last update
+(RAR-P74: the fingerprint exact, the tests and the lints at zero, the two compilers' builds the
+same instructions, so no timed read by the maintainer's decision), with PROCESS's toolchain
+procedure (*Toolchain and harness notes*: the code compared before any timed read, every minor
+release's features surveyed) and the 1.100 survey's three small adoptions
+(`analysis/rust_1.100_features_2026-12-03.md`; it defers the large-page allocator's move to a
+custom allocator to the next big table). The branch `release-2.8.0` carries this re-ordering and the 2.8.0 release.
 
-## Phase E — Classical checkpoint and release
+## Phase E — The classical line: the evaluation rebuilt, then first among hand-crafted engines
+
+**The goal** (maintainer, 2026-12-03, setting section 1's pre-NNUE goal
+as this phase's end): Rarog above Stockfish 16's hand-crafted evaluation
+and first among hand-crafted engines. E.11 is its gate. The head's tree
+(fingerprint 3,694,298) read −101.1 [−121.0, −81.8] head to head and
+96.7 below it in the field (RAR-M93, 2026-11-26, before D.11.3.4's
+clock fit and D.12.5's speed-up).
+
+**The order** (re-ordered and re-numbered 2026-12-03, maintainer
+direction: the largest expected gains first, and the phase done whole
+before its release). The rebuild of the evaluation is the one lever
+whose band starts well above zero, so it runs first. No release sits
+inside the phase: 2.8.0 is cut from the present head at the phase's
+start, unscheduled and without a roadmap step, as 2.7.0 was (section
+4), and the phase's own release closes it (E.12). This replaces
+"classical work resumes after the release" (maintainer decisions
+2026-10-22, 2026-11-24 and 2026-11-26). After the rebuild the bands
+overlap and none starts above +3, so the order follows their upper
+ends, with two exceptions. Endgame knowledge (E.8) precedes the fit
+(E.9), so that the evaluation's structure is settled before its
+weights are fitted. And the search's closing fit (E.10) is last, on
+the evaluation the line ends with.
+
+| Order | Step | Band, Elo at `3+0.03` on one thread | Basis |
+|---|---|---|---|
+| 1 | E.4.4, the evaluation rebuilt, with its tune before the gate | **+55 [+30, +80]**, the packet's prior | RAR-O13: `sf_16`'s evaluation +68.8 ± 10.4 on the clock inside the kernel, the kernel unfitted to it |
+| 2 | E.7, the kernel's mechanisms priced | 0 to +25, wide | D.16.3.1: 54 ns a node in mechanisms Stockfish 16 lacks |
+| 3 | E.8, endgame knowledge beside the donor's | +3 to +10 | E.0's lever 3; the donor arm's net loss under 10 pawns of piece material (RAR-E74) |
+| 4 | E.9, the evaluation fitted: the static fit (E.9.1 to E.9.3), then its constants by games (E.9.4) | 0 to +12, and 0 to +8 for E.9.4, a planning prior | E.0's lever 4; Basilisk's refit of its own rebuilt evaluation, +14.3 ± 5.5 by its gate, a prior. Nothing on this kernel prices E.9.4 |
+| 5 | E.10, the search's closing fit | 0 to +8, a planning prior | C.10 read +4.5 ± 2.9 after Phase C's evaluation (RAR-S105) |
+| 6 | E.11, the gate, and E.12, the release | none | |
+
+Each band is its step's own, frozen where its packet froze it and
+otherwise at its registration. **What they add up to, inferred and not
+measured:** at the middle of every band the line ends about 13 below
+Stockfish 16 HCE (−101 + 55 + 12.5 + 6.5 + 6 + 4 + 4), and it ends
+above only if the rebuild lands near the top of its band or the two
+widest follow-ups near the top of theirs. The steps listed are not
+shown to be enough. E.4.4.4 reads the meter again, and E.11 names what
+opens on a miss. Nothing was read against Stockfish 16 HCE beyond
+`3+0.03`; E.4.4.4 reads `10+0.1` for the first time.
+
+**The tunes by games, in their order** (rule 2: evaluation and search
+coordinates never share one). E.4.4.3, before the rebuild's gate: the
+evaluation's scale and family scales, or the kernel's margins, as its
+sweep selects, a second tune of the other kind on its own
+registration. E.7: the coordinates its removals fed. E.9.4: the
+evaluation's own constants that no static fit reaches. E.10, last: the
+search, on the final evaluation. Each opens with rule 8's zero-game
+sweep, and PROCESS's margin block stands at every evaluation change
+between them.
+
+**Number map of the re-ordering** (open steps only; `docs/HISTORY.md`'s
+number map repeats it, and a record written before 2026-12-03 keeps the
+old number): E.1 is E.12.1; E.2 is E.12.2; E.3.4 is E.12.3; E.4.1 is
+E.9.2; E.4.2 is E.8, its Syzygy screen in E.4.4.3; E.4.3 is carried by
+E.4.4.1; E.4.5 is E.9.1; E.5 is E.7. E.0, E.3.1 to E.3.3, E.4.0, E.4.0.1
+and E.4.4.1 to E.4.4.4 keep their numbers. E.9.3, E.9.4, E.10, E.11 and
+E.12 are new. No step is numbered E.6.
 
 - **E.0 Where the remaining strength is: speed, search, evaluation and how they fit each other, against the strongest hand-crafted engines — `R3`, DONE 2026-11-23.** Added
   2026-11-22 (maintainer request, after RAR-M91). Research only: zero
@@ -575,54 +643,14 @@ of Phase E stay the maintainer's to decide, and no step of Phase E starts before
   lever 2's band, search-side work a node, is 0 to +6 (0% to 3.6% of
   rate), not +6 to +20: most of the search side is the tree's shape
   and the kernel's own mechanisms.
-- **E.1 Attribution checkpoint: B.2.0 review re-run on the B.9/C.11 heads; STC, `10+0.1`, 4T against 2.3.2 and the B.9/C.11 heads; maturity checklist — `V`.** Re-run the B.2.0 architecture review
-  on the B.9 and C.11 heads first. Final head against 2.3.2 and against
-  the B.9 and C.11 heads at STC, `10+0.1` and 4T; attributed Elo per programme
-  from the accepted SPRTs; deficit meters; NPS; the maturity checklist
-  (family map without unknown rows, every slot with a fitting instrument,
-  every accepted representation reconstructing through `EvalTrace`).
-  **The architecture half of the re-run was done on 2026-11-01**
-  (`analysis/engine_review_2026-11-01.md` §3.8, the B.2.0 recipe repeated on
-  the D head; its census becomes `tools/diag/arch_census.py` (planned) under D.8 P0).
-  E.1 keeps the attribution re-run and the maturity checklist and re-measures
-  the architecture counts with that tool at the release head.
-  Add a tablebase arm (H30): the head against the last release with Syzygy
-  loaded, since the search has its own probes and CCRL testers use tables;
-  Rarog's last games with tables predate D.1 (RAR-S97, 2026-10-01).
-  **The with-tables activation read** (D.9.4, 2026-11-27), a correctness
-  check of the release head: RAR-S93's design, the head against the last
-  release with `tools/colosseum/tb-activation.toml` (1,500 games of the
-  3-to-6-man endgame cohort, `3+0.03`, one thread, about two minutes),
-  `SyzygyPath` on both arms by `-OptionsA`/`-OptionsB`, read by
-  `tools/diag/tb_activation.py`. It passes with no unconverted clean
-  tablebase win on the head's side, no time loss, no fault, every game a
-  normal termination, and the head's tablebase-root share above 95% (the
-  wire). Moves over the optimum plus the box are reported, not judged:
-  RAR-S93 found that bound unsatisfiable for a box checked between Fathom
-  calls. A failure is a defect, not a strength result. RAR-S140 is its
-  first read, on the `d9` head: passed 2026-11-27 (464 of 464 clean
-  wins converted, no time loss or fault).
-  The loss table by cell (TT-1, D.4.5's tool) is read in H.3, on the
-  network head's games (moved 2026-11-05: a classical head's games describe
-  an engine H.3 will not tune).
-  The wider round robin adds Stockfish 15.1 with `Use NNUE` off beside
-  Stockfish 11 (3,568 against the C head's 3,479, RAR-M75): the classical
-  evaluation under a later search, never rated in this pool (2026-11-13).
-- **E.2 Target gate: ≥50% against Critter 1.6a, Houdini 3, Rybka 4.1 and Fritz 16 at 1T and 4T (Rybka 4.1 replaced Rybka 4, 2026-09-19); the binding arm is 1T — `V`.** The pool measurement defined in section 1, at 1T
-  and 4T. Met, or not met with the measured shortfall per engine recorded.
-  **The binding arm is 1T:** RAR-M46 measured 4T as the easier arm for three
-  of the four targets, by 26 to 75 Elo, so Phases B and C are judged against
-  the 1T column.
-  **Contingency (C.13.7, 2026-10-16):** if the 1T gate is missed against one
-  engine by 5 Elo or less, C.13.7's contempt card (form 1, a search draw
-  offset) is the registered lever, measured in this gauntlet with and
-  without it (`analysis/c137_contempt_card_2026-10-16.md`).
-  Before the gauntlet (H31): `Assert-ColosseumRunFaults`
-  (`tools/harness_common.ps1:960-1000`) voids a run on any engine's non-time
-  fault, so one crash by Houdini or Rybka voids the pool; Basilisk keeps
-  zero tolerance for its own build and accepts a foreign engine's faults
-  up to 1% of that engine's games, quoted in the manifest.
-- **E.3 Release through the tag-driven flow; 3.0.0 is reserved for the first NNUE release — `M`/`V`.** Version, changelog, release notes, fmt, debug and
+- **E.3 The release flow: tag-driven releases, build names and the universal binary — `M`/`V`, DONE 2026-11-04.**
+  Since the re-ordering of 2026-12-03 this step is the release
+  machinery alone, done with E.3.3. The release it was to cut is the
+  phase's own, E.12, whose cut is E.12.3 (E.3.4 until then); 2.8.0 is
+  cut before it without a step (section 4). Its text follows as
+  written, with the numbers of its day: E.2 is E.12.2 and E.3.4 is
+  E.12.3.
+  Version, changelog, release notes, fmt, debug and
   release suites, clippy, feature builds, fingerprint, PGO assets, ISA
   verification, CI matrix, tag and publish on maintainer instruction. E.2's
   result sets no version (maintainer decision 2026-10-22: Rarog 3 is
@@ -815,28 +843,24 @@ of Phase E stay the maintainer's to decide, and no step of Phase E starts before
       selection (AMD Zen 1 and 2) is not exercised there; the forced-tier
       benches run that tier. Landed with E.3.2 as `5efe16f` (PR #14). The
       static Linux runtime's speed stays open for a native host (RAR-P57).
-    - **E.3.4 Release cut: the version, the `[Unreleased]` changelog reviewed and dated, suites, the release PR squash-merged, the `v` tag pushed on instruction through E.3.1's workflow — `M`.** E.3's own work, a leaf of its own since
-      E.3.1 closed (2026-10-05), numbered E.3.2 until 2026-11-04: the version from its `-dev` form to the release's,
-      behaviour-neutral with the fingerprint
-      held; `CHANGELOG.md`'s `[Unreleased]`, kept as changes landed,
-      reviewed and dated; fmt, clippy, debug and release suites, feature
-      builds; E.1's with-tables activation read passing on the release
-      head (D.9.4); PLAN's checkpoint marks the release; the PR to `master`,
-      squash-merged once `CI` and `Release` are green; the
-      `vX.Y.Z` tag pushed on instruction through E.3.1's workflow, by
-      PROCESS *Release*.
-- **E.4 The hand-crafted evaluation in its donor's shape: the donor, a rebuild or repairs, endgame knowledge and the fit; the classical line's next release if it wins — `R3` card, then `I2`/`V`.**
+- **E.4 The hand-crafted evaluation rebuilt in its donor's shape: the phase's largest lever, first in its order — `R3` card, then `I2`/`V`.**
   Reworked 2026-11-22 (maintainer decision, after D.6's review on the
   compact kernel): the review found Rarog's evaluation off its donor's
   shape in several places, most of them endgame knowledge, so the
-  programme opens with research on the donor and the form, as D.7's
-  research opened the search's rebuild, and the endgame items D.6 found
-  are consolidated in it. Classical work resumes after Phases D and E's
-  release (maintainer decision 2026-10-22), and E.0's ranking places this
-  programme among the other levers. The sub-steps run in number order; the
-  king-danger unit, E.4's whole content until this rework, is E.4.3.
-  Every evaluation change here runs PROCESS's *Evaluation change under a
-  fitted search*.
+  programme opened with research on the donor and the form (E.4.0), as
+  D.7's research opened the search's rebuild. E.4.0 decided a rebuild
+  in `sf_11`'s form (2026-11-24), which is E.4.4.
+  *Re-ordered 2026-12-03* (maintainer direction, the largest expected
+  gains first): the rebuild runs first in Phase E. 2.8.0 is cut from
+  the head before it, without a roadmap step, and the phase's own
+  release closes it (E.12); "classical work resumes after Phases D and
+  E's release" (maintainer decision 2026-10-22, reaffirmed for E.4.4
+  on 2026-11-24 and 2026-11-26) is replaced. The step holds the
+  research and the rebuild alone. What it held beside them moved: the
+  tuner's checks to E.9.2 (E.4.1 until then), endgame knowledge to E.8
+  (E.4.2), the fitting method to E.9.1 (E.4.5); the king-danger unit
+  (E.4.3) is carried by the port, E.4.4.1. Every evaluation change
+  here runs PROCESS's *Evaluation change under a fitted search*.
   *From D.7.11 (2026-11-20):* this is the first evaluation change under
   the fitted kernel, so its margin block (PROCESS, *Evaluation change
   under a fitted search*, restated at D.7.14) is where `LazyMargin` is
@@ -945,124 +969,6 @@ of Phase E stay the maintainer's to decide, and no step of Phase E starts before
           fewer nodes a move. Stockfish 16's classical evaluation at its
           own speed is worth about +69 over Rarog's inside the kernel;
           E.4.0's decision is next.
-    - **E.4.1 The tuner before any fit — `I1`.** Since E.4.0's decision
-      (2026-11-24) the rebuild fits by games, so these checks bind the
-      first static fit, E.4.5's, not E.4.4. The five checks below,
-      added 2026-11-22 to the refit and moved here when E.4 became the
-      programme, land before the programme's first fit.
-      **The tuner before the refit (added 2026-11-22, from Basilisk's C.2.1.2,
-      read on Rarog's tuner the same day).** Rarog's tuner already fits the
-      played score: the lazy gate applies under `texel`, the base score is
-      `evaluate()`'s own, `linear_delta_scale` calls the evaluator's scale
-      rules in its order, and `--verify` compares against the evaluator's own
-      sum, so Basilisk's defect is not here. Five gaps remain, each closed by
-      a check that can fail:
-      1. `fit_k` searches [0.5, 2.5] and says nothing at a bound: K at a bound
-         fails the run.
-      2. `clamp_weights` applies sign priors, passer ranks 0 and 7 at zero
-         and a running maximum on the passer ranks to every coordinate after
-         each step, and no manifest lists them: the run asserts that the
-         clamps leave the seed unchanged, and the fitting manifest lists them.
-      3. Rows the evaluator does not score linearly. A draw verdict scores 0
-         with every coefficient 0, so it moves neither K nor a gradient and
-         only adds a constant to the reported loss. The mop-up's rows (KBNK,
-         KXK) carry large frozen terms and may move K, as Basilisk's override
-         rows moved its K from 0.00606 to 0.00428: read K and the held-out
-         loss with and without them on `hce-v4-tb`, and report the loss over
-         the rows the fit can move.
-      4. Adam moves a one-signed coordinate about `lr` an epoch, so 200 epochs
-         at 0.3 bound its travel near 60 cp whatever the data say, and the
-         tuner prints its best epoch but accepts a run whose best epoch is its
-         last (Basilisk's T1): fail such a run, or one whose travel reaches 0.9
-         of the bound.
-      5. `extract.py` labels a game however it ended: reject by termination,
-         as Basilisk's row contract does. No row of `hce-v4` changes (612,745
-         normal endings, 2 adjudicated draws, no forfeit), so this binds only
-         a new corpus.
-    - **E.4.2 Endgame knowledge — `R2`, then `I2`/`V`.** Consolidated
-      2026-11-22 (maintainer decision) from D.6's review on the compact
-      kernel: D.6.9 (the endgame scale's target), D.6.10 (the pawnless
-      default factor), D.6.21 (won KPK positions at or below 0), D.6.22
-      (`krpkr_scale`'s hard zeros), D.6.23 (wrong-bishop draws through
-      uncovered leaves), D.6.24 (the KQKP fortress's hard zeros), D.6.25
-      (two same-coloured bishops above a queen) and D.6.26 (pawnless endings
-      a minor ahead read as wins). Each keeps its card and screens in D.6.
-      One Syzygy screen over all their families on the kernel's own game
-      positions comes first (RAR-E36's drawn-overclaim method), D.6.10's
-      families with it: 15% of the kernel's games reach a pawnless family
-      Stockfish 11 scales and Rarog does not
-      (`local/analysis/artifacts/d610-review-2026-11-22/`). Then repairs grouped by
-      the families they touch, each gated as a repair (`docs/rules/gating.md`).
-      E.4.0 decided a rebuild (2026-11-24): these are its endgame
-      cluster. Most of the items are Rarog's departures from
-      `sf_11`'s endgame code, which E.4.4.1 replaces, so the Syzygy
-      screen runs on the port. An item still open there is read in
-      E.4.4.3's sweep.
-      Also for the refit: the endgame scale's target (D.6.9, moved here
-      2026-11-22): fit both forms, the whole score scaled as now and the
-      endgame half only as Stockfish 11 scales it, with the scale constants
-      refitted under each, and let held-out loss and the gate choose; the
-      forms differ mostly in pure opposite-bishop endings, 1.5% of the
-      kernel's positions.
-      Also for the sweep (added 2026-11-26, RAR-E75, zero games): the
-      evaluations are scaled unevenly by ending type. Its candidates, each
-      with its form, seeds and falsifier in the record and each reread on
-      the port: a multiplier for pawn endings, rook endings and pure
-      opposite-bishop endings, decided with D.6.9's form above, and the
-      pawn race in place of the unstoppable-pawn term, fitted beside it.
-      Its two other candidates, a rook on the seventh in the endgame and
-      several pieces attacked at once, are families beside the donor's:
-      they wait for their own read after E.4.4.4.
-    - **E.4.3 The king-danger index rebuilt in the donor's structure — `R2` card, then `I2`/`V`.** The
-      one hand-crafted lead Phase C left (added 2026-10-22, maintainer
-      decision: classical work resumes only after Phases D and E). Evidence:
-      RAR-E72 read the donor's king signal in the middlegame band as
-      conditioning, +0.28% static over the comparator; RAR-E73 refitted our 23
-      danger coordinates from the donor's seeds and lost held-out loss, closing
-      the lead as the index's structure, not its weights; RAR-E21 put 92% of the
-      king residual in the danger map, its safe checks and weak ring foremost.
-      Independent of Phase F's data, so it runs after E.3's release and before
-      F.0; a win also strengthens F.4's labels, which the classical head
-      generates. Research card first: which structural difference carries
-      the signal, the cheapest static falsifier, the unit's handoff. Then the
-      unit in Rarog's own structure, fitted on `hce-v4-tb` by C.3's pipeline and
-      gated by PROCESS's *Evaluation change under a fitted search* (gate 1
-      `[0,3]`, the margin block if flagged, gate 2), with RAR-O07's same-search
-      meter re-read at the close. Prior from Phase C's units: +10 to +25 Elo,
-      frozen with its band at the registration. Accepted, it is released as the
-      classical line's next version through E.3.1's flow and becomes the
-      classical reference of Phase F's rule; `NO_CHANGE` closes the family work
-      and leaves F.4.1 as the classical programme's last experiment.
-      **First step, from the 2026-11-01 review (EVAL-3 in
-      `analysis/engine_review_2026-11-01.md`):** the king-danger inputs are
-      computed on plain attack maps, while the donor's bishop attacks see through
-      queens, its rook attacks through queens and own rooks, and a pinned piece's
-      attacks are cut to the king line (`evaluate.cpp:269–274`); C.3's fixture
-      came from a donor patched to plain maps, so it proves nothing about the
-      donor as played, and RAR-E72 put the king lead in the four inputs that read
-      those maps. Zero games: stack `local/tools/diag/patches/sf9587_plain_maps.patch`
-      (not tracked: Stockfish's code; SHA-256 in `tools/diag/king_subterms.py`)
-      on the sub-term patch and read RAR-E72's (B) with each bundle; frozen rule:
-      x-ray and pin lines are the carrier if the plain bundle's (B) is at most
-      half of +0.194; if so, the unit is an attack-map producer change that moves
-      mobility, threats and king danger together (gate 3 with a refit), otherwise
-      the lead is weights, cap or structure and the rebuild above is the owner.
-      The bishop pair's three representations fold exactly
-      (EVAL-11), and a second-difference penalty on the mobility tables and the
-      pawn PST (EVAL-13). And the piece-term definitions no experiment read
-      (EVAL-10; D.6.11 until 2026-11-05): outposts use the current enemy pawn
-      attacks rather than the attack span; minor-behind-pawn counts own pawns
-      only; the long diagonal reads the enemy king zone rather than the two
-      centre squares. Screen before the fit: an E62-style direction read, zero
-      games; a term at the line enters this unit's refit. If the rebuild
-      moves the endgame king danger, read the
-      phase with it (H32): with piece-count phase weights the middlegame share
-      in simplified endings is far above the donor's (double rook 33% against
-      10%, R+B against R+N 25% against 3%, Q against Q 33% against 13%).
-      E.4.0 decided a rebuild (2026-11-24): this unit folds into E.4.4.
-      The port carries the donor's x-ray and pin maps (EVAL-3) and its
-      danger index as they are, so the structure this unit set out to
-      rebuild arrives with E.4.4.1.
     - **E.4.4 The evaluation rebuilt in `sf_11`'s form — `I2`, then `V`; `R2` for the sweep.**
       Added 2026-11-24 (maintainer decision on E.4.0's packet,
       `analysis/e40_donor_and_form_2026-11-24.md`). One unit: Rarog's
@@ -1081,6 +987,10 @@ of Phase E stay the maintainer's to decide, and no step of Phase E starts before
       and the README. Non-goals: no `sf_16` term, no Rarog family kept
       beside the donor's without its own read, no static fit on
       `hce-v4-tb`.
+      *First in Phase E's order since 2026-12-03.* E.4.4.1 is
+      `READY_FOR_IMPLEMENTATION` on the packet's handoff and the
+      maintainer's decision on it (2026-11-24); the handoff's
+      invariants are entered in E.4.4.1 below.
         - **E.4.4.1 The parity port — `I2`.** `sf_11`'s `Eval::evaluate`
           at its `eval` command's root, contempt zero, the specialised
           endgames, scale factors and KPK bitbase included, the pawn and
@@ -1089,6 +999,28 @@ of Phase E stay the maintainer's to decide, and no step of Phase E starts before
           `tools/donor-eval`. The per-node rules of `docs/rules/engine.md` hold, the colour
           flip is symmetric, and the new bench fingerprint is recorded.
           A port that cannot reach parity stops the unit.
+          *From the packet's handoff (entered 2026-12-03):* `src/eval/`
+          is rebuilt and the kernel's search is not changed by the
+          port; the eval cache and pawn cache stay exact
+          (`tests/eval_cache.rs`); the TT's evaluation slot, the
+          correction history's update and the time manager are not
+          touched; the texel trace's reconstruction gate holds if the
+          trace is kept. *Added 2026-12-03:* the unit fits by games and
+          its gate needs no trace, so the port may drop the present
+          one; it keeps each weight a named constant, so that E.9.2
+          can give it a trace before any static fit.
+          *Carried from the king-danger unit* (E.4.3 until 2026-12-03,
+          folded in by E.4.0's decision; its text is `docs/PLAN.md` at
+          `f7ee461`): the port takes the donor's attack maps as they
+          are, the bishop's through queens, the rook's through queens
+          and own rooks, a pinned piece's cut to the king line (EVAL-3,
+          `analysis/engine_review_2026-11-01.md`), and its danger index
+          whole, the structure RAR-E72, RAR-E73 and RAR-E21 pointed at.
+          Rarog's own piece-term definitions (EVAL-10), the bishop
+          pair's three forms (EVAL-11) and the piece-count phase (H32)
+          leave with the evaluation they belonged to. C.3's king
+          fixture came from a donor patched to plain maps and proves
+          nothing about the port; `donor-parity` is the fixture.
         - **E.4.4.2 Its cost and its tree — `V`.** The port's node rate by
           D.16's bench and game-position reads against the head and the
           bridge arm, and `tree_stats.py` at depth 14 on the 200 game
@@ -1098,6 +1030,25 @@ of Phase E stay the maintainer's to decide, and no step of Phase E starts before
           *Added 2026-11-30:* evaluations a node and their callers
           (D.21's count, taken again on the port) split the cost into
           calls and cost a call, D.16.3.1's unknown.
+          *Added 2026-12-03:* a profile of the port on the game
+          positions beside D.16.3.1's. An item of 1% of the samples or
+          more in the port's own code is repaired before the tune, at
+          the exact fingerprint with the pooled read
+          (`docs/rules/engine.md`), since E.4.4.4 is played on the
+          clock. The port's cost is not known from what was read:
+          Stockfish 16's evaluation costs 75.6 ns a node in its own
+          tree against 107.1 for Rarog's in the kernel (D.16.3.1), and
+          through the bridge the `sf_16` arm searched 9.0% fewer nodes
+          a move on the clock (RAR-O13).
+          *The tail, named before the sweep:* on bench positions 15 and
+          39 the kernel's lines on the donor's evaluation reach
+          seldepth 92 to 110 where Stockfish 11's own search reaches
+          20, the mechanism not isolated (RAR-O13). The port's trees on
+          those two roots are read here and their cause is named.
+          Position 15 is also the root of D.19's stall, which RAR-R41
+          read as D.9.3's search explosion met at a lower depth;
+          whether the tail on the donor's evaluation shares that cause
+          is not known.
         - **E.4.4.3 The sweep and the tune — `R2`, then the maintainer's
           SPSA.** Rule 4's zero-game sweep over the live coordinates: the
           scale, the family scales, `LazyMargin` and the kernel's
@@ -1106,23 +1057,44 @@ of Phase E stay the maintainer's to decide, and no step of Phase E starts before
           Then one registered SPSA by rule 7c. A sweep flat on every family
           scale leaves the unit to its gate seeded and scaled, which needs
           rule 2 waived for this unit by the maintainer.
+          *Entered 2026-12-03 from the endgame step* (E.4.2 until then,
+          E.8 now): the Syzygy screen over D.6's eight endgame families
+          and D.6.10's pawnless ones runs here, on the port and on the
+          kernel's own game positions (RAR-E36's drawn-overclaim
+          method), before the sweep. A family the port still overclaims
+          is read in the sweep or handed to E.8. The sweep's endgame
+          candidates, each reread on the port's own dump (RAR-E75): the
+          endgame scale's target (D.6.9), the whole score scaled or the
+          endgame half only as `sf_11` scales it; a multiplier for pawn
+          endings, rook endings and pure opposite-bishop endings,
+          decided with that form; and the pawn race in place of the
+          unstoppable-pawn term, fitted beside it.
+          *Rule 2 at the registration (stated 2026-12-03):* the sweep
+          covers evaluation and search coordinates, and a tune holds
+          one kind, `LazyMargin` excepted (PROCESS). A second tune of
+          the other kind is a registration of its own, argued from the
+          sweep.
         - **E.4.4.4 The gate — `V`.** Registered before any game, with a
           bracket widened for the large prior and its reason stated.
-    - **E.4.5 The fitting method: an admissible objective — `R3`.** Moved
-      out of E.4.0 2026-11-24, with E.4.0's method question (labels,
-      corpus, optimiser, K by phase, fitting with the margins). RAR-E74
-      showed results on Rarog's own games favour the evaluation that
-      played them by more than the donor's +75: on `hce-v4-tb` they rank
-      Rarog's evaluation above `sf_11`'s with heavy material. The first
-      question is an admissibility test: an objective may fit only if it
-      orders known evaluations as play does (`sf_11` above Rarog's head,
-      the head above Phase C's start). Candidates: a corpus of games
-      between different engines; labels no engine in the comparison
-      produced. RAR-E03 is the prior against distillation alone. It does
-      not block E.4.4, which fits by games.
-- **E.5 The kernel's own mechanisms priced on the clock, under the rebuilt evaluation — `R3` card, then `I2`/`V`.**
-  Added 2026-11-30 (maintainer decision, after D.12.0); after E.4.4's
-  gate. D.16.3.1 put 54 ns of the 76.7 ns a node the search side costs
+          *Beside the gate, registered with it (added 2026-12-03):* the
+          meter, the candidate head to head against Stockfish 16 HCE
+          (RAR-M89's binary and options) at `3+0.03` and, for the first
+          time, at `10+0.1`. Use: where the line stands after its
+          largest step, which sizes E.7 to E.10 and E.11's reads, and
+          whether the gap is narrower at a longer control, where E.0's
+          packet expects node rate to be worth less. PROCESS's `10+0.1`
+          direction read of the unit against the head stands beside
+          it. Each read is sized at the registration from the decision
+          it feeds. On H0 the unit does not land, and the maintainer
+          decides again on the packet's alternatives before a later
+          step of the phase opens.
+- **E.7 The kernel's own mechanisms priced on the clock, under the rebuilt evaluation — `R3` card, then `I2`/`V`.**
+  E.5 until 2026-12-03. Added 2026-11-30 (maintainer decision, after
+  D.12.0); after E.4.4's gate, and by the re-ordering of 2026-12-03
+  the step that follows it, its band the widest of what follows the
+  rebuild. Its refit is its own run; E.10 asks afterwards
+  whether the rest of the kernel wants one. D.16.3.1 put 54 ns of the
+  76.7 ns a node the search side costs
   over Stockfish 16's in mechanisms Stockfish 16 lacks: a quiet scored
   from six tables and five context terms (9.73 ns against 3.31, 32.1 ns
   a node), the correction tables (14.3) and the threat maps built at
@@ -1142,7 +1114,7 @@ of Phase E stay the maintainer's to decide, and no step of Phase E starts before
   node is dearer and the same bookkeeping smaller beside it (about 147
   ns a node here, and about as much in an engine whose network is half
   its node, E.0), so Phase F prices the mechanisms again.
-  *Card, zero games first:* D.21's count again on E.4.4's head; a fresh
+  *Card, zero games first:* D.21's count again on the head of the day; a fresh
   profile beside Stockfish 16's (D.16.3.1's instrument); for each
   mechanism a switch that removes it alone with its consumers left
   consistent: each table of the quiet score, each context term, each
@@ -1179,6 +1151,324 @@ of Phase E stay the maintainer's to decide, and no step of Phase E starts before
   samples on the first against 270, 101 and 117), so each cost comes
   from its switch's read; (4) the count taken again includes RAR-P70's
   exits unless D.21.1 has landed.
+- **E.8 Endgame knowledge beside the donor's: verdicts, scale and conversion where the port loses — `R2`, then `I2`/`V`.**
+  E.4.2 until 2026-12-03. Consolidated 2026-11-22 (maintainer decision)
+  from D.6's review on the compact kernel: D.6.9 (the endgame scale's
+  target), D.6.10 (the pawnless default factor), D.6.21 (won KPK
+  positions at or below 0), D.6.22 (`krpkr_scale`'s hard zeros), D.6.23
+  (wrong-bishop draws through uncovered leaves), D.6.24 (the KQKP
+  fortress's hard zeros), D.6.25 (two same-coloured bishops above a
+  queen) and D.6.26 (pawnless endings a minor ahead read as wins). Each
+  keeps its card and screens in D.6
+  (`local/docs/archive/PLAN-phase-D-2026-12-03.md`).
+  *What the rebuild takes* (E.4.0's decision, 2026-11-24): most of the
+  items are Rarog's departures from `sf_11`'s endgame code, which
+  E.4.4.1 replaces. 15% of the kernel's games reach a pawnless family
+  Stockfish 11 scales and Rarog does not
+  (`local/analysis/artifacts/d610-review-2026-11-22/`). Their Syzygy
+  screen runs on the port in E.4.4.3, and D.6.9's form and RAR-E75's
+  scale candidates are settled in its sweep. This step opens after E.7
+  with what is left:
+  1. *The band the donor loses.* In RAR-O13's games the donor arm lost
+     more decided games than it won under 10 pawns of non-pawn material
+     (−55, −43 and −50 in the three matches, against +294 to +357 at 45
+     or more; RAR-E74), where its trees grow most and where Rarog's own
+     endgame terms sit. Whether Rarog's verdicts, KPK and mop-up beat
+     the donor's there, or the losses were the tree tail E.4.4.2 names,
+     is E.4.0's open unknown. The read, registered before any game: the
+     port against the port with Rarog's endgame layer in the donor's
+     place, on the endgame cohort and in play. Basilisk's rebuild kept
+     its own endgame layer and rule-50 curve beside the same form
+     (`41d952f`), a prior and no more.
+  2. *Conversion.* From a persistent piece up the kernel drew 20.6 and
+     lost 2.8 games in 1,000 (RAR-M90), most of the rise over 2.7.0 in
+     the ending, unresolved; E.0 put the ceiling near +10 Elo, inferred.
+     Read again on the port, in E.4.4.4's games.
+  3. *What E.4.4.3 leaves open:* a family the port still overclaims by
+     its Syzygy screen, and RAR-E75's two families beside the donor's,
+     a rook on the seventh in the endgame and several pieces attacked
+     at once, which screened at 0.015% of held-out loss at most, the
+     second not resolved from zero.
+
+  Each change is gated as its case in `docs/rules/gating.md` and runs
+  PROCESS's *Evaluation change under a fitted search*. Band: E.0's
+  lever 3, +3 to +10, frozen 2026-11-23. Stop rule: a family
+  overclaimed in under 0.5% of positions is dropped (E.0's kill test),
+  and with no read at its line the step closes `NO_CHANGE`.
+- **E.9 The evaluation fitted: statically where an objective is admissible, then its constants by games — `R3` research, then `I1` and `V`.**
+  The fitting method (E.4.5 until 2026-12-03) with the tuner's checks
+  that bind its first static fit (E.4.1), and, added 2026-12-03, one
+  tune by games of the constants no static fit reaches (E.9.4). It
+  follows E.8 so that the evaluation's structure is settled before its
+  weights are fitted, and it never blocked E.4.4, which fits by games.
+  Band: E.0's lever 4, 0 to +12, frozen 2026-11-23, for the static
+  fit; E.9.4 carries its own. F.4.1 asks the static question later on
+  F.4's data and starts from what this step finds.
+    - **E.9.1 The fitting method: an admissible objective — `R3`.** E.4.5
+      until 2026-12-03. Moved
+      out of E.4.0 2026-11-24, with E.4.0's method question (labels,
+      corpus, optimiser, K by phase, fitting with the margins). RAR-E74
+      showed results on Rarog's own games favour the evaluation that
+      played them by more than the donor's +75: on `hce-v4-tb` they rank
+      Rarog's evaluation above `sf_11`'s with heavy material. The first
+      question is an admissibility test: an objective may fit only if it
+      orders known evaluations as play does (`sf_11` above Rarog's head,
+      the head above Phase C's start). Candidates: a corpus of games
+      between different engines; labels no engine in the comparison
+      produced. RAR-E03 is the prior against distillation alone. It does
+      not block E.4.4, which fits by games.
+      *Priors added 2026-12-03.* A third corpus candidate is games the
+      rebuilt evaluation played: E.4.4.4's gate against the old
+      evaluation and its meter read against Stockfish 16 are on disk
+      by then, and self-play beyond them is datagen, the maintainer's.
+      Basilisk fitted its rebuilt evaluation's linear weights on its
+      own games with K linear in the phase, then refitted them on
+      games the rebuilt evaluation played against itself and read
+      +14.3 ± 5.5 Elo at `3+0.03` by its own gate (2026-11-27). That
+      is a prior and no more: Rarog's port starts from Stockfish's
+      game-tuned weights, which a static fit may erode (RAR-E74). The
+      donors' slope differs by phase, 1.3 to 1.4 times their overall K
+      in light-material classes and 0.6 to 0.9 with heavy material
+      (RAR-E75), so K by phase is part of the objective. The
+      admissibility test stands first for every candidate, and
+      held-out loss chooses candidates and accepts none: the gate
+      does.
+    - **E.9.2 The tuner before any fit — `I1`.** E.4.1 until 2026-12-03.
+      Since E.4.0's decision (2026-11-24) the rebuild fits by games, so
+      these checks bind the first static fit, E.9.3's, not E.4.4. The
+      five checks below, added 2026-11-22 to the refit, land before
+      that fit and are read again on the port's surface, which they
+      were written before. With them the port's own trace: every
+      fitted coordinate named in it and reconstructing the played
+      score (`--verify`), the maturity check the old checkpoint (E.1)
+      asked of every representation.
+      **The tuner before the refit (added 2026-11-22, from Basilisk's C.2.1.2,
+      read on Rarog's tuner the same day).** Rarog's tuner already fits the
+      played score: the lazy gate applies under `texel`, the base score is
+      `evaluate()`'s own, `linear_delta_scale` calls the evaluator's scale
+      rules in its order, and `--verify` compares against the evaluator's own
+      sum, so Basilisk's defect is not here. Five gaps remain, each closed by
+      a check that can fail:
+      1. `fit_k` searches [0.5, 2.5] and says nothing at a bound: K at a bound
+         fails the run.
+      2. `clamp_weights` applies sign priors, passer ranks 0 and 7 at zero
+         and a running maximum on the passer ranks to every coordinate after
+         each step, and no manifest lists them: the run asserts that the
+         clamps leave the seed unchanged, and the fitting manifest lists them.
+      3. Rows the evaluator does not score linearly. A draw verdict scores 0
+         with every coefficient 0, so it moves neither K nor a gradient and
+         only adds a constant to the reported loss. The mop-up's rows (KBNK,
+         KXK) carry large frozen terms and may move K, as Basilisk's override
+         rows moved its K from 0.00606 to 0.00428: read K and the held-out
+         loss with and without them on `hce-v4-tb`, and report the loss over
+         the rows the fit can move.
+      4. Adam moves a one-signed coordinate about `lr` an epoch, so 200 epochs
+         at 0.3 bound its travel near 60 cp whatever the data say, and the
+         tuner prints its best epoch but accepts a run whose best epoch is its
+         last (Basilisk's T1): fail such a run, or one whose travel reaches 0.9
+         of the bound.
+      5. `extract.py` labels a game however it ended: reject by termination,
+         as Basilisk's row contract does. No row of `hce-v4` changes (612,745
+         normal endings, 2 adjudicated draws, no forfeit), so this binds only
+         a new corpus.
+    - **E.9.3 The fit and its gate — `V`.** Added 2026-12-03; opens
+      only on E.9.1's `READY_FOR_IMPLEMENTATION`. The port's surface,
+      or the part E.9.1 selects, fitted by the admitted objective; a
+      second-difference penalty on the mobility tables and the pawn
+      PST is a candidate regulariser (EVAL-13, from the king-danger
+      unit). Then PROCESS's *Evaluation change under a fitted search*:
+      the static screens, gate 1, the margin block if flagged, gate 2,
+      each registered before any game. `NO_CHANGE` at E.9.1 closes
+      this leaf and E.9.2 with it.
+    - **E.9.4 The evaluation's constants fitted by games: one SPSA over what a static fit cannot reach — `R2` sweep, then the maintainer's SPSA and `V`.**
+      Added 2026-12-03 (the maintainer's question: no step tuned the
+      evaluation's own constants by games). The static fit moves the
+      linear weights and holds the rest frozen: the tuner's linear
+      stage carries the non-linear factors as constants
+      (`tools/texel-tuner`), and results on Rarog's own games are
+      blind with heavy material (RAR-E74), where the king-danger index
+      and the initiative act. E.4.4.3 fits the scale and the family
+      scales and no single constant. The port's values are
+      Stockfish's, fitted by games in Stockfish's own search at its
+      controls; under the kernel they are seeds (rule 2).
+      *Surface, selected at zero games* (rule 8's sweep; PROCESS,
+      *SPSA go/no-go procedure*): the king-danger index's inputs and
+      its threshold, the initiative's terms, the space term's weight
+      and threshold, the scale-factor constants, tempo and the phase
+      limits, with whatever E.9.2's trace cannot carry. Evaluation
+      coordinates only (rule 2); `LazyMargin` stays the margin
+      block's. If E.9.1 admitted no objective, the linear families
+      enter as grouped scales, chosen by their activation.
+      *Then* one rule-7c run and its one gate by PROCESS's rule for a
+      tune, the `10+0.1` direction read after it, and the margin block
+      if the fit is flagged. A sweep flat or monotone on every
+      registered coordinate closes the leaf `NO_CHANGE`.
+      *Prior, frozen only at its registration:* 0 to +8 Elo, a
+      planning prior: nothing on this kernel prices an evaluation
+      tuned by games.
+- **E.10 The closing fit: the whole kernel on the final evaluation, one run and one gate — `R2` sweep, then the maintainer's SPSA and `V`.**
+  Added 2026-12-03, C.10's place in this phase and its last fit: the
+  search is tuned once the evaluation is final, after E.9.4, and the
+  two kinds never share a run (rule 2). D.7.11 fitted the
+  kernel's 225 options on the evaluation E.4.4 replaces. E.4.4.3
+  refits the coordinates coupled to the evaluation's scale, E.7 those
+  its removals fed, and E.8 and E.9 each run the margin block when
+  flagged; nothing refits the rest (the fractions toward beta, plies,
+  depths, move counts, amounts in history units, the exchange
+  thresholds) on the evaluation the line ends with. On `sf_11`'s
+  evaluation the kernel's trees were 1.217 times their size at depth
+  14 on the game positions (RAR-O13), so those populations moved.
+  *Go or no-go, zero games first* (PROCESS, *SPSA go/no-go
+  procedure*; rule 8's curvature sweep): activation and curvature on
+  the head of the day, the classification frozen before the first
+  point. Flat or monotone on every registered coordinate closes the
+  step `NO_CHANGE`. Otherwise one rule-7c run over the live surface,
+  search coordinates only (rule 2), and its one gate by PROCESS's rule
+  for a tune.
+  *Prior, frozen only at its registration:* 0 to +8 Elo. C.10's tune
+  after Phase C's evaluation read +4.5 ± 2.9 (RAR-S105), and the
+  kernel's last fit ended with no gradient persisting between its two
+  windows (RAR-S135).
+  If E.7 removes nothing and E.8 and E.9 close `NO_CHANGE`, the sweep
+  still runs once: E.4.4 alone moved the trees.
+- **E.11 The hand-crafted gate: above Stockfish 16's hand-crafted evaluation and first in the field — `V`.**
+  Added 2026-12-03 (maintainer: the phase ends above Stockfish 16 HCE
+  and first among hand-crafted engines). It replaces E.12.2 as the
+  phase's gate; section 1's four-engine gate stays what it was.
+  *The shape proposed, the maintainer's to change before its
+  registration; sizes are set there from the meter's last reading:*
+  1. *Head to head* against Stockfish 16 with `Use NNUE=false`,
+     RAR-M89's binary and options, at `3+0.03` on one thread: a fixed
+     match whose 95% interval lies above zero.
+  2. *The same pair at `10+0.1`*, its interval above zero as well. A
+     lead that holds only at `3+0.03` is not the goal: rating lists
+     play longer controls.
+  3. *First in the field:* a round robin of the strongest hand-crafted
+     engines at `3+0.03`, Rarog rated first. The field is RAR-M89's
+     with Basilisk's strongest build, and with any hand-crafted engine
+     or configuration not yet rated there that could stand above
+     Stockfish 11; Stockfish 15.1 with `Use NNUE` off is in the
+     library and unrated (2026-11-13). The field is fixed in the
+     registration, a candidate screened into it before any gate game.
+
+  Met, or not met with the shortfall recorded for each read.
+  *On a miss* the maintainer chooses. Either the small levers open on
+  the classical head, as H.1's trigger allows (the maintainer's
+  decision once two consecutive programme steps have each read under
+  +5 Elo): H.2's and H.3's items, E.0's search-shape leads among
+  them, ranked by local activation, with a new registration of this
+  gate after them.
+  Or the classical line closes where it stands, the shortfall
+  recorded, and Phase F opens.
+  The agent states which the evidence supports when the miss is read.
+  Tablebases, threads and the clock at rating-list controls are
+  outside this meter, as E.0 left them.
+- **E.12 The classical line's release: the checkpoint, the four-engine gate and the cut — `M`/`V`.**
+  The release that closes Phase E, once E.11 is read. Its version is
+  set when it is cut: 2.9.0 if 2.8.0 was cut at the phase's start
+  (section 4). Until the re-ordering of 2026-12-03 its three leaves
+  were E.1, E.2 and E.3.4, the phase's first steps; by the
+  maintainer's word of that day the phase is done whole before its
+  release and nothing is released inside it. The release carries every
+  gain the phase accepted, names `sf_11`'s evaluation as the source of
+  Rarog's in D.11's disclosure and the README (E.4.4), and becomes the
+  classical reference of Phase F's rule. With no gain accepted since
+  the last release there is nothing to release, and the step closes
+  `NO_CHANGE`.
+    - **E.12.1 Release checkpoint: the reads the release needs — `V`.**
+      E.1 until 2026-12-03, rewritten that day: it was the attribution
+      checkpoint written in September 2026 for the head of two search
+      rebuilds ago. Each read below names its use
+      (`docs/rules/measurement.md`); what had none is listed last with
+      the reason.
+      1. *The with-tables activation read* (D.9.4, 2026-11-27), a
+         correctness check of the release head that E.12.3 requires:
+         RAR-S93's design, the head against the last release with
+         `tools/colosseum/tb-activation.toml` (1,500 games of the
+         3-to-6-man endgame cohort, `3+0.03`, one thread, about two
+         minutes), `SyzygyPath` on both arms by
+         `-OptionsA`/`-OptionsB`, read by
+         `tools/diag/tb_activation.py`. It passes with no unconverted
+         clean tablebase win on the head's side, no time loss, no
+         fault, every game a normal termination, and the head's
+         tablebase-root share above 95% (the wire). Moves over the
+         optimum plus the box are reported, not judged: RAR-S93 found
+         that bound unsatisfiable for a box checked between Fathom
+         calls. A failure is a defect, not a strength result. RAR-S140
+         is its first read, on the `d9` head: passed 2026-11-27 (464
+         of 464 clean wins converted, no time loss or fault). Every
+         release head takes it again, and the rebuild changes the
+         evaluation the conversion plays with.
+      2. *The release rule's reads* (section 4, as 2.5.0 and 2.6.0 met
+         it): the release head against the last release at `3+0.03`,
+         at `10+0.1` and at four threads, registered before any game,
+         each sized from its rule. Use: the cut, and the changelog's
+         one strength line.
+      3. *Zero games:* the attribution table in the release's record,
+         each programme's gain from its accepted gate and each
+         release's from its release read; the conversion instrument on
+         E.11's field games (section 3), where the kernel's 20.6 draws
+         and 2.8 losses in 1,000 from a piece up are unresolved
+         (RAR-M90); `tools/diag/arch_census.py` at the release head
+         beside the 2026-11-01 review's counts.
+
+      *Prepared, and run only on the maintainer's word:* a strength
+      arm with Syzygy loaded against the last release (H30). Rarog's
+      last strength games with tables predate D.1 (RAR-S97,
+      2026-10-01); read 1 checks correctness, and this arm would price
+      the tables for the rating lists that play with them.
+      *Not read, with the reason:* the meter, which E.11 reads on the
+      same head; a match against 2.3.2 and against the B.9 and C.11
+      heads, since the chain of release reads puts the head several
+      hundred Elo above 2.3.2, past what a direct match resolves; rule
+      10's search meter against the oracle hybrids, since no decision
+      turns on it (E.0's packet); its evaluation meter, which RAR-O13
+      read on this kernel and the rebuild answers; the maturity
+      checklist, on an evaluation E.4.4 replaces, whose successor is
+      E.9.2's trace; Stockfish 15.1 with `Use NNUE` off in a wider
+      round robin, which is E.11's field question.
+      The loss table by cell (TT-1, D.4.5's tool) is read in H.3, on
+      the network head's games (moved 2026-11-05: a classical head's
+      games describe an engine H.3 will not tune).
+    - **E.12.2 The four-engine target gate: at least 50% against Critter 1.6a, Houdini 3, Rybka 4.1 and Fritz 16 at 1T and 4T; the binding arm is 1T — `V`.**
+      E.2 until 2026-12-03: section 1's classical target gate, the pool
+      measurement defined there, at 1T and 4T (Rybka 4.1 replaced
+      Rybka 4, 2026-09-19). Met, or not met with the measured
+      shortfall per engine recorded.
+      **The binding arm is 1T:** RAR-M46 measured 4T as the easier arm
+      for three of the four targets, by 26 to 75 Elo, so Phases B and C
+      are judged against the 1T column.
+      **Contingency (C.13.7, 2026-10-16):** if the 1T gate is missed
+      against one engine by 5 Elo or less, C.13.7's contempt card (form
+      1, a search draw offset) is the registered lever, measured in
+      this gauntlet with and without it
+      (`analysis/c137_contempt_card_2026-10-16.md`).
+      Before the gauntlet (H31): `Assert-ColosseumRunFaults`
+      (`tools/harness_common.ps1:960-1000`) voids a run on any engine's
+      non-time fault, so one crash by Houdini or Rybka voids the pool;
+      Basilisk keeps zero tolerance for its own build and accepts a
+      foreign engine's faults up to 1% of that engine's games, quoted
+      in the manifest.
+      *Standing, 2026-12-03:* the C head passed every target by 171.7
+      Elo or more in the pool's ratings at both thread counts (RAR-M73,
+      RAR-M74), and the kernel reads +78.3 over 2.7.0 (RAR-M90), 2.7.0
+      being within about 10 Elo of the C head's release either way
+      (RAR-M87). A read on the release head closes section 1's first
+      stage on the released engine and changes no decision; the
+      phase's gate is E.11. The agent recommends closing it on RAR-M73
+      and RAR-M74 without a new read, which is the maintainer's to
+      decide, and prepares the gauntlet either way.
+    - **E.12.3 Release cut: the version, the `[Unreleased]` changelog reviewed and dated, suites, the release PR squash-merged, the `v` tag pushed on instruction through E.3.1's workflow — `M`.**
+      E.3.4 until 2026-12-03 (E.3.2 until 2026-11-04): the release's
+      own work, a leaf of its own since E.3.1 closed (2026-10-05). The
+      version from its `-dev` form to the release's, behaviour-neutral
+      with the fingerprint held; `CHANGELOG.md`'s `[Unreleased]`, kept
+      as changes landed, reviewed and dated; fmt, clippy, debug and
+      release suites, feature builds; E.12.1's with-tables activation
+      read passing on the release head (D.9.4); PLAN's checkpoint
+      marks the release; the PR to `master`, squash-merged once `CI`
+      and `Release` are green; the `vX.Y.Z` tag pushed on instruction
+      through E.3.1's workflow, by PROCESS *Release*.
 ## Phase F — NNUE (own data only)
 
 **Rules.** Own data only, generated by Rarog's classical head and later by its
@@ -1432,6 +1722,13 @@ carries the architecture (F.6).
       PROCESS's margin block on the kernel's seeds, `LazyMargin` in it.
       If E.4 did not change the evaluation, this is that constant's
       first refit on the kernel.
+      *From Phase E's re-ordering (2026-12-03):* if E.4.4 lands, the
+      surface is the rebuilt evaluation's and its king terms are the
+      donor's (E.4.4.1). E.9 asks the fitting question first, on games
+      the rebuilt evaluation played: this step starts from E.9.1's
+      admitted objective and E.9.2's checks. E.9 closing `NO_CHANGE` is
+      a prior against this step and not its verdict, since F.4's labels
+      are deeper.
 - **F.5 Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — `I2`, then `V`.** Same-net incremental parity
   on every move type, SIMD tiers (AVX2, PEXT builds, ARM NEON), scalar
   reference retained, pooled-PGO NPS attribution. Priors against (H36,
@@ -1927,7 +2224,8 @@ labels H1–H45.
 
 | Meter | Protocol | Owner |
 |---|---|---|
-| Pool score | Colosseum, fixed pool with Houdini 3, `3+0.03`, UHO, no adjudication, 400 games per pair, 1T and 4T | A.5, B.9, C.11, E.2 |
+| Pool score | Colosseum, fixed pool with Houdini 3, `3+0.03`, UHO, no adjudication, 400 games per pair, 1T and 4T | A.5, B.9, C.11, E.12.2 |
+| Hand-crafted meter | RAR-M89's protocol (Colosseum, `3+0.03`, one thread, UHO, no adjudication, no tablebases): the head against Stockfish 16 with `Use NNUE=false`, RAR-M89's binary and options, head to head, and its rating in RAR-M89's field pinned at that record's ratings; at `10+0.1` as well from E.4.4.4 on | E.4.4.4, E.11 |
 | Search deficit G(0) | `tools/sprt.ps1` paired, head against the frozen `hybrid` oracle, 3,000 games, equal time, no adjudication | A.8.3, B.9 |
 | Evaluation deficit | Hybrid at the current head against Stockfish-HCE hybrid, same search, 2,400 games | C.11 |
 | Cluster acceptance | Registered final-PGO SPRT, brackets per rule 5, `[0,10]` for B.2 | every cluster |
@@ -1946,7 +2244,7 @@ and adjudication never change after games are seen.
   row and whose deficit meters are recorded at the checkpoint before it.
 - 3.0.0 is the first NNUE release (F.9; maintainer decision 2026-10-22,
   replacing "3.0.0 requires the E.2 gate met": the classical stage releases
-  as 2.7.0 and onward, and E.2's result is recorded, not a version); 2.4.0 requires at least +40 Elo at STC over
+  as 2.7.0 and onward, and E.2's result is recorded, not a version; E.2 is E.12.2 since 2026-12-03); 2.4.0 requires at least +40 Elo at STC over
   2.3.2 with the lower bound above +25, positive LTC and 4T lower bounds.
 - 2.5.0 adopts 2.4.0's rule against 2.4.0 (maintainer decision 2026-10-04)
   and meets it: STC +272.4 (95% about +245 .. +308, RAR-M64), `10+0.1`
@@ -1959,6 +2257,16 @@ and adjudication never change after games are seen.
   against a five-engine field, a loss by its rule, and +10.1 ± 8.7 head to
   head. The maintainer shipped it for its fixes after seeing the result,
   an exception for 2.7.0 and not a rule.
+- 2.8.0, an unscheduled release cut at Phase E's start with no roadmap
+  step (maintainer decision 2026-12-03, the cut on their word), is read
+  against 2.7.0 by 2.4.0's rule, proposed here and the maintainer's to
+  change at the registration. The kernel as adopted read +78.3 [+60.6,
+  +96.4] head to head at `3+0.03` (RAR-M90). The release head, read
+  2026-12-04 (RAR-M94), passed on all three: +83.0 ± 9.0 Elo at
+  `3+0.03`, +67.9 ± 11.6 at `10+0.1` and +96.6 ± 12.3 at four threads;
+  its with-tables activation read passed (RAR-S144, D.9.4).
+  **Released 2026-12-04** as 2.8.0 from the `v2.8.0` tag, fingerprint
+  3,694,298 / EBF 2.324.
 - NNUE releases require a win over the last classical release at STC, LTC and
   4T, and a clean platform matrix.
 - Tag, push and publish only on maintainer instruction. From E.3.1 on, a

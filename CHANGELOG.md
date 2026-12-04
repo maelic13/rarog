@@ -11,6 +11,25 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-04
+
+A new search. 2.8.0 plays about 80 Elo stronger than 2.7.0 in fast
+games, and clearly stronger at longer time controls and on several
+threads.
+
+### Highlights
+
+- **A new search**, rebuilt and refitted on Rarog's own games.
+- **Scores mean the same thing in every position**: +1.00 is the
+  advantage with which Rarog wins about half its games.
+- **Win, draw and loss rates** in the info lines with the new
+  `UCI_ShowWDL` option.
+- **Large pages on Linux**, with no setup.
+- **Downloads are archives** holding the engine, its licences, the
+  README and this changelog.
+- **Many fixes** to stalemates, long endgame searches, found mates and
+  tablebases.
+
 ### Added
 
 - **Large pages on Linux.** The `LargePages` option now works on Linux too:
