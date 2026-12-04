@@ -53,7 +53,7 @@ EBF 2.324.
         - [x] **E.4.0.1** The donor's evaluation inside the kernel — DONE 2026-11-24
     - [ ] **E.4.4** The evaluation rebuilt in `sf_11`'s form — **READY_FOR_IMPLEMENTATION / I2**
         - [x] **E.4.4.0** The port's definition and its fixture — DONE 2026-12-04
-        - [ ] **E.4.4.1** The parity port, beside the present evaluation — **READY_FOR_IMPLEMENTATION / I2**
+        - [x] **E.4.4.1** The parity port, beside the present evaluation — DONE 2026-12-04
         - [ ] **E.4.4.2** The switch: the kernel on the port — **READY_FOR_IMPLEMENTATION / I2**
         - [ ] **E.4.4.3** Its cost and its tree — **RESEARCH / V**
         - [ ] **E.4.4.4** The paired run, the sweep and the tune — **RESEARCH / R2**

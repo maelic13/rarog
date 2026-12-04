@@ -409,8 +409,7 @@ Phase E's open steps were renumbered into their order of work on
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | E.4.4 | READY_FOR_IMPLEMENTATION | I2 | First in Phase E's order (maintainer direction 2026-12-03: the largest expected gains first). The evaluation rebuilt in `sf_11`'s form, decided at E.4.0 (2026-11-24) on its packet (`analysis/e40_donor_and_form_2026-11-24.md`), prior +55 [+30, +80]; it needs the donor bridge's patch and the terms harness under `local/tools/donor-eval/`. E.4.4.0 (2026-12-04, `analysis/e440_port_definition_2026-12-04.md`, RAR-E76) defined the port at halfmove clock 0, gave it a tracked fixture and re-ordered the steps. It closes with E.4.4.5's gate. It works on `e4-rebuild`, cut from the 2.8.0 release (`23b60bc`) |
-| E.4.4.1 | READY_FOR_IMPLEMENTATION | I2 | Started 2026-12-04. **RAR-O14 released the hold** (played 2026-12-04): the `clock0` bridge +79.0 ± 10.8 Elo over the head at equal nodes, at or above +25, so the port is written and +79.0 is its equal-node prior. The parity port of `sf_11`'s evaluation at halfmove clock 0, built beside the present evaluation and held to the fixture, the pool and the bridge's bench tree, on E.4.4.0's handoff; a port that cannot reach parity stops the unit |
-| E.4.4.2 | READY_FOR_IMPLEMENTATION | I2 | Added 2026-12-04. Not started; after E.4.4.1. The switch: the kernel on the port at the `clock0` bridge's fingerprint (`bench 13` 5,009,058), the old evaluation, its knowledge tests and its trace removed, on E.4.4.0's handoff |
+| E.4.4.2 | READY_FOR_IMPLEMENTATION | I2 | Added 2026-12-04. Not started; next, since E.4.4.1 closed 2026-12-04 (the port `src/eval/classical/` at parity on all six acceptance items, nothing calling it). The switch: the kernel on the port at the `clock0` bridge's fingerprint (`bench 13` 5,009,058), the old evaluation, its knowledge tests and its trace removed, on E.4.4.0's handoff |
 | E.4.4.3 | RESEARCH | V | E.4.4.2 until 2026-12-04. Not started. The port's cost, its profile and its tree |
 | E.4.4.4 | RESEARCH | R2 | E.4.4.3 until 2026-12-04. Not started. Rule 8's unfitted paired run first, then the Syzygy screen and the sweep, then the maintainer's tune |
 | E.4.4.5 | RESEARCH | V | E.4.4.4 until 2026-12-04. Not started. The gate, registered before any game, and beside it the meter against Stockfish 16 HCE at `3+0.03` and `10+0.1` |
@@ -432,7 +431,7 @@ Phase E's open steps were renumbered into their order of work on
 |---|---|
 | Next release | **Phase E's release** (E.12), which closes the phase: 2.9.0, since 2.8.0 was cut at the phase's start (2026-12-04). Phase E runs whole before it; nothing is released inside the phase. F.4.1's gain releases after that under Phase F's rule, and 3.0.0 is reserved for the first NNUE release, F.9 (maintainer decision 2026-10-22). |
 | Released baseline | **2.8.0** on `master`, released 2026-12-04 from the `v2.8.0` tag on `23b60bc` ("Release 2.8.0", PR #33), an unscheduled release at Phase E's start carrying the kernel D.7 adopted and Phase D's repairs; fingerprint **3,694,298 / EBF 2.324**. Against 2.7.0 by 2.4.0's rule (RAR-M94): +83.0 ± 9.0 Elo at `3+0.03`, +67.9 ± 11.6 at `10+0.1` and +96.6 ± 12.3 at four threads; the with-tables activation read passed (RAR-S144). 2.7.0 (2026-11-13, 9,077,016 / EBF 2.481) read G −7.6 Elo [−14.4, −0.7] against a five-engine field and +10.1 ± 8.7 head to head against 2.6.0 (RAR-M87), shipped for its fixes by the maintainer's decision after the result. 2.6.0 (2026-10-22, 13,987,223 / EBF 2.565) was +153.4 ± 10.7 over 2.5.0 at `3+0.03` (RAR-M76); 2.5.0 (2026-10-05, 11,171,726 / EBF 2.512) +272.4 over 2.4.0 (RAR-M64) |
-| Development head | `master` at `23b60bc` ("Release 2.8.0", PR #33, 2026-12-04: the release, Phase E's re-ordering and its reads), and `e4-rebuild` on it for E.4.4 (E.4.4.0 done 2026-12-04: the parity fixture `ed73c361` and the bridge's `clock0` feature `38192a5`, no engine source changed): the compact kernel, the only search since D.7.7 deleted the classic kernel (`d23b9cf`, 2026-11-19); fingerprint **3,694,298 / EBF 2.324**; version **2.9.0-dev** since the release (PROCESS *Release*, step 6; a build reports `dev-<date>-<hash>`); `rustc 1.100.1`, the latest stable (2026-11-25), on `master` since 2026-12-03 (RAR-P74; `rustc 1.100.0` from 2026-11-13). A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md`; the road to this head is in `local/docs/archive/PLAN-phase-D-2026-12-03.md` |
+| Development head | `master` at `23b60bc` ("Release 2.8.0", PR #33, 2026-12-04: the release, Phase E's re-ordering and its reads), and `e4-rebuild` on it for E.4.4 (E.4.4.0 done 2026-12-04: the parity fixture `ed73c361` and the bridge's `clock0` feature `38192a5`, no engine source changed; E.4.4.1 done 2026-12-04: the port of `sf_11`'s evaluation beside Rarog's, `8b58817`, which nothing calls, so the fingerprint is unchanged): the compact kernel, the only search since D.7.7 deleted the classic kernel (`d23b9cf`, 2026-11-19); fingerprint **3,694,298 / EBF 2.324**; version **2.9.0-dev** since the release (PROCESS *Release*, step 6; a build reports `dev-<date>-<hash>`); `rustc 1.100.1`, the latest stable (2026-11-25), on `master` since 2026-12-03 (RAR-P74; `rustc 1.100.0` from 2026-11-13). A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md`; the road to this head is in `local/docs/archive/PLAN-phase-D-2026-12-03.md` |
 | Pool position, `3+0.03` 1T | **3,428.8 ± 19.2** (RAR-M73, the C head, 2026-10-21), **+142.3 ± 24.8 over the B.9 head's 3,286.5 ± 15.7** (RAR-M64; 2.4.0 rates 3,001): Houdini 3 +172.8, Critter 1.6a +231.5, Fritz 16 +256.2, Rybka 4.1 +330.2, so all four E.12.2 targets pass at 1T; Rarog 2.4.0 +363.2 |
 | Pool position, `3+0.03` 4T | **3,433.7 ± 19.3** (RAR-M74, the C head, 2026-10-21), **+93.7 ± 25.5 over the B.9 head's 3,340.0 ± 16.7** (RAR-M66): Houdini 3 +171.7, Critter 1.6a +242.2, Fritz 16 +249.1, Rybka 4.1 +350.3, all four E.12.2 targets pass at 4T. **Thread scaling fell:** in games the C head is 9.2% slower than the B.9 head at 4T while 29.8% faster at 1T (4T/1T 2.60 against 3.72; Colosseum CLI 0.4.0's figures), and its 4T performance is only +4.9 over its 1T rating (B.9 +53.5); held for D.2 |
 | Pool position, wider field, `3+0.03` 1T | **3,478.9 ± 15.1** (RAR-M75, the C head, 2026-10-22): fourth in a round robin of nine with Houdini 3 and Critter held; Dragon 1 3,628.7, Stockfish 11 3,568.2, Houdini 6.03 3,498.5 (head −9 ± 32), Komodo 13.3 3,416.6 (head +53), Komodo 10.4 3,387.4, Houdini 4 3,303.2 (held 3,310). **CCRL-equivalent:** Blitz 1CPU **3,475 ± 82** (the held scale near 1:1 with it here; about 70 below CCRL Blitz's top-100 cut), 40/15 1CPU 3,407 ± 78 |
@@ -1041,7 +1040,7 @@ E.4.4.5.
           times. Nothing says yet what the clock-0 function scores in
           games; RAR-O14, registered with this step's close, reads it
           at equal nodes before the port is written (E.4.4.1).
-        - **E.4.4.1 The parity port, beside the present evaluation — `I2`.**
+        - **E.4.4.1 The parity port, beside the present evaluation — `I2`, DONE 2026-12-04.**
           A second evaluation in `src/eval/` that computes `sf_11`'s
           `Eval::evaluate` at contempt 0 and halfmove clock 0 in the
           donor's units, and the raw evaluation as that value times 684
@@ -1092,6 +1091,53 @@ E.4.4.5.
           leave with the evaluation they belonged to. C.3's king
           fixture came from a donor patched to plain maps and proves
           nothing about the port; `donor-parity` is the fixture.
+          *Done 2026-12-04* on `e4-rebuild`: the port is
+          `src/eval/classical/` (`8b58817`), its 990 weights named once
+          in the donor's units, folded in production and changeable
+          under `texel` and `tune`; nothing calls it. Fixed and not
+          weights: the phase's 128 steps, the scale factor's 64, the
+          value of a draw and the geometry of the endgame rules'
+          conditions. All six acceptance items:
+          1. the fixture's 6,151 rows equal, in the donor's units and
+             after the scale (`tests/classical_parity.rs`);
+          2. the pool's 356,719 rows equal (the ignored test with
+             `RAROG_EVAL_PARITY_POOL`; a row changed by one fails and is
+             named);
+          3. `port-check` (`e5787bb`, built from it as
+             `dev-20261204-e5787bbc` beside the DLL RAR-O14 played):
+             `bench 13` 5,009,058 / EBF 2.353 with 2,308,231 evaluations
+             compared, `bench 11` 1,303,042 / EBF 2.498 with 637,156, no
+             difference; a build with the tempo moved by one stops at
+             the first position;
+          4. every weight changed by one either way moves a fixture
+             value, but 27 changes of 14 weights no legal position can
+             see, listed in the test with their reasons (the imbalance's
+             diagonal against the other side and the shelter's endgame
+             base cancel between the sides; two kings, or a king and a
+             knight, closer than the table's first entries; a pawn on its
+             first, seventh or eighth rank in the rook-and-two-pawns
+             rule; no material sums to 12,222). The fixture had left 77
+             weights unpinned: 70 witnesses were appended (`a0c22eb`), 66
+             pool rows and 4 positions written by hand for the phase's
+             limits and the space threshold, which no pool material
+             reaches, each valued by the bridge and the terms harness
+             through `write_fixture.py` (`tools/donor-eval/README.md`,
+             *Witnesses*);
+          5. the value equal to its colour flip on the fixture and the
+             2,016 rows of `eval-symmetry-v1.tsv`, the same at clocks 0,
+             1, 37 and 99, the same from emptied, warm and reversed
+             tables on the fixture and on over 2,000 positions of lines
+             played from it, and no allocation in 12,302 evaluations
+             (`tests/classical_contracts.rs`,
+             `tests/classical_allocation.rs`);
+          6. `bench 13` 3,694,298 / EBF 2.324, and
+             `docs/rules/engine.md`'s verification: debug 572 tests and
+             release 574 passed, `texel` and `tune` lib tests passed,
+             `cargo fmt --check`, and clippy at zero warnings with all
+             features and as CI runs it per feature.
+          The evidence is under
+          `local/analysis/artifacts/e441-2026-12-04/` (`port-check/`,
+          `witnesses/`, `verify/`). No premise of the handoff failed.
         - **E.4.4.2 The switch: the kernel on the port — `I2`.** Added
           2026-12-04 (E.4.4.0's handoff). `Evaluator::evaluate` returns
           the port's raw evaluation; the old evaluation, the tests of
