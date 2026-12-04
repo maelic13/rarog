@@ -203,7 +203,7 @@ cargo xtask build --native
 
 Every build is copied to `target/dist`, named
 `rarog-<version>-<system>-<processor>[-<build>][-<kind>]`. The version is the
-one the engine reports: `2.7.0` for a release, `dev-<date>-<commit>` for
+one the engine reports: `2.8.0` for a release, `dev-<date>-<commit>` for
 anything else. An Intel/AMD build names the build it holds (`base`, `sse42`,
 `avx2`, `pext`, or `native`); the universal binary, which holds them all, and
 ARM, which has one, name none. A profile-guided build names no kind; anything
