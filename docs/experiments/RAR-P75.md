@@ -231,7 +231,8 @@ Decision 2, item by item:
   updated by each move, at the exact fingerprint; it moves a few
   additions a move into `make_move`, so what it gains is read, not
   assumed. The tune and texel builds, whose tables are set at run time,
-  keep the full sum.
+  keep the full sum. Repaired in `e4fa8c1` at the exact fingerprint and
+  read by RAR-P76: +1.91% on `bench 13`, kept.
 - `Maps::pieces`, `Maps::king`, `Maps::threats`, `Maps::new`: the terms'
   own work, done once a call and read; not items.
 - `slider_blockers`, 1.12%: the two kings' blockers, which the board does
