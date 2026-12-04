@@ -157,53 +157,21 @@ named `datagen-v1` adjudication profile in `*.manifest.json`.
 
 ## The Rust tuner
 
-The tuner is built: `tools/texel-tuner` (binary `rarog-texel`), its own Cargo
-workspace depending on the rarog lib with `features = ["texel"]`, so the feature
-never unifies into engine builds. Run it from the repo root:
+`tools/texel-tuner` (binary `rarog-texel`), its own Cargo workspace on the
+rarog lib with `features = ["texel"]`, now holds one command: each row's
+evaluation beside its position and label, for the static screens.
 
 ```powershell
-# Reconstruction acceptance gate (run before any tuning):
-cargo run --release --manifest-path tools/texel-tuner/Cargo.toml -- --verify tools\texel\data\hce-v2\validation.csv
-# The fitting manifest: every coefficient free, fixed or excluded, with its
-# reason (tools/texel/fit_manifest.py writes it; the tuner checks coverage):
-cargo run --release --manifest-path tools/texel-tuner/Cargo.toml -- --audit-coverage tools\texel\hce_fit_manifest_v6.tsv
-# Complete vectors can be chained without resetting a previous stage; the
-# complete group fits the manifest's free coefficients:
-cargo run --release --manifest-path tools/texel-tuner/Cargo.toml -- --tune complete `
-    tools\texel\data\hce-v2\train.csv tools\texel\data\hce-v2\validation.csv `
-    tools\texel\out\complete.txt --initial tools\texel\out\prior.txt `
-    --manifest tools\texel\hce_fit_manifest_v6.tsv
-# Options include --initial FILE, --epochs N, --lr X, --l2 X,
-# --max-positions N, --test FILE, --fix-k K and --manifest FILE.
-# Groups: material pawnstruct passers rooks minors mobility threats hanging
-#         misc kingsafety scalars pst all, and complete (with --manifest)
+cargo run --release --manifest-path tools/texel-tuner/Cargo.toml -- `
+    --dump-scores tools\texel\data\hce-v2\validation.csv out.csv [--full]
 ```
 
-The output file loads straight into a `--features tune` engine via
-`RAROG_EVAL_FILE`, or is baked into the `src/eval/params.rs` and
-`src/eval/material.rs` defaults once a stage's SPRT
-passes its registered gate. Parallelism uses `std::thread` (no external crates), so the
-engine stays dependency-free.
-
-It was ported from Basilisk's C++ tuner (tools/texel/tuner.cpp in the Basilisk repository). The reusable, engine-agnostic
-parts (copied as *structure*, not C++):
-
-- **Objective / Adam / K-fit** (`sigmoid`, `traced_loss`, `cmd_tune`, `fit_K`):
-  pure math, transcribe directly.
-- **Group masks** (`active_indices_for_group`): the staged-tuning groups
-  (material / scalars / kingsafety / pst / all …) define local or whole fits.
-- **`--verify`** (`cmd_verify`): the reconstruction acceptance test — traced
-  reconstruction must equal the independently accumulated linear raw score
-  integer-for-integer; `--weights` verifies a complete fitted vector.
-- **`linear_delta_scale`**: captures Rarog's non-linear factors held fixed for
-  one linear fit (OCB scaling, two-knights draw, 50-move damping) as the
-  per-position `scale`. Mirror
-  Rarog's `scale_drawish_endgames` + rule-50 damping here.
-- **Output format** (`name index value` per line): matches the `RAROG_EVAL_FILE`
-  loader.
-
-The **engine-coupled** part is Rarog-side: an
-`EvalParams` struct, an `EvalTrace` of net feature counts, a `reconstruct()`,
-and a flat-parameter name/length list (Rust `macro_rules!` standing in for
-Basilisk's `EVAL_PARAM_LIST` X-macro). The Rust tuner is a workspace member
-depending on the rarog lib with `features = ["texel"]`.
+`--full` holds the lazy exit out of reach. The fitting commands (`--verify`,
+`--tune`, `--tune-kingsafety`, the coverage audit, the dumps by feature and
+group, `--weights`, `--scale`) read the linear trace of Rarog's own
+evaluation, and left with it when the engine moved to Stockfish 11's
+classical evaluation (PLAN E.4.4.2, 2026-12-04). A fit of that evaluation
+needs its own trace first (PLAN E.9.2). The scripts above that drive the
+fit (`fit_complete.ps1`, `confirm_hce_fit.ps1`, `bake_params.py`) and the
+fitting manifests stay as the recipes of the fits that were run; the tuner
+they drove is in Git's history, `tools/texel-tuner/src/main.rs` at `259dd8e`.
