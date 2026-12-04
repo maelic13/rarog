@@ -72,8 +72,40 @@ leaf continues here, this is the mapping; everything else is history.
 | E.4.1 (the tuner before any fit), E.4.2 (endgame knowledge), E.4.5 (the fitting method), E.5 (the kernel's mechanisms priced), as numbered until 2026-12-03 | E.9.2, E.8, E.9.1, E.7 | renumbered 2026-12-03 into Phase E's order of work, by expected gain after the rebuild; E.4.2's Syzygy screen and its scale candidates run in E.4.4.4 (E.4.4.3 until 2026-12-04); `analysis/d21_review_2026-12-01.md` names E.5 and RAR-E75 names E.4.2 |
 | E.4.3 (the king-danger index rebuilt in the donor's structure) | E.4.4.1 | folded 2026-12-03 on E.4.0's decision (2026-11-24): the port carries the donor's attack maps and danger index, and EVAL-13's regulariser is a candidate in E.9.3; its text is `docs/PLAN.md` at `f7ee461`; the number is retired |
 | E.4.4.2 (the port's cost and its tree), E.4.4.3 (the sweep and the tune), E.4.4.4 (the gate), as numbered until 2026-12-04 | E.4.4.3, E.4.4.4, E.4.4.5 | renumbered 2026-12-04 on E.4.4.0's packet (`analysis/e440_port_definition_2026-12-04.md`; the maintainer's instruction for that session allowed E.4's re-ordering and re-numbering): the switch of the kernel to the port became its own leaf, E.4.4.2, after the port built beside the present evaluation (E.4.4.1), and E.4.4.0 records the research that defined both; none of the three renumbered leaves had started; RAR-E75 names E.4.4.3's sweep, and a record written before that date keeps the old number |
+| E.11 (the hand-crafted gate, a leaf until 2026-12-04) | E.11.2 | 2026-12-04, Phase E's re-plan (`analysis/e_replan_2026-12-04.md`; the maintainer's directions of that day allowed every open step's re-ordering and re-numbering): E.11 keeps its number as the step and has two leaves, E.11.1, a last meter that can still open work, and E.11.2, the gate. E.6 (E.6.1 and E.6.2, the port's evaluation at the donor's cost) and E.12.4 (the rating lists asked to test the release) are new; E.6 is the number the row for E.1 to E.3.4 says no step held. No other open number changed. Work that moved between steps that stay: E.4.4.4's tune of the scale and the family scales to E.9.4, its endgame candidates to E.8 and E.9.4, E.7's refit to E.10, RAR-E75's two families without evidence from E.8 to H.1's list. A record written before that date that names E.11 means the gate |
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
+
+- **2026-12-04 — Phase E re-planned for the maintainer's goal of that
+  day: first among hand-crafted engines in the world, measured.**
+  Research and planning only, no engine change and no game
+  (`analysis/e_replan_2026-12-04.md`). The directions named three
+  programmes, static fits in cycles, tunes by games and speed, and
+  allowed every open step to be re-ordered and re-numbered. No open
+  number changed but the gate's. Added: E.6, the port's evaluation at
+  the donor's cost (E.6.1 its read and card, E.6.2 its neutral passes);
+  E.11.1, a last meter before the gate, which is E.11.2; E.12.4, the
+  rating lists asked to test the release; a four-thread read in
+  E.4.4.5's meter; a zero-game bound and the donor's later terms
+  (`9587eeeb`) in E.8. Changed: E.4.4.4's one tune is PROCESS's margin
+  block with the evaluation's scale fixed, and the family scales wait
+  for E.9.4; E.9.1 chooses the objective and no longer decides whether
+  a static cycle runs, cycle 1 running by the maintainer's direction;
+  E.7 runs no tune of its own, its removals gated as switches and
+  refitted in E.10. Not taken up, each with its reason in the packet: a
+  neutral pass on the search side (its one item read −4.74%, D.16.3),
+  the board rebuilt, Stockfish 16's second lazy stage as a speed item
+  and `sf_16`'s evaluation whole; RAR-E75's two families without
+  evidence went to H.1's list. What it rests on: the unfitted port read
+  +79.4 ± 10.3 over 2.8.0 (RAR-E77), so it stands about 24 below
+  Stockfish 16 HCE, inferred; over it the steps' bands sum to 53 at
+  their middles and about 31 at the agent's expectations, where an
+  interval above zero needs 32. No rating list rates Stockfish 16 with
+  its network off, so the gate stays Rarog's own field. RAR-P77 was
+  registered for the port's node beside Stockfish 16's, and its first
+  read puts the evaluation's excess in its entry and set-up, not in a
+  term. The order is proposed: nothing is built until the maintainer
+  approves it.
 
 - **2026-12-04 — E.4.4.0 done: the parity port defined at halfmove
   clock 0 and given a tracked fixture; E.4.4 re-ordered.** Research

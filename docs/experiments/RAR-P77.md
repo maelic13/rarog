@@ -126,3 +126,46 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   It writes `rates.json` beside itself and prints one line a pass.
 - **Retry trigger:** a fresh profile of the head of the day replaces this
   one at E.6's card; this read is not repeated on these binaries.
+- **Read 1, the charge (2026-12-04, the agent's; no host time).**
+  `p77_charge.py` (SHA-256 `10DFCF86…6CB1E556`) on the four passes, 43,786
+  samples, 0.10% with no engine frame; its output is `charge.txt` and
+  `charge.json` beside it. Shares of the profiled port's samples: the
+  search side **46.89%**, the evaluation **23.85%**, the table **7.26%**,
+  the board **21.04%**, other 0.96%.
+  - *Search side:* quiet scoring 12.52% (`compact_quiet_score` 9.92%,
+    `append_compact_quiets` 2.60%); the node body 15.23% (S1 to S9, of it
+    `compact_negamax` 12.33%); the picker 7.21%; correction 3.99%; history
+    updates 2.58%; threat maps 2.25%; the quiescence body 1.62%; capture
+    scoring 1.04%; the driver 0.43%.
+  - *Evaluation:* E1 (entry, attack-map set-up, combination, scale)
+    **8.18%**: `Maps::new` 1.64%, `psq_score` 1.60%,
+    `ClassicalEvaluator::value` 1.04%, `pieces::evaluate` 0.86%,
+    `initiative` 0.51%, the two counting helpers 0.68%, `scale_factor`
+    0.31%, the rest score arithmetic and small helpers. E2 pieces and
+    mobility 5.84%; E3 king safety 3.73%; E4 threats 2.03%; E7 pawns
+    1.66%; E8 material and endgames 1.28%; E5 passed pawns 0.90%; E6
+    space 0.24%.
+  - *Table and board:* the probe 4.83%, the key and prefetch 2.23%, the
+    store 0.21%; generation 7.21%, make and unmake 5.95%, the exchange
+    test 5.48%, check information 2.40%.
+  - *The mapping where it departs from RAR-P75's count:* the port's
+    `slider_blockers` (1.12%) is charged to the board's check information,
+    as Stockfish's is inside `set_check_info`, and the draw verdict to the
+    node's entry, so the evaluation reads 23.85% where RAR-P75's count of
+    its own module read 24.95%. Score arithmetic and geometry helpers are
+    charged to their caller. 0.87% of the samples are engine code the
+    script could not place (`Board::attacked_by` 0.31% the largest),
+    reported and in no block.
+  - *What it says before read 2, in shares:* Stockfish 16 spends 4.05% of
+    its own node on E1 and 20.2% on the terms (D.16.3.1: 12.6 and 63.0 of
+    311.2 ns). At the predicted ratio of 1.28 the port's terms are 20.1%
+    of Stockfish's node and its E1 10.5%, so the evaluation's excess is in
+    E1 and not in a term. E.4.4.3's repair has since taken `psq_score` out
+    of it. Inferred until read 2 gives the rates.
+- **Calibration of read 1 (2026-12-04; shares only):** the search side
+  46.89% against 44.5% [42%, 47%], inside, 2.4 points above the centre;
+  the table 7.26% against 7.3% [6.3%, 8.3%], inside; the board 21.04%
+  against 22.5% [20.5%, 24.5%], inside, 1.5 below the centre. The
+  evaluation's share was read before the prediction and is restated by the
+  mapping above, not predicted. The nanoseconds and the excesses are
+  read 2's, and the disposition stays open until it.

@@ -58,19 +58,25 @@ EBF 2.324.
         - [x] **E.4.4.3** Its cost and its tree — DONE 2026-12-04
         - [ ] **E.4.4.4** The paired run, the sweep and the tune — **RESEARCH / R2**
         - [ ] **E.4.4.5** The gate — **RESEARCH / V**
+- [ ] **E.6** The port's evaluation at the donor's cost: the node read against Stockfish 16's, then behaviour-neutral passes — **R2**
+    - [ ] **E.6.1** The read and the card — **RESEARCH / R2**
+    - [ ] **E.6.2** The passes — **RESEARCH / I2**
 - [ ] **E.7** The kernel's own mechanisms priced on the clock, under the rebuilt evaluation — **RESEARCH / R3**
-- [ ] **E.8** Endgame knowledge beside the donor's: verdicts, scale and conversion where the port loses — **RESEARCH / R2**
-- [ ] **E.9** The evaluation fitted: statically where an objective is admissible, then its constants by games — **R3**
+- [ ] **E.8** The evaluation's structure beside the port's: endgame knowledge where the port loses, and the donor's later terms — **RESEARCH / R2**
+- [ ] **E.9** The evaluation fitted: static cycles on the port's own games, then its constants and family scales by games — **R3**
     - [ ] **E.9.1** The fitting method: an admissible objective — **RESEARCH / R3**
     - [ ] **E.9.2** The tuner before any fit — **RESEARCH / I1**
-    - [ ] **E.9.3** The fit and its gate — **RESEARCH / V**
+    - [ ] **E.9.3** The static cycles: the corpus, the fit and its gate — **RESEARCH / V**
     - [ ] **E.9.4** The evaluation's constants fitted by games: one SPSA over what a static fit cannot reach — **RESEARCH / R2**
 - [ ] **E.10** The closing fit: the whole kernel on the final evaluation, one run and one gate — **RESEARCH / R2**
-- [ ] **E.11** The hand-crafted gate: above Stockfish 16's hand-crafted evaluation and first in the field — **RESEARCH / V**
-- [ ] **E.12** The classical line's release: the checkpoint, the four-engine gate and the cut — **M**
+- [ ] **E.11** The hand-crafted gate: above Stockfish 16's hand-crafted evaluation and first in the field — **V**
+    - [ ] **E.11.1** The last meter, and what it opens — **RESEARCH / V**
+    - [ ] **E.11.2** The gate — **RESEARCH / V**
+- [ ] **E.12** The classical line's release: the checkpoint, the four-engine gate, the cut and the rating lists — **M**
     - [ ] **E.12.1** Release checkpoint: the reads the release needs — **RESEARCH / V**
     - [ ] **E.12.2** The four-engine target gate: at least 50% against Critter 1.6a, Houdini 3, Rybka 4.1 and Fritz 16 at 1T and 4T; the binding arm is 1T — **RESEARCH / V**
     - [ ] **E.12.3** Release cut: the version, the `[Unreleased]` changelog reviewed and dated, suites, the release PR squash-merged, the `v` tag pushed on instruction through E.3.1's workflow — **RESEARCH / M**
+    - [ ] **E.12.4** The rating lists asked to test the release — **RESEARCH / M**
 
 ## Phase F — NNUE (own data only)
 
