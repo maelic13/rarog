@@ -129,8 +129,10 @@
     A categorical A/B on ONE tune build: the same executable on both sides,
     differing only by UCI options (which exist only under `tune`). Waives the
     rule that a gate binary is a PGO build, because a same-binary comparison
-    carries no build offset; `match` mode only, and both sidecars must still
-    be bench-verified tune builds. The manifest records the waiver.
+    carries no build offset; `match` or `sprt` mode (an SPRT of this shape is
+    how PROCESS's SPSA step 9 gates a tune's theta against its seeds), and
+    both sidecars must still be bench-verified tune builds. The manifest
+    records the waiver.
 
 .PARAMETER AllowBusyHost
     Record the host as busy and run anyway. For a throwaway smoke only; say why
@@ -391,7 +393,9 @@ $Book = (Resolve-Path -LiteralPath $Book).Path
 
 # ─── Guard 4: sidecar provenance, per arm ─────────────────────────────────
 if ($CategoricalTuneBuild) {
-    if ($Mode -ne "match") { throw "-CategoricalTuneBuild is for -Mode match only: a categorical is a fixed-length read, never a gate." }
+    if ($Mode -ne "match" -and $Mode -ne "sprt") {
+        throw "-CategoricalTuneBuild is for -Mode match or sprt only: one tune build on both sides, differing by UCI options."
+    }
     if ($engines[0].Path -ne $engines[1].Path) {
         throw ("-CategoricalTuneBuild requires ONE binary on both sides (a same-binary A/B carries no build offset); " +
                "got $($engines[0].Path) and $($engines[1].Path).")

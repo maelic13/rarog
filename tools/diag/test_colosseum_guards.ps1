@@ -304,7 +304,8 @@ try {
         -Arguments (Merge-Arguments $base @{ EngineA = $tune.Engine; NameA = "tuneArm" })
 
     # A categorical A/B on one tune build waives the PGO-gate rule, and only
-    # then: same executable both sides, differing by options, match mode.
+    # then: same executable both sides, differing by options, a match or an
+    # SPRT (PROCESS, SPSA step 9: theta against the seeds on the tune binary).
     $catTune = Copy-Arm -Source $TuneEngine -Name "catTune"
     $categorical = @{
         Mode = "match"; EngineA = $catTune; EngineB = $catTune; NameA = "alt"; NameB = "base"
@@ -314,8 +315,10 @@ try {
     Invoke-Case -Name "control: a categorical on one tune build" -Expect "" -Arguments $categorical
     Invoke-Case -Name "categorical waiver with two binaries" -Expect "ONE binary" `
         -Arguments (Merge-Arguments $categorical @{ EngineB = $armB; NameB = "armB" })
-    Invoke-Case -Name "categorical waiver in a gate" -Expect "match only" `
+    Invoke-Case -Name "control: a categorical SPRT on one tune build" -Expect "" `
         -Arguments (Merge-Arguments $categorical @{ Mode = "sprt"; MaxPairs = 100 } -Remove @("Games"))
+    Invoke-Case -Name "categorical waiver in a null pair" -Expect "match or sprt only" `
+        -Arguments (Merge-Arguments $categorical @{ Mode = "calibrate" })
     Invoke-Case -Name "categorical waiver with equal options" -Expect "differ by UCI options" `
         -Arguments (Merge-Arguments $categorical @{ OptionsA = @() })
 
