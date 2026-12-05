@@ -649,6 +649,7 @@ impl Searcher {
             }
         }
 
+        let room = self.compact_extension_room(ply);
         let mut extension = 0;
         let mut singular_score = VALUE_NONE;
         let singular_searched =
@@ -716,7 +717,7 @@ impl Searcher {
             );
             match outcome {
                 rules::SingularOutcome::None => {}
-                rules::SingularOutcome::Extend(plies) => extension = plies,
+                rules::SingularOutcome::Extend(plies) => extension = room.singular(plies),
                 rules::SingularOutcome::MultiCut(score) if !pricing_off!(self, ply, MultiCut) => {
                     #[cfg(feature = "pricing")]
                     self.compact_price_cut::<NODE, _>(
@@ -996,7 +997,7 @@ impl Searcher {
                         rules::SpreadTerm::Lmr,
                     ),
                 );
-                let reduced = rules::lmr_depth(child_depth, reduction, NODE::PV);
+                let reduced = rules::lmr_depth(child_depth, reduction, NODE::PV, room);
                 probe!(self, Lmr, true);
                 self.td.stack[ply].reduction = reduction;
                 #[cfg(test)]
@@ -1517,6 +1518,17 @@ impl Searcher {
     #[inline(always)]
     fn compact_line_room(&self, depth: i32, ply: usize) -> i32 {
         depth.min(LINE_BOUND * self.td.root_depth.max(1) - infra::to_i32(ply))
+    }
+
+    /// A node's room to search a move deeper than it allows: closed from
+    /// the extensions' reach in multiples of the iteration's depth.
+    #[inline(always)]
+    fn compact_extension_room(&self, ply: usize) -> rules::ExtensionRoom {
+        if infra::to_i32(ply) >= self.seeds().extension_reach * self.td.root_depth.max(1) {
+            rules::ExtensionRoom::Closed
+        } else {
+            rules::ExtensionRoom::Open
+        }
     }
 }
 
