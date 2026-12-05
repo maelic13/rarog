@@ -357,7 +357,12 @@ Per-arm search in a one-binary categorical match is no longer one: the
 wrapper names each arm by its label (since 2026-10-29), and 0.5.0 keeps
 two sides of one name apart as `name (A)` and `name (B)`, so D.1.3's
 `tm_wire_read.py` relabelling from `games.jsonl` is not needed for a new
-run. `tools/diag/colosseum_recount.py` stays as the cross-check of a
+run. *Corrected 2026-12-05 (RAR-S146's wire smokes):* in a one-binary
+run the per-move comments (`s=`, `t=`, `n=`) are attributed to the wrong
+side in about half the slots, consistently within a slot, while the
+results and the runner's per-colour clocks are right; a per-arm search
+figure of such a run is not read from its comments, and whether
+two-build runs share the defect is not shown. `tools/diag/colosseum_recount.py` stays as the cross-check of a
 reporter change. It runs inside every wrapper run and agreed on the 0.5.0
 re-pin's smoke runs; it is not run again per row.
 
