@@ -4,7 +4,7 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
 
 - **Date / owner:** registered 2026-12-05, before any game of these arms;
   the gate is the maintainer's run.
-- Disposition: open — registered, no game played.
+- Disposition: accepted — H1 2026-12-05 after 14,156 games, theta over the seeds +5.9 ± 3.4 Elo; the fit is kept and baked after the stall's repair.
 - **Kind:** the fit's gate, as PROCESS's SPSA step 9 states it: theta
   against the seeds on the tune binary. The maintainer chose it on
   2026-12-05, after RAR-S145 stopped, in place of RAR-S145's registered
@@ -184,3 +184,29 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
 | `KWindowSquare` | 10747 | 10192 |
 | `KWindowStable16` | 81 | 77 |
 | `LazyMargin` | 1400 | 1496 |
+
+## Result (2026-12-05)
+
+- **H1 accepted** after 7,078 pairs, 14,156 games, 2.7 hours: LLR +2.95
+  against +2.94. Theta over the seeds **+5.9 ± 3.4 Elo**, nElo +9.9 ± 5.7;
+  W/D/L 3,919 / 6,558 / 3,679, pentanomial [182, 1,636, 3,233, 1,814, 213]
+  (`results.txt`, `run-record.json`, status `completed`). 28 games played
+  after the stop are kept as evidence and are outside the sample.
+- **Faults:** none; no time loss on either side.
+- **Telemetry:** both arms 1.46 M nodes a second at 66 ms a move; the
+  per-arm depth and node figures come from the PGN comments, which a
+  one-binary run attributes to the wrong side in about half the slots
+  (PROCESS, *Harness*), so no per-arm search figure is read from this run.
+- **Use (frozen rule 1):** the fit is kept. Theta is baked into the
+  kernel's seeds and `LazyMargin` (with the evaluation's
+  `lazy_threshold`) after the stall's card and its repair inside E.4.4.4,
+  and the unit goes to E.4.4.5 with it.
+
+## Calibration (appended after the reading)
+
+- *+3 Elo, 80% band [−1, +8]:* +5.9, **inside, a hit**; the estimate is
+  nearer the tune's own +6.4 than the halved prior, so the discount for a
+  quiet stop's selection was larger than the gate shows. *P(H1) 0.55:* a
+  hit. *Length about 38,000 games:* 14,156, shorter because the estimate
+  lies above the bracket's top. *No time loss; scores near 50%:* both held
+  (50.8%).
