@@ -5,7 +5,7 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
 - **Date / owner:** registered 2026-12-05, after the engine commit and
   before the tune build and any game of these arms; the gate is the
   maintainer's run.
-- Disposition: open — registered, no game played.
+- Disposition: open — registered, built and handed to the maintainer 2026-12-05; no game played.
 - **Kind:** a repair's gate, case 3 of `docs/rules/gating.md`: the repair
   changes shared search signals in the rated configuration (RAR-R42: 26 of
   200 game trees at depth 14, middlegames among them), so the symmetric
@@ -78,5 +78,19 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
      rework, registered as a new experiment, and the bake without a repair.
   3. Faults beyond the runner's allowance or an abnormal game: the run
      goes to the maintainer with its record.
-- **Full conditions:** appended after the build: the binary's SHA-256, its
-  fingerprint, the driver and its dry run.
+- **Full conditions** (appended after the build, before any game): the
+  binary `tools/test_engines/rarog-e444reach-tune.exe`, built at
+  `bc098a1` (this registration's commit; engine source `c1a7fc9`), SHA-256
+  `633977A9…6028C3B89B`, `bench 13` 15,405,915 at its defaults, 4,391,755
+  with `KExtensionReach=8` and 21,378,096 under theta. The driver
+  `local/analysis/artifacts/e444-stall-2026-12-05/run_s147.ps1` (SHA-256
+  `4eb10355…0128790d`) checks the binary's and theta's SHA-256, refuses a
+  directory that holds games, and retries a start refused for a busy host
+  once a minute. Its `-DryRun` passed on 2026-12-05: the runner pinned
+  (colosseum-cli 0.5.0 at `8fa63cc`), both fingerprints 15,405,915, the
+  categorical waiver recorded, the resolved configuration the policy's in
+  every checked field, `elo0` −5, `elo1` 5, `max_pairs` 6,000, seed
+  2026120521; arm A theta's 69 options with Hash and Threads (71), arm B
+  the same with `KExtensionReach` 8 (72), read from the dry run's
+  structure (`dry_options.py`). The maintainer's command:
+  `pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e444-stall-2026-12-05\run_s147.ps1`.
