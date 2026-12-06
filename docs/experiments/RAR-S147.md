@@ -5,7 +5,7 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
 - **Date / owner:** registered 2026-12-05, after the engine commit and
   before the tune build and any game of these arms; the gate is the
   maintainer's run.
-- Disposition: open — registered, built and handed to the maintainer 2026-12-05; no game played.
+- Disposition: rejected — H0 2026-12-06 at 4,349 pairs (8,698 games), Elo −2.3 ± 4.1, nElo −4.1 ± 7.3, no fault or time loss; `c1a7fc9` reverted (`61618da`), the stall open in E.4.4.4.
 - **Kind:** a repair's gate, case 3 of `docs/rules/gating.md`: the repair
   changes shared search signals in the rated configuration (RAR-R42: 26 of
   200 game trees at depth 14, middlegames among them), so the symmetric
@@ -94,3 +94,31 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
   the same with `KExtensionReach` 8 (72), read from the dry run's
   structure (`dry_options.py`). The maintainer's command:
   `pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e444-stall-2026-12-05\run_s147.ps1`.
+- **Result, read 2026-12-06** (the runner's report and checkpoint,
+  `local/tools/results/rar-s147-reach`): **H0** at 4,349 pairs (8,698
+  games), LLR −2.95 against the bounds ±2.94; **Elo −2.3 ± 4.1, nElo
+  −4.1 ± 7.3**; the reach's W/D/L 2,331 / 3,978 / 2,389, pentanomial
+  [113, 977, 2,221, 931, 107]; faults none, time losses none; 28 games
+  played past the stop (14 pairs) kept as evidence the sample
+  excludes. 1.68 hours at 5,191 games an hour. Telemetry, the reach
+  against none: depth 17.04 against 16.95 mean, 14 median both;
+  98,558 against 98,242 nodes a move; 65.8 against 66.0 ms a move.
+- **The use applied (rule 2):** `c1a7fc9` is reverted by `61618da`,
+  whose engine inputs equal `2a4d71d`'s (`git diff --quiet` over every
+  engine path, exit 0); a fresh release build reads `bench 13`
+  4,391,755 / EBF 2.341, the declared fingerprint. The stall stays
+  open in E.4.4.4, and the maintainer chooses between a rework,
+  registered as a new experiment, and the bake without a repair.
+- **Calibration:** the prediction, 0 nElo [−4, +4], misses: the
+  estimate, −4.1, lies just outside the band on the harm side. The
+  miss is in magnitude and confidence; the sign is not shown, since
+  the interval, −11.4 to +3.2 nElo, holds zero. The failed assumption
+  is that caps acting only past twice the iteration's depth would be
+  inert in ordinary trees: RAR-R42 counted 26 of 200 game trees
+  changed, seven with at least 45 of non-pawn material, and the band
+  did not price that exposure. Of the competing hypotheses, harm (1)
+  is favoured over gain (2): the clock and the nodes a move are level,
+  so no time returned by the decided endings shows in the average.
+  Untested: which of the changed trees carry the loss, and how much of
+  it is theta's margins, fitted with the uncapped search. H0 under
+  `[-5,5]` says the data favour −5 over +5, not that the caps cost 5.
