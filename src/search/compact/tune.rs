@@ -20,12 +20,8 @@ const EXCLUDED: [&str; 5] = [
 
 /// Seeds whose range is declared rather than the rule's, each for a value
 /// the rule's range would not reach: ProbCut's exchange scale spans the
-/// bare distance, 1,024, and well past the fitted 2,630; the extensions'
-/// reach spans the line bound's eight, where it binds nothing.
-const DECLARED: [(&str, (i32, i32)); 2] = [
-    ("probcut_see_scale", (512, 4_096)),
-    ("extension_reach", (1, 8)),
-];
+/// bare distance, 1,024, and well past the fitted 2,630.
+const DECLARED: [(&str, (i32, i32)); 1] = [("probcut_see_scale", (512, 4_096))];
 
 /// A seed's option name: `K` and the seed's name in Pascal case, an array
 /// entry's index appended (`pick_cont[2]` is `KPickCont2`).

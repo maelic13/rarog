@@ -120,10 +120,6 @@ pub(crate) struct Seeds {
     pub(crate) ldse_depth: i32,
     pub(crate) ldse_margin: i32,
 
-    // How far the extensions reach, in multiples of the iteration's depth:
-    // past it no move is searched deeper than its node allows.
-    pub(crate) extension_reach: i32,
-
     // Late-move pruning's count limit, in 1024ths of a move.
     pub(crate) lmp_base: i32,
     pub(crate) lmp_improvement: i32,
@@ -424,12 +420,6 @@ impl Seeds {
         ldse_depth: 7,
         ldse_margin: 10,
 
-        // Twice the depth. In a decided ending the singular extension and a
-        // reduced move searched past its unreduced depth otherwise carry a
-        // line to the line bound, each in the other's place. At the line
-        // bound's eight it binds nothing.
-        extension_reach: 2,
-
         lmp_base: 2_567,
         lmp_improvement: 166,
         lmp_square: 1_187,
@@ -707,7 +697,6 @@ pub(crate) const SEED_FIELDS: &[SeedField] = seed_fields!(
     negative_extension,
     ldse_depth,
     ldse_margin,
-    extension_reach,
     lmp_base,
     lmp_improvement,
     lmp_square,
@@ -1768,37 +1757,11 @@ pub(crate) fn late_move_reduction(s: &Seeds, i: &ReductionInput) -> i32 {
     r + i.spread - s.lmr_spread_centre
 }
 
-/// Whether a node's moves may be searched deeper than the node allows.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub(crate) enum ExtensionRoom {
-    /// Inside the extensions' reach.
-    Open,
-    /// Past it: the singular result extends by at most zero, and a reduced
-    /// move is searched at most at its unreduced depth.
-    Closed,
-}
-
-impl ExtensionRoom {
-    /// The singular result's extension in this room.
-    #[inline(always)]
-    pub(crate) fn singular(self, plies: i32) -> i32 {
-        match self {
-            Self::Open => plies,
-            Self::Closed => plies.min(0),
-        }
-    }
-}
-
 /// The depth a reduced move is searched at: never below one ply, never more
-/// than two above the unreduced depth (never above it past the extensions'
-/// reach), two plies deeper on a PV line. `child_depth` is at least one.
+/// than two above the unreduced depth, two plies deeper on a PV line.
 #[inline(always)]
-pub(crate) fn lmr_depth(child_depth: i32, reduction: i32, pv: bool, room: ExtensionRoom) -> i32 {
-    let deepest = match room {
-        ExtensionRoom::Open => child_depth + 2,
-        ExtensionRoom::Closed => child_depth,
-    };
-    (child_depth - reduction / 1024).clamp(1, deepest) + 2 * i32::from(pv)
+pub(crate) fn lmr_depth(child_depth: i32, reduction: i32, pv: bool) -> i32 {
+    (child_depth - reduction / 1024).clamp(1, child_depth + 2) + 2 * i32::from(pv)
 }
 
 /// The unreduced depth after a reduced move beat alpha: a ply deeper past a

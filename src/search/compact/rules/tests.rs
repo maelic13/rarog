@@ -670,20 +670,6 @@ fn probcut_raises_beta_checks_its_gate_and_returns_a_score_between_beta_and_its_
 }
 
 #[test]
-fn past_the_reach_a_singular_result_never_extends_and_keeps_its_reduction() {
-    for plies in -3..=3 {
-        assert_eq!(ExtensionRoom::Open.singular(plies), plies);
-        assert_eq!(ExtensionRoom::Closed.singular(plies), plies.min(0));
-    }
-    for (name, s) in TABLES {
-        assert!(
-            (1..=8).contains(&s.extension_reach),
-            "{name}: the reach stays inside the line bound"
-        );
-    }
-}
-
-#[test]
 fn a_singular_search_extends_one_to_three_plies_and_cuts_only_on_an_ordinary_score() {
     for (name, s) in TABLES {
         let mut d = Draw::new(10);
@@ -876,22 +862,13 @@ fn reductions_never_drop_below_a_ply_and_ease_for_good_history_and_checks() {
             }
             let child_depth = d.int(1, 30);
             for pv in [false, true] {
-                let depth = lmr_depth(child_depth, r, pv, ExtensionRoom::Open);
+                let depth = lmr_depth(child_depth, r, pv);
                 let floor = 1 + 2 * i32::from(pv);
                 assert!(
                     (floor..=child_depth + 2 + 2 * i32::from(pv)).contains(&depth),
                     "{name}: {depth}"
                 );
-                assert!(
-                    lmr_depth(child_depth, r + 1_024, pv, ExtensionRoom::Open) <= depth,
-                    "{name}"
-                );
-                let closed = lmr_depth(child_depth, r, pv, ExtensionRoom::Closed);
-                assert!(
-                    (floor..=child_depth + 2 * i32::from(pv)).contains(&closed),
-                    "{name}: past the reach {closed} from {child_depth}"
-                );
-                assert_eq!(closed, depth.min(child_depth + 2 * i32::from(pv)), "{name}");
+                assert!(lmr_depth(child_depth, r + 1_024, pv) <= depth, "{name}");
             }
             let unreduced = unreduced_reduction(s, &i);
             let full = unreduced_depth(s, child_depth, unreduced);
