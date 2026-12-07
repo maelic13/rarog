@@ -100,25 +100,26 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
   −4.1 ± 7.3**; the reach's W/D/L 2,331 / 3,978 / 2,389, pentanomial
   [113, 977, 2,221, 931, 107]; faults none, time losses none; 28 games
   played past the stop (14 pairs) kept as evidence the sample
-  excludes. 1.68 hours at 5,191 games an hour. Telemetry, the reach
-  against none: depth 17.04 against 16.95 mean, 14 median both;
-  98,558 against 98,242 nodes a move; 65.8 against 66.0 ms a move.
+  excludes. 1.68 hours at 5,191 games an hour. No per-arm search
+  figure is read: a one-binary run's per-move comments go to the wrong
+  side in about half the slots (RAR-S146; PROCESS, *Harness*).
+  *Corrected 2026-12-07:* this entry first quoted the arms' depth,
+  nodes and time a move from those comments and read their closeness
+  as evidence against a gain; neither stands.
 - **The use applied (rule 2):** `c1a7fc9` is reverted by `61618da`,
   whose engine inputs equal `2a4d71d`'s (`git diff --quiet` over every
   engine path, exit 0); a fresh release build reads `bench 13`
   4,391,755 / EBF 2.341, the declared fingerprint. The stall stays
   open in E.4.4.4, and the maintainer chooses between a rework,
   registered as a new experiment, and the bake without a repair.
-- **Calibration:** the prediction, 0 nElo [−4, +4], misses: the
-  estimate, −4.1, lies just outside the band on the harm side. The
-  miss is in magnitude and confidence; the sign is not shown, since
-  the interval, −11.4 to +3.2 nElo, holds zero. The failed assumption
-  is that caps acting only past twice the iteration's depth would be
-  inert in ordinary trees: RAR-R42 counted 26 of 200 game trees
-  changed, seven with at least 45 of non-pawn material, and the band
-  did not price that exposure. Of the competing hypotheses, harm (1)
-  is favoured over gain (2): the clock and the nodes a move are level,
-  so no time returned by the decided endings shows in the average.
-  Untested: which of the changed trees carry the loss, and how much of
-  it is theta's margins, fitted with the uncapped search. H0 under
-  `[-5,5]` says the data favour −5 over +5, not that the caps cost 5.
+- **Calibration** (rewritten 2026-12-07): the prediction, 0 nElo
+  [−4, +4], misses by 0.1 on the harm side. The miss is in confidence:
+  the band was narrower than the instrument (±7.3 nElo at this
+  length), and a stop at H0 carries a negative estimate by
+  construction; the registration gave H0 0.34 at a true zero. The
+  interval, −11.4 to +3.2 nElo, holds zero, so no assumption is shown
+  false, and harm (1) is not separated from no effect (3). Untested:
+  whether the 26 of 200 changed game trees (RAR-R42) carry a loss, and
+  how much of one would be theta's margins, fitted with the uncapped
+  search. H0 under `[-5,5]` says the data favour −5 over +5, not that
+  the caps cost 5.

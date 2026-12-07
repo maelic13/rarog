@@ -1586,7 +1586,7 @@ static fit precedes it.
           `pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e444-stall-2026-12-05\run_s147.ps1`.
           *Gated 2026-12-06 (RAR-S147):* H0 after 8,698 games, the
           reach against none Elo −2.3 ± 4.1 (nElo −4.1 ± 7.3), no
-          fault or time loss, the clock a move level; predicted 0
+          fault or time loss; predicted 0
           nElo [−4, +4], a narrow miss on the harm side. `c1a7fc9` is
           reverted (`61618da`; `bench 13` 4,391,755 / EBF 2.341
           again) and the stall is open. *Waits for the maintainer:* a
