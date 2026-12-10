@@ -30,3 +30,18 @@ screened change needs deterministic board qualification and an unchanged
 fixed-depth fingerprint before the branch describes it as behavior-preserving.
 Unconfirmed microbenchmark wins and reference-engine timings do not establish
 an engine speed or strength gain.
+
+## Second measurement pass
+
+Screened separately, before inspecting any timing of the implementations:
+
+- Compare the combined direct and discovered check query with a variant that
+  skips occupancy-dependent lookup when its unobstructed ray has no friendly
+  slider. The small table trades a load and a branch for each skipped lookup.
+- Apply the same unobstructed-ray filter to calculating the precise checker
+  set after a make. The mutation-only replay measures whether the skips pay.
+- In out-of-check legal-move validation, an ordinary non-king move can newly
+  expose only a slider through its source square. Compare directional ray masks
+  with the earlier line-table lookup. Keep king, en passant and in-check paths
+  exact. Require a consistent gain in the legal-query row and no regression
+  in the mixed replay before keeping either geometry representation.
