@@ -82,6 +82,14 @@ impl Board {
             } else {
                 self.halfmove_clock = self.halfmove_clock.saturating_add(1);
             }
+        } else if flags == CAPTURE {
+            let victim = self.occupant_type(to);
+            captured = encode_piece(them, victim);
+            self.toggle_capture::<true>(us, moving_piece, victim, from, to);
+            self.hash ^= zob.piece(them, victim, to)
+                ^ zob.piece(us, moving_piece, from)
+                ^ zob.piece(us, moving_piece, to);
+            self.halfmove_clock = 0;
         } else {
             // Remove moving piece from origin
             self.remove_piece::<true>(us, moving_piece, from);
@@ -98,8 +106,7 @@ impl Board {
                 self.remove_piece::<true>(them, Piece::Pawn, ep_cap_sq);
                 self.hash ^= zob.piece(them, Piece::Pawn, ep_cap_sq);
                 self.halfmove_clock = 0;
-            } else if flags == CAPTURE || flags >= PROMO_CAPTURE_KNIGHT {
-                // Regular capture (including promo-captures)
+            } else if flags >= PROMO_CAPTURE_KNIGHT {
                 debug_assert!(self.mailbox[to.index()] < 12);
                 let captured_piece = self.occupant_type(to);
                 captured = encode_piece(them, captured_piece);
@@ -309,6 +316,11 @@ impl Board {
             debug_assert!(self.mailbox[to.index()] < 12);
             let p = self.occupant_type(to);
             self.move_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, p, to, from);
+        } else if flags == CAPTURE {
+            debug_assert!(info.captured < 12);
+            let piece = self.occupant_type(to);
+            let victim = PIECE_FROM_ENCODED[info.captured as usize & 15];
+            self.toggle_capture::<false>(us, piece, victim, from, to);
         } else {
             let moved_piece = if flags >= PROMO_KNIGHT {
                 // Promotion: remove the promo piece, restore a pawn
@@ -326,7 +338,7 @@ impl Board {
         }
 
         // Restore captured piece
-        if info.captured != 255 {
+        if info.captured != NO_PIECE && flags != CAPTURE {
             let cap_color = if info.captured < 6 {
                 Color::White
             } else {
@@ -379,6 +391,47 @@ impl Board {
         self.minor_hash = info.minor_hash;
         self.non_pawn_hash = info.non_pawn_hash;
         self.psq = info.psq;
+    }
+
+    /// Apply or reverse a capture in which the mover keeps its type. The
+    /// destination stays occupied, so total occupancy changes at the source.
+    #[inline(always)]
+    fn toggle_capture<const MAKE: bool>(
+        &mut self,
+        us: Color,
+        mover: Piece,
+        victim: Piece,
+        from: Square,
+        to: Square,
+    ) {
+        let them = !us;
+        let from_bb = Bitboard::from(from);
+        let to_bb = Bitboard::from(to);
+        let mask = from_bb | to_bb;
+        self.pieces[us as usize * 6 + mover as usize] ^= mask;
+        self.pieces[them as usize * 6 + victim as usize] ^= to_bb;
+        self.occupancy[us as usize] ^= mask;
+        self.occupancy[them as usize] ^= to_bb;
+        self.all_occ ^= from_bb;
+        if MAKE {
+            self.mailbox[from.index()] = NO_PIECE;
+            self.mailbox[to.index()] = encode_piece(us, mover);
+        } else {
+            self.mailbox[from.index()] = encode_piece(us, mover);
+            self.mailbox[to.index()] = encode_piece(them, victim);
+        }
+        if MAKE || UNMAKE_RECOMPUTES_DERIVED {
+            let moved_key = ZOBRIST.piece(us, mover, from) ^ ZOBRIST.piece(us, mover, to);
+            self.toggle_derived_keys(us, mover, moved_key);
+            self.toggle_derived_keys(them, victim, ZOBRIST.piece(them, victim, to));
+            if MAKE {
+                self.psq.remove(them, victim, to);
+                self.psq.relocate(us, mover, from, to);
+            } else {
+                self.psq.relocate(us, mover, to, from);
+                self.psq.add(them, victim, to);
+            }
+        }
     }
 
     /// Toggle `key` into the pawn, minor-piece and non-pawn keys a piece of
