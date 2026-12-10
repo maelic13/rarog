@@ -45,3 +45,20 @@ Screened separately, before inspecting any timing of the implementations:
   with the earlier line-table lookup. Keep king, en passant and in-check paths
   exact. Require a consistent gain in the legal-query row and no regression
   in the mixed replay before keeping either geometry representation.
+
+## Search workload confirmation
+
+Record one baseline fixed-depth search through the standard 40 positions.
+Check it against an uninstrumented binary before replaying its board calls.
+The ordered stream holds original thresholds, move encodings, exact results,
+and real and null transitions. Build playback without recording hooks. Replay
+every transition in every class, with `none` as the transition control and
+`all` as the primary timed result. Use paired process medians, compare repeats
+on the same pin and record the per-pair range.
+
+Two final variants get separate screens before any combination. A fused
+ordinary capture keeps the destination occupied and toggles total occupancy
+only at the source. It should reduce mutation time without added work for a
+quiet move. SEE may skip target slider lookups when no current attacker is on
+the corresponding unobstructed ray. Its benefit must survive the extra tests
+on a mixed workload, especially when captures have no legal recapture.
