@@ -5,16 +5,16 @@
 The baseline is `70bd0653eac2de717a6249e2e9117742519879a2` on `e4-rebuild`.
 This branch explores board changes at the maintainer's request. The initial
 experiments preserve the existing board API and search inputs. Measure board
-operations directly, and use the engine bench fingerprint only to screen for
-unexpected behavior changes. The branch does not advance Phase E.
+operations directly, and use the engine bench fingerprint to screen for
+unexpected behavior changes. This is a board-only investigation outside Phase E.
 
 Manta's A.5 work showed why an isolated query is insufficient. A cached result
 can move work into a preceding mutation. Measure isolated queries alongside a
 fixed, ordered board workload with a mutation-only control. Freeze one input
 sequence and check that all builds produce the same moves and results. Use the
 available 512-position Manta corpus for a second workload when the benchmark
-accepts it. The early replay is a board workload built from positions and legal
-moves. It does not claim to reproduce production call frequencies.
+accepts it. The early replay builds board sequences from positions and legal
+moves. Production call frequencies come from a separately recorded trace.
 
 | Candidate | Mechanism | Prediction and falsifier |
 |---|---|---|
@@ -62,3 +62,80 @@ only at the source. It should reduce mutation time without added work for a
 quiet move. SEE may skip target slider lookups when no current attacker is on
 the corresponding unobstructed ray. Its benefit must survive the extra tests
 on a mixed workload, especially when captures have no legal recapture.
+
+## Workload and screening results
+
+Timings use Rust 1.100.1, the release profile with fat LTO, the PEXT backend
+and `target-cpu=x86-64-v3` on an Intel Core Ultra 7 165H. Each pair uses one
+pinned performance core and alternates arm order. The runner waited for a CPU
+load of at most 12% before starting each pair. A block supplied seven samples
+per class. The tables report median paired changes in elapsed time, so lower
+values mean less time. These are plain builds and board playback timings.
+
+The depth-eight baseline searched 261,202 nodes over 40 roots and supplied
+1,935,536 replay records. Its 261,202 real makes included 100,686 ordinary
+captures and 5,868 double pushes. It performed 437,761 threshold SEE calls,
+219,577 threat calculations, 174,844 move-list calls, 99,689 check-mask fills,
+and 55,736 canonical legal-move validations. Full `gives_check` occurred zero
+times in this compact-search trace. The depth-nine replay has 1,005,278 source
+nodes and 7,326,807 records. Recorded and ordinary source node counts agreed
+at both depths. Playback checks ordered results, keys and checker sets.
+
+| Screen | Observation |
+|---|---|
+| King-centred `gives_check` | Manta corpus replay spent 18.13% less time in `check-many` in the first four pairs. The follow-up with fused double-push and generalized unmake spent 13.08% less in that class over six pairs. |
+| Extra ray filter | Static geometry reduced the repeated-check class by 9.14% from baseline and had a weaker result than the simpler combined-ray query. Filtering the post-make checker set had a 0.58% slower transition-only point estimate. |
+| TT geometry | Both the line-table and small ray-table variants left the canonical legal-move class without a consistent improvement. |
+| SEE | The boolean king predicate cost 2.17% more over the synthetic mixed workload. Leaper-first was inconclusive. The target-ray filter cost 4.67% more in the recorded SEE class and 6.59% more in recorded `all`. |
+| Generic relocation | The combined check and generic relocation arm cut depth-eight recorded `all` time by 2.46%, with a range from 9.04% less to 2.56% more. On depth nine its paired median was 0.22% more. |
+| Fused ordinary capture alone | Depth-eight `none` took 6.37% less time, with all five pairs faster by 2.03% to 13.91%. The `all` median was 0.60% less, with a range from 13.39% less to 0.35% more. |
+
+## Repeating the corpus replay
+
+`board_replay` defaults to Rarog's tracked board-v2 position suite. It also
+accepts a text file with one FEN per line, such as Manta's
+`tests/data/board_micro_positions.fen` at `e564c17`. Build both arms from the same
+instrument source and equivalent flags. Require identical preflight and work
+rows, and keep the raw sample rows from runs on the same core.
+
+```powershell
+cargo +1.100.1 bench --offline --bench board_replay -- --preflight-only
+cargo +1.100.1 bench --offline --bench board_replay -- --positions path-to-corpus.fen
+```
+
+The recorded trace SHA-256 values are
+`8dc7031519b045d7fc8a145fa2b5f23c573d4fa8ddfd748e1d4b8038f2477ebf`
+for depth eight and
+`8bac82fed3d68fbb75e6e625148687fd3921ad7e0118809b23caf6d301037190`
+for depth nine. Recording and playback adapters were installed on scratch
+exports. The committed corpus replay works directly with the board API.
+
+## Accepted board changes and final confirmation
+
+Keep the king-centred check query and the fused ordinary capture. The check
+query combines the relocated slider and discovered checkers in each ray lookup.
+A fused capture writes the new occupant once and toggles total occupancy only
+at the mover's source. Undo uses the same bitboard updates in reverse. The
+normal piece-square sum, position keys and special-move paths retain their
+semantics. The branch keeps the existing SEE and board representation.
+
+| Workload | Median time change | Six paired results |
+|---|---:|---:|
+| Depth-nine recorded replay, transition control | −4.15% | −6.64% to −2.62% |
+| Depth-nine recorded replay, all timed board calls | −1.77% | −4.22% to +21.79% |
+| Manta corpus, check query once per visit | −9.22% | −14.17% to −6.56% |
+| Manta corpus, multiple check queries per visit | −14.29% | −20.48% to −9.75% |
+| Manta corpus, all timed replay operations | −3.45% | −6.94% to +2.06% |
+
+The recorded transition control fell from a median 37.86 to 36.17 ns per
+source node. Benefits in the query and transition classes reproduced. The
+mixed recorded result varied between pairs, and full `gives_check` was absent
+from the recorded search. A production NPS or strength gain is still unmeasured.
+
+Validation covered 98 board and SEE tests in debug with magic and 98 in release
+with PEXT. The final candidate matched the complete depth-nine record, rejected
+an incorrect expected source node count, and matched `bench 13` at 4,391,755
+nodes and 2.341 geometric mean EBF. Start-position `perft(5)` returned 4,865,609.
+`cargo fmt --check` and `cargo clippy --all-targets --all-features -- -D warnings`
+passed. Raw pairs, trace files, manifests and the scratch trace adapter are in
+`local/analysis/artifacts/board-performance-2026-12-10/` in this worktree.
