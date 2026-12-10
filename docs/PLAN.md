@@ -473,6 +473,12 @@ and the numbering differ.
 
 ### Holds and obligations
 
+- **Cross-engine review before resuming roadmap work.** Read the
+  [cross-engine review](../analysis/cross_engine_review_2026-12-10.md).
+  Bring the maintainer a short list of relevant suggestions and the
+  cheapest checks for each. Agree which, if any, to schedule before
+  starting work from the review.
+
 | Open hold / obligation | Resume or resolve when | Must be resolved before |
 |---|---|---|
 | Originality, resolved 2026-11-30 (D.11 done): what Rarog took from Reckless (AGPL-3.0 since 2026-01-26) is kept as ideas by maintainer decision 2026-11-27 (PLAN D.11.2); Reckless is not a donor or named as one in the code or the documents, and README credits it for ideas. The code is Rarog's (D.11.3.3, `43e6b35`), the patches and trace tool left the tree (D.11.3.1), and 22 of the clock's 23 constants differ from the values taken (D.11.3.4; `TmOverheadMs` 15 is the fit's own optimum). The published history still holds the untracked patches | **D.15.1** shipped `LICENSE` and Fathom's MIT notice in the archives (done 2026-12-01); **D.18** pruned the tree (2026-12-03) and by maintainer decision keeps the public history, which still holds the untracked patches | The release after 2.7.0 |
