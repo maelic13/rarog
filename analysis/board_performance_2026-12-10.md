@@ -139,3 +139,20 @@ nodes and 2.341 geometric mean EBF. Start-position `perft(5)` returned 4,865,609
 `cargo fmt --check` and `cargo clippy --all-targets --all-features -- -D warnings`
 passed. Raw pairs, trace files, manifests and the scratch trace adapter are in
 `local/analysis/artifacts/board-performance-2026-12-10/` in this worktree.
+
+## Idle-host repeat
+
+The maintainer reported that Firefox had been playing video during the early
+work. Repeat the final comparison under the quieter host condition before
+treating the mixed result as reproducible. Freeze the same depth-nine trace,
+PEXT binaries and CPU 12. Alternate arm order over 12 pairs for `none` and
+`all`, including an identical-baseline-binary control for each class. Start a
+pair only at 6% whole-host CPU or below. Retain all completed samples and report
+pair medians, their spread, and how often the candidate wins. Repeat on the
+512-position corpus and recheck contenders on the same recorded workload.
+
+Expect the ordinary capture path to retain a transition-cost gain and the
+king-centred query to retain a repeated-query gain. Whole-board speed is the
+open question. Prefer the implementation with a stable task-specific gain and
+no clear penalty across the full board workload. The identical-binary runs
+show the session's noise floor.
