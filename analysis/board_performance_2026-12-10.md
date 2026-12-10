@@ -15,6 +15,7 @@ sequence and check that all builds produce the same moves and results. Use the
 available 512-position Manta corpus for a second workload when the benchmark
 accepts it. The early replay builds board sequences from positions and legal
 moves. Production call frequencies come from a separately recorded trace.
+Manta's record is in `docs/HISTORY.md` under A.5 at `e564c17`.
 
 | Candidate | Mechanism | Prediction and falsifier |
 |---|---|---|
@@ -110,7 +111,7 @@ for depth eight and
 for depth nine. Recording and playback adapters were installed on scratch
 exports. The committed corpus replay works directly with the board API.
 
-## Accepted board changes and final confirmation
+## Accepted board changes and initial confirmation
 
 Keep the king-centred check query and the fused ordinary capture. The check
 query combines the relocated slider and discovered checkers in each ray lookup.
@@ -156,3 +157,55 @@ king-centred query to retain a repeated-query gain. Whole-board speed is the
 open question. Prefer the implementation with a stable task-specific gain and
 no clear penalty across the full board workload. The identical-binary runs
 show the session's noise floor.
+
+### Results with Firefox closed
+
+The depth-nine replays ran on logical CPU 12 and the 512-position Manta
+corpus ran on logical CPU 10. The executable hashes and input hashes were
+recorded before each run. Each row has 12 pairs and reports change in
+elapsed time. Every timed pair passed the 6% whole-host load gate at entry.
+
+| Workload | Median time change | Pair range | Faster pairs |
+|---|---:|---:|---:|
+| Depth-nine recorded replay, transition control | −4.23% | −11.15% to −0.38% | 12/12 |
+| Depth-nine recorded replay, all timed board calls | −1.81% | −19.85% to +1.87% | 10/12 |
+| Manta corpus, check query once per visit | −7.23% | −8.79% to +3.24% | 10/12 |
+| Manta corpus, multiple check queries per visit | −12.45% | −15.74% to −3.34% | 12/12 |
+| Manta corpus, all timed replay operations | +0.55% | −7.07% to +3.30% | 6/12 |
+| Identical baseline binaries, transition control | +0.43% | −2.00% to +10.69% | 3/12 |
+| Identical baseline binaries, all timed board calls | −0.03% | −4.63% to +33.66% | 6/12 |
+
+The median transition time moved from 37.84 to 35.98 ns per source node.
+Across all timed board calls it moved from 97.35 to 95.61 ns per source node.
+These are medians for the individual builds. The percentage column uses
+the median of the paired ratios. The identical-binary arms used the same
+SHA-256 and still showed occasional large differences. The early mixed
+Manta-corpus gain did not reproduce. The gains that did reproduce were the
+repeated check query, the trace's transition control, and a smaller gain
+across the recorded search's mix of calls.
+
+### Contender repeat
+
+The depth-eight comparisons use the original board as the reference. The
+depth-nine comparisons test additions to the accepted board in `c2837ee`.
+All rows replay the full mix of timed board calls and passed exact preflight.
+
+| Candidate | Reference | Median time change | Pair range | Faster pairs |
+|---|---|---:|---:|---:|
+| King-centred query with general relocation | Original, depth eight | −0.13% | −2.70% to +0.91% | 4/5 |
+| Fused ordinary capture alone | Original, depth eight | −0.58% | −1.31% to +2.16% | 3/5 |
+| SEE target-ray filter | Original, depth eight | +3.83% | +0.82% to +5.17% | 0/5 |
+| Fused double-pawn push | Accepted, depth nine | +1.09% | −9.65% to +7.28% | 2/6 |
+| SEE leapers first | Accepted, depth nine | +0.67% | −0.86% to +4.23% | 1/6 |
+
+Retain `c2837ee`. Captures accounted for 38.5% of real makes in the
+depth-eight trace. Double pushes accounted for 2.2% and the extra fast
+path gave inconsistent results. Both SEE changes cost time across the
+recorded mix. All 40 `bench 13` positions independently matched in
+completed depth, score and visited nodes. Timings cover one Intel host and
+plain PEXT builds. The magic backend was covered by correctness tests.
+Whole-engine NPS and Elo remain unmeasured.
+
+The quiet-host manifests, raw samples and paired ratios are in
+`local/analysis/artifacts/board-performance-2026-12-10/idle/` in this
+worktree.
