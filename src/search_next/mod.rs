@@ -19,5 +19,6 @@
 
 pub mod history;
 pub mod params;
+pub mod timeman;
 pub mod tt;
 pub mod types;
