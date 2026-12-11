@@ -1,9 +1,28 @@
 # Rarog overnight board and search comparison
 
+## Result
+
+- The optimized board and picker at `a667bb6` gained **13.43% Plain**
+  and **2.74% PGO** search throughput over the original Rarog, at the
+  same search results across all 200 held-out positions. The first
+  rewrite's throughput remained within the paired variation.
+- Final Rarog leads the common bulk-perft test at **2.032 ns/leaf**
+  and ties Manta for warm tactical generation. On the common
+  mutation-and-generation replay it costs **45.027 ns/source make**,
+  down from 51.183 in original Rarog. Manta still leads that replay
+  at 43.218, with a larger advantage on fresh full-generation cycles.
+- Both Stockfish builds are slower on the shared board replay and
+  faster in their native search. Under PGO they make 19.3% and 17.6%
+  more counted moves per second than Rarog. Manta's physical move
+  count includes 14.94 million inspection moves across the 199
+  reporting positions. Its UCI visit rate and child-attempt rate
+  use different counts. The tables give every denominator explicitly.
+
 ## Measurement plan
 
-Compare original Rarog 70bd065 and the initial rewrite c2837ee with the
-current Manta and Basilisk sources and the official Stockfish 11 and 16 tags.
+Compare original Rarog `70bd065`, the first rewrite snapshot `7073059`
+(following `c2837ee`), and the final board `a667bb6` with Manta, Basilisk
+and the official Stockfish 11 and 16 tags.
 Stockfish 16 runs its classical evaluator. Keep the primary board comparison
 on the shared 512-position Manta and Basilisk corpus. Require the exact unit
 and population for each column. Check legal, tactical and checking counts
@@ -197,7 +216,7 @@ pairs on each revision. All 32 Rarog cohort fingerprints and all 48
 fresh-process check results matched. Stockfish's exact calibration
 matched the direct UCI fingerprint on all 200 positions for each version.
 Its exact work exceeds the nominal count by 0.072% for SF11 and 0.085%
-for SF16. Manta's exact work equals the nominal count.
+for SF16. Manta's exact native search-entry count equals its nominal count.
 
 At this point the PGO Rarog rewrite takes about 424 ns per nominal node,
 against about 362 ns for plain SF11 and 365 ns for plain SF16 HCE. The
@@ -750,3 +769,454 @@ increased mutation time in three of four pairs. The full-only fallback
 helped full generation and stayed within the clean engine's A/A
 range. The selected source uses the prepared map when available
 and individual king-destination probes otherwise.
+
+The shipped packing loop only visits set output bits at compile time.
+The benchmark and shipping executables contain byte-identical bishop
+and rook payloads at the same relative virtual addresses. Shipping
+uses the existing PEXT configuration and builds without the extra
+constant-evaluation warning emitted by the experimental packer.
+
+## Code generation with PGO
+
+The v3 Plain quiet picker calls its scorer out of line. V3 PGO inlines
+it, but its per-quiet loop still tests four continuation contexts and
+checks each present row's index. Final PGO resolves the real or zero
+row addresses before the loop and uses a shared piece/square offset
+for their loads. This changes per-move instructions even when PGO
+already inlines the older scorer. The matched PGO picker code is also
+larger, about 16,070 bytes versus 13,872. Overall elapsed time can still
+depend on the other instructions, zero-row loads and code layout.
+
+## Held-out whole-engine results at `8773248`
+
+The selected source was `87732488`. All 76 blocks passed on CPU 18,
+and 54 rejected attempts were retried. All accepted blocks also
+passed the 10% foreign package filter. Timing used one thread and
+64 MiB of hash with the same 200 FENs and 186,000 requested nodes per
+FEN. The rate uses the predeclared 199-FEN reporting set. Both builds
+of each engine completed 12 accepted readings. Stockfish 16 ran with
+classical evaluation.
+
+| Engine | Plain Mnps | PGO Mnps | Mean last depth |
+|---|---:|---:|---:|
+| Rarog original | 1.899 | 2.404 | 15.78 |
+| Rarog first rewrite | 1.921 | 2.401 | 15.78 |
+| Rarog selected | 2.169 | 2.449 | 15.78 |
+| Basilisk | 2.201 | 2.266 | 16.41 |
+| Manta | 2.135 | 2.146 | 12.03 |
+| Stockfish 11 | 2.866 | 2.997 | 14.74 |
+| Stockfish 16 HCE | 2.841 | 2.915 | 16.36 |
+
+These are medians using the engines' actual counters. The independent
+count probes matched every position for all six Rarog binaries,
+both Basilisk binaries and all four Stockfish binaries. Manta reports
+exact native search-entry counts, which can include a same-position
+re-search, a null continuation or a root visit. The other rows use
+real searched moves. All Rarog variants agreed on best move, score,
+depth, last published node count and principal variation for all 200
+positions. Every record included a principal variation.
+
+| Rarog NPS comparison | Plain paired median | Plain range | PGO paired median | PGO range |
+|---|---:|---:|---:|---:|
+| Selected vs original | +14.32% | +11.61% to +19.33% | +2.14% | +0.29% to +4.03% |
+| Selected vs first rewrite | +12.61% | +9.62% to +17.18% | +1.49% | −0.83% to +4.76% |
+| First rewrite vs original | +0.97% | +0.12% to +6.49% | +0.03% | −2.39% to +4.91% |
+
+The four identical PGO controls ranged from −0.69% to +2.70%. The
+Plain speedup is large relative to this variation. The measured PGO
+gain is small, especially against the first rewrite. At the selected
+build's PGO rate, Stockfish 11 completes 22.4% more real moves per
+second and Stockfish 16 HCE completes 19.1% more.
+
+Rarog and Stockfish count real moves made in root children, the main
+search, quiescence and ProbCut. The root position, null moves and
+same-position re-search entries contribute zero counts. Newly made
+moves in those searches count normally. Stockfish's node-budget poll
+adds about 0.07% (SF11) and 0.09% (SF16 HCE) above the nominal total.
+Its native per-FEN bench can count one TT ponder recovery move,
+bounded by 0.00054% on the reported workload. Tablebases were disabled.
+The same real-move unit includes each engine's own search, evaluator
+and bookkeeping. [Stockfish 11 position code](https://github.com/official-stockfish/Stockfish/blob/sf_11/src/position.cpp)
+· [Stockfish 16 position code](https://github.com/official-stockfish/Stockfish/blob/sf_16/src/position.cpp)
+
+## Additional exact screens
+
+The history control restores the three original scoring files and
+keeps the selected board source. Both builds match all 40 depth-13
+records, and PGO independently trains each version on those records.
+On CPU 14 the prepared rows reduced elapsed time by 10.51% without
+PGO (−12.82% to −7.26%) and 0.95% under PGO (−1.18% to −0.12%).
+The four A/A pairs in each flavor had medians −0.14% and +0.39%.
+This isolates the scoring change on the packed-pin board `8773248` and
+is consistent with PGO already inlining the original scorer.
+
+The main-search SEE experiment used the already prepared threat map
+to recognize ordinary quiet moves with neither endpoint attacked.
+For those moves removing the origin cannot uncover a slider to the
+destination. A separate diagnostic counted 1,873,646 eligible
+queries, 985,006 certificates and 600,825 recapturer probes avoided
+on the 40-position depth-13 suite. Eight FEN cases and the debug
+search checked the shortcut against the existing result. Release
+elapsed time changed −0.56% (−1.29% to +3.91%), with A/A +1.76%
+(−0.65% to +6.54%). The existing SEE path remains selected.
+
+The split undo experiment kept exact parent rules, full key, checkers
+and PSQ in a 40-byte record. Captures and specials added a 32-byte
+auxiliary record. Quiet undo restores its auxiliary keys by applying
+the saved relocation delta. The native trace uses only the core
+record in 71.27% of transitions, implying about 49.19 live bytes per
+transition versus 64. Both builds matched the complete D9 proof and
+all depth-13 records. Magic and PEXT also passed independent board
+reconstruction and mixed-history clone unwind tests. The experiment
+took 1.99% longer in D9 transition-only (four pairs, +1.84% to +2.08%),
+0.66% longer in D9 all-calls and 0.49% longer in clean depth-13 search.
+Warm make/unmake measured 14.119 versus 14.006 ns. The existing inline
+undo record remains selected.
+
+## Matching the board observers
+
+The original warm make/unmake adapters all consume the position key
+and checker set. Earlier portable and cold adapters differed in
+which values they consumed and where they placed compiler barriers.
+The final cold comparison consumes both immediately after make. The
+final portable trace accumulates the key XOR the checker set after
+real or null make, keeps active generation buffers and their counts,
+and observes the position once per root. Existing semantics and
+fixture checks remain. This gives the compiler the same observed
+outputs across the Rarog, Zig and C++ replay adapters.
+
+The original standalone quiet adapter called the older list writer.
+The shipping search and public quiet generator already used the fixed
+list cursor. The final adapter follows that same production writer
+for standalone quiet generation. The original measurements remain
+in the raw schedule. Warm quiet and portable all-calls results use
+the corrected build.
+
+## Final dense move emission
+
+The dense slider emitter keeps the existing 64-bit PEXT attack
+lookups and pin filters. On the BMI2 and SSSE3 path, bishop and rook
+rays with 5–14 quiet destinations and enough cursor room compress
+the filtered targets into ascending lanes and use one or two bounded
+stores. The other cases use the scalar cursor. Full generation can
+also reuse one exact threat map across at least four king targets.
+That condition specializes out of staged generation.
+
+The combined candidate matched all 40 depth-13 bench records and
+all 7,326,807 ordered D9 replay records. Tests include all 24,576
+subsets of the A1 rook and D4 bishop rays, explicit cursor-tail and
+capture cases, and Magic and PEXT board correctness and differential
+walks. Four paired CPU18 runs show the incremental effect over the
+packed-pin baseline.
+
+| Workload | Dense only | Dense and full-only king map | A/A |
+|---|---:|---:|---:|
+| Warm full legal | −4.39% | −7.68% | +0.12% |
+| Warm quiet | −0.81% | −1.10% | −0.13% |
+| Warm staged | −1.09% | −1.88% | +0.14% |
+| Bulk perft | −0.02% | −4.13% | +0.20% |
+| Fresh make/unmake plus full | −5.50% | −7.42% | +0.04% |
+| Fresh make/unmake plus staged | −3.30% | −2.52% | +0.60% |
+| Native D9 all-calls | −0.41% | −0.41% | +0.18% |
+| Clean depth-13 search | −0.67% | −0.03% | +0.19% |
+
+Both generator variants improved the board timings. The chosen
+combined form gives the stronger full-generation and bulk-perft
+results with the same D9 median. Dense-only led that fresh staged
+screen by 0.312 ns. The range over four cold combined comparisons
+was −8.43% to −5.33% for full and −3.56% to −0.55% for staged.
+
+Strict PEXT Clippy also exposed lint violations in the initial pin
+table source. The corrected code builds the same rook table in five
+const chunks, reads it as one flat array and produces identical
+215,296 bishop and rook payload bytes. The exact compiled release
+data passed the exhaustive pin oracle and strict PEXT Clippy with
+zero warnings. The final combined source is `a667bb6`.
+
+## Final aligned board results at `a667bb6`
+
+The paired campaign selected CPU 16 and sibling 17 using idle loads
+alone. Full, tactical and staged generation use all 512 roots. The
+quiet generator uses the 477 roots with no check. The corpus contains
+14,085 legal moves, 927 tactical moves, 13,029 normalized quiet moves,
+657 checking moves and 969,767 counted perft leaves. There are four
+qualified pairs per peer and for the byte-identical repeat. Warm timing
+accepted 28 of 29 attempts. The table gives absolute process medians.
+The final column of measurements uses the directly paired original
+windows for percentage changes.
+
+| Warm workload | Unit | Final | Original | First rewrite | Manta | Basilisk | SF11 | SF16 HCE | A/A | Final vs original |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Full legal | ns/position | 38.046 | 53.224 | 52.925 | 29.833 | 28.004 | 69.596 | 62.191 | 38.305 | −28.37% |
+| Tactical | ns/position | 10.800 | 14.871 | 14.807 | 10.801 | 12.001 | 12.901 | 13.236 | 10.911 | −27.08% |
+| Quiet | ns/position | 35.645 | 53.103 | 52.658 | 28.263 | 27.423 | 65.592 | 65.870 | 35.856 | −32.97% |
+| Staged | ns/position | 41.514 | 59.377 | 59.227 | 38.748 | 40.480 | 80.915 | 86.914 | 41.791 | −30.94% |
+| Make/unmake | ns/move cycle | 14.650 | 15.691 | 14.467 | 12.508 | 15.616 | 21.965 | 21.352 | 14.764 | −7.12% |
+| Capture SEE | ns/query | 9.832 | 9.735 | 9.745 | 8.316 | 8.326 | 5.193 | 5.099 | 9.886 | +1.41% |
+| Quiet SEE | ns/query | 15.349 | 15.372 | 15.389 | 14.156 | 13.927 | 11.496 | 11.168 | 15.370 | +0.35% |
+| TT-move validation | ns/query | 6.092 | 5.899 | 5.955 | 3.744 | 3.744 | 5.026 | 5.214 | 6.137 | +3.30% |
+| Bulk perft | ns/leaf | 2.032 | 3.649 | 3.671 | 3.171 | 2.750 | 4.562 | 4.240 | 2.046 | −44.69% |
+| Gives check | ns/query | 5.189 | 5.865 | 5.152 | 2.168 | 5.050 | 2.396 | 2.252 | 5.195 | −11.44% |
+
+Rarog and Manta tied on warm tactical generation (paired Rarog change
+−0.03%, range −0.41% to +0.41%). Rarog led bulk perft and Manta retained
+an advantage in full, quiet and staged generation and the transition.
+Final Rarog took 7.14% longer on staged generation in the paired
+Manta windows (range +5.15% to +7.70%). Final Rarog improved on its
+first rewrite by 28.21% on full and 30.36% on staged generation.
+It took 1.97% longer on its TT validation. Make/unmake and both SEE
+columns moved by less than 1% in that comparison. SEE and TT timings
+use native contracts. In particular Stockfish and Manta use different
+SEE policies and Stockfish uses its own TT move validation contract.
+
+The freshly made child checks hold the position key and checkers
+observations constant. Each process runs the same 509 transitions.
+The check group accepted 28 of 33 attempts. All values are ns per
+make/unmake cycle, with the indicated check queries inside that cycle.
+
+| Fresh child workload | Final | Original | First rewrite | Manta | Basilisk | SF11 | SF16 HCE | A/A |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Make/unmake | 17.611 | 18.485 | 17.453 | 13.285 | 17.648 | 24.431 | 22.889 | 17.690 |
+| Plus one check query | 19.368 | 20.266 | 19.039 | 18.075 | 20.009 | 26.131 | 23.614 | 19.359 |
+| Plus four check queries | 30.141 | 48.443 | 29.715 | 25.287 | 37.349 | 31.140 | 28.461 | 30.263 |
+
+In Manta's paired windows, the within-process incremental first check
+was 1.767 ns for Rarog and 4.790 ns for Manta. The next three cost an
+average of 3.668 and 2.430 ns each. Manta still wins both complete
+cycles. Its warm check advantage overstates its advantage on a first
+call after make. The extra hash and PSQ work accounts for about
+1.33 ns in a separate warm mutation ablation on the first rewrite.
+Child state and lazy query placement affect the remaining difference.
+Moving Rarog state to a child stack and a separate compact undo scheme
+both lost on the native replay with the full Rarog state contract.
+
+The fresh generation group accepted 20 of 35 attempts, four per arm,
+on the same core. The original Manta observer is a sensitivity arm.
+All values include the transition and undo and are ns per cycle.
+
+| Fresh child workload | Final | Original | First rewrite | Manta | Manta original observer | A/A |
+|---|---:|---:|---:|---:|---:|---:|
+| Make/unmake | 17.460 | 18.694 | 17.872 | 13.219 | 12.921 | 17.671 |
+| Plus full legal generation | 54.490 | 70.828 | 75.484 | 45.781 | 45.916 | 55.004 |
+| Plus staged generation | 59.380 | 77.456 | 83.095 | 51.206 | 53.347 | 59.304 |
+
+On the matched Manta windows, the paired median Rarog excess was
+4.212 ns on the transition, 8.692 ns with full generation and 7.803 ns
+with staged generation. Subtracting the transition control inside each
+process leaves a paired excess of 4.505 ns for full and 3.314 ns for
+staged generation. The original Manta observer also leaves Manta
+ahead. Matching the observer changes the size of the staged gap.
+Against original Rarog, the final path reduced the fresh full and
+staged compounds by 22.80% and 23.39%. Code and workload effects
+explain parts of the fresh gap. The standalone list writer and pawn
+source filter removed substantial work within Rust, while Manta
+uses fewer incremental keys and an encoding with no capture flag on
+ordinary moves. Separate pointer, pin-cache and encoding experiments
+did not establish a single cause for the remaining generation gap.
+
+## Final aligned shared search replay
+
+Every engine checked the same 697,710 ordered depth-eight events and
+the same position and move digests (`a7ea5f6d3a1d9d8e`). These include
+261,202 real make/unmake pairs and 2,385 null pairs. The all-calls mode
+adds 119,631 tactical, 49,574 quiet and 1,331 full calls. The portable
+fixture omits 4,308 calls across promotion partitions with different
+contracts. Each timed process replays the stream 161 times. Both
+timings include trace reading, observing post-move keys and checkers,
+child make/unmake and keeping the active buffers live. The denominator
+is the common number of real makes in the source trace.
+
+| Workload, ns/source real make | Final | Original | First rewrite | Manta | Basilisk | SF11 | SF16 HCE | A/A |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Transitions only | 22.934 | 24.038 | 23.101 | 22.358 | 23.883 | 33.073 | 32.681 | 22.800 |
+| Transitions and generation | 45.027 | 51.183 | 50.007 | 43.218 | 45.862 | 61.357 | 61.446 | 45.261 |
+
+All contrasts have four qualified pairs. Transitions-only accepted
+28 of 44 attempts. All-calls accepted 28 of 35. In the all-calls pairs
+Manta took 3.90% less time than final Rarog (3.55%–4.31% less). Its
+transitions-only advantage was 3.10% (2.13%–3.18% less). Basilisk took
+1.93% longer at the all-calls median, with pairs from 0.60% faster
+to 2.68% slower. Stockfish 11 took 36.09% longer and Stockfish 16 HCE
+took 36.60% longer in that replay. Final Rarog reduced all-calls time by
+about 12.0% from the original and 9.8% from the first rewrite. Stockfish
+retains its native node counting and other transition bookkeeping in
+this comparison. The portable fixture tests the same board work across
+engines. The engine campaign below measures the throughput of each
+engine's own search and evaluator.
+
+## Code and benchmark verification
+
+At `a667bb6`, formatting and strict Clippy passed for Magic and PEXT.
+Each release backend passed 48 board tests and two differential
+tests. Debug runs checked pin detection, the exhaustive PEXT x-ray
+oracle and dense emission order and tail handling. Rarog's common
+transition keeps the public board and move contracts, incremental
+correction and pawn keys, PSQ, repetition and exact undo. The search
+passes its prepared king-danger mask into the picker and resolves
+quiet-history row addresses once per quiet stage.
+
+The ordered D9 replay (`8bac82fed3d68fbb75e6e625148687fd3921ad7e0118809b23caf6d301037190`)
+checks 7,326,807 records including 1,005,278 real moves. It contains
+845,072 generations, 1,204,083 SEE calls, 1,632,179 draw checks,
+876,437 threat queries and 267,836 TT checks. It contains no calls to
+the standalone full `gives_check` query. The frozen comparison binaries
+and raw load records are under `final-board-a667bb6`,
+`final-a667bb6-cold-checks-cpu16`, `final-a667bb6-cold-generation-cpu16`
+and `final-a667bb6-portable-cpu16` in the overnight scratch folder.
+The clean releases use Rust 1.100.1, Zig 0.17.1 and Clang 23.1.7
+on the same Core Ultra 7 165H host. Standalone board comparisons use
+release plain builds with BMI2/PEXT. The search sections distinguish
+plain and profile-guided builds.
+
+## Search counter calibration
+
+Manta's visit budget admits entries to both main search and
+quiescence. Root admission, a null continuation or a re-search can
+produce another visit without a real move. A main entry can also
+hand the same position to quiescence. Separately, Manta can apply a
+move to inspect the resulting position and prune it before a child
+search. These are distinct from the main and quiescence entries that
+the native counter admits.
+
+The scratch Manta calibration records an applied move at the common
+transition helper and a searched move when the child attempt passes
+the relevant gates. ProbCut counts one searched move across its
+preliminary and follow-up searches. Null moves, setup and same-board
+re-searches add zero to both conversion counters. The published UCI
+budget remains the native visit budget. The instrumented binary is
+used to check exact counts, depth, score, best move and PV across all
+200 positions for each timed binary. The timed elapsed measurements
+come from the production executables.
+
+On the 199 reporting positions, the exact native budget was
+37,014,000 visits. Manta made 43,506,460 real search transitions,
+of which 28,562,768 reached a child attempt. The 14,943,692 inspection
+moves are about 34% of applied transitions. The applied-move rate
+follows the Stockfish `do_move` unit most closely. The searched-move
+rate exposes how much work reaches a child search. Both describe the
+trees produced under Manta's native budget. The counts apply to the
+pinned Manta revision on this workload.
+
+## Held-out whole-engine results at `a667bb6`
+
+The final search matrix ran on CPU 14 and sibling 15. CPU 16's
+first nine qualified blocks are preserved separately. A load-only
+probe selected CPU 14 after sustained contention on the original
+core. The new core ran a complete matrix. All six balanced rounds
+and two same-binary controls passed after 16 rejected attempts.
+All 38 accepted blocks also pass the 10% foreign package filter.
+
+The programs searched all 200 FENs at a native budget of 186,000 with
+one thread, 64 MiB of hash and no tablebases. The reporting set uses
+199 positions after omitting the early finish at index 91. Each
+plain and PGO arm has six full timings. Every Rarog contrast agreed
+on published depth, score, node count, best move and PV across all
+200 positions. Each Rarog PGO executable trained independently
+on the standard depth-13 bench. The held-out FENs were outside
+that training suite. Stockfish 16 used classical evaluation.
+
+| Rarog NPS comparison | Plain paired median | Plain range | PGO paired median | PGO range |
+|---|---:|---:|---:|---:|
+| Final vs original | +13.43% | +12.79% to +15.12% | +2.74% | +1.98% to +4.70% |
+| Final vs first rewrite | +13.33% | +11.28% to +13.99% | +3.19% | +1.91% to +4.12% |
+| First rewrite vs original | +0.79% | −0.60% to +1.36% | −0.15% | −1.95% to +2.74% |
+
+The two identical PGO controls measured −0.81% and +2.01%.
+The final shape improves search reproducibly over both Rarog
+baselines. The depth-13 scoring intervention above shows that
+prepared history rows contribute materially, especially in Plain.
+The direct search pairs measure the combined shipping changes.
+
+| Engine | Plain million real makes/s | PGO million real makes/s | Mean last depth |
+|---|---:|---:|---:|
+| Rarog original | 1.937 | 2.419 | 15.78 |
+| Rarog first rewrite | 1.948 | 2.407 | 15.78 |
+| Rarog final | 2.203 | 2.481 | 15.78 |
+| Basilisk | 2.208 | 2.275 | 16.41 |
+| Manta, applied search moves | 2.530 | 2.536 | 12.03 |
+| Stockfish 11 | 2.880 | 2.959 | 14.74 |
+| Stockfish 16 HCE | 2.828 | 2.917 | 16.36 |
+
+Every timed build passed its exact count check. All Rarog and
+Basilisk builds made 37,014,000 counted moves across the 199 FENs.
+Stockfish 11 made 37,040,765 and Stockfish 16 made 37,045,588.
+Manta's visit rates were 2.153 and 2.158 million/s, and its real
+moves reaching a child attempt were 1.661 and 1.665 million/s.
+Its applied-move values above include the inspection work from the
+counter calibration. The plain and PGO Manta trees and PVs match
+the diagnostic on all 200 FENs. The table keeps each engine's own
+search and evaluator and describes what it did at its native budget.
+
+Stockfish 11 and 16 HCE performed 19.3% and 17.6% more counted moves
+per second than final Rarog under PGO. Final Rarog already costs less
+on the common board replay, so the shared board measurements alone
+cannot explain Stockfish's engine lead. Manta's applied rate was 2.2%
+higher under PGO. It applies materially more moves for inspection
+and reaches fewer child attempts per second on this fixture. Basilisk
+and final Rarog are nearly level in Plain. Final Rarog has the higher
+PGO rate. The varied within-engine speedups, operation-level rankings
+and policy differences point to the implementations and work per
+counter on this host.
+
+The immutable artifacts, accepted windows, rejected attempts and
+exact count sidecars are in `nps/guarded-refined-cpu14` in the overnight
+scratch folder. The same label under CPU 16 names the paused run.
+
+## Follow-up architecture screens
+
+The transition experiment compares one shared move update using the
+original split tables against a 16-byte row containing the same
+Zobrist value and the two PSQ terms. Both alternatives keep identical
+rule state, keys and undo and share the full and auxiliary key delta.
+Only the immutable input layout differs between those two versions.
+Both passed the complete ordered D9 replay and the matched warm and
+fresh transition preflights. The four-pair single-column tests use
+150 ms warm and 125 ms fresh samples to keep the load accounting
+better resolved. The short original warm attempt remains in scratch
+with its incomplete acceptance data.
+
+| Candidate | Warm mutation time change | Fresh mutation time change |
+|---|---:|---:|
+| Shared update with separate tables | +1.07% (+0.63% to +2.35%) | +2.98% (+1.24% to +4.55%) |
+| Shared update with interleaved rows | +0.91% (+0.39% to +2.24%) | +2.60% (−0.57% to +4.27%) |
+| Same-binary control | −0.42% (−1.69% to +2.30%) | −1.12% (−1.50% to +1.41%) |
+
+On the native D9 transition-only run, the split and interleaved
+versions change elapsed by +0.30% and +0.42%. The A/A changes −0.13%.
+On D9 all-calls the changes are −0.48%, −0.20% and −0.51% for split,
+interleaved and A/A. With slower fresh mutation and no clear
+replay gain, both trial layouts stay out of the selected source.
+
+The quiet-only color specialization moves one board-side branch
+outside quiet emission and shares the legal empty-target mask among
+non-pawn pieces. It preserves the same move ordering and passes the
+complete D9 preflight. Warm quiet generation takes 3.29% less time
+across four pairs (2.89%–3.46% less). Warm staged elapsed changes
++0.84% and fresh staged +0.58% with both ranges crossing zero.
+On native D9 all-calls the candidate takes 1.28% less time
+(0.46%–2.65% less) in four pairs. The identical-binary control
+changes −0.01% (−0.29% to +0.09%). The D9 gain warrants a direct
+check with clean independently trained search executables.
+
+The Clippy-clean candidate `797368b0` also passed release board and
+differential tests on Magic and PEXT. The separate search comparison
+uses the same 200 FENs and UCI configuration as the engine matrix.
+It ran on CPU 18, with four exact pairs and one identical `a667bb6`
+control per flavor. All ten blocks qualify under both the local
+and package guard. Scores, depth, best moves and PVs match on every
+position. An independent completion diagnostic matched all 200
+actual move counts for both flavors. Plain NPS decreases 1.23%
+(−1.67% to −0.05%). PGO NPS
+changes +0.23% (−0.67% to +3.08%). The A/A reads change −1.08%
+and +0.03% respectively. The isolated quiet and replay gains did
+not carry into a consistent whole-engine gain. The branch retains
+`a667bb6` and its smaller quiet generation path.
+
+One final paired check compared the official Plain and independently
+trained PGO executables at `8773248` and `a667bb6` on the same core.
+All 40 depth-13 bench records matched in both flavors. Across four
+pairs each, `a667bb6` changed elapsed by −0.32% in Plain (−1.00% to
++0.21%) and −0.03% in PGO (−1.07% to +1.56%). The A/A medians were
++0.72% and +0.03%. The dense-emission refinement earns its place
+through the full-generation and perft improvements, with depth-13
+engine throughput within the comparison's variation.
