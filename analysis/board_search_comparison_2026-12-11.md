@@ -62,6 +62,7 @@ the measured cohort and preparation off the timing host during timed runs.
 | Narrow capture pawn sources | Use backward pawn shifts from legal target and en-passant masks so the staged generator walks only pawns with a possible capture. Keep source and destination visitation order. | Require exact ordered real-search replay and special-move checks. Look for an effect on tactical generation with neutral quiet generation. |
 | Combine fixed-list cursor with capture source filtering | The cursor targets full and quiet emission. The capture source filter targets a separate tactical producer. Test their joint code generation and operation mix. | Compare the combined candidate with the same baseline on warm and cold compounds. Require exact native search replay and deterministic traces. |
 | Recheck static pin scans and cache on the combined generator | The first static pin scan helped the independent tactical column and hurt staging. Changing the emitter and pawn walk can change that interaction. Compare both fresh static scans and lazy caching of the static result. | Match native replay and verify cache validity across make, undo, null moves and cloned roots. Charge mutation and first-use cache population in the cold compound before comparing throughput. |
+| Carry pin alternatives into the loop-preserving leaf build | The loop-preserving perft variant recovered most generation time lost in the first count implementation. Recheck static pins and lazy static pins with those normal loops in place. | Use the same newly-created child inputs and compare to the unmodified loop-preserving build and Manta. Keep the transition and generation totals together and check native search context. |
 | Use the fixed-list cursor in dedicated tactical generation | The first cursor leaves the no-pin tactical path on checked pushes. Route both tactical paths through the same safe cursor and publish before appending staged queen promotions. | Validate support for both pin paths, the en-passant and promotion order and capacity. Compare directly against the cursor-plus-filter candidate. |
 | Inline ordinary pawn captures | In the cold full-generator executable, Rarog calls a promotion helper from both pawn capture loops. Manta emits ordinary captures inline. Let the compiler specialize on each known capture or quiet flag. | Check the emitted code and match move order. Measure full generation after a transition and native staged captures. |
 | Inline empty-stage handling for pawn captures | The first forced-inline build outlined its free-pawn capture stage, including empty inputs. Keep its two ordered loops inline and send only promotions through the existing helper. | Inspect the actual cold binary for calls on either empty stages or ordinary emissions. Require unchanged ordered replay and compare fresh-child timings. |
@@ -73,6 +74,7 @@ the measured cohort and preparation off the timing host during timed runs.
 | Resolve the first SEE material bound before simulating occupancy | An obviously profitable exchange can return before computing hypothetical occupancy. The common non-promotion loop can use the occupant's material directly. | Match the previous threshold function in debug and preserve exact ordered results with every tested material scale. Measure capture and quiet SEE separately and check the emitted code. |
 | Measure the price of exact SEE recapture legality | A diagnostic uses the same cheapest-piece order and thresholds while skipping the recapture king-safety check. This intentionally changes some answers. | Keep unmodified corpus preflight as a control, retain both sets of result checksums, and time the diagnostic only in the board microbenchmark. The scratch UCI build is disabled. |
 | Compute slider rays with Hyperbola Quintessence | Test a compact byte-reversal backend with a rank lookup and a separately built SIMD variant. This removes the large attack lookup from the measured slider path. | Compare every square and blocker subset with the existing backend, require exact ordered replay and measure generation alongside SEE and mutation. [Stockfish's current implementation](https://github.com/official-stockfish/Stockfish/blob/master/src/attacks.h) |
+| Compute both slider attack sets together | Keep PEXT for callers needing a single kind or early exit. Use one combined AVX2 diagonal, antidiagonal and file calculation at sites that always request both sets. | Compare both sets independently with the coordinate-ray oracle. Verify native make/unmake, SEE and generation before selecting a backend. |
 | Store reversible state by child ply | A history entry contains the current keys, checker set and scalar state. Pop to expose the parent instead of storing those fields back into the physical board. Reads now depend on the current stack index. | Validate board initialization, clone reserve, all move categories, exact repetition and null semantics. Check isolated mutation, loaded generation, exact native replay and plain search together. |
 | Decode the one-byte mailbox directly | With role in the low three bits and color in bit three, an exhaustive enum match may eliminate the dependent type-table load. Color and type remain independently available from the mailbox. | Confirm code generation and preserve capture undo and every legality decision. Time make/unmake, TT validation and SEE against the software fallback. |
 | Isolate auxiliary key and PSQ transition cost | Diagnose the extra work in Rarog's native transition by omitting the minor and non-pawn keys and the incremental piece-square total. Preserve the pawn and full keys and all physical and rule state. The scratch engine executable is disabled. | Compare the transition-only common workload with a same-binary control. Verify that every physical state and principal key is unchanged. Use the result for cost attribution only. |
@@ -554,6 +556,41 @@ Testing present enemy snipers with between-square masks measured
 a range from −7.00% to +0.07%. Quiet SEE measured 16.839 versus 15.685
 ns with the same native result checksums. The quiet regression leaves
 the shipping SEE unchanged at this step.
+
+## Follow-up perft, pins and slider backends
+
+The loop-preserving leaf count measured 2.273 ns per leaf alongside
+45.236 ns for the staged compound. Its control measured 3.534 ns per
+leaf and 45.431 ns staged. The first count sink measured 2.263 ns per
+leaf and 51.160 ns staged under the same protocol. The new form keeps
+ordinary output close to the cursor-and-pawn control and retains the
+large perft improvement. Full legal generation was 46.332 versus 45.355
+ns and still merits a direct cold check.
+
+On the earlier count formulation, static pins lowered capture generation
+from 12.188 to 10.966 ns. Caching the static result reached 10.127 ns and
+brought the warmed staged compound to 42.736 ns. These repeated calls
+can start with the pins already available. The next cold test includes
+the mutation and invalidation before each generation.
+
+Both Hyperbola builds passed ordered replay and the exhaustive slider
+occupancy test. The benchmark executables' read-only data fell from
+1,004,470 to about 143,840 bytes. LLVM already vectorized the source
+scalar diagonal query, while the explicit SSSE3 build changed the source
+bit broadcast and reversal. On this core the PEXT control still leads
+the comparable warm columns. The explicit variant measured 59.211 vs
+54.709 ns full legal, 74.228 vs 61.637 ns staged and 16.111 vs 15.188 ns
+make/unmake. Test loaded replay before attributing the result solely to
+lookup arithmetic.
+
+Moving the initial SEE material check ahead of occupancy did not speed
+up the tested build. Capture time rose from 10.318 to 10.572 ns and
+quiet time from 15.790 to 17.007 ns. The board-only diagnostic with
+recapture king safety omitted took 7.205 and 14.328 ns respectively.
+Its capture and quiet output checksums differ from the exact policy.
+Skipping legality can also change the length of the exchange sequence,
+so these numbers describe the weaker policy rather than the isolated
+cost of a single predicate. The shipped code retains its exact policy.
 
 ## Final whole-engine matrix protocol
 
