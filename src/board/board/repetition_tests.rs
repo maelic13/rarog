@@ -83,18 +83,18 @@ fn the_non_pawn_key_is_its_pieces_keys_king_included_xored() {
 #[test]
 fn a_null_move_ends_the_window_and_unmaking_restores_it() {
     let mut board = start(&["g1f3", "g8f6", "f3g1"]);
-    assert_eq!(board.plies_from_null, 3);
+    assert_eq!(board.state().plies_from_null, 3);
     board.make_null_move();
-    assert_eq!(board.plies_from_null, 0);
+    assert_eq!(board.state().plies_from_null, 0);
     assert!(!board.upcoming_repetition(10));
     board.unmake_null_move();
-    assert_eq!(board.plies_from_null, 3);
+    assert_eq!(board.state().plies_from_null, 3);
     assert!(board.upcoming_repetition(4));
     let mv = board.parse_move("f6g8").expect("legal");
     board.make_move(mv);
-    assert_eq!(board.plies_from_null, 4);
+    assert_eq!(board.state().plies_from_null, 4);
     board.unmake_move(mv);
-    assert_eq!(board.plies_from_null, 3);
+    assert_eq!(board.state().plies_from_null, 3);
 }
 
 #[test]
@@ -108,7 +108,7 @@ fn every_legal_move_that_repeats_is_found() {
     for _ in 0..4_000 {
         let window = board.repetition_window();
         let moves = board.generate_legal_moves();
-        if moves.is_empty() || board.halfmove_clock >= 90 {
+        if moves.is_empty() || board.halfmove_clock() >= 90 {
             board = Board::starting_position();
             continue;
         }
@@ -117,7 +117,7 @@ fn every_legal_move_that_repeats_is_found() {
             child.make_move(mv);
             (2..=window + 1)
                 .step_by(2)
-                .any(|plies| plies <= child.history.len() && child.key_back(plies) == child.hash)
+                .any(|plies| plies <= child.sp && child.key_back(plies) == child.hash())
         });
         if repeats {
             found += 1;
@@ -134,7 +134,7 @@ fn every_legal_move_that_repeats_is_found() {
         let quiet: Vec<Move> = moves
             .iter()
             .copied()
-            .filter(|mv| !mv.is_capture() && board.moving_piece(*mv) != Piece::Pawn)
+            .filter(|&mv| !board.is_capture(mv) && board.moving_piece(mv) != Piece::Pawn)
             .collect();
         let pool = if quiet.is_empty() { &moves } else { &quiet };
         let pick = pool[infra::index(rng) % pool.len()];

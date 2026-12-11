@@ -171,7 +171,7 @@ impl Searcher {
             node: NodeKind::of(NODE::PV, cut_node),
             move_count,
             tail,
-            quiet: Some(is_quiet_move(mv)),
+            quiet: Some(is_quiet_move(board, mv)),
         };
         let search = ReSearch {
             child_depth: depth - 1,
@@ -208,7 +208,7 @@ impl Searcher {
             node: NodeKind::of(NODE::PV, cut_node),
             move_count,
             tail: 0,
-            quiet: Some(is_quiet_move(mv)),
+            quiet: Some(self.td.stack[ply].quiet),
         };
         self.compact_price_reduced_move(board, &decision, search, poll);
     }
@@ -237,7 +237,7 @@ impl Searcher {
             node: NodeKind::of(NODE::PV, false),
             move_count,
             tail: 0,
-            quiet: Some(is_quiet_move(mv)),
+            quiet: Some(is_quiet_move(board, mv)),
         };
         let capture = QCapture {
             mv,

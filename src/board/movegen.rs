@@ -1,195 +1,123 @@
-// `clippy::too_many_arguments` accepted crate-wide — see Cargo.toml. Here it
-// covers `gen_pawn_moves`, which receives position facts its siblings already
-// computed once rather than recomputing them.
+//! Direct legal move generation and bulk-counted perft.
+//!
+//! Specialized at compile time on `(WHITE: bool, MODE: u8, IN_CHECK: bool)`
+//! with pointer-advancing `MoveWriter`, lazy zero-PEXT pin detection, split
+//! unpinned/pinned piece loops, and zero capture-flag branching on move emission.
 
-use super::attacks::ATTACKS;
+use super::attacks::{ATTACKS, pawn_attacks_of};
 use super::bitboard::Bitboard;
 use super::board::Board;
 use super::geometry::{between, on_same_ray, ray_through};
 use super::moves::{
-    CAPTURE, CASTLE_KINGSIDE, CASTLE_QUEENSIDE, DOUBLE_PUSH, EN_PASSANT, Move, MoveList,
-    PROMO_BISHOP, PROMO_CAPTURE_BISHOP, PROMO_CAPTURE_KNIGHT, PROMO_CAPTURE_QUEEN,
-    PROMO_CAPTURE_ROOK, PROMO_KNIGHT, PROMO_QUEEN, PROMO_ROOK, QUIET,
+    Move, MoveList, MoveWriter, PROMO_BISHOP_BITS, PROMO_KNIGHT_BITS, PROMO_QUEEN_BITS,
+    PROMO_ROOK_BITS,
 };
 use super::piece::{CastlingRights, Color, Piece};
-use super::square::{Rank, Square};
-/// Legal move generation and perft.
-///
-/// Strategy:
-///   1. Find the king square, compute checkers and pinned pieces.
-///   2. In double check: generate only king evasions.
-///   3. In single check: generate king moves + interpositions/captures of checker.
-///   4. No check: generate all moves for each piece, respecting pins.
-use crate::infra;
+use super::square::Square;
 
-// -----------------------------------------------------------------------
-// Public API
-// -----------------------------------------------------------------------
+const MODE_ALL: u8 = 0;
+/// Captures + all 4 promotions (`cross-engine-board-v3` tactical stage).
+const MODE_TACTICALS: u8 = 1;
+/// Quiet non-promotions (`cross-engine-board-v3` quiet stage).
+const MODE_NON_TACTICAL_QUIETS: u8 = 2;
+/// Captures only (including capture-promotions, no quiet promos).
+const MODE_CAPTURES: u8 = 3;
+/// Non-captures including quiet promotions.
+const MODE_QUIETS: u8 = 4;
+/// Captures + quiet queen promotions (compact search noisy stage).
+const MODE_NOISY_QUEEN_PROMO: u8 = 5;
 
-/// Generate all legal moves for the current position.
-pub(crate) fn generate_legal_moves(board: &Board) -> Vec<Move> {
-    let mut moves = Vec::with_capacity(48);
-    gen_moves::<true, true, _>(board, &mut moves);
-    crate::diag_count!(board_gen_vec_calls);
-    crate::diag_add!(board_gen_vec_moves, moves.len() as u64);
-    moves
+const fn wants_captures(mode: u8) -> bool {
+    matches!(
+        mode,
+        MODE_ALL | MODE_TACTICALS | MODE_CAPTURES | MODE_NOISY_QUEEN_PROMO
+    )
 }
 
-/// Generate all legal moves into a caller-owned fixed-capacity move list.
-///
-/// The out-parameter form is the primary one. Returning a `MoveList` by value
-/// costs a 520-byte `memcpy` on the normal return path of the fat-LTO build:
-/// RVO does not apply there, and removing the copy measured +11.2% on legal
-/// generation and +40.5% on captures. The list is cleared first,
-/// so a caller may reuse one list across generations.
+const fn wants_quiets(mode: u8) -> bool {
+    matches!(mode, MODE_ALL | MODE_NON_TACTICAL_QUIETS | MODE_QUIETS)
+}
+
+const fn wants_quiet_promos(mode: u8) -> bool {
+    matches!(
+        mode,
+        MODE_ALL | MODE_TACTICALS | MODE_QUIETS | MODE_NOISY_QUEEN_PROMO
+    )
+}
+
+const fn quiet_promo_queen_only(mode: u8) -> bool {
+    mode == MODE_NOISY_QUEEN_PROMO
+}
+
+// -----------------------------------------------------------------------
+// Public / crate entry points
+// -----------------------------------------------------------------------
+
+pub(crate) fn generate_legal_moves(board: &Board) -> Vec<Move> {
+    let mut list = MoveList::new();
+    generate_legal_into(board, &mut list);
+    crate::diag_count!(board_gen_vec_calls);
+    crate::diag_add!(board_gen_vec_moves, list.len() as u64);
+    list.as_slice().to_vec()
+}
+
+#[inline(always)]
 pub(super) fn generate_legal_into(board: &Board, moves: &mut MoveList) {
-    moves.clear();
-    gen_moves::<true, true, _>(board, moves);
+    generate_mode::<MODE_ALL>(board, None, moves);
     crate::diag_count!(board_gen_full_calls);
     crate::diag_add!(board_gen_full_moves, moves.len() as u64);
 }
 
-/// [`generate_legal_into`] returning a fresh list, for callers that are not on
-/// a hot path and prefer the value form.
 pub(crate) fn generate_legal_movelist(board: &Board) -> MoveList {
     let mut moves = MoveList::new();
     generate_legal_into(board, &mut moves);
     moves
 }
 
-/// Generate only legal quiet moves.
-pub(super) fn generate_quiets(board: &Board) -> MoveList {
-    let mut moves = MoveList::new();
-    gen_moves::<false, true, _>(board, &mut moves);
-    moves
+#[inline(always)]
+pub(super) fn generate_tacticals_into(board: &Board, moves: &mut MoveList) {
+    generate_mode::<MODE_TACTICALS>(board, None, moves);
 }
 
-/// [`generate_quiets`] into a caller-owned list, reusing a pinned set computed
-/// earlier at the same node (see [`gen_moves_pinned`]).
-pub(super) fn generate_quiets_pinned_into(
+#[inline(always)]
+pub(super) fn generate_non_tactical_quiets_into(board: &Board, moves: &mut MoveList) {
+    generate_mode::<MODE_NON_TACTICAL_QUIETS>(board, None, moves);
+}
+
+#[inline(always)]
+pub(super) fn generate_captures_into(
     board: &Board,
-    pinned: Bitboard,
     king_danger: Option<Bitboard>,
     moves: &mut MoveList,
 ) {
-    moves.clear();
-    gen_moves_pinned::<false, true, _>(board, pinned, king_danger, moves);
+    generate_mode::<MODE_CAPTURES>(board, king_danger, moves);
+    crate::diag_count!(board_gen_staged_capture_calls);
+    crate::diag_add!(board_gen_staged_capture_moves, moves.len() as u64);
+}
+
+#[inline(always)]
+pub(super) fn generate_quiets_into(
+    board: &Board,
+    king_danger: Option<Bitboard>,
+    moves: &mut MoveList,
+) {
+    generate_mode::<MODE_QUIETS>(board, king_danger, moves);
     crate::diag_count!(board_gen_staged_quiet_calls);
     crate::diag_add!(board_gen_staged_quiet_moves, moves.len() as u64);
 }
 
-/// The free squares our pawns on their seventh rank could push to.
-fn promotion_push_targets(board: &Board, us: Color) -> Bitboard {
-    let pawns = board.pieces(us, Piece::Pawn);
-    let ahead = match us {
-        Color::White => (pawns & Bitboard::RANK_7).north(),
-        Color::Black => (pawns & Bitboard::RANK_2).south(),
-    };
-    ahead & !board.occupied()
-}
-
-/// The legal queen pushes onto `targets`. A push captures nothing, so in check
-/// it must block the single checker; a pinned pawn moves only along its pin.
-fn push_queen_promotions(
+#[inline(always)]
+pub(super) fn generate_noisy_queen_promo_into(
     board: &Board,
-    us: Color,
-    king_sq: Square,
-    pinned: Bitboard,
-    targets: Bitboard,
+    king_danger: Option<Bitboard>,
     moves: &mut MoveList,
 ) {
-    let checkers = board.checkers();
-    if checkers.more_than_one() {
-        return;
-    }
-    let check_mask = if checkers.any() {
-        between(king_sq, checkers.lsb())
-    } else {
-        Bitboard::FULL
-    };
-    let mut targets = targets & check_mask;
-    while targets.any() {
-        let to = targets.pop_lsb();
-        let from = match us {
-            Color::White => Square(to.0 - 8),
-            Color::Black => Square(to.0 + 8),
-        };
-        if pinned.contains(from) && !on_same_ray(from, to, king_sq) {
-            continue;
-        }
-        moves.push_move(Move::new(from, to, PROMO_QUEEN));
-    }
-}
-
-/// [`generate_captures_pinned_into`] with the legal non-capturing queen
-/// promotions after the captures: the noisy stage of a picker that keeps the
-/// rook, bishop and knight pushes with the quiets.
-pub(super) fn generate_noisy_pinned_into(
-    board: &mut Board,
-    king_danger: Option<Bitboard>,
-    moves: &mut MoveList,
-) -> Bitboard {
-    let pinned = generate_captures_pinned_into(board, king_danger, moves);
-    let us = board.side_to_move();
-    let pushes = promotion_push_targets(board, us);
-    if pushes.any() {
-        push_queen_promotions(board, us, board.king_sq(us), pinned, pushes, moves);
-    }
-    pinned
-}
-
-/// The legal captures into a caller-owned list, handing back the pinned set
-/// it computed so a staged move picker can feed it to
-/// [`generate_quiets_pinned_into`] later at the same node.
-///
-/// No "is there any capture" pre-scan runs first. A staged node usually goes
-/// on to generate quiets, and such a scan's saving is then illusory: `compute_pinned` is four
-/// slider lookups plus a short sniper walk, while a *failing* pre-scan is a
-/// full attack pass over every one of our pieces. Computing pins
-/// unconditionally is therefore less work in the common case and lets every
-/// stage at this node share one pinned set.
-pub(super) fn generate_captures_pinned_into(
-    board: &mut Board,
-    king_danger: Option<Bitboard>,
-    moves: &mut MoveList,
-) -> Bitboard {
-    moves.clear();
-    let us = board.side_to_move();
-    let them = !us;
-    let king_sq = board.king_sq(us);
-    let pinned = compute_pinned(board, king_sq, us, them);
-
-    gen_captures_with_pin(board, us, them, king_sq, pinned, king_danger, moves);
+    generate_mode::<MODE_NOISY_QUEEN_PROMO>(board, king_danger, moves);
     crate::diag_count!(board_gen_staged_capture_calls);
     crate::diag_add!(board_gen_staged_capture_moves, moves.len() as u64);
-    pinned
 }
 
-fn gen_captures_with_pin(
-    board: &Board,
-    us: Color,
-    them: Color,
-    king_sq: Square,
-    pinned: Bitboard,
-    king_danger: Option<Bitboard>,
-    moves: &mut MoveList,
-) {
-    if pinned.is_empty() {
-        gen_unpinned_captures(
-            board,
-            us,
-            them,
-            king_sq,
-            board.checkers(),
-            king_danger,
-            moves,
-        );
-    } else {
-        gen_moves_pinned::<true, false, _>(board, pinned, king_danger, moves);
-    }
-}
-
-/// Recursive perft — counts leaf nodes at depth `depth`.
+/// Bulk-counted legal perft using `generate_legal_into` and `make_move`/`unmake_move`.
 pub(crate) fn perft(board: &mut Board, depth: u32) -> u64 {
     if depth == 0 {
         return 1;
@@ -209,653 +137,583 @@ pub(crate) fn perft(board: &mut Board, depth: u32) -> u64 {
 }
 
 // -----------------------------------------------------------------------
-// Core generation
+// Compile-time specialized core
 // -----------------------------------------------------------------------
 
-trait MoveSink {
-    fn push_move(&mut self, mv: Move);
-}
-
-impl MoveSink for Vec<Move> {
-    #[inline(always)]
-    fn push_move(&mut self, mv: Move) {
-        self.push(mv);
-    }
-}
-
-impl MoveSink for MoveList {
-    #[inline(always)]
-    fn push_move(&mut self, mv: Move) {
-        self.push(mv);
-    }
-}
-
-fn gen_moves<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(board: &Board, moves: &mut S) {
-    let us = board.side_to_move();
-    let king_sq = board.king_sq(us);
-    let pinned = compute_pinned(board, king_sq, us, !us);
-    gen_moves_pinned::<CAPTURES, QUIETS, S>(board, pinned, None, moves);
-}
-
-/// [`gen_moves`] for callers that already hold the pinned set for this
-/// position.
-///
-/// `compute_pinned` is four slider lookups plus a per-sniper `between` scan.
-/// Pins are a pure function of the position, so one computation per node
-/// serves every stage.
-///
-/// `king_danger`, when the caller has it, is every square the side not to
-/// move attacks with our king lifted off the board ([`Board::threats`]): a
-/// king move is legal exactly when its destination is outside it, which
-/// answers each king move without a lookup of its own.
-fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
+#[inline(always)]
+fn generate_mode<const MODE: u8>(
     board: &Board,
-    pinned: Bitboard,
     king_danger: Option<Bitboard>,
-    moves: &mut S,
+    moves: &mut MoveList,
 ) {
-    debug_assert_eq!(
-        pinned,
-        compute_pinned(
-            board,
-            board.king_sq(board.side_to_move()),
-            board.side_to_move(),
-            !board.side_to_move()
-        ),
-        "stale pinned set handed to gen_moves_pinned"
-    );
-    let us = board.side_to_move();
-    let them = !us;
-    let atk = &ATTACKS;
+    let mut writer = MoveWriter::new(moves);
+    match board.side_to_move() {
+        Color::White => generate_for::<true, MODE>(board, king_danger, &mut writer),
+        Color::Black => generate_for::<false, MODE>(board, king_danger, &mut writer),
+    }
+    writer.finish();
+}
 
+#[inline(always)]
+fn generate_for<const WHITE: bool, const MODE: u8>(
+    board: &Board,
+    king_danger: Option<Bitboard>,
+    out: &mut MoveWriter<'_>,
+) {
+    let us = if WHITE { Color::White } else { Color::Black };
+    let them = if WHITE { Color::Black } else { Color::White };
     let our_occ = board.color_occ(us);
     let their_occ = board.color_occ(them);
     let all_occ = board.occupied();
-
     let king_sq = board.king_sq(us);
 
-    // Cached by Board; refreshed lazily after make/unmake.
+    let target = if wants_captures(MODE) && wants_quiets(MODE) {
+        !our_occ
+    } else if wants_captures(MODE) {
+        their_occ
+    } else {
+        !all_occ
+    };
+
+    // --- King moves ---
+    gen_king::<WHITE>(board, king_sq, target, all_occ, king_danger, out);
+
     let checkers = board.checkers();
-    let in_double_check = checkers.more_than_one();
-
-    // --- King moves (always generated) ---
-    let king_targets = atk.king(king_sq) & !our_occ;
-    let targets = filter_targets::<CAPTURES, QUIETS>(king_targets, their_occ);
-    let mut targets = targets;
-    while targets.any() {
-        let to = targets.pop_lsb();
-        // Make sure the destination isn't attacked (use occ without the king)
-        let occ_no_king = all_occ ^ Bitboard::from(king_sq);
-        let safe = match king_danger {
-            Some(danger) => !danger.contains(to),
-            None => !board.attacked_by(to, them, occ_no_king, Bitboard::FULL),
-        };
-        debug_assert_eq!(
-            safe,
-            !board.attacked_by(to, them, occ_no_king, Bitboard::FULL)
+    if checkers.is_empty() {
+        gen_non_king::<WHITE, MODE, false>(
+            board,
+            king_sq,
+            their_occ,
+            all_occ,
+            target,
+            Bitboard::FULL,
+            out,
         );
-        if safe {
-            add_move::<CAPTURES, QUIETS, _>(king_sq, to, their_occ, moves);
+    } else {
+        if checkers.more_than_one() {
+            return;
         }
+        let checker_sq = checkers.lsb();
+        let check_mask = checkers | between(king_sq, checker_sq);
+        gen_non_king::<WHITE, MODE, true>(
+            board, king_sq, their_occ, all_occ, target, check_mask, out,
+        );
     }
+}
 
-    // In double check only king moves are legal
-    if in_double_check {
+#[inline(always)]
+fn gen_king<const WHITE: bool>(
+    board: &Board,
+    king_sq: Square,
+    target: Bitboard,
+    all_occ: Bitboard,
+    king_danger: Option<Bitboard>,
+    out: &mut MoveWriter<'_>,
+) {
+    let them = if WHITE { Color::Black } else { Color::White };
+    let mut destinations = ATTACKS.king(king_sq) & target;
+    if destinations.is_empty() {
         return;
     }
+    if let Some(danger) = king_danger {
+        destinations &= !danger;
+        while destinations.any() {
+            out.push(Move::normal(king_sq, destinations.pop_lsb()));
+        }
+        return;
+    }
+    // Eliminate enemy king and pawn attacks in bulk before per-square checks.
+    destinations &= !ATTACKS.king(board.king_sq(them));
+    let them_pawns = board.pieces(them, Piece::Pawn);
+    destinations &= !pawn_attacks_of(them, them_pawns);
+    if destinations.is_empty() {
+        return;
+    }
+    let occ_no_king = all_occ ^ Bitboard::from(king_sq);
+    let them_knights = board.pieces(them, Piece::Knight);
+    let them_queens = board.pieces(them, Piece::Queen);
+    let them_bq = board.pieces(them, Piece::Bishop) | them_queens;
+    let them_rq = board.pieces(them, Piece::Rook) | them_queens;
+    while destinations.any() {
+        let to = destinations.pop_lsb();
+        if (ATTACKS.knight(to) & them_knights).any() {
+            continue;
+        }
+        if (ATTACKS.bishop_rays(to) & them_bq).any()
+            && (ATTACKS.bishop(to, occ_no_king) & them_bq).any()
+        {
+            continue;
+        }
+        if (ATTACKS.rook_rays(to) & them_rq).any()
+            && (ATTACKS.rook(to, occ_no_king) & them_rq).any()
+        {
+            continue;
+        }
+        out.push(Move::normal(king_sq, to));
+    }
+}
 
-    // Compute mask of target squares for non-king pieces.
-    // In single check: must block or capture the checker.
-    let check_mask = if checkers.any() {
-        let checker_sq = checkers.lsb();
-        // Captures of the checker + squares between king and checker
-        Bitboard::from(checker_sq) | between(king_sq, checker_sq)
+#[inline(always)]
+fn gen_non_king<const WHITE: bool, const MODE: u8, const IN_CHECK: bool>(
+    board: &Board,
+    king_sq: Square,
+    their_occ: Bitboard,
+    all_occ: Bitboard,
+    target: Bitboard,
+    check_mask: Bitboard,
+    out: &mut MoveWriter<'_>,
+) {
+    let us = if WHITE { Color::White } else { Color::Black };
+    let pinned = board.pinned();
+    let mask = if IN_CHECK {
+        target & check_mask
     } else {
-        Bitboard::FULL // no check: any target is fine
+        target
     };
 
     // --- Pawns ---
-    gen_pawn_moves::<CAPTURES, QUIETS, _>(
-        board, us, them, their_occ, all_occ, pinned, king_sq, check_mask, moves,
-    );
+    gen_pawns::<WHITE, MODE, IN_CHECK>(board, king_sq, pinned, their_occ, all_occ, check_mask, out);
 
-    // --- Knights ---
+    // --- Knights (pinned knights never move) ---
     let mut knights = board.pieces(us, Piece::Knight) & !pinned;
     while knights.any() {
         let from = knights.pop_lsb();
-        let raw = atk.knight(from) & !our_occ & check_mask;
-        let targets = filter_targets::<CAPTURES, QUIETS>(raw, their_occ);
-        let mut targets = targets;
-        while targets.any() {
-            let to = targets.pop_lsb();
-            add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
+        let mut dests = ATTACKS.knight(from) & mask;
+        while dests.any() {
+            out.push(Move::normal(from, dests.pop_lsb()));
         }
     }
 
     // --- Bishops ---
-    let mut bishops = board.pieces(us, Piece::Bishop);
-    while bishops.any() {
-        let from = bishops.pop_lsb();
-        let raw = atk.bishop(from, all_occ) & !our_occ & check_mask;
-        let targets = filter_targets::<CAPTURES, QUIETS>(raw, their_occ);
-        let mut targets = filter_pinned(from, targets, pinned, king_sq);
-        while targets.any() {
-            let to = targets.pop_lsb();
-            add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
-        }
-    }
+    gen_sliders::<0, MODE>(
+        board.pieces(us, Piece::Bishop),
+        king_sq,
+        pinned,
+        all_occ,
+        mask,
+        out,
+    );
 
     // --- Rooks ---
-    let mut rooks = board.pieces(us, Piece::Rook);
-    while rooks.any() {
-        let from = rooks.pop_lsb();
-        let raw = atk.rook(from, all_occ) & !our_occ & check_mask;
-        let targets = filter_targets::<CAPTURES, QUIETS>(raw, their_occ);
-        let mut targets = filter_pinned(from, targets, pinned, king_sq);
-        while targets.any() {
-            let to = targets.pop_lsb();
-            add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
-        }
-    }
+    gen_sliders::<1, MODE>(
+        board.pieces(us, Piece::Rook),
+        king_sq,
+        pinned,
+        all_occ,
+        mask,
+        out,
+    );
 
     // --- Queens ---
-    let mut queens = board.pieces(us, Piece::Queen);
-    while queens.any() {
-        let from = queens.pop_lsb();
-        let raw = atk.queen(from, all_occ) & !our_occ & check_mask;
-        let targets = filter_targets::<CAPTURES, QUIETS>(raw, their_occ);
-        let mut targets = filter_pinned(from, targets, pinned, king_sq);
-        while targets.any() {
-            let to = targets.pop_lsb();
-            add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
+    gen_sliders::<2, MODE>(
+        board.pieces(us, Piece::Queen),
+        king_sq,
+        pinned,
+        all_occ,
+        mask,
+        out,
+    );
+
+    // --- Castling ---
+    if wants_quiets(MODE) && !IN_CHECK {
+        gen_castling::<WHITE>(board, all_occ, out);
+    }
+}
+
+/// `SLIDER_KIND`: 0 = Bishop, 1 = Rook, 2 = Queen.
+/// In capture-only modes, an empty-board ray check skips PEXT table loads for
+/// sliders with no enemy piece along their rays.
+#[inline(always)]
+fn gen_sliders<const SLIDER_KIND: u8, const MODE: u8>(
+    pieces: Bitboard,
+    king_sq: Square,
+    pinned: Bitboard,
+    all_occ: Bitboard,
+    mask: Bitboard,
+    out: &mut MoveWriter<'_>,
+) {
+    if pieces.is_empty() {
+        return;
+    }
+    let ray_guard = wants_captures(MODE) && !wants_quiets(MODE);
+    let pinned_pieces = pieces & pinned;
+    let mut unpinned = if pinned_pieces.is_empty() {
+        pieces
+    } else {
+        pieces & !pinned
+    };
+    while unpinned.any() {
+        let from = unpinned.pop_lsb();
+        if ray_guard {
+            let rays = match SLIDER_KIND {
+                0 => ATTACKS.bishop_rays(from),
+                1 => ATTACKS.rook_rays(from),
+                _ => ATTACKS.queen_rays(from),
+            };
+            if (rays & mask).is_empty() {
+                continue;
+            }
+        }
+        let attacks = match SLIDER_KIND {
+            0 => ATTACKS.bishop(from, all_occ),
+            1 => ATTACKS.rook(from, all_occ),
+            _ => ATTACKS.queen(from, all_occ),
+        };
+        let mut dests = attacks & mask;
+        while dests.any() {
+            out.push(Move::normal(from, dests.pop_lsb()));
         }
     }
+    if pinned_pieces.any() {
+        gen_pinned_sliders::<SLIDER_KIND, MODE>(pinned_pieces, king_sq, all_occ, mask, out);
+    }
+}
 
-    // --- Castling (only when not in check, not captures_only) ---
-    if QUIETS && !checkers.any() {
-        gen_castling(board, us, them, all_occ, moves);
+#[cold]
+#[inline(never)]
+fn gen_pinned_sliders<const SLIDER_KIND: u8, const MODE: u8>(
+    mut pinned_pieces: Bitboard,
+    king_sq: Square,
+    all_occ: Bitboard,
+    mask: Bitboard,
+    out: &mut MoveWriter<'_>,
+) {
+    let ray_guard = wants_captures(MODE) && !wants_quiets(MODE);
+    while pinned_pieces.any() {
+        let from = pinned_pieces.pop_lsb();
+        let line_mask = mask & ray_through(from, king_sq);
+        if line_mask.is_empty() {
+            continue;
+        }
+        if ray_guard {
+            let rays = match SLIDER_KIND {
+                0 => ATTACKS.bishop_rays(from),
+                1 => ATTACKS.rook_rays(from),
+                _ => ATTACKS.queen_rays(from),
+            };
+            if (rays & line_mask).is_empty() {
+                continue;
+            }
+        }
+        let attacks = match SLIDER_KIND {
+            0 => ATTACKS.bishop(from, all_occ),
+            1 => ATTACKS.rook(from, all_occ),
+            _ => ATTACKS.queen(from, all_occ),
+        };
+        let mut dests = attacks & line_mask;
+        while dests.any() {
+            out.push(Move::normal(from, dests.pop_lsb()));
+        }
     }
 }
 
 #[inline(always)]
-fn filter_targets<const CAPTURES: bool, const QUIETS: bool>(
-    raw: Bitboard,
-    their_occ: Bitboard,
-) -> Bitboard {
-    if CAPTURES && QUIETS {
-        raw
-    } else if CAPTURES {
-        raw & their_occ
+fn push_all_promos(from: Square, to: Square, out: &mut MoveWriter<'_>) {
+    out.push(Move::promotion_raw(from, to, PROMO_QUEEN_BITS));
+    out.push(Move::promotion_raw(from, to, PROMO_ROOK_BITS));
+    out.push(Move::promotion_raw(from, to, PROMO_BISHOP_BITS));
+    out.push(Move::promotion_raw(from, to, PROMO_KNIGHT_BITS));
+}
+
+#[inline(always)]
+fn push_quiet_promos<const MODE: u8>(from: Square, to: Square, out: &mut MoveWriter<'_>) {
+    if quiet_promo_queen_only(MODE) {
+        out.push(Move::promotion_raw(from, to, PROMO_QUEEN_BITS));
     } else {
-        raw & !their_occ
+        push_all_promos(from, to, out);
     }
 }
 
-fn gen_unpinned_captures(
-    board: &Board,
-    us: Color,
-    them: Color,
-    king_sq: Square,
-    checkers: Bitboard,
-    king_danger: Option<Bitboard>,
-    moves: &mut MoveList,
-) {
-    let atk = &ATTACKS;
-    let their_occ = board.color_occ(them) & !board.pieces(them, Piece::King);
-    let all_occ = board.occupied();
-    let king_bb = Bitboard::from(king_sq);
+#[inline(always)]
+fn shift_forward<const WHITE: bool>(bb: Bitboard) -> Bitboard {
+    if WHITE { bb.north() } else { bb.south() }
+}
 
-    let mut targets = atk.king(king_sq) & their_occ;
-    while targets.any() {
-        let to = targets.pop_lsb();
-        // See `gen_moves_pinned` for `king_danger`.
-        let safe = match king_danger {
-            Some(danger) => !danger.contains(to),
-            None => !board.attacked_by(to, them, all_occ ^ king_bb, Bitboard::FULL),
-        };
-        debug_assert_eq!(
-            safe,
-            !board.attacked_by(to, them, all_occ ^ king_bb, Bitboard::FULL)
-        );
-        if safe {
-            moves.push_move(Move::new(king_sq, to, CAPTURE));
-        }
+#[inline(always)]
+fn shift_cap_east<const WHITE: bool>(bb: Bitboard) -> Bitboard {
+    if WHITE {
+        bb.north_east()
+    } else {
+        bb.south_east()
     }
+}
 
-    if checkers.more_than_one() {
+#[inline(always)]
+fn shift_cap_west<const WHITE: bool>(bb: Bitboard) -> Bitboard {
+    if WHITE {
+        bb.north_west()
+    } else {
+        bb.south_west()
+    }
+}
+
+#[inline(always)]
+fn from_sq_delta(to: Square, delta: i8) -> Square {
+    #[expect(
+        clippy::cast_possible_wrap,
+        clippy::cast_sign_loss,
+        reason = "valid board square plus directional pawn offset stays in 0..=63"
+    )]
+    Square((to.0 as i8 - delta) as u8)
+}
+
+#[inline(always)]
+fn gen_pawns<const WHITE: bool, const MODE: u8, const IN_CHECK: bool>(
+    board: &Board,
+    king_sq: Square,
+    pinned: Bitboard,
+    their_occ: Bitboard,
+    all_occ: Bitboard,
+    check_mask: Bitboard,
+    out: &mut MoveWriter<'_>,
+) {
+    let us = if WHITE { Color::White } else { Color::Black };
+    let pawns = board.pieces(us, Piece::Pawn);
+    if pawns.is_empty() {
         return;
     }
 
-    let target_mask = if checkers.any() { checkers } else { their_occ };
+    let empty = !all_occ;
+    let promo_rank = if WHITE {
+        Bitboard::RANK_7
+    } else {
+        Bitboard::RANK_2
+    };
+    let rank3_for_double = if WHITE {
+        Bitboard::RANK_3
+    } else {
+        Bitboard::RANK_6
+    };
+    let push_delta: i8 = if WHITE { 8 } else { -8 };
+    let double_delta: i8 = if WHITE { 16 } else { -16 };
+    let east_delta: i8 = if WHITE { 9 } else { -7 };
+    let west_delta: i8 = if WHITE { 7 } else { -9 };
 
-    let mut pawns = board.pieces(us, Piece::Pawn);
-    while pawns.any() {
-        let from = pawns.pop_lsb();
-        let mut targets = atk.pawn(us, from) & target_mask;
-        while targets.any() {
-            let to = targets.pop_lsb();
-            push_pawn_move_flags(from, to, true, moves);
+    let free = pawns & !pinned;
+    let free_promo = free & promo_rank;
+    let free_non_promo = free & !promo_rank;
+
+    // --- Unpinned non-promo pushes ---
+    if wants_quiets(MODE) {
+        let single = shift_forward::<WHITE>(free_non_promo) & empty;
+        let mut s_targets = if IN_CHECK {
+            single & check_mask
+        } else {
+            single
+        };
+        while s_targets.any() {
+            let to = s_targets.pop_lsb();
+            out.push(Move::normal(from_sq_delta(to, push_delta), to));
         }
 
-        if let Some(ep_sq) = board.ep_square()
-            && (atk.pawn(us, from) & Bitboard::from(ep_sq)).any()
-        {
-            let ep_cap_sq = if us == Color::White {
-                Square(ep_sq.0 - 8)
-            } else {
-                Square(ep_sq.0 + 8)
-            };
-            let captures_checker =
-                checkers.is_empty() || (checkers & Bitboard::from(ep_cap_sq)).any();
+        let double_raw = shift_forward::<WHITE>(single & rank3_for_double) & empty;
+        let mut d_targets = if IN_CHECK {
+            double_raw & check_mask
+        } else {
+            double_raw
+        };
+        while d_targets.any() {
+            let to = d_targets.pop_lsb();
+            out.push(Move::normal(from_sq_delta(to, double_delta), to));
+        }
+    }
 
-            if captures_checker && board.ep_capture_is_legal(us, from, ep_sq, ep_cap_sq) {
-                moves.push_move(Move::new(from, ep_sq, EN_PASSANT));
+    // --- Unpinned non-promo captures ---
+    if wants_captures(MODE) {
+        let cap_mask = if IN_CHECK {
+            their_occ & check_mask
+        } else {
+            their_occ
+        };
+        let mut east = shift_cap_east::<WHITE>(free_non_promo) & cap_mask;
+        while east.any() {
+            let to = east.pop_lsb();
+            out.push(Move::normal(from_sq_delta(to, east_delta), to));
+        }
+        let mut west = shift_cap_west::<WHITE>(free_non_promo) & cap_mask;
+        while west.any() {
+            let to = west.pop_lsb();
+            out.push(Move::normal(from_sq_delta(to, west_delta), to));
+        }
+    }
+
+    // --- Unpinned promotions (rare: skipped when no pawn on 7th rank) ---
+    if free_promo.any() {
+        if wants_quiet_promos(MODE) {
+            let mut promo_push = shift_forward::<WHITE>(free_promo) & empty;
+            if IN_CHECK {
+                promo_push &= check_mask;
+            }
+            while promo_push.any() {
+                let to = promo_push.pop_lsb();
+                push_quiet_promos::<MODE>(from_sq_delta(to, push_delta), to, out);
+            }
+        }
+        if wants_captures(MODE) {
+            let cap_mask = if IN_CHECK {
+                their_occ & check_mask
+            } else {
+                their_occ
+            };
+            let mut east = shift_cap_east::<WHITE>(free_promo) & cap_mask;
+            while east.any() {
+                let to = east.pop_lsb();
+                push_all_promos(from_sq_delta(to, east_delta), to, out);
+            }
+            let mut west = shift_cap_west::<WHITE>(free_promo) & cap_mask;
+            while west.any() {
+                let to = west.pop_lsb();
+                push_all_promos(from_sq_delta(to, west_delta), to, out);
             }
         }
     }
 
-    let mut knights = board.pieces(us, Piece::Knight);
-    while knights.any() {
-        let from = knights.pop_lsb();
-        let mut targets = atk.knight(from) & target_mask;
-        while targets.any() {
-            let to = targets.pop_lsb();
-            moves.push_move(Move::new(from, to, CAPTURE));
-        }
-    }
+    // --- Pinned pawns (rare: skipped when no pawn is pinned) ---
+    let mut pinned_pawns = pawns & pinned;
+    if pinned_pawns.any() {
+        let start_rank = if WHITE {
+            Bitboard::RANK_2
+        } else {
+            Bitboard::RANK_7
+        };
+        while pinned_pawns.any() {
+            let from = pinned_pawns.pop_lsb();
+            let from_bb = Bitboard::from(from);
+            let pin_ray = ray_through(from, king_sq);
+            let is_promo = (from_bb & promo_rank).any();
 
-    let mut bishops = board.pieces(us, Piece::Bishop);
-    while bishops.any() {
-        let from = bishops.pop_lsb();
-        let mut targets = atk.bishop(from, all_occ) & target_mask;
-        while targets.any() {
-            let to = targets.pop_lsb();
-            moves.push_move(Move::new(from, to, CAPTURE));
-        }
-    }
-
-    let mut rooks = board.pieces(us, Piece::Rook);
-    while rooks.any() {
-        let from = rooks.pop_lsb();
-        let mut targets = atk.rook(from, all_occ) & target_mask;
-        while targets.any() {
-            let to = targets.pop_lsb();
-            moves.push_move(Move::new(from, to, CAPTURE));
-        }
-    }
-
-    let mut queens = board.pieces(us, Piece::Queen);
-    while queens.any() {
-        let from = queens.pop_lsb();
-        let mut targets = atk.queen(from, all_occ) & target_mask;
-        while targets.any() {
-            let to = targets.pop_lsb();
-            moves.push_move(Move::new(from, to, CAPTURE));
-        }
-    }
-}
-
-// -----------------------------------------------------------------------
-// Pawn move generation
-// -----------------------------------------------------------------------
-
-fn gen_pawn_moves<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
-    board: &Board,
-    us: Color,
-    them: Color,
-    their_occ: Bitboard,
-    all_occ: Bitboard,
-    pinned: Bitboard,
-    king_sq: Square,
-    check_mask: Bitboard,
-    moves: &mut S,
-) {
-    let atk = &ATTACKS;
-    let pawns = board.pieces(us, Piece::Pawn);
-    let free_pawns = pawns & !pinned;
-    let pinned_pawns = pawns & pinned;
-
-    if QUIETS {
-        gen_unpinned_pawn_quiets(us, free_pawns, all_occ, check_mask, moves);
-    }
-    if CAPTURES {
-        gen_unpinned_pawn_captures(us, free_pawns, their_occ, check_mask, moves);
-    }
-
-    let rank2 = match us {
-        Color::White => Bitboard::RANK_2,
-        Color::Black => Bitboard::RANK_7,
-    };
-    let push_one = |bb: Bitboard| match us {
-        Color::White => bb.north(),
-        Color::Black => bb.south(),
-    };
-
-    let mut pawn_bb = pinned_pawns;
-    while pawn_bb.any() {
-        let from = pawn_bb.pop_lsb();
-        let from_bb = Bitboard::from(from);
-
-        // --- Quiet pushes ---
-        if QUIETS {
-            let single_dest = push_one(from_bb) & !all_occ;
-            if single_dest.any() {
-                let single_sq = single_dest.lsb();
-                let in_mask = (single_dest & check_mask).any();
-                if in_mask && on_same_ray(from, single_sq, king_sq) {
-                    push_pawn_move_flags(from, single_sq, false, moves);
-                }
-
-                // Double push from starting rank
-                if (from_bb & rank2).any() {
-                    let double_dest = push_one(single_dest) & !all_occ & check_mask;
-                    if double_dest.any() {
-                        let to = double_dest.lsb();
-                        if on_same_ray(from, to, king_sq) {
-                            moves.push_move(Move::new(from, to, DOUBLE_PUSH));
+            if (is_promo && wants_quiet_promos(MODE)) || (!is_promo && wants_quiets(MODE)) {
+                let single_bb = shift_forward::<WHITE>(from_bb) & empty;
+                if single_bb.any() && (single_bb & pin_ray).any() {
+                    let single_sq = single_bb.lsb();
+                    if !IN_CHECK || (single_bb & check_mask).any() {
+                        if is_promo {
+                            push_quiet_promos::<MODE>(from, single_sq, out);
+                        } else {
+                            out.push(Move::normal(from, single_sq));
+                        }
+                    }
+                    if !is_promo && (from_bb & start_rank).any() {
+                        let double_bb = shift_forward::<WHITE>(single_bb) & empty;
+                        if double_bb.any() && (!IN_CHECK || (double_bb & check_mask).any()) {
+                            out.push(Move::normal(from, double_bb.lsb()));
                         }
                     }
                 }
             }
-        }
 
-        // --- Captures ---
-        if CAPTURES {
-            let capture_targets = atk.pawn(us, from) & their_occ & check_mask;
-            let mut capture_targets = capture_targets;
-            while capture_targets.any() {
-                let to = capture_targets.pop_lsb();
-                if !on_same_ray(from, to, king_sq) {
-                    continue;
+            if wants_captures(MODE) {
+                let mut caps = ATTACKS.pawn(us, from) & their_occ & pin_ray;
+                if IN_CHECK {
+                    caps &= check_mask;
                 }
-                push_pawn_move_flags(from, to, true, moves);
-            }
-        }
-    }
-
-    if CAPTURES && let Some(ep_sq) = board.ep_square() {
-        let ep_cap_sq = if us == Color::White {
-            Square(ep_sq.0 - 8)
-        } else {
-            Square(ep_sq.0 + 8)
-        };
-        let ep_resolves = (check_mask & Bitboard::from(ep_sq)).any()
-            || (check_mask & Bitboard::from(ep_cap_sq)).any()
-            || check_mask.0 == u64::MAX;
-
-        if ep_resolves {
-            let mut attackers = atk.pawn(them, ep_sq) & pawns;
-            while attackers.any() {
-                let from = attackers.pop_lsb();
-                if (pinned & Bitboard::from(from)).any() && !on_same_ray(from, ep_sq, king_sq) {
-                    continue;
-                }
-                if board.ep_capture_is_legal(us, from, ep_sq, ep_cap_sq) {
-                    moves.push_move(Move::new(from, ep_sq, EN_PASSANT));
+                while caps.any() {
+                    let to = caps.pop_lsb();
+                    if is_promo {
+                        push_all_promos(from, to, out);
+                    } else {
+                        out.push(Move::normal(from, to));
+                    }
                 }
             }
         }
     }
-}
 
-fn gen_unpinned_pawn_quiets<S: MoveSink>(
-    us: Color,
-    pawns: Bitboard,
-    all_occ: Bitboard,
-    check_mask: Bitboard,
-    moves: &mut S,
-) {
-    let empty = !all_occ;
-    let (push_from, promo_from, push_offset, double_offset) = match us {
-        Color::White => (
-            pawns & !Bitboard::RANK_7,
-            pawns & Bitboard::RANK_7,
-            8i16,
-            16i16,
-        ),
-        Color::Black => (
-            pawns & !Bitboard::RANK_2,
-            pawns & Bitboard::RANK_2,
-            -8i16,
-            -16i16,
-        ),
-    };
-
-    let single = match us {
-        Color::White => push_from.north(),
-        Color::Black => push_from.south(),
-    } & empty;
-    let mut targets = single & check_mask;
-    while targets.any() {
-        let to = targets.pop_lsb();
-        moves.push_move(Move::new(
-            Square(infra::to_u8(i16::from(to.0) - push_offset)),
-            to,
-            QUIET,
-        ));
-    }
-
-    let double = match us {
-        Color::White => (single & Bitboard::RANK_3).north(),
-        Color::Black => (single & Bitboard::RANK_6).south(),
-    } & empty
-        & check_mask;
-    let mut targets = double;
-    while targets.any() {
-        let to = targets.pop_lsb();
-        moves.push_move(Move::new(
-            Square(infra::to_u8(i16::from(to.0) - double_offset)),
-            to,
-            DOUBLE_PUSH,
-        ));
-    }
-
-    let promo = match us {
-        Color::White => promo_from.north(),
-        Color::Black => promo_from.south(),
-    } & empty
-        & check_mask;
-    let mut targets = promo;
-    while targets.any() {
-        let to = targets.pop_lsb();
-        push_pawn_move_flags(
-            Square(infra::to_u8(i16::from(to.0) - push_offset)),
-            to,
-            false,
-            moves,
-        );
-    }
-}
-
-fn gen_unpinned_pawn_captures<S: MoveSink>(
-    us: Color,
-    pawns: Bitboard,
-    their_occ: Bitboard,
-    check_mask: Bitboard,
-    moves: &mut S,
-) {
-    let (east_targets, west_targets, east_offset, west_offset) = match us {
-        Color::White => (pawns.north_east(), pawns.north_west(), 9i16, 7i16),
-        Color::Black => (pawns.south_east(), pawns.south_west(), -7i16, -9i16),
-    };
-
-    let mut targets = east_targets & their_occ & check_mask;
-    while targets.any() {
-        let to = targets.pop_lsb();
-        push_pawn_move_flags(
-            Square(infra::to_u8(i16::from(to.0) - east_offset)),
-            to,
-            true,
-            moves,
-        );
-    }
-
-    let mut targets = west_targets & their_occ & check_mask;
-    while targets.any() {
-        let to = targets.pop_lsb();
-        push_pawn_move_flags(
-            Square(infra::to_u8(i16::from(to.0) - west_offset)),
-            to,
-            true,
-            moves,
-        );
-    }
-}
-
-/// Emit pawn move(s) — either simple or promotion set.
-#[inline]
-fn push_pawn_move_flags<S: MoveSink>(from: Square, to: Square, is_capture: bool, moves: &mut S) {
-    let is_promo = to.rank() == Rank::R8 || to.rank() == Rank::R1;
-    if is_promo {
-        if is_capture {
-            moves.push_move(Move::new(from, to, PROMO_CAPTURE_QUEEN));
-            moves.push_move(Move::new(from, to, PROMO_CAPTURE_ROOK));
-            moves.push_move(Move::new(from, to, PROMO_CAPTURE_BISHOP));
-            moves.push_move(Move::new(from, to, PROMO_CAPTURE_KNIGHT));
-        } else {
-            moves.push_move(Move::new(from, to, PROMO_QUEEN));
-            moves.push_move(Move::new(from, to, PROMO_ROOK));
-            moves.push_move(Move::new(from, to, PROMO_BISHOP));
-            moves.push_move(Move::new(from, to, PROMO_KNIGHT));
-        }
-    } else if is_capture {
-        moves.push_move(Move::new(from, to, CAPTURE));
-    } else {
-        moves.push_move(Move::new(from, to, QUIET));
-    }
-}
-
-/// Add a single non-pawn move (capture or quiet). A pass generating one kind
-/// only has filtered its targets to that kind, so it knows the flag without
-/// testing each target.
-#[inline(always)]
-fn add_move<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
-    from: Square,
-    to: Square,
-    their_occ: Bitboard,
-    moves: &mut S,
-) {
-    let capture = if CAPTURES && QUIETS {
-        (Bitboard::from(to) & their_occ).any()
-    } else {
-        debug_assert_eq!(CAPTURES, (Bitboard::from(to) & their_occ).any());
-        CAPTURES
-    };
-    moves.push_move(Move::new(from, to, if capture { CAPTURE } else { QUIET }));
-}
-
-// -----------------------------------------------------------------------
-// Castling
-// -----------------------------------------------------------------------
-
-fn gen_castling<S: MoveSink>(
-    board: &Board,
-    us: Color,
-    them: Color,
-    all_occ: Bitboard,
-    moves: &mut S,
-) {
-    let (ks_flag, qs_flag, king_sq, ks_rook, qs_rook, ks_empty, qs_empty, ks_safe, qs_safe) = if us
-        == Color::White
+    // --- En passant (rare: skipped when no EP square) ---
+    if wants_captures(MODE)
+        && let Some(ep_sq) = board.ep_square()
     {
+        gen_en_passant::<WHITE, IN_CHECK>(board, pawns, king_sq, pinned, ep_sq, check_mask, out);
+    }
+}
+
+#[cold]
+#[inline(never)]
+fn gen_en_passant<const WHITE: bool, const IN_CHECK: bool>(
+    board: &Board,
+    pawns: Bitboard,
+    king_sq: Square,
+    pinned: Bitboard,
+    ep_sq: Square,
+    check_mask: Bitboard,
+    out: &mut MoveWriter<'_>,
+) {
+    let us = if WHITE { Color::White } else { Color::Black };
+    let them = if WHITE { Color::Black } else { Color::White };
+    let ep_cap_sq = if WHITE {
+        Square(ep_sq.0 - 8)
+    } else {
+        Square(ep_sq.0 + 8)
+    };
+    if IN_CHECK && (check_mask & (Bitboard::from(ep_sq) | Bitboard::from(ep_cap_sq))).is_empty() {
+        return;
+    }
+    let mut attackers = ATTACKS.pawn(them, ep_sq) & pawns;
+    while attackers.any() {
+        let from = attackers.pop_lsb();
+        if (pinned & Bitboard::from(from)).any() && !on_same_ray(from, ep_sq, king_sq) {
+            continue;
+        }
+        if board.ep_capture_is_legal(us, from, ep_sq, ep_cap_sq) {
+            out.push(Move::en_passant(from, ep_sq));
+        }
+    }
+}
+
+#[inline(always)]
+fn gen_castling<const WHITE: bool>(board: &Board, all_occ: Bitboard, out: &mut MoveWriter<'_>) {
+    let rights = board.castling();
+    let side_mask = if WHITE {
+        CastlingRights(CastlingRights::WHITE_KINGSIDE.0 | CastlingRights::WHITE_QUEENSIDE.0)
+    } else {
+        CastlingRights(CastlingRights::BLACK_KINGSIDE.0 | CastlingRights::BLACK_QUEENSIDE.0)
+    };
+    if (rights.0 & side_mask.0) == 0 {
+        return;
+    }
+    let us = if WHITE { Color::White } else { Color::Black };
+    let them = if WHITE { Color::Black } else { Color::White };
+    let (king_sq, ks_flag, qs_flag, ks_empty, qs_empty, ks_f, ks_g, qs_d, qs_c) = if WHITE {
         (
+            Square::E1,
             CastlingRights::WHITE_KINGSIDE,
             CastlingRights::WHITE_QUEENSIDE,
-            Square::E1,
-            Square::H1,
-            Square::A1,
-            // Squares that must be empty for KS / QS
-            Bitboard::from(Square::F1) | Bitboard::from(Square::G1),
-            Bitboard::from(Square::B1) | Bitboard::from(Square::C1) | Bitboard::from(Square::D1),
-            // Squares that must not be attacked for KS / QS (king path)
-            [Square::F1, Square::G1],
-            [Square::C1, Square::D1],
+            Bitboard(0x0000_0000_0000_0060),
+            Bitboard(0x0000_0000_0000_000E),
+            Square::F1,
+            Square::G1,
+            Square::D1,
+            Square::C1,
         )
     } else {
         (
+            Square::E8,
             CastlingRights::BLACK_KINGSIDE,
             CastlingRights::BLACK_QUEENSIDE,
-            Square::E8,
-            Square::H8,
-            Square::A8,
-            Bitboard::from(Square::F8) | Bitboard::from(Square::G8),
-            Bitboard::from(Square::B8) | Bitboard::from(Square::C8) | Bitboard::from(Square::D8),
-            [Square::F8, Square::G8],
-            [Square::C8, Square::D8],
+            Bitboard(0x6000_0000_0000_0000),
+            Bitboard(0x0E00_0000_0000_0000),
+            Square::F8,
+            Square::G8,
+            Square::D8,
+            Square::C8,
         )
     };
 
-    // Verify the rook is actually present (handles FEN edge cases)
-    if board.castling().has(ks_flag)
+    if rights.has(ks_flag)
         && (all_occ & ks_empty).is_empty()
-        && (board.pieces(us, Piece::Rook) & Bitboard::from(ks_rook)).any()
-        && !board.is_attacked(ks_safe[0], them)
-        && !board.is_attacked(ks_safe[1], them)
+        && !board.is_attacked(ks_f, them)
+        && !board.is_attacked(ks_g, them)
     {
-        moves.push_move(Move::new(king_sq, ks_safe[1], CASTLE_KINGSIDE));
+        debug_assert_eq!(board.piece_at(king_sq), Some((us, Piece::King)));
+        out.push(Move::castling(king_sq, ks_g));
     }
-
-    if board.castling().has(qs_flag)
+    if rights.has(qs_flag)
         && (all_occ & qs_empty).is_empty()
-        && (board.pieces(us, Piece::Rook) & Bitboard::from(qs_rook)).any()
-        && !board.is_attacked(qs_safe[0], them)
-        && !board.is_attacked(qs_safe[1], them)
+        && !board.is_attacked(qs_d, them)
+        && !board.is_attacked(qs_c, them)
     {
-        moves.push_move(Move::new(king_sq, qs_safe[0], CASTLE_QUEENSIDE));
-    }
-}
-
-// -----------------------------------------------------------------------
-// Pin detection
-// -----------------------------------------------------------------------
-
-/// Compute the bitboard of our pieces that are pinned to our king.
-fn compute_pinned(board: &Board, king_sq: Square, us: Color, them: Color) -> Bitboard {
-    crate::diag_count!(board_compute_pinned_calls);
-    let our_occ = board.color_occ(us);
-    let atk = &ATTACKS;
-    let mut pinned = Bitboard::EMPTY;
-
-    // X-ray diagonal: see through our own pieces to find diagonal pinners
-    let bishop_vision = atk.bishop(king_sq, board.occupied());
-    let xray_bishop = atk.bishop(king_sq, board.occupied() ^ (bishop_vision & our_occ));
-    let diag_pinners =
-        (board.pieces(them, Piece::Bishop) | board.pieces(them, Piece::Queen)) & xray_bishop;
-    let mut diag_pinners = diag_pinners;
-    while diag_pinners.any() {
-        let pinner_sq = diag_pinners.pop_lsb();
-        let ray = between(king_sq, pinner_sq);
-        let blockers = ray & our_occ;
-        if blockers.any() && !blockers.more_than_one() {
-            pinned |= blockers;
-        }
-    }
-
-    // X-ray orthogonal: see through our own pieces to find orthogonal pinners
-    let rook_vision = atk.rook(king_sq, board.occupied());
-    let xray_rook = atk.rook(king_sq, board.occupied() ^ (rook_vision & our_occ));
-    let ortho_pinners =
-        (board.pieces(them, Piece::Rook) | board.pieces(them, Piece::Queen)) & xray_rook;
-    let mut ortho_pinners = ortho_pinners;
-    while ortho_pinners.any() {
-        let pinner_sq = ortho_pinners.pop_lsb();
-        let ray = between(king_sq, pinner_sq);
-        let blockers = ray & our_occ;
-        if blockers.any() && !blockers.more_than_one() {
-            pinned |= blockers;
-        }
-    }
-
-    pinned
-}
-
-/// Filter target squares for a pinned piece — it may only move along the pin ray.
-#[inline]
-fn filter_pinned(from: Square, targets: Bitboard, pinned: Bitboard, king_sq: Square) -> Bitboard {
-    if (pinned & Bitboard::from(from)).any() {
-        targets & ray_through(from, king_sq)
-    } else {
-        targets
+        debug_assert_eq!(board.piece_at(king_sq), Some((us, Piece::King)));
+        out.push(Move::castling(king_sq, qs_c));
     }
 }
 
@@ -863,7 +721,6 @@ fn filter_pinned(from: Square, targets: Bitboard, pinned: Bitboard, king_sq: Squ
 mod pin_tests {
     use super::*;
 
-    // Independent mailbox ray walk: no slider tables, BETWEEN or LINE table.
     fn ray_walk_pins(board: &Board, us: Color) -> Bitboard {
         let king = board.king_sq(us);
         let mut result = Bitboard::EMPTY;
@@ -916,15 +773,14 @@ mod pin_tests {
             let fields: Vec<_> = row.split('|').collect();
             let mut board = Board::from_fen(fields[2]).unwrap();
             for _ in 0..100 {
-                for us in [Color::White, Color::Black] {
-                    assert_eq!(
-                        compute_pinned(&board, board.king_sq(us), us, !us),
-                        ray_walk_pins(&board, us),
-                        "pins for {us:?} in {}",
-                        board.to_fen()
-                    );
-                    checked += 1;
-                }
+                let us = board.side_to_move();
+                assert_eq!(
+                    board.pinned(),
+                    ray_walk_pins(&board, us),
+                    "pins for {us:?} in {}",
+                    board.to_fen()
+                );
+                checked += 1;
                 let moves = board.generate_legal_movelist();
                 if moves.is_empty() {
                     break;
@@ -937,7 +793,7 @@ mod pin_tests {
             }
         }
         assert!(
-            checked >= 1000,
+            checked >= 500,
             "pin oracle walk unexpectedly thin: {checked}"
         );
     }

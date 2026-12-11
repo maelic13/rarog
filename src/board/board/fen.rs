@@ -1,92 +1,69 @@
-//! Building a board: the start position, a placement, FEN in and out, and
-//! the checks a set-up position must pass.
+//! Building a board: the start position, placement, FEN in and out, and
+//! full consistency validation.
 
 use super::*;
 
 impl Board {
+    fn empty_with_states(capacity: usize) -> Self {
+        Self {
+            by_type: [Bitboard::EMPTY; 6],
+            by_color: [Bitboard::EMPTY; 2],
+            occupied: Bitboard::EMPTY,
+            mailbox: [NO_PIECE; 64],
+            king_sq: [Square::A1; 2],
+            side_to_move: Color::White,
+            sp: 0,
+            states: vec![State::empty(); capacity.max(1)],
+        }
+    }
+
     pub fn starting_position() -> Self {
         Self::from_fen(STARTING_FEN).expect("starting FEN is valid")
     }
 
-    /// A position from its piece placement, as another engine's search hands
-    /// it over: twelve bitboards in `[WP..WK, BP..BK]` order, the side to
-    /// move, the castling rights and the rule-50 clock, with no en-passant
-    /// square and move number 1. It applies [`Board::from_fen`]'s checks
-    /// without writing or parsing text, and reserves no move history, so a
-    /// board built here is for evaluation: making moves on it grows the
-    /// history on the heap.
+    /// Build a position from 12 `[WP..WK, BP..BK]` bitboards without parsing FEN.
     pub fn from_placement(
         pieces: [Bitboard; 12],
         side_to_move: Color,
         castling: CastlingRights,
         halfmove_clock: u8,
     ) -> Result<Self, String> {
-        let mut board = Self {
-            pieces: [Bitboard::EMPTY; 12],
-            occupancy: [Bitboard::EMPTY; 2],
-            all_occ: Bitboard::EMPTY,
-            mailbox: [NO_PIECE; 64],
-            side_to_move,
-            castling: CastlingRights::NONE,
-            ep_sq: 255,
-            halfmove_clock,
-            fullmove: 1,
-            plies_from_null: 0,
-            hash: 0,
-            pawn_hash: 0,
-            minor_hash: 0,
-            non_pawn_hash: [0; 2],
-            psq: PsqSum::ZERO,
-            checkers: Bitboard::EMPTY,
-            history: Vec::new(),
-        };
+        let mut board = Self::empty_with_states(1);
+        board.side_to_move = side_to_move;
+        board.state_mut().halfmove_clock = halfmove_clock;
+
         let back_ranks = Bitboard(0xFF00_0000_0000_00FF);
         for color in [Color::White, Color::Black] {
             for piece in Piece::ALL {
                 let set = pieces[color as usize * 6 + piece as usize];
-                if (set & board.all_occ).any() {
+                if (set & board.occupied).any() {
                     return Err("two pieces on one square".to_string());
                 }
                 if piece == Piece::Pawn && (set & back_ranks).any() {
                     return Err("pawns are not legal on the first or eighth rank".to_string());
                 }
                 for sq in set {
-                    board.add_piece::<true>(color, piece, sq);
-                    board.hash ^= ZOBRIST.piece(color, piece, sq);
+                    board.add_piece_setup(color, piece, sq);
                 }
             }
         }
         if side_to_move == Color::Black {
-            board.hash ^= ZOBRIST.side();
+            board.state_mut().hash ^= ZOBRIST.side();
         }
         validate_castling_rights(&board, castling)?;
-        board.castling = castling;
-        board.hash ^= ZOBRIST.castling(castling);
+        {
+            let st = board.state_mut();
+            st.castling = castling;
+            st.hash ^= ZOBRIST.castling(castling);
+        }
         board.validate_position()?;
-        board.checkers = board.calculate_checkers();
+        let checkers = board.calculate_checkers();
+        board.state_mut().checkers = checkers;
         Ok(board)
     }
 
     pub fn from_fen(fen: &str) -> Result<Self, String> {
-        let mut board = Self {
-            pieces: [Bitboard::EMPTY; 12],
-            occupancy: [Bitboard::EMPTY; 2],
-            all_occ: Bitboard::EMPTY,
-            mailbox: [NO_PIECE; 64],
-            side_to_move: Color::White,
-            castling: CastlingRights::NONE,
-            ep_sq: 255,
-            halfmove_clock: 0,
-            fullmove: 1,
-            plies_from_null: 0,
-            hash: 0,
-            pawn_hash: 0,
-            minor_hash: 0,
-            non_pawn_hash: [0; 2],
-            psq: PsqSum::ZERO,
-            checkers: Bitboard::EMPTY,
-            history: Vec::with_capacity(128),
-        };
+        let mut board = Self::empty_with_states(128);
 
         let parts = fen.split_whitespace().collect::<Vec<_>>();
         if !(4..=6).contains(&parts.len()) {
@@ -124,8 +101,7 @@ impl Board {
                         return Err("pawns are not legal on the first or eighth rank".to_string());
                     }
                     let sq = Square(rank * 8 + file);
-                    board.add_piece::<true>(color, piece, sq);
-                    board.hash ^= ZOBRIST.piece(color, piece, sq);
+                    board.add_piece_setup(color, piece, sq);
                     file += 1;
                 }
             }
@@ -141,7 +117,7 @@ impl Board {
             "w" => board.side_to_move = Color::White,
             "b" => {
                 board.side_to_move = Color::Black;
-                board.hash ^= ZOBRIST.side();
+                board.state_mut().hash ^= ZOBRIST.side();
             }
             s => return Err(format!("invalid side to move: {s}")),
         }
@@ -171,8 +147,11 @@ impl Board {
             }
         }
         validate_castling_rights(&board, cr)?;
-        board.castling = cr;
-        board.hash ^= ZOBRIST.castling(cr);
+        {
+            let st = board.state_mut();
+            st.castling = cr;
+            st.hash ^= ZOBRIST.castling(cr);
+        }
 
         // 4. En passant
         let ep_str = parts[3];
@@ -186,14 +165,14 @@ impl Board {
 
         // 5. Halfmove clock
         if let Some(s) = parts.get(4) {
-            board.halfmove_clock = s
+            board.state_mut().halfmove_clock = s
                 .parse::<u8>()
                 .map_err(|_| format!("invalid halfmove clock: {s}"))?;
         }
 
         // 6. Fullmove number
         if let Some(s) = parts.get(5) {
-            board.fullmove = s
+            board.state_mut().fullmove = s
                 .parse::<u16>()
                 .map_err(|_| format!("invalid fullmove number: {s}"))?
                 .max(1);
@@ -203,15 +182,13 @@ impl Board {
         if let Some(ep_sq) = ep_candidate {
             board.set_legal_ep_square(ep_sq)?;
         }
-        board.checkers = board.calculate_checkers();
+        let checkers = board.calculate_checkers();
+        board.state_mut().checkers = checkers;
         Ok(board)
     }
 
-    /// Serialize the board to a FEN string.
     pub fn to_fen(&self) -> String {
         let mut fen = String::with_capacity(80);
-
-        // Piece placement (rank 8 down to rank 1)
         for rank in (0..8).rev() {
             let mut empty = 0u8;
             for file in 0..8u8 {
@@ -246,6 +223,7 @@ impl Board {
             }
         }
 
+        let st = self.state();
         fen.push(' ');
         fen.push(if self.side_to_move == Color::White {
             'w'
@@ -253,126 +231,139 @@ impl Board {
             'b'
         });
         fen.push(' ');
-        fen.push_str(self.castling.as_str());
+        fen.push_str(st.castling.as_str());
         fen.push(' ');
-        if self.ep_sq == 255 {
+        if st.ep_sq == NO_EP {
             fen.push('-');
         } else {
-            fen.push_str(&Square(self.ep_sq).to_string());
+            fen.push_str(&Square(st.ep_sq).to_string());
         }
         fen.push(' ');
-        fen.push_str(&self.halfmove_clock.to_string());
+        fen.push_str(&st.halfmove_clock.to_string());
         fen.push(' ');
-        fen.push_str(&self.fullmove.to_string());
+        fen.push_str(&st.fullmove.to_string());
         fen
     }
 
-    /// Rebuild every derived field from the mailbox and compare against
-    /// what make/unmake has been maintaining incrementally.
-    ///
-    /// `Board` keeps five redundant representations of the same position —
-    /// the 12 piece bitboards, the two occupancies, `all_occ`, the mailbox,
-    /// and five Zobrist keys. `to_fen()` reads the mailbox, so a FEN
-    /// comparison validates the mailbox and nothing else. A desync in the
-    /// rest is silent: the auxiliary keys are CACHE KEYS for the pawn cache,
-    /// correction history and pawn history, so a drifted key returns another
-    /// position's cached evaluation rather than crashing.
-    ///
-    /// Returns `Err` with the first mismatch rather than panicking, so tests
-    /// can report instead of aborting. Not on any hot path.
+    /// Rebuild every redundant physical and derived field from the mailbox and
+    /// compare against the incremental state and any populated lazy caches.
     pub fn check_consistency(&self) -> Result<(), String> {
-        let mut pieces = [Bitboard::EMPTY; 12];
-        let mut occupancy = [Bitboard::EMPTY; 2];
+        let mut by_type = [Bitboard::EMPTY; 6];
+        let mut by_color = [Bitboard::EMPTY; 2];
+        let mut king_sq = [Square::A1; 2];
+        let mut king_count = [0u8; 2];
         let mut hash = 0u64;
         let mut pawn_hash = 0u64;
-        let mut minor_hash = 0u64;
         let mut non_pawn_hash = [0u64; 2];
         let mut psq = PsqSum::ZERO;
 
         for index in 0..64u8 {
             let sq = Square(index);
-            let Some((color, piece)) = decode_piece(self.mailbox[sq.index()]) else {
+            let enc = self.mailbox[sq.index()];
+            let Some((color, piece)) = decode_piece(enc) else {
                 continue;
             };
             let bb = Bitboard::from(sq);
-            pieces[color as usize * 6 + piece as usize] |= bb;
-            occupancy[color as usize] |= bb;
+            by_type[piece as usize] |= bb;
+            by_color[color as usize] |= bb;
+            if piece == Piece::King {
+                king_sq[color as usize] = sq;
+                king_count[color as usize] += 1;
+            }
             psq.add(color, piece, sq);
             let piece_key = ZOBRIST.piece(color, piece, sq);
             hash ^= piece_key;
-            match piece {
-                Piece::Pawn => pawn_hash ^= piece_key,
-                Piece::Knight | Piece::Bishop => {
-                    minor_hash ^= piece_key;
-                    non_pawn_hash[color as usize] ^= piece_key;
-                }
-                Piece::Rook | Piece::Queen | Piece::King => {
-                    non_pawn_hash[color as usize] ^= piece_key;
-                }
+            if piece == Piece::Pawn {
+                pawn_hash ^= piece_key;
+            } else {
+                non_pawn_hash[color as usize] ^= piece_key;
             }
         }
 
+        let st = self.state();
         if self.side_to_move == Color::Black {
             hash ^= ZOBRIST.side();
         }
-        hash ^= ZOBRIST.castling(self.castling);
-        if self.ep_sq != 255 {
-            hash ^= ZOBRIST.ep(Square(self.ep_sq).file());
+        hash ^= ZOBRIST.castling(st.castling);
+        if st.ep_sq != NO_EP {
+            hash ^= ZOBRIST.ep(Square(st.ep_sq).file());
         }
 
-        for (i, expected) in pieces.iter().enumerate() {
-            if self.pieces[i] != *expected {
+        for (i, expected) in by_type.iter().enumerate() {
+            if self.by_type[i] != *expected {
                 return Err(format!(
-                    "pieces[{i}] desynced from mailbox: have {:?}, mailbox implies {:?}",
-                    self.pieces[i], expected
+                    "by_type[{i}] desynced from mailbox: have {:?}, expected {:?}",
+                    self.by_type[i], expected
                 ));
             }
         }
-        for (i, expected) in occupancy.iter().enumerate() {
-            if self.occupancy[i] != *expected {
-                return Err(format!("occupancy[{i}] desynced from mailbox"));
+        for (i, expected) in by_color.iter().enumerate() {
+            if self.by_color[i] != *expected {
+                return Err(format!("by_color[{i}] desynced from mailbox"));
             }
         }
-        let all = occupancy[0] | occupancy[1];
-        if self.all_occ != all {
-            return Err("all_occ is not the union of both occupancies".to_string());
+        if self.occupied != (by_color[0] | by_color[1]) {
+            return Err("occupied is not the union of both colors".to_string());
         }
-        if self.hash != hash {
+        for i in 0..2 {
+            if king_count[i] != 1 || self.king_sq[i] != king_sq[i] {
+                return Err(format!("king_sq[{i}] desynced from mailbox"));
+            }
+        }
+        if st.hash != hash {
             return Err(format!(
                 "hash desynced: incremental {:#018x}, recomputed {hash:#018x}",
-                self.hash
+                st.hash
             ));
         }
-        if self.pawn_hash != pawn_hash {
+        if st.pawn_hash != pawn_hash {
             return Err(format!(
                 "pawn_hash desynced: incremental {:#018x}, recomputed {pawn_hash:#018x}",
-                self.pawn_hash
-            ));
-        }
-        if self.minor_hash != minor_hash {
-            return Err(format!(
-                "minor_hash desynced: incremental {:#018x}, recomputed {minor_hash:#018x}",
-                self.minor_hash
+                st.pawn_hash
             ));
         }
         for color in [Color::White, Color::Black] {
             let i = color as usize;
-            if self.non_pawn_hash[i] != non_pawn_hash[i] {
+            if st.non_pawn_hash[i] != non_pawn_hash[i] {
                 return Err(format!(
                     "non_pawn_hash[{color:?}] desynced: incremental {:#018x}, recomputed {:#018x}",
-                    self.non_pawn_hash[i], non_pawn_hash[i]
+                    st.non_pawn_hash[i], non_pawn_hash[i]
                 ));
             }
         }
-        if self.psq != psq {
+        if st.psq != psq {
             return Err(format!(
                 "piece-square sum desynced: incremental {:?}, recomputed {psq:?}",
-                self.psq
+                st.psq
             ));
         }
         let checkers = self.calculate_checkers();
-        if self.checkers != checkers {
+        if st.checkers != checkers {
             return Err("checkers desynced from a fresh calculation".to_string());
+        }
+        let flags = st.cache_flags.get();
+        if (flags & CACHE_BLOCKERS) != 0 {
+            let expected = self.compute_king_blockers(self.side_to_move);
+            if st.king_blockers.get() != expected {
+                return Err("cached king_blockers desynced".to_string());
+            }
+        }
+        if (flags & CACHE_CHECK_INFO) != 0 {
+            let us = self.side_to_move;
+            let them = !us;
+            let ek = self.king_sq(them);
+            let expected_blockers = self.compute_king_blockers(them) & self.by_color[us as usize];
+            if st.blockers_for_enemy_king.get() != expected_blockers {
+                return Err("cached blockers_for_enemy_king desynced".to_string());
+            }
+            let expected_b = ATTACKS.bishop(ek, self.occupied);
+            let expected_r = ATTACKS.rook(ek, self.occupied);
+            if st.check_squares[Piece::Bishop as usize].get() != expected_b
+                || st.check_squares[Piece::Rook as usize].get() != expected_r
+                || st.check_squares[Piece::Queen as usize].get() != (expected_b | expected_r)
+            {
+                return Err("cached check_squares desynced".to_string());
+            }
         }
         Ok(())
     }
@@ -384,16 +375,11 @@ impl Board {
             return Err("FEN must contain exactly one king for each side".to_string());
         }
 
-        // Pawn count and promoted-piece consistency, which the other checks
-        // (back-rank pawns, king counts, adjacency, side not to move in check)
-        // do not cover: a FEN with 9 pawns must be rejected, not searched.
         for color in [Color::White, Color::Black] {
             let pawns = infra::to_i32(self.pieces(color, Piece::Pawn).count());
             if pawns > 8 {
                 return Err(format!("{color:?} has more than 8 pawns"));
             }
-            // A side can have at most (8 - pawns) promoted pieces: each promotion
-            // consumes one of its pawns.
             let promoted = (infra::to_i32(self.pieces(color, Piece::Knight).count()) - 2).max(0)
                 + (infra::to_i32(self.pieces(color, Piece::Bishop).count()) - 2).max(0)
                 + (infra::to_i32(self.pieces(color, Piece::Rook).count()) - 2).max(0)
@@ -416,8 +402,6 @@ impl Board {
             return Err("side not to move may not be in check".to_string());
         }
 
-        // No move gives three checks at once (a discovered double check is the
-        // most), so a third checker makes the position unreachable.
         let to_move = self.side_to_move;
         if self
             .attackers_to_color(self.king_sq(to_move), self.occupied(), !to_move)
@@ -454,8 +438,9 @@ impl Board {
         }
 
         if self.legal_ep_capture_exists(capturer, ep_sq) {
-            self.ep_sq = ep_sq.0;
-            self.hash ^= ZOBRIST.ep(ep_sq.file());
+            let st = self.state_mut();
+            st.ep_sq = ep_sq.0;
+            st.hash ^= ZOBRIST.ep(ep_sq.file());
         }
         Ok(())
     }

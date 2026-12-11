@@ -104,6 +104,8 @@ pub(super) struct PlyFrame {
     pub(super) threats: crate::board::Bitboard,
     /// The piece `mv` captured, if any.
     pub(super) captured: Option<Piece>,
+    /// Whether `mv` is quiet by the compact kernel's partition.
+    pub(super) quiet: bool,
 }
 
 impl Default for PlyFrame {
@@ -121,6 +123,7 @@ impl Default for PlyFrame {
             tt_move: Move::NULL,
             threats: crate::board::Bitboard::EMPTY,
             captured: None,
+            quiet: false,
         }
     }
 }
@@ -132,6 +135,7 @@ impl Searcher {
     pub(super) fn clear_move(&mut self, ply: usize) {
         self.td.stack[ply].mv = Move::NULL;
         self.td.stack[ply].cont_key = 0;
+        self.td.stack[ply].quiet = false;
     }
 }
 

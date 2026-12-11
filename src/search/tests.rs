@@ -1364,7 +1364,7 @@ fn a_search_writes_castling_to_the_quiet_tables_only() {
             0,
             "the noisy slot for a castle to {to}"
         );
-        written += usize::from(hist.quiet(Bitboard::EMPTY, color, Move::new(from, to, 0)) != 0);
+        written += usize::from(hist.quiet(Bitboard::EMPTY, color, Move::normal(from, to)) != 0);
     }
     assert!(written > 0, "the search never reached a castling move");
 }

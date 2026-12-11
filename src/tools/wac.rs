@@ -13,7 +13,6 @@
 //! candidates. A `tests/wac.rs` floor test guards against gross tactical
 //! breakage in CI at a shallow depth.
 
-use crate::board::moves::{CASTLE_KINGSIDE, CASTLE_QUEENSIDE, PROMO_KNIGHT};
 use crate::board::{Board, Move, Piece, Square};
 
 pub(crate) const DEFAULT_WAC_DEPTH: u16 = 10;
@@ -72,18 +71,13 @@ pub fn move_matches_any(board: &Board, mv: Move, best_moves: &[String]) -> bool 
 /// `mv` comes from the search, so only faithful matching matters here.
 fn san_matches(board: &Board, mv: Move, san: &str) -> bool {
     let san = san.trim_end_matches(['+', '#']);
-    let flags = mv.flags();
 
     if let Some(king_side) = match san {
         "O-O" | "0-0" => Some(true),
         "O-O-O" | "0-0-0" => Some(false),
         _ => None,
     } {
-        return if king_side {
-            flags == CASTLE_KINGSIDE
-        } else {
-            flags == CASTLE_QUEENSIDE
-        };
+        return mv.is_castling() && mv.is_castle_kingside() == king_side;
     }
 
     let (san, promo) = match san.split_once('=') {
@@ -92,21 +86,22 @@ fn san_matches(board: &Board, mv: Move, san: &str) -> bool {
     };
     match promo {
         Some(promo_char) => {
-            if flags < PROMO_KNIGHT {
+            let Some(promo_piece) = mv.promotion() else {
                 return false;
-            }
-            let promoted = match (flags - PROMO_KNIGHT) % 4 {
-                0 => 'N',
-                1 => 'B',
-                2 => 'R',
-                _ => 'Q',
+            };
+            let promoted = match promo_piece {
+                Piece::Knight => 'N',
+                Piece::Bishop => 'B',
+                Piece::Rook => 'R',
+                Piece::Queen => 'Q',
+                _ => return false,
             };
             if promoted != promo_char.to_ascii_uppercase() {
                 return false;
             }
         }
         None => {
-            if flags >= PROMO_KNIGHT {
+            if mv.is_promo() {
                 return false;
             }
         }

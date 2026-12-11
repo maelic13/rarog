@@ -94,8 +94,8 @@ impl CompactPicker {
 
     /// Whether the table's move is quiet by the kernel's partition, in
     /// which an under-promotion push is quiet.
-    fn tt_move_quiet(&self) -> bool {
-        is_quiet_move(self.tt_move)
+    fn tt_move_quiet(&self, board: &Board) -> bool {
+        is_quiet_move(board, self.tt_move)
     }
 
     /// The next move, or `None` when every stage is spent. Once
@@ -131,7 +131,7 @@ impl CompactPicker {
                     self.stage = Stage::GoodNoisy;
                 }
                 Stage::GoodNoisy => {
-                    let tt_quiet = self.tt_move_quiet();
+                    let tt_quiet = self.tt_move_quiet(board);
                     while self.noisy_index < self.noisy_len {
                         let picked = pick_next(
                             &mut self.moves.as_mut_slice()[..self.noisy_len],
@@ -252,7 +252,7 @@ impl Searcher {
                 noisy_list.push_scored(mv, self.compact_noisy_score(board, threats, mv));
             }
         }
-        let tt_quiet = is_quiet_move(tt_move);
+        let tt_quiet = is_quiet_move(board, tt_move);
         let mut good = 0;
         let noisy = noisy_list.as_mut_slice();
         for index in 0..noisy.len() {
@@ -292,7 +292,7 @@ impl Searcher {
         let mut quiets = generated
             .iter()
             .copied()
-            .filter(|&mv| mv != tt_move && is_quiet_move(mv))
+            .filter(|&mv| mv != tt_move && is_quiet_move(board, mv))
             .peekable();
         if quiets.peek().is_some() {
             let ctx = self.quiet_context(board, threats, 0, &mut None);

@@ -46,7 +46,7 @@ fn oracle_recapture(board: &mut Board, target: Square) -> i32 {
     let lva = board
         .generate_legal_moves()
         .into_iter()
-        .filter(|m| m.is_capture() && m.to_sq() == target)
+        .filter(|&m| board.is_capture(m) && m.to_sq() == target)
         .min_by_key(|m| see_value(board.moving_piece(*m)));
 
     match lva {

@@ -1,28 +1,32 @@
 //! Board geometry: the squares between and through two squares and the king
-//! distance, as tables built at compile time.
+//! distance, as 64-byte-aligned tables built at compile time.
 
 use super::{Bitboard, Square};
 
+#[repr(align(64))]
+struct Aligned<T>(T);
+
 /// Bitboard of squares strictly between `a` and `b` on a rank, file, or diagonal.
 /// Returns `EMPTY` if they are not aligned.
+#[inline(always)]
 pub(crate) fn between(a: Square, b: Square) -> Bitboard {
-    // Use precomputed table
-    BETWEEN[a.index()][b.index()]
+    BETWEEN.0[a.index()][b.index()]
 }
 
 /// Full ray through both `a` and `b` (including both endpoints).
+#[inline(always)]
 pub(crate) fn ray_through(a: Square, b: Square) -> Bitboard {
-    LINE[a.index()][b.index()]
+    LINE.0[a.index()][b.index()]
 }
 
 /// Returns true if `from`, `to`, and `king` are all on the same rank/file/diagonal.
-#[inline]
+#[inline(always)]
 pub(crate) fn on_same_ray(from: Square, to: Square, king: Square) -> bool {
     (ray_through(from, to) & Bitboard::from(king)).any()
 }
 
-static BETWEEN: [[Bitboard; 64]; 64] = init_between();
-static LINE: [[Bitboard; 64]; 64] = init_line();
+static BETWEEN: Aligned<[[Bitboard; 64]; 64]> = Aligned(init_between());
+static LINE: Aligned<[[Bitboard; 64]; 64]> = Aligned(init_line());
 
 const fn abs_i8(v: i8) -> i8 {
     if v < 0 { -v } else { v }
@@ -42,8 +46,6 @@ const fn aligned(ar: i8, af: i8, br: i8, bf: i8) -> bool {
     ar == br || af == bf || abs_i8(br - ar) == abs_i8(bf - af)
 }
 
-// Const-evaluated init — helpers are non-const; any out-of-range would fail
-// the compile-time evaluation itself, so plain casts are sound here.
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
@@ -82,8 +84,6 @@ const fn init_between() -> [[Bitboard; 64]; 64] {
     table
 }
 
-// Const-evaluated init — helpers are non-const; any out-of-range would fail
-// the compile-time evaluation itself, so plain casts are sound here.
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
@@ -135,9 +135,6 @@ const fn init_line() -> [[Bitboard; 64]; 64] {
 /// Chebyshev (king) distance between two squares.
 pub(crate) const KING_DISTANCE: [[u8; 64]; 64] = init_distance();
 
-// Const-evaluated init: the `infra` helpers are not `const fn`, each
-// difference is larger-minus-smaller in 0..=7, and any out-of-range would
-// surface at compile time.
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,

@@ -204,7 +204,7 @@ impl Searcher {
                 Move::NULL
             };
         }
-        let tt_quiet = is_quiet_move(tt_move);
+        let tt_quiet = is_quiet_move(board, tt_move);
 
         let tt_cuts = entry.is_some()
             && rules::tt_cuts(
@@ -294,7 +294,7 @@ impl Searcher {
                 root: NODE::ROOT,
                 in_check,
                 excluded: has_excluded,
-                parent_quiet: is_quiet_move(parent.mv),
+                parent_quiet: parent.quiet,
                 parent_eval_valid: parent.static_eval != VALUE_NONE,
                 depth,
                 has_entry: entry.is_some(),
@@ -378,7 +378,7 @@ impl Searcher {
             nmp_min_ply,
             material,
             tt_capture_refutes: tt_bound == Some(Bound::Lower)
-                && tt_move.is_capture()
+                && board.is_capture(tt_move)
                 // At least a knight, by type: a perturbed exchange value
                 // cannot change which captures count.
                 && board
@@ -782,7 +782,7 @@ impl Searcher {
             self.shared.tt.prefetch(board.key_after_hint(mv));
             search_count = 0;
             move_count += 1;
-            let is_quiet = is_quiet_move(mv);
+            let is_quiet = is_quiet_move(board, mv);
             let piece = board.moving_piece(mv);
             let direct_check = check_info
                 .get_or_insert_with(|| board.check_info())
@@ -1288,7 +1288,7 @@ impl Searcher {
             self.seeds(),
             &rules::CorrectionInput {
                 in_check,
-                noisy_best: !best_move.is_null() && !is_quiet_move(best_move),
+                noisy_best: !best_move.is_null() && !is_quiet_move(board, best_move),
                 bound,
                 best_score,
                 eval,
@@ -1384,7 +1384,7 @@ impl Searcher {
         let stm = board.side_to_move();
         let threats = self.td.stack[ply].threats;
         let best_piece = board.moving_piece(best);
-        if is_quiet_move(best) {
+        if is_quiet_move(board, best) {
             let pawn_row = HistoryTables::pawn_row(board.pawn_key());
             self.td
                 .hist
@@ -1431,7 +1431,7 @@ impl Searcher {
         }
         if ply > 0 {
             let parent = *self.td.stack.back(ply, 1);
-            if is_quiet_move(parent.mv) && parent.move_count < 2 {
+            if parent.quiet && parent.move_count < 2 {
                 self.update_continuations(
                     ply - 1,
                     !stm,
@@ -1441,7 +1441,7 @@ impl Searcher {
                 );
             }
         }
-        if researched && is_quiet_move(best) {
+        if researched && is_quiet_move(board, best) {
             self.update_continuations(ply, stm, best_piece, best.to_sq(), amounts.research_bonus);
         }
     }
@@ -1458,7 +1458,7 @@ impl Searcher {
     ) {
         let parent = *self.td.stack.back(ply, 1);
         let mover = !board.side_to_move();
-        if is_quiet_move(parent.mv) {
+        if parent.quiet {
             probe!(self, FailLowReward, true);
             let reward = rules::fail_low_reward(
                 self.seeds(),

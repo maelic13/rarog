@@ -6,7 +6,9 @@ fn the_noisy_list_is_the_captures_and_the_queen_pushes() {
         let mut moves: Vec<String> = board
             .generate_legal_moves()
             .into_iter()
-            .filter(|mv| mv.is_capture() || (mv.is_promo() && mv.promo_piece() == Piece::Queen))
+            .filter(|&mv| {
+                board.is_capture(mv) || (mv.is_promo() && mv.promo_piece() == Piece::Queen)
+            })
             .map(|mv| mv.to_string())
             .collect();
         moves.sort_unstable();
@@ -66,7 +68,7 @@ fn the_noisy_list_is_the_captures_and_the_queen_pushes() {
     let pinned = list("2b4k/1P6/K7/8/8/8/8/8 w - - 0 1");
     assert!(pinned.contains(&"b7c8q".to_owned()) && !pinned.contains(&"b7b8q".to_owned()));
     // The captures list itself is unchanged.
-    let mut board = Board::from_fen("8/P6k/8/8/8/8/8/K7 w - - 0 1").expect("valid FEN");
+    let board = Board::from_fen("8/P6k/8/8/8/8/8/K7 w - - 0 1").expect("valid FEN");
     assert!(board.generate_legal_captures().is_empty());
 }
 
@@ -90,8 +92,8 @@ fn every_legal_move_is_quiet_or_noisy_by_what_it_does() {
             let noisy = board.piece_at(mv.to_sq()).is_some()
                 || (pawn && from % 8 != to % 8)
                 || (pawn && (to / 8 == 0 || to / 8 == 7));
-            assert_eq!(mv.is_noisy(), noisy, "{mv} noisy in {fen}");
-            assert_eq!(mv.is_quiet(), !noisy, "{mv} quiet in {fen}");
+            assert_eq!(board.is_tactical(mv), noisy, "{mv} noisy in {fen}");
+            assert_eq!(!board.is_tactical(mv), !noisy, "{mv} quiet in {fen}");
             castles += usize::from(mv.is_castling());
             en_passants += usize::from(mv.is_en_passant());
             if mv.is_promo() {
@@ -199,12 +201,12 @@ fn walk(board: &mut Board, plies: usize) -> Vec<Move> {
 fn reserve_history_provides_headroom_above_the_game_already_played() {
     let mut board = Board::starting_position();
     walk(&mut board, 40);
-    let played = board.history.len();
+    let played = board.sp;
     board.reserve_history(128);
     assert!(
-        board.history.capacity() >= played + 128,
-        "capacity {} < {} played + 128 reserved",
-        board.history.capacity(),
+        board.states.len() > played + 128,
+        "states len {} <= {} played + 128 reserved",
+        board.states.len(),
         played
     );
 }
@@ -215,24 +217,22 @@ fn a_reserved_history_does_not_reallocate_through_a_full_depth_walk() {
     walk(&mut board, 40);
     let plies = crate::score::MAX_PLY;
     board.reserve_history(plies);
-    let reserved = board.history.capacity();
+    let reserved = board.states.capacity();
 
-    // The search reserves its ply cap; the reservation must absorb a line
-    // that long without a single reallocation.
     let played = walk(&mut board, plies);
     assert_eq!(
-        board.history.capacity(),
+        board.states.capacity(),
         reserved,
-        "history reallocated mid-walk: {reserved} -> {}",
-        board.history.capacity()
+        "state stack reallocated mid-walk: {reserved} -> {}",
+        board.states.capacity()
     );
 
     for mv in played.into_iter().rev() {
         board.unmake_move(mv);
     }
-    assert_eq!(board.history.len(), 40, "history depth not restored");
+    assert_eq!(board.sp, 40, "history depth not restored");
     assert_eq!(
-        board.history.capacity(),
+        board.states.capacity(),
         reserved,
         "capacity changed on unwind"
     );
@@ -241,26 +241,23 @@ fn a_reserved_history_does_not_reallocate_through_a_full_depth_walk() {
 #[test]
 fn clone_preserves_reserved_capacity_so_workers_inherit_it() {
     let mut board = Board::starting_position();
-    // A multiple of SHUFFLE.len(), so the cycle restarts cleanly for the
-    // clone's own walk below.
     walk(&mut board, 12);
     board.reserve_history(128);
-    let reserved = board.history.capacity();
+    let reserved = board.states.len();
 
     let worker = board.clone();
-    assert_eq!(
-        worker.history.capacity(),
-        reserved,
+    assert!(
+        worker.states.len() >= reserved,
         "worker clone dropped the reservation"
     );
-    assert_eq!(worker.history.len(), board.history.len());
+    assert_eq!(worker.sp, board.sp);
 
-    // And the clone must then be able to search without reallocating.
     let mut worker = worker;
+    let worker_cap = worker.states.capacity();
     walk(&mut worker, 128);
     assert_eq!(
-        worker.history.capacity(),
-        reserved,
+        worker.states.capacity(),
+        worker_cap,
         "worker reallocated despite inheriting the reservation"
     );
 }
@@ -279,47 +276,41 @@ fn history_restoration_is_exact_through_a_deep_walk() {
     board
         .check_consistency()
         .unwrap_or_else(|err| panic!("inconsistent after unwind: {err}"));
-    assert_eq!(board.hash, before.hash, "position hash not restored");
-    assert_eq!(board.history.len(), before.history.len());
-    assert_eq!(board.halfmove_clock, before.halfmove_clock);
-    assert_eq!(board.fullmove, before.fullmove);
+    assert_eq!(board.hash(), before.hash(), "position hash not restored");
+    assert_eq!(board.sp, before.sp);
+    assert_eq!(board.halfmove_clock(), before.halfmove_clock());
+    assert_eq!(board.fullmove(), before.fullmove());
     assert_eq!(board.side_to_move, before.side_to_move);
 }
 
 #[test]
-fn legal_move_canonicalizes_flags_that_from_uci_cannot_know() {
-    // `Move::from_uci` always yields QUIET, because a UCI string carries no
-    // flag information. `legal_move` must supply the real flags, and a
-    // caller that plays its own input instead of the returned move would
-    // push the wrong UnmakeInfo. This pins that difference.
+fn legal_uci_move_canonicalizes_special_kinds() {
     let cases = [
         (
-            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-            "e2e4",
+            "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+            "e1g1",
+            MoveKind::Castling,
         ),
         (
-            "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2",
-            "e4d5",
+            "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+            "e5d6",
+            MoveKind::EnPassant,
         ),
-        ("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", "e1g1"),
     ];
-    for (fen, uci) in cases {
+    for (fen, uci, expected_kind) in cases {
         let board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
-        let raw = Move::from_uci(uci).expect("valid UCI shape");
-        assert_eq!(raw.flags(), QUIET, "{uci}: from_uci should be QUIET");
+        let raw = UciMove::parse(uci).expect("valid UCI shape");
+        assert_eq!(raw.0.kind(), MoveKind::Normal);
         let canonical = board
-            .legal_move(raw)
+            .legal_uci_move(raw)
             .unwrap_or_else(|| panic!("{uci} must be legal in {fen}"));
-        assert_ne!(
-            canonical.flags(),
-            raw.flags(),
-            "{uci}: legal_move did not canonicalize the flags"
-        );
-        assert_eq!(canonical.from_sq(), raw.from_sq());
-        assert_eq!(canonical.to_sq(), raw.to_sq());
+        assert_eq!(canonical.kind(), expected_kind, "{uci}: kind mismatch");
+        assert_eq!(canonical.from_sq(), raw.0.from_sq());
+        assert_eq!(canonical.to_sq(), raw.0.to_sq());
+        assert!(board.is_legal(raw), "{uci}: is_legal must agree");
         assert!(
-            board.is_legal(raw),
-            "{uci}: is_legal must agree with legal_move"
+            board.is_legal_move(canonical),
+            "{uci}: is_legal_move must agree"
         );
     }
 }
@@ -343,7 +334,7 @@ fn key_after_hint_is_exact_for_plain_moves_and_captures() {
         for mv in board.generate_legal_moves() {
             let hint = board.key_after_hint(mv);
             let castling = board.castling();
-            let plain = matches!(mv.flags(), QUIET | DOUBLE_PUSH | CAPTURE);
+            let plain = mv.is_normal();
             board.make_move(mv);
             if plain {
                 if board.castling() != castling {
@@ -406,11 +397,6 @@ fn a_placement_builds_the_board_its_fen_builds() {
         assert_eq!(built.to_fen(), expected.to_fen());
         assert_eq!(built.hash(), expected.hash(), "hash in {fen}");
         assert_eq!(built.pawn_key(), expected.pawn_key(), "pawn key in {fen}");
-        assert_eq!(
-            built.minor_key(),
-            expected.minor_key(),
-            "minor key in {fen}"
-        );
         for color in [Color::White, Color::Black] {
             assert_eq!(built.non_pawn_key(color), expected.non_pawn_key(color));
         }
@@ -472,7 +458,7 @@ fn the_exchange_test_puts_a_promotion_push_at_risk() {
     let gain = values.value(Piece::Queen) - pawn;
     let defended = Board::from_fen("1r2k3/P7/8/8/8/8/8/4K3 w - - 0 1").unwrap();
     let push = defended.parse_move("a7a8q").unwrap();
-    assert!(push.is_promo() && !push.is_capture());
+    assert!(push.is_promo() && !defended.is_capture(push));
     assert!(defended.see_ge_exchange_with_values(push, -pawn, values));
     assert!(!defended.see_ge_exchange_with_values(push, -pawn + 1, values));
     assert!(defended.see_ge_with_values(push, gain, values));
@@ -491,4 +477,80 @@ fn the_exchange_test_puts_a_promotion_push_at_risk() {
         assert!(see_ge(&defended, taking, rook_and_gain, values));
         assert!(!see_ge(&defended, taking, rook_and_gain + 1, values));
     }
+}
+
+#[test]
+fn king_value_zero_never_sorts_king_ahead_of_pawn_or_breaks_back_rank_promo() {
+    let zero_king = SeeValues::new(100, 300, 300, 500, 900, 0);
+    let board = Board::from_fen("7K/8/8/8/8/8/pR6/1rk5 w - - 0 1").expect("valid FEN");
+    let mv = board.parse_move("b2b1").expect("b2b1 legal");
+    assert_eq!(board.see_with_values(mv, zero_king), -800);
+    assert!(board.see_ge_exchange_with_values(mv, -800, zero_king));
+    assert!(!board.see_ge_exchange_with_values(mv, -799, zero_king));
+}
+
+#[test]
+fn exhaustive_u16_encodings_agree_between_is_legal_move_and_movegen() {
+    let fixtures = [
+        STARTING_FEN,
+        "4k3/8/8/8/1b6/8/4r3/4K3 w - - 0 1",
+        "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+        "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+        "7k/P7/8/8/8/8/8/7K w - - 0 1",
+        "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1",
+        "4k3/8/8/8/3pP3/8/8/4K3 b - e3 0 1",
+        "7k/8/8/8/8/8/p7/7K b - - 0 1",
+    ];
+    for fen in fixtures {
+        // Test both cold cache (fresh board) and warm cache (after movegen).
+        let warm = Board::from_fen(fen).expect("valid FEN");
+        let legal = warm.generate_legal_movelist();
+        let legal_set: std::collections::BTreeSet<u16> = legal.iter().map(|m| m.0).collect();
+        let cold = Board::from_fen(fen).expect("valid FEN");
+        for raw in 0..=u16::MAX {
+            let mv = Move(raw);
+            let expected = legal_set.contains(&raw);
+            assert_eq!(
+                cold.is_legal_move(mv),
+                expected,
+                "cold cache mismatch on {fen} raw={raw:#06x}"
+            );
+            assert_eq!(
+                warm.is_legal_move(mv),
+                expected,
+                "warm cache mismatch on {fen} raw={raw:#06x}"
+            );
+        }
+    }
+}
+
+#[test]
+fn lazy_caches_stay_consistent_across_transitions_and_enemy_blockers() {
+    let mut board =
+        Board::from_fen("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1")
+            .expect("valid FEN");
+    assert_eq!(board.state().cache_flags.get(), 0);
+    let _ = board.pinned();
+    assert_ne!(board.state().cache_flags.get() & CACHE_BLOCKERS, 0);
+    let mv = board.parse_move("e5d7").expect("legal");
+    let _ = board.gives_check(mv);
+    assert_ne!(board.state().cache_flags.get() & CACHE_CHECK_INFO, 0);
+    board
+        .check_consistency()
+        .expect("consistent with warm caches");
+
+    board.make_move(mv);
+    assert_eq!(board.state().cache_flags.get(), 0);
+    let _ = board.pinned();
+    let _ = board.check_info();
+    board.check_consistency().expect("consistent after make");
+    board.unmake_move(mv);
+    board.check_consistency().expect("consistent after unmake");
+
+    // Enemy piece blocking an enemy slider against our king appears in
+    // `king_blockers` (all-color) but NOT in `pinned` (friendly only).
+    let enemy_blocker = Board::from_fen("4rk2/8/8/8/4n3/8/8/4K3 w - - 0 1").expect("valid FEN");
+    assert_eq!(enemy_blocker.king_blockers(), Bitboard::from(Square::E4));
+    assert_eq!(enemy_blocker.pinned(), Bitboard::EMPTY);
+    enemy_blocker.check_consistency().expect("consistent");
 }

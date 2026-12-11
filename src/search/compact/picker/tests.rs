@@ -49,7 +49,7 @@ fn the_tt_move_is_quiet_by_the_kernels_partition() {
     let board = Board::from_fen("1n2k3/2P5/8/8/8/8/8/4K2R w K - 0 1").expect("legal");
     let quiet = |uci: &str| {
         let mv = board.parse_move(uci).expect("legal");
-        CompactPicker::new(mv, None, 0).tt_move_quiet()
+        CompactPicker::new(mv, None, 0).tt_move_quiet(&board)
     };
     assert!(quiet("c7c8n"), "an under-promotion push is quiet");
     assert!(quiet("c7c8r"));
@@ -57,14 +57,14 @@ fn the_tt_move_is_quiet_by_the_kernels_partition() {
     assert!(!quiet("c7b8n"), "a capturing promotion is noisy");
     assert!(quiet("h1h7"));
     assert!(quiet("e1g1"), "castling is quiet");
-    assert!(!CompactPicker::new(Move::NULL, None, 0).tt_move_quiet());
+    assert!(!CompactPicker::new(Move::NULL, None, 0).tt_move_quiet(&board));
 }
 
 #[test]
 fn a_skip_hands_over_no_quiet_and_queen_pushes_are_noisy() {
     let mut board = Board::from_fen("8/2P1k3/8/8/8/8/4Kp2/8 w - - 0 1").expect("legal");
     let moves = drain(&mut board, Move::NULL, true);
-    assert!(moves.iter().all(|(mv, _)| mv.is_noisy()));
+    assert!(moves.iter().all(|&(mv, _)| board.is_tactical(mv)));
     assert!(
         moves
             .iter()
@@ -195,7 +195,7 @@ fn the_roots_order_is_the_staged_pickers() {
             let legal = board.generate_legal_moves();
             let quiet = *legal
                 .iter()
-                .find(|&&mv| is_quiet_move(mv))
+                .find(|&&mv| is_quiet_move(&board, mv))
                 .expect("a quiet");
             for tt_move in [Move::NULL, legal[0], legal[legal.len() - 1], quiet] {
                 let staged: Vec<(Move, Stage)> = drain_with(&searcher, &mut board, tt_move, false)

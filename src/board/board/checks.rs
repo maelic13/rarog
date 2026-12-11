@@ -1,267 +1,643 @@
-//! Check, attack and threat queries, and the legality tests around the king:
-//! castling through attacked squares, king safety after a move, en passant.
+//! Check, pin, attack, threat, and move-legality queries.
+//!
+//! Pin (`king_blockers`) and check (`check_info`) tables are lazily populated
+//! onto cache line 1 of the current `State` via `#[cold] #[inline(never)]`
+//! helpers, so `make_move` pays zero cost for nodes that never read them and
+//! repeated queries at the same node hit L1 cache with zero slider lookups.
 
 use super::*;
 
 impl Board {
-    /// Per-node direct-check masks, computed once per node, so a move's
-    /// direct-check test is one bitboard membership test.
-    pub(crate) fn check_info(&self) -> CheckInfo {
+    // -----------------------------------------------------------------------
+    // Lazy pin and check-info caches
+    // -----------------------------------------------------------------------
+
+    /// All pieces (both colors) that are the sole occupant between
+    /// `king_color`'s king and an opponent slider on an empty-board ray.
+    /// Zero slider PEXT/magic lookups.
+    #[inline(always)]
+    pub(super) fn compute_king_blockers(&self, king_color: Color) -> Bitboard {
+        let pinner_color = !king_color;
+        let king = self.king_sq(king_color);
+        let pinner_occ = self.by_color[pinner_color as usize];
+        let bq = (self.by_type[Piece::Bishop as usize] | self.by_type[Piece::Queen as usize])
+            & pinner_occ;
+        let rq =
+            (self.by_type[Piece::Rook as usize] | self.by_type[Piece::Queen as usize]) & pinner_occ;
+        let mut snipers = (ATTACKS.bishop_rays(king) & bq) | (ATTACKS.rook_rays(king) & rq);
+        let mut blockers = Bitboard::EMPTY;
+        let occ = self.occupied;
+        while snipers.any() {
+            let sniper = snipers.pop_lsb();
+            let b = between(king, sniper) & occ;
+            if b.any() && !b.more_than_one() {
+                blockers |= b;
+            }
+        }
+        blockers
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn populate_king_blockers(&self) -> Bitboard {
+        crate::diag_count!(board_compute_pinned_calls);
+        let blockers = self.compute_king_blockers(self.side_to_move);
+        let st = self.state();
+        st.king_blockers.set(blockers);
+        st.cache_flags.set(st.cache_flags.get() | CACHE_BLOCKERS);
+        blockers
+    }
+
+    /// All-color slider blockers for the side-to-move's king (lazily cached).
+    #[inline(always)]
+    pub(super) fn king_blockers(&self) -> Bitboard {
+        let st = self.state();
+        if (st.cache_flags.get() & CACHE_BLOCKERS) == 0 {
+            return self.populate_king_blockers();
+        }
+        st.king_blockers.get()
+    }
+
+    /// Side-to-move's absolutely pinned pieces (lazily cached).
+    #[inline(always)]
+    pub(crate) fn pinned(&self) -> Bitboard {
+        self.king_blockers() & self.by_color[self.side_to_move as usize]
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn populate_check_info(&self) {
         crate::diag_count!(board_check_info_calls);
         let us = self.side_to_move;
         let them = !us;
-        let ksq = self.king_sq(them);
-        let atk = &ATTACKS;
-        let occ = self.all_occ;
-        let bishop_from_k = atk.bishop(ksq, occ);
-        let rook_from_k = atk.rook(ksq, occ);
-        let mut check_squares = [Bitboard::EMPTY; 6];
-        // Squares from which OUR pawn attacks their king = the squares a
-        // pawn of THEIR colour on ksq would attack (attack reciprocity).
-        check_squares[Piece::Pawn as usize] = atk.pawn(them, ksq);
-        check_squares[Piece::Knight as usize] = atk.knight(ksq);
-        check_squares[Piece::Bishop as usize] = bishop_from_k;
-        check_squares[Piece::Rook as usize] = rook_from_k;
-        check_squares[Piece::Queen as usize] = bishop_from_k | rook_from_k;
-        // King entry stays EMPTY: a king never gives direct check.
-        CheckInfo { check_squares }
+        let ek = self.king_sq(them);
+        let occ = self.occupied;
+        let blockers = self.compute_king_blockers(them) & self.by_color[us as usize];
+        let b_checks = ATTACKS.bishop(ek, occ);
+        let r_checks = ATTACKS.rook(ek, occ);
+
+        let st = self.state();
+        st.blockers_for_enemy_king.set(blockers);
+        st.check_squares[Piece::Pawn as usize].set(ATTACKS.pawn(them, ek));
+        st.check_squares[Piece::Knight as usize].set(ATTACKS.knight(ek));
+        st.check_squares[Piece::Bishop as usize].set(b_checks);
+        st.check_squares[Piece::Rook as usize].set(r_checks);
+        st.check_squares[Piece::Queen as usize].set(b_checks | r_checks);
+        st.check_squares[Piece::King as usize].set(Bitboard::EMPTY);
+        st.cache_flags.set(st.cache_flags.get() | CACHE_CHECK_INFO);
     }
 
-    /// The squares the side not to move attacks, by piece type and in total.
-    ///
-    /// The side to move's king is removed from the occupancy first, so a
-    /// slider attacking the king also attacks the squares behind it on the
-    /// same line. A threat set answers "would a piece of ours stand attacked
-    /// there", and for the king stepping back along the checking line the
-    /// answer is yes.
-    pub(crate) fn threats(&self) -> Threats {
-        let us = self.side_to_move;
-        let them = !us;
-        let atk = &ATTACKS;
-        let occ = self.all_occ ^ self.pieces(us, Piece::King);
-        let mut by_piece = [Bitboard::EMPTY; 6];
-        by_piece[Piece::Pawn as usize] = pawn_attacks_of(them, self.pieces(them, Piece::Pawn));
-        by_piece[Piece::Knight as usize] = knight_attacks_of(self.pieces(them, Piece::Knight));
-        for sq in self.pieces(them, Piece::Bishop) {
-            by_piece[Piece::Bishop as usize] |= atk.bishop(sq, occ);
+    #[inline(always)]
+    fn ensure_check_info(&self) -> &State {
+        let st = self.state();
+        if (st.cache_flags.get() & CACHE_CHECK_INFO) == 0 {
+            self.populate_check_info();
         }
-        for sq in self.pieces(them, Piece::Rook) {
-            by_piece[Piece::Rook as usize] |= atk.rook(sq, occ);
-        }
-        for sq in self.pieces(them, Piece::Queen) {
-            by_piece[Piece::Queen as usize] |= atk.queen(sq, occ);
-        }
-        by_piece[Piece::King as usize] = atk.king(self.king_sq(them));
-        let all = by_piece
-            .iter()
-            .fold(Bitboard::EMPTY, |all, &attacks| all | attacks);
-        Threats { all, by_piece }
+        st
     }
 
+    #[inline(always)]
+    pub(crate) fn check_info(&self) -> CheckInfo {
+        let st = self.ensure_check_info();
+        CheckInfo {
+            check_squares: [
+                st.check_squares[0].get(),
+                st.check_squares[1].get(),
+                st.check_squares[2].get(),
+                st.check_squares[3].get(),
+                st.check_squares[4].get(),
+                st.check_squares[5].get(),
+            ],
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Check detection (direct + discovered + special moves)
+    // -----------------------------------------------------------------------
+
+    /// Reports whether legal move `mv` gives check without making it.
+    #[inline(always)]
     pub fn gives_check(&self, mv: Move) -> bool {
         crate::diag_count!(board_gives_check_full_calls);
-        if mv.is_castling() {
-            // After castling, the only piece that can give check is the rook
-            // from its post-castle square. The king never gives check (kings
-            // can't be adjacent), and no discovered check is possible: the
-            // squares the king and rook vacate (e1/e8 and the corner rook
-            // squares a1/h1/a8/h8) are all on the board edge/corner, so they
-            // can never lie strictly between one of our sliders and the enemy
-            // king. Use the post-castle occupancy so the rook's ray is
-            // correctly blocked by our own pieces — notably the king on c1/c8
-            // after a queenside castle blocks the d1/d8 rook toward a1/a8.
-            let us = self.side_to_move;
-            let them = !us;
-            let king_from = mv.from_sq();
-            let king_to = mv.to_sq();
-            let (rook_from, rook_to) = if mv.flags() == CASTLE_KINGSIDE {
-                if us == Color::White {
-                    (Square::H1, Square::F1)
-                } else {
-                    (Square::H8, Square::F8)
-                }
-            } else if us == Color::White {
-                (Square::A1, Square::D1)
-            } else {
-                (Square::A8, Square::D8)
-            };
-            let occ_after = (self.all_occ ^ Bitboard::from(king_from) ^ Bitboard::from(rook_from))
-                | Bitboard::from(king_to)
-                | Bitboard::from(rook_to);
-            let their_king_bb = Bitboard::from(self.king_sq(them));
-            return (ATTACKS.rook(rook_to, occ_after) & their_king_bb).any();
+        if !mv.is_normal() {
+            return self.gives_check_special(mv);
         }
+        let st = self.ensure_check_info();
+        let from = mv.from_sq();
+        let to = mv.to_sq();
+        let to_bb = Bitboard::from(to);
+        let pt = self.occupant_type(from);
+        if (st.check_squares[pt as usize].get() & to_bb).any() {
+            return true;
+        }
+        let blockers = st.blockers_for_enemy_king.get();
+        (blockers & Bitboard::from(from)).any()
+            && (ray_through(self.king_sq(!self.side_to_move), from) & to_bb).is_empty()
+    }
 
+    #[cold]
+    #[inline(never)]
+    fn gives_check_special(&self, mv: Move) -> bool {
+        let st = self.ensure_check_info();
         let us = self.side_to_move;
         let them = !us;
         let from = mv.from_sq();
         let to = mv.to_sq();
         let from_bb = Bitboard::from(from);
         let to_bb = Bitboard::from(to);
-        let their_king = self.king_sq(them);
-        let their_king_bb = Bitboard::from(their_king);
-        let atk = &ATTACKS;
+        let ek = self.king_sq(them);
+        let ek_bb = Bitboard::from(ek);
 
-        let moving_piece = if mv.is_promo() {
-            mv.promo_piece()
-        } else {
-            self.moving_piece(mv)
-        };
-
-        let mut occ = (self.all_occ ^ from_bb) | to_bb;
-        if mv.is_en_passant() {
-            let cap_sq = if us == Color::White {
-                Square(to.0 - 8)
-            } else {
-                Square(to.0 + 8)
-            };
-            occ ^= Bitboard::from(cap_sq);
+        match mv.kind() {
+            MoveKind::Promotion => {
+                if (st.blockers_for_enemy_king.get() & from_bb).any()
+                    && (ray_through(ek, from) & to_bb).is_empty()
+                {
+                    return true;
+                }
+                let occ = self.occupied ^ from_bb;
+                let atk = match mv.promo_piece() {
+                    Piece::Knight => ATTACKS.knight(to),
+                    Piece::Bishop => ATTACKS.bishop(to, occ),
+                    Piece::Rook => ATTACKS.rook(to, occ),
+                    Piece::Queen => ATTACKS.queen(to, occ),
+                    _ => Bitboard::EMPTY,
+                };
+                (atk & ek_bb).any()
+            }
+            MoveKind::EnPassant => {
+                if (ATTACKS.pawn(us, to) & ek_bb).any() {
+                    return true;
+                }
+                let cap_sq = if us == Color::White {
+                    Square(to.0 - 8)
+                } else {
+                    Square(to.0 + 8)
+                };
+                let occ = (self.occupied ^ from_bb ^ Bitboard::from(cap_sq)) | to_bb;
+                let our_occ = self.by_color[us as usize];
+                let rq = (self.by_type[Piece::Rook as usize] | self.by_type[Piece::Queen as usize])
+                    & our_occ;
+                if rq.any() && (ATTACKS.rook(ek, occ) & rq).any() {
+                    return true;
+                }
+                let bq = (self.by_type[Piece::Bishop as usize]
+                    | self.by_type[Piece::Queen as usize])
+                    & our_occ;
+                bq.any() && (ATTACKS.bishop(ek, occ) & bq).any()
+            }
+            MoveKind::Castling => {
+                let (rook_from, rook_to) = super::make::castling_rook_squares(to);
+                if (ATTACKS.rook_rays(rook_to) & ek_bb).is_empty() {
+                    return false;
+                }
+                let occ = self.occupied
+                    ^ from_bb
+                    ^ to_bb
+                    ^ Bitboard::from(rook_from)
+                    ^ Bitboard::from(rook_to);
+                (ATTACKS.rook(rook_to, occ) & ek_bb).any()
+            }
+            MoveKind::Normal => unreachable!(),
         }
-
-        let direct = match moving_piece {
-            Piece::Pawn => (atk.pawn(us, to) & their_king_bb).any(),
-            Piece::Knight => (atk.knight(to) & their_king_bb).any(),
-            Piece::Bishop => (atk.bishop(to, occ) & their_king_bb).any(),
-            Piece::Rook => (atk.rook(to, occ) & their_king_bb).any(),
-            Piece::Queen => (atk.queen(to, occ) & their_king_bb).any(),
-            Piece::King => false,
-        };
-        if direct {
-            return true;
-        }
-
-        let diagonal_sliders =
-            (self.pieces(us, Piece::Bishop) | self.pieces(us, Piece::Queen)) & !from_bb;
-        if (atk.bishop(their_king, occ) & diagonal_sliders).any() {
-            return true;
-        }
-
-        let orthogonal_sliders =
-            (self.pieces(us, Piece::Rook) | self.pieces(us, Piece::Queen)) & !from_bb;
-        (atk.rook(their_king, occ) & orthogonal_sliders).any()
     }
 
-    pub(super) fn castling_move(
-        &self,
-        from: Square,
-        to: Square,
-        us: Color,
-        them: Color,
-    ) -> Option<Move> {
-        if self.is_in_check() {
-            return None;
+    // -----------------------------------------------------------------------
+    // Fast TT-move validation (zero PEXT on pseudo-legal and unaligned rays)
+    // -----------------------------------------------------------------------
+
+    /// Validates arbitrary encoded `mv` for pseudo-legality with zero slider PEXT lookups.
+    #[inline(always)]
+    pub fn is_pseudo_legal_move(&self, mv: Move) -> bool {
+        if mv.0 == 0 {
+            return false;
+        }
+        let us = self.side_to_move;
+        let from = mv.from_sq();
+        let moving_enc = self.mailbox[from.index()];
+        if !is_color_piece(moving_enc, us) {
+            return false;
+        }
+        if !mv.is_well_formed() {
+            return false;
+        }
+        let to = mv.to_sq();
+        let cap_enc = self.mailbox[to.index()];
+        if cap_enc != NO_PIECE
+            && (is_color_piece(cap_enc, us) || piece_of_enc(cap_enc) == Piece::King)
+        {
+            return false;
         }
 
-        let (king_sq, ks_flag, qs_flag, ks_rook, qs_rook, ks_empty, qs_empty, ks_safe, qs_safe) =
+        let to_bb = Bitboard::from(to);
+        match piece_of_enc(moving_enc) {
+            Piece::Pawn => self.pseudo_legal_pawn(mv, us, from, to, cap_enc),
+            Piece::Knight => mv.is_normal() && (ATTACKS.knight(from) & to_bb).any(),
+            Piece::Bishop => {
+                mv.is_normal()
+                    && (ATTACKS.bishop_rays(from) & to_bb).any()
+                    && (between(from, to) & self.occupied).is_empty()
+            }
+            Piece::Rook => {
+                mv.is_normal()
+                    && (ATTACKS.rook_rays(from) & to_bb).any()
+                    && (between(from, to) & self.occupied).is_empty()
+            }
+            Piece::Queen => {
+                mv.is_normal()
+                    && (ATTACKS.queen_rays(from) & to_bb).any()
+                    && (between(from, to) & self.occupied).is_empty()
+            }
+            Piece::King => match mv.kind() {
+                MoveKind::Normal => (ATTACKS.king(from) & to_bb).any(),
+                MoveKind::Castling => self.pseudo_legal_castling(us, from, to),
+                MoveKind::Promotion | MoveKind::EnPassant => false,
+            },
+        }
+    }
+
+    #[inline(always)]
+    fn pseudo_legal_pawn(
+        &self,
+        mv: Move,
+        us: Color,
+        from: Square,
+        to: Square,
+        cap_enc: u8,
+    ) -> bool {
+        let kind = mv.kind();
+        if kind == MoveKind::Castling {
+            return false;
+        }
+        let to_bb = Bitboard::from(to);
+        if kind == MoveKind::EnPassant {
+            let ep = self.state().ep_sq;
+            return ep != NO_EP
+                && to.0 == ep
+                && cap_enc == NO_PIECE
+                && (ATTACKS.pawn(us, from) & to_bb).any();
+        }
+        let promo_rank = if us == Color::White {
+            Rank::R8
+        } else {
+            Rank::R1
+        };
+        if (to.rank() == promo_rank) != (kind == MoveKind::Promotion) {
+            return false;
+        }
+        if cap_enc != NO_PIECE {
+            return (ATTACKS.pawn(us, from) & to_bb).any();
+        }
+        let delta = i16::from(to.0) - i16::from(from.0);
+        let forward = if us == Color::White { 8i16 } else { -8i16 };
+        if delta == forward {
+            return true;
+        }
+        let start_rank = if us == Color::White {
+            Rank::R2
+        } else {
+            Rank::R7
+        };
+        if delta == 2 * forward && from.rank() == start_rank {
+            let mid = Square((from.0 + to.0) >> 1);
+            return self.mailbox[mid.index()] == NO_PIECE;
+        }
+        false
+    }
+
+    #[inline(always)]
+    fn pseudo_legal_castling(&self, us: Color, from: Square, to: Square) -> bool {
+        let rights = self.state().castling;
+        let (king_sq, ks_to, qs_to, ks_flag, qs_flag, ks_empty, qs_empty, ks_rook, qs_rook) =
             if us == Color::White {
                 (
                     Square::E1,
+                    Square::G1,
+                    Square::C1,
                     CastlingRights::WHITE_KINGSIDE,
                     CastlingRights::WHITE_QUEENSIDE,
+                    Bitboard(0x0000_0000_0000_0060),
+                    Bitboard(0x0000_0000_0000_000E),
                     Square::H1,
                     Square::A1,
-                    Bitboard::from(Square::F1) | Bitboard::from(Square::G1),
-                    Bitboard::from(Square::B1)
-                        | Bitboard::from(Square::C1)
-                        | Bitboard::from(Square::D1),
-                    [Square::F1, Square::G1],
-                    [Square::D1, Square::C1],
                 )
             } else {
                 (
                     Square::E8,
+                    Square::G8,
+                    Square::C8,
                     CastlingRights::BLACK_KINGSIDE,
                     CastlingRights::BLACK_QUEENSIDE,
+                    Bitboard(0x6000_0000_0000_0000),
+                    Bitboard(0x0E00_0000_0000_0000),
                     Square::H8,
                     Square::A8,
-                    Bitboard::from(Square::F8) | Bitboard::from(Square::G8),
-                    Bitboard::from(Square::B8)
-                        | Bitboard::from(Square::C8)
-                        | Bitboard::from(Square::D8),
-                    [Square::F8, Square::G8],
-                    [Square::D8, Square::C8],
                 )
             };
-
         if from != king_sq {
-            return None;
+            return false;
         }
-        if to == ks_safe[1] {
-            if self.castling.has(ks_flag)
-                && (self.all_occ & ks_empty).is_empty()
-                && (self.pieces(us, Piece::Rook) & Bitboard::from(ks_rook)).any()
-                && !self.is_attacked(ks_safe[0], them)
-                && !self.is_attacked(ks_safe[1], them)
-            {
-                return Some(Move::new(from, to, CASTLE_KINGSIDE));
-            }
-        } else if to == qs_safe[1]
-            && self.castling.has(qs_flag)
-            && (self.all_occ & qs_empty).is_empty()
-            && (self.pieces(us, Piece::Rook) & Bitboard::from(qs_rook)).any()
-            && !self.is_attacked(qs_safe[0], them)
-            && !self.is_attacked(qs_safe[1], them)
-        {
-            return Some(Move::new(from, to, CASTLE_QUEENSIDE));
+        if to == ks_to {
+            rights.has(ks_flag)
+                && (self.occupied & ks_empty).is_empty()
+                && self.mailbox[ks_rook.index()] == encode_piece(us, Piece::Rook)
+        } else if to == qs_to {
+            rights.has(qs_flag)
+                && (self.occupied & qs_empty).is_empty()
+                && self.mailbox[qs_rook.index()] == encode_piece(us, Piece::Rook)
+        } else {
+            false
         }
-        None
     }
 
-    pub(super) fn king_safe_after(&self, mv: Move) -> bool {
-        let us = self.side_to_move;
+    #[cold]
+    #[inline(never)]
+    fn legal_castling(&self, us: Color, to: Square) -> bool {
+        if self.is_in_check() {
+            return false;
+        }
         let them = !us;
-        let from = mv.from_sq();
-        let to = mv.to_sq();
-        let from_bb = Bitboard::from(from);
-        let to_bb = Bitboard::from(to);
-        let captured = if self.piece_at(to).is_some() {
-            to_bb
-        } else {
-            Bitboard::EMPTY
+        let (mid, dest) = match to.0 {
+            6 => (Square::F1, Square::G1),
+            2 => (Square::D1, Square::C1),
+            62 => (Square::F8, Square::G8),
+            58 => (Square::D8, Square::C8),
+            _ => return false,
         };
+        !self.is_attacked(mid, them) && !self.is_attacked(dest, them)
+    }
 
-        if self.moving_piece(mv) == Piece::King {
-            return mv.is_castling()
-                || !self.attacked_by(to, them, self.all_occ ^ from_bb, !captured);
+    /// Fully validates an encoded `Move` (e.g. a TT move) without move generation.
+    /// Fused pseudo-legal + king-safety check: decodes `mailbox[from]` once and
+    /// rejects foreign-square moves in two instructions.
+    #[inline(always)]
+    pub fn is_legal_move(&self, mv: Move) -> bool {
+        if mv.0 == 0 {
+            return false;
+        }
+        let us = self.side_to_move;
+        let from = mv.from_sq();
+        let moving_enc = self.mailbox[from.index()];
+        if !is_color_piece(moving_enc, us) {
+            return false;
+        }
+        if !mv.is_well_formed() {
+            return false;
+        }
+        let to = mv.to_sq();
+        let cap_enc = self.mailbox[to.index()];
+        if cap_enc != NO_PIECE
+            && (is_color_piece(cap_enc, us) || piece_of_enc(cap_enc) == Piece::King)
+        {
+            return false;
         }
 
-        let king_sq = self.king_sq(us);
-        let (occ_after, captured) = if mv.is_en_passant() {
-            let cap_sq = if us == Color::White {
-                Square(to.0 - 8)
-            } else {
-                Square(to.0 + 8)
-            };
-            (
-                (self.all_occ ^ from_bb ^ Bitboard::from(cap_sq)) | to_bb,
-                Bitboard::from(cap_sq),
-            )
+        let them = !us;
+        let from_bb = Bitboard::from(from);
+        let to_bb = Bitboard::from(to);
+        let pt = piece_of_enc(moving_enc);
+
+        match pt {
+            Piece::Pawn => {
+                if !self.pseudo_legal_pawn(mv, us, from, to, cap_enc) {
+                    return false;
+                }
+                if mv.is_en_passant() {
+                    let cap_sq = if us == Color::White {
+                        Square(to.0 - 8)
+                    } else {
+                        Square(to.0 + 8)
+                    };
+                    return self.ep_capture_is_legal(us, from, to, cap_sq);
+                }
+            }
+            Piece::Knight => {
+                if !mv.is_normal() || (ATTACKS.knight(from) & to_bb).is_empty() {
+                    return false;
+                }
+            }
+            Piece::Bishop => {
+                if !mv.is_normal()
+                    || (ATTACKS.bishop_rays(from) & to_bb).is_empty()
+                    || (between(from, to) & self.occupied).any()
+                {
+                    return false;
+                }
+            }
+            Piece::Rook => {
+                if !mv.is_normal()
+                    || (ATTACKS.rook_rays(from) & to_bb).is_empty()
+                    || (between(from, to) & self.occupied).any()
+                {
+                    return false;
+                }
+            }
+            Piece::Queen => {
+                if !mv.is_normal()
+                    || (ATTACKS.queen_rays(from) & to_bb).is_empty()
+                    || (between(from, to) & self.occupied).any()
+                {
+                    return false;
+                }
+            }
+            Piece::King => {
+                return match mv.kind() {
+                    MoveKind::Normal => {
+                        (ATTACKS.king(from) & to_bb).any()
+                            && !self.attacked_by(to, them, self.occupied ^ from_bb, Bitboard::FULL)
+                    }
+                    MoveKind::Castling => {
+                        self.pseudo_legal_castling(us, from, to) && self.legal_castling(us, to)
+                    }
+                    MoveKind::Promotion | MoveKind::EnPassant => false,
+                };
+            }
+        }
+
+        let king = self.king_sq(us);
+        let st = self.state();
+        let checkers = st.checkers;
+        if checkers.any() {
+            if checkers.more_than_one() {
+                return false;
+            }
+            let checker = checkers.lsb();
+            let check_mask = checkers | between(king, checker);
+            if (to_bb & check_mask).is_empty() {
+                return false;
+            }
+        }
+
+        if (st.cache_flags.get() & CACHE_BLOCKERS) != 0 {
+            return (st.king_blockers.get() & from_bb).is_empty()
+                || (ray_through(king, from) & to_bb).any();
+        }
+
+        if (ATTACKS.queen_rays(king) & from_bb).is_empty() {
+            return true;
+        }
+        if (ray_through(king, from) & to_bb).any() {
+            return true;
+        }
+
+        self.is_legal_on_king_ray(king, from, from_bb, to_bb, them)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn is_legal_on_king_ray(
+        &self,
+        king: Square,
+        _from: Square,
+        from_bb: Bitboard,
+        to_bb: Bitboard,
+        them: Color,
+    ) -> bool {
+        let after = (self.occupied ^ from_bb) | to_bb;
+        let them_present = self.by_color[them as usize] & !to_bb;
+        if (ATTACKS.rook_rays(king) & from_bb).any() {
+            let rq = (self.by_type[Piece::Rook as usize] | self.by_type[Piece::Queen as usize])
+                & them_present;
+            rq.is_empty() || (ATTACKS.rook(king, after) & rq).is_empty()
         } else {
-            ((self.all_occ ^ from_bb) | to_bb, captured)
+            let bq = (self.by_type[Piece::Bishop as usize] | self.by_type[Piece::Queen as usize])
+                & them_present;
+            bq.is_empty() || (ATTACKS.bishop(king, after) & bq).is_empty()
+        }
+    }
+
+    /// Canonicalize a `UciMove` (which lacks Castling/EnPassant bits) into a
+    /// legal `Move` for the current position.
+    pub fn legal_uci_move(&self, uci: UciMove) -> Option<Move> {
+        let raw = uci.0;
+        if raw.is_null() {
+            return None;
+        }
+        let from = raw.from_sq();
+        let to = raw.to_sq();
+        let us = self.side_to_move;
+        let moving_enc = self.mailbox[from.index()];
+        if !is_color_piece(moving_enc, us) {
+            return None;
+        }
+        let candidate = match piece_of_enc(moving_enc) {
+            Piece::King if !raw.is_promo() && (from.0.abs_diff(to.0) == 2) => {
+                Move::castling(from, to)
+            }
+            Piece::Pawn
+                if !raw.is_promo() && self.state().ep_sq != NO_EP && to.0 == self.state().ep_sq =>
+            {
+                Move::en_passant(from, to)
+            }
+            _ => raw,
         };
-        !self.attacked_by(king_sq, them, occ_after, !captured)
+        self.is_legal_move(candidate).then_some(candidate)
+    }
+
+    #[inline(always)]
+    pub(crate) fn legal_move(&self, mv: Move) -> Option<Move> {
+        self.is_legal_move(mv).then_some(mv)
+    }
+
+    #[inline(always)]
+    pub fn is_pseudo_legal(&self, mv: impl Into<UciMove>) -> bool {
+        let uci = mv.into();
+        let raw = uci.0;
+        if raw.is_null() {
+            return false;
+        }
+        let from = raw.from_sq();
+        let to = raw.to_sq();
+        let us = self.side_to_move;
+        let moving_enc = self.mailbox[from.index()];
+        if !is_color_piece(moving_enc, us) {
+            return false;
+        }
+        let candidate = match piece_of_enc(moving_enc) {
+            Piece::King if !raw.is_promo() && from.0.abs_diff(to.0) == 2 => {
+                if !self.pseudo_legal_castling(us, from, to) {
+                    return false;
+                }
+                return self.legal_castling(us, to);
+            }
+            Piece::Pawn
+                if !raw.is_promo() && self.state().ep_sq != NO_EP && to.0 == self.state().ep_sq =>
+            {
+                Move::en_passant(from, to)
+            }
+            _ => raw,
+        };
+        self.is_pseudo_legal_move(candidate)
+    }
+
+    #[inline(always)]
+    pub fn is_legal(&self, mv: impl Into<UciMove>) -> bool {
+        self.legal_uci_move(mv.into()).is_some()
+    }
+
+    // -----------------------------------------------------------------------
+    // Attack, checker, and threat queries
+    // -----------------------------------------------------------------------
+
+    pub(crate) fn threats(&self) -> Threats {
+        let us = self.side_to_move;
+        let them = !us;
+        let atk = &ATTACKS;
+        let their_occ = self.by_color[them as usize];
+        let occ = self.occupied ^ Bitboard::from(self.king_sq(us));
+        let mut by_piece = [Bitboard::EMPTY; 6];
+        by_piece[Piece::Pawn as usize] =
+            pawn_attacks_of(them, self.by_type[Piece::Pawn as usize] & their_occ);
+        by_piece[Piece::Knight as usize] =
+            knight_attacks_of(self.by_type[Piece::Knight as usize] & their_occ);
+        let mut bishops = self.by_type[Piece::Bishop as usize] & their_occ;
+        while bishops.any() {
+            by_piece[Piece::Bishop as usize] |= atk.bishop(bishops.pop_lsb(), occ);
+        }
+        let mut rooks = self.by_type[Piece::Rook as usize] & their_occ;
+        while rooks.any() {
+            by_piece[Piece::Rook as usize] |= atk.rook(rooks.pop_lsb(), occ);
+        }
+        let mut queens = self.by_type[Piece::Queen as usize] & their_occ;
+        while queens.any() {
+            by_piece[Piece::Queen as usize] |= atk.queen(queens.pop_lsb(), occ);
+        }
+        by_piece[Piece::King as usize] = atk.king(self.king_sq(them));
+        let all = by_piece[0] | by_piece[1] | by_piece[2] | by_piece[3] | by_piece[4] | by_piece[5];
+        Threats { all, by_piece }
     }
 
     #[inline(always)]
     pub fn attackers_to_color(&self, sq: Square, occ: Bitboard, color: Color) -> Bitboard {
         let atk = &ATTACKS;
-        let diagonal = self.pieces(color, Piece::Bishop) | self.pieces(color, Piece::Queen);
-        let orthogonal = self.pieces(color, Piece::Rook) | self.pieces(color, Piece::Queen);
+        let c_occ = self.by_color[color as usize] & occ;
+        let queens = self.by_type[Piece::Queen as usize];
+        let diagonal = self.by_type[Piece::Bishop as usize] | queens;
+        let orthogonal = self.by_type[Piece::Rook as usize] | queens;
 
-        (atk.pawn(!color, sq) & self.pieces(color, Piece::Pawn)
-            | atk.knight(sq) & self.pieces(color, Piece::Knight)
-            | atk.king(sq) & self.pieces(color, Piece::King)
+        (atk.pawn(!color, sq) & self.by_type[Piece::Pawn as usize]
+            | atk.knight(sq) & self.by_type[Piece::Knight as usize]
+            | atk.king(sq) & self.by_type[Piece::King as usize]
             | atk.bishop(sq, occ) & diagonal
             | atk.rook(sq, occ) & orthogonal)
+            & c_occ
+    }
+
+    /// Bitboard of all pieces of BOTH colors attacking `sq` through `occ`.
+    #[inline(always)]
+    pub fn attackers_to(&self, sq: Square, occ: Bitboard) -> Bitboard {
+        let atk = &ATTACKS;
+        let pawns = self.by_type[Piece::Pawn as usize];
+        let queens = self.by_type[Piece::Queen as usize];
+        (atk.pawn(Color::Black, sq) & (pawns & self.by_color[Color::White as usize])
+            | atk.pawn(Color::White, sq) & (pawns & self.by_color[Color::Black as usize])
+            | atk.knight(sq) & self.by_type[Piece::Knight as usize]
+            | atk.king(sq) & self.by_type[Piece::King as usize]
+            | atk.bishop(sq, occ) & (self.by_type[Piece::Bishop as usize] | queens)
+            | atk.rook(sq, occ) & (self.by_type[Piece::Rook as usize] | queens))
             & occ
     }
 
-    /// Whether `attacker` attacks `sq` through the occupancy `occ`, counting
-    /// only its pieces on `present`: the one attacked-square test. It reads
-    /// the leapers first and the two slider lookups last, so a pawn, knight
-    /// or king answers without them. `present` is `occ` to drop the pieces a
-    /// line of play has taken off, everything but a captured piece's square
-    /// to test after a capture, and the full board otherwise.
     #[inline(always)]
     pub(crate) fn attacked_by(
         &self,
@@ -271,61 +647,38 @@ impl Board {
         present: Bitboard,
     ) -> bool {
         let atk = &ATTACKS;
-        let pieces = |piece| self.pieces(attacker, piece) & present;
-        if (atk.pawn(!attacker, sq) & pieces(Piece::Pawn)).any() {
+        let c_occ = self.by_color[attacker as usize] & present;
+        if (atk.pawn(!attacker, sq) & self.by_type[Piece::Pawn as usize] & c_occ).any() {
             return true;
         }
-        if (atk.knight(sq) & pieces(Piece::Knight)).any() {
+        if (atk.knight(sq) & self.by_type[Piece::Knight as usize] & c_occ).any() {
             return true;
         }
-        if (atk.king(sq) & pieces(Piece::King)).any() {
+        if (atk.king(sq) & self.by_type[Piece::King as usize] & c_occ).any() {
             return true;
         }
-        let queens = pieces(Piece::Queen);
-        if (atk.bishop(sq, occ) & (pieces(Piece::Bishop) | queens)).any() {
+        let queens = self.by_type[Piece::Queen as usize];
+        let diag = (self.by_type[Piece::Bishop as usize] | queens) & c_occ;
+        if (atk.bishop_rays(sq) & diag).any() && (atk.bishop(sq, occ) & diag).any() {
             return true;
         }
-        (atk.rook(sq, occ) & (pieces(Piece::Rook) | queens)).any()
+        let ortho = (self.by_type[Piece::Rook as usize] | queens) & c_occ;
+        (atk.rook_rays(sq) & ortho).any() && (atk.rook(sq, occ) & ortho).any()
     }
 
-    /// Is `sq` attacked by `attacker` on the board as it stands?
     #[inline(always)]
     pub(crate) fn is_attacked(&self, sq: Square, attacker: Color) -> bool {
-        self.attacked_by(sq, attacker, self.all_occ, Bitboard::FULL)
+        self.attacked_by(sq, attacker, self.occupied, Bitboard::FULL)
     }
 
-    /// Is the side-to-move's king currently in check?
     #[inline(always)]
     pub fn is_in_check(&self) -> bool {
-        self.checkers.any()
+        self.state().checkers.any()
     }
 
     #[inline(always)]
     pub fn checkers(&self) -> Bitboard {
-        self.checkers
-    }
-
-    /// Bitboard of all pieces that attack the given square (any color).
-    #[inline(always)]
-    pub fn attackers_to(&self, sq: Square, occ: Bitboard) -> Bitboard {
-        let atk = &ATTACKS;
-        atk.pawn(Color::Black, sq) & self.pieces(Color::White, Piece::Pawn)
-            | atk.pawn(Color::White, sq) & self.pieces(Color::Black, Piece::Pawn)
-            | atk.knight(sq)
-                & (self.pieces(Color::White, Piece::Knight)
-                    | self.pieces(Color::Black, Piece::Knight))
-            | atk.king(sq)
-                & (self.pieces(Color::White, Piece::King) | self.pieces(Color::Black, Piece::King))
-            | atk.bishop(sq, occ)
-                & (self.pieces(Color::White, Piece::Bishop)
-                    | self.pieces(Color::Black, Piece::Bishop)
-                    | self.pieces(Color::White, Piece::Queen)
-                    | self.pieces(Color::Black, Piece::Queen))
-            | atk.rook(sq, occ)
-                & (self.pieces(Color::White, Piece::Rook)
-                    | self.pieces(Color::Black, Piece::Rook)
-                    | self.pieces(Color::White, Piece::Queen)
-                    | self.pieces(Color::Black, Piece::Queen))
+        self.state().checkers
     }
 
     #[inline(always)]
@@ -334,21 +687,29 @@ impl Board {
         let attacker = !self.side_to_move;
         let king_sq = self.king_sq(self.side_to_move);
         let atk = &ATTACKS;
-        let diagonal = self.pieces(attacker, Piece::Bishop) | self.pieces(attacker, Piece::Queen);
-        let orthogonal = self.pieces(attacker, Piece::Rook) | self.pieces(attacker, Piece::Queen);
+        let a_occ = self.by_color[attacker as usize];
+        let queens = self.by_type[Piece::Queen as usize];
 
-        atk.pawn(!attacker, king_sq) & self.pieces(attacker, Piece::Pawn)
-            | atk.knight(king_sq) & self.pieces(attacker, Piece::Knight)
-            | atk.bishop(king_sq, self.all_occ) & diagonal
-            | atk.rook(king_sq, self.all_occ) & orthogonal
+        let mut checkers = (atk.pawn(!attacker, king_sq) & self.by_type[Piece::Pawn as usize]
+            | atk.knight(king_sq) & self.by_type[Piece::Knight as usize])
+            & a_occ;
+
+        let diag = (self.by_type[Piece::Bishop as usize] | queens) & a_occ;
+        if (atk.bishop_rays(king_sq) & diag).any() {
+            checkers |= atk.bishop(king_sq, self.occupied) & diag;
+        }
+        let ortho = (self.by_type[Piece::Rook as usize] | queens) & a_occ;
+        if (atk.rook_rays(king_sq) & ortho).any() {
+            checkers |= atk.rook(king_sq, self.occupied) & ortho;
+        }
+        checkers
     }
 
     pub(super) fn legal_ep_capture_exists(&self, capturer: Color, ep_sq: Square) -> bool {
         let Some(cap_sq) = ep_capture_square(capturer, ep_sq) else {
             return false;
         };
-        let atk = &ATTACKS;
-        let mut attackers = atk.pawn(!capturer, ep_sq) & self.pieces(capturer, Piece::Pawn);
+        let mut attackers = ATTACKS.pawn(!capturer, ep_sq) & self.pieces(capturer, Piece::Pawn);
         while attackers.any() {
             let from = attackers.pop_lsb();
             if self.ep_capture_is_legal(capturer, from, ep_sq, cap_sq) {
@@ -358,9 +719,6 @@ impl Board {
         false
     }
 
-    /// Whether `capturer`'s pawn on `from` may take en passant on `ep_sq`,
-    /// removing the pawn on `cap_sq`, without uncovering a slider on its own
-    /// king along the rank or a diagonal the two pawns leave.
     #[inline]
     pub(in crate::board) fn ep_capture_is_legal(
         &self,
@@ -372,13 +730,16 @@ impl Board {
         let them = !capturer;
         let king_sq = self.king_sq(capturer);
         let occ_after =
-            (self.all_occ ^ Bitboard::from(from) ^ Bitboard::from(cap_sq)) | Bitboard::from(ep_sq);
-        let atk = &ATTACKS;
-        let exposed_rook = (self.pieces(them, Piece::Rook) | self.pieces(them, Piece::Queen))
-            & atk.rook(king_sq, occ_after);
-        let exposed_diag = (self.pieces(them, Piece::Bishop) | self.pieces(them, Piece::Queen))
-            & atk.bishop(king_sq, occ_after);
-
-        exposed_rook.is_empty() && exposed_diag.is_empty()
+            (self.occupied ^ Bitboard::from(from) ^ Bitboard::from(cap_sq)) | Bitboard::from(ep_sq);
+        let their_occ = self.by_color[them as usize];
+        let queens = self.by_type[Piece::Queen as usize];
+        let rq = (self.by_type[Piece::Rook as usize] | queens) & their_occ;
+        if (ATTACKS.rook_rays(king_sq) & rq).any() && (ATTACKS.rook(king_sq, occ_after) & rq).any()
+        {
+            return false;
+        }
+        let bq = (self.by_type[Piece::Bishop as usize] | queens) & their_occ;
+        !(ATTACKS.bishop_rays(king_sq) & bq).any()
+            || (ATTACKS.bishop(king_sq, occ_after) & bq).is_empty()
     }
 }

@@ -37,7 +37,7 @@ fn main() {
         for &mv in &board.generate_legal_movelist() {
             mutations.push((board.clone(), mv));
         }
-        let mut captures = board.clone();
+        let captures = board.clone();
         for &mv in &captures.generate_legal_captures() {
             see_inputs.push((board.clone(), mv));
         }
@@ -132,7 +132,7 @@ fn preflight(boards: &[Board]) {
         let fields: Vec<_> = line.split('|').collect();
         assert_eq!(fields.len(), 8, "bad board-v2 oracle row: {line}");
         let legal = board.generate_legal_movelist().len();
-        let mut capture_board = board.clone();
+        let capture_board = board.clone();
         let captures = capture_board.generate_legal_captures().len();
         assert_eq!(
             legal,

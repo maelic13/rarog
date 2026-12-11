@@ -1,10 +1,9 @@
-/// Attack tables for all piece types.
-///
-/// Non-sliding pieces (pawn, knight, king) are stored as simple lookup arrays.
-/// Sliding pieces (bishop, rook, queen) use either magic bitboards or a
-/// PEXT table layout. The compiler builds every table, so a lookup reads a
-/// fixed address, with no check that the tables exist and no table pointer to
-/// load first.
+//! Attack tables and empty-board slider rays.
+//!
+//! All tables are const-evaluated and 64-byte aligned. Slider lookups store a
+//! direct pointer into the flat attack table so PEXT/magic indexing needs no
+//! base-offset addition on the hot path.
+
 use crate::infra;
 
 use super::bitboard::Bitboard;
@@ -16,27 +15,22 @@ use super::square::Square;
 const BISHOP_TABLE_SIZE: usize = 5_248;
 const ROOK_TABLE_SIZE: usize = 102_400;
 
-// -----------------------------------------------------------------------
-// Public attack accessors
-// -----------------------------------------------------------------------
+#[repr(align(64))]
+struct Aligned<T>(T);
 
-/// All attack tables.
-pub struct AttackTables {
-    pub(crate) pawn_attacks: [[Bitboard; 64]; 2],
-    knight_attacks: [Bitboard; 64],
-    pub(crate) king_attacks: [Bitboard; 64],
-    bishop: [SliderEntry; 64],
-    rook: [SliderEntry; 64],
-    bishop_table: [Bitboard; BISHOP_TABLE_SIZE],
-    rook_table: [Bitboard; ROOK_TABLE_SIZE],
-}
+/// Read-only pointer into a static attack table.
+#[derive(Copy, Clone)]
+struct TablePtr(*const Bitboard);
 
-pub static ATTACKS: AttackTables = AttackTables::build();
+// SAFETY: Every `TablePtr` points into the immutable static `BISHOP_TABLE` or
+// `ROOK_TABLE`, which live for `'static` and are never mutated.
+unsafe impl Sync for TablePtr {}
 
 #[derive(Copy, Clone)]
+#[repr(C)]
 struct SliderEntry {
     mask: u64,
-    offset: usize,
+    ptr: TablePtr,
     #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
     magic: u64,
     #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
@@ -44,84 +38,63 @@ struct SliderEntry {
 }
 
 impl SliderEntry {
-    #[cfg(all(rarog_pext, target_arch = "x86_64"))]
-    const fn new(mask: u64, offset: usize) -> Self {
-        Self { mask, offset }
-    }
-
-    #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
-    const fn new(mask: u64, magic: u64, shift: u32, offset: usize) -> Self {
-        Self {
-            mask,
-            offset,
-            magic,
-            shift,
-        }
-    }
-
-    const fn empty() -> Self {
-        #[cfg(all(rarog_pext, target_arch = "x86_64"))]
-        {
-            Self { mask: 0, offset: 0 }
-        }
-
-        #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
-        {
-            Self {
-                mask: 0,
-                offset: 0,
-                magic: 0,
-                shift: 0,
-            }
-        }
-    }
-
-    /// The slot of `occ`'s blockers in this square's run of its table.
     #[inline(always)]
-    fn slot(&self, occ: Bitboard) -> usize {
+    fn lookup(&self, occ: Bitboard) -> Bitboard {
         #[cfg(all(rarog_pext, target_arch = "x86_64"))]
-        {
-            self.offset + pext_index(occ.0, self.mask)
-        }
+        let idx = pext_index(occ.0, self.mask);
 
         #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
-        {
-            self.offset + infra::index(((occ.0 & self.mask).wrapping_mul(self.magic)) >> self.shift)
-        }
+        let idx = infra::index(((occ.0 & self.mask).wrapping_mul(self.magic)) >> self.shift);
+
+        debug_assert!(
+            idx < (1_usize << self.mask.count_ones()),
+            "slider index {idx} outside 2^{}",
+            self.mask.count_ones()
+        );
+        // SAFETY: `self.ptr` points to the start of this square's `2^popcount(mask)`
+        // slice inside the static `BISHOP_TABLE` or `ROOK_TABLE`, and `idx` is
+        // strictly below `2^popcount(mask)` (PEXT yields a subset rank; magic
+        // shifts right by `64 - popcount(mask)`).
+        // KEEP-UNSAFE: direct pointer indexing avoids both a bounds check and
+        // an extra base-address + offset addition on the hottest load in the engine.
+        unsafe { *self.ptr.0.add(idx) }
     }
 }
 
-/// The attacks `table` holds for a slider whose square has `entry`, with
-/// `occ` on the board.
-#[inline(always)]
-fn slider_attacks(table: &[Bitboard], entry: &SliderEntry, occ: Bitboard) -> Bitboard {
-    let slot = entry.slot(occ);
-    // The SAFETY claim below, checked on every lookup of the debug suite, whose
-    // slider test visits every blocker subset of every square on each backend.
-    debug_assert!(
-        slot >= entry.offset
-            && slot - entry.offset < 1 << entry.mask.count_ones()
-            && slot < table.len(),
-        "slot {slot} outside its square's run at {} of {} slots",
-        entry.offset,
-        1_usize << entry.mask.count_ones()
-    );
-    // SAFETY: `build` fills exactly `entry.offset .. entry.offset +
-    // 2^popcount(entry.mask)` of `table` for this square, and `slot` stays in
-    // that run: PEXT yields the rank of a subset of the mask, below
-    // 2^popcount, and the magic index is masked to the run's width by
-    // `entry.shift`.
-    // KEEP-UNSAFE: safe indexing measured −0.5% NPS under PEXT and −1.5% with
-    // magics: the index is occupancy-derived, so the bounds check cannot
-    // elide, in the hottest load in the engine.
-    unsafe { *table.get_unchecked(slot) }
+struct SliderData<const N: usize> {
+    table: [Bitboard; N],
+    meta: [(u64, usize); 64],
 }
+
+static BISHOP_DATA: Aligned<SliderData<BISHOP_TABLE_SIZE>> =
+    Aligned(build_slider_table::<BISHOP_TABLE_SIZE>(false));
+static ROOK_DATA: Aligned<SliderData<ROOK_TABLE_SIZE>> =
+    Aligned(build_slider_table::<ROOK_TABLE_SIZE>(true));
+
+static BISHOP_ENTRIES: Aligned<[SliderEntry; 64]> = Aligned(build_entries(
+    &BISHOP_DATA.0.table,
+    &BISHOP_DATA.0.meta,
+    false,
+));
+static ROOK_ENTRIES: Aligned<[SliderEntry; 64]> =
+    Aligned(build_entries(&ROOK_DATA.0.table, &ROOK_DATA.0.meta, true));
+
+/// Empty-board slider rays: 1 load, zero PEXT lookups for pin/legality/SEE guards.
+static BISHOP_RAYS: Aligned<[Bitboard; 64]> = Aligned(build_rays(false));
+static ROOK_RAYS: Aligned<[Bitboard; 64]> = Aligned(build_rays(true));
+static QUEEN_RAYS: Aligned<[Bitboard; 64]> = Aligned(build_queen_rays());
+
+/// All non-slider attack tables, 64-byte aligned.
+#[repr(align(64))]
+pub struct AttackTables {
+    pub(crate) pawn_attacks: [[Bitboard; 64]; 2],
+    knight_attacks: [Bitboard; 64],
+    pub(crate) king_attacks: [Bitboard; 64],
+}
+
+pub static ATTACKS: AttackTables = AttackTables::build();
 
 impl AttackTables {
-    // -----------------------------------------------------------------------
-    // Public accessors
-    // -----------------------------------------------------------------------
-
     #[inline(always)]
     pub(crate) fn pawn(&self, color: Color, sq: Square) -> Bitboard {
         self.pawn_attacks[color as usize][sq.index()]
@@ -139,15 +112,12 @@ impl AttackTables {
 
     #[inline(always)]
     pub fn bishop(&self, sq: Square, occ: Bitboard) -> Bitboard {
-        // `Square::index()` is masked to 0..=63, so the bounds check on this
-        // `[_; 64]` elides.
-        slider_attacks(&self.bishop_table, &self.bishop[sq.index()], occ)
+        BISHOP_ENTRIES.0[sq.index()].lookup(occ)
     }
 
     #[inline(always)]
     pub fn rook(&self, sq: Square, occ: Bitboard) -> Bitboard {
-        // Bounds as in `bishop()`.
-        slider_attacks(&self.rook_table, &self.rook[sq.index()], occ)
+        ROOK_ENTRIES.0[sq.index()].lookup(occ)
     }
 
     #[inline(always)]
@@ -155,61 +125,174 @@ impl AttackTables {
         self.bishop(sq, occ) | self.rook(sq, occ)
     }
 
-    // -----------------------------------------------------------------------
-    // Construction
-    // -----------------------------------------------------------------------
+    #[inline(always)]
+    pub(crate) fn bishop_rays(&self, sq: Square) -> Bitboard {
+        BISHOP_RAYS.0[sq.index()]
+    }
 
-    /// Every table, evaluated by the compiler for [`ATTACKS`].
+    #[inline(always)]
+    pub(crate) fn rook_rays(&self, sq: Square) -> Bitboard {
+        ROOK_RAYS.0[sq.index()]
+    }
+
+    #[inline(always)]
+    pub(crate) fn queen_rays(&self, sq: Square) -> Bitboard {
+        QUEEN_RAYS.0[sq.index()]
+    }
+
     const fn build() -> Self {
-        let mut tables = Self {
-            pawn_attacks: [[Bitboard::EMPTY; 64]; 2],
-            knight_attacks: [Bitboard::EMPTY; 64],
-            king_attacks: [Bitboard::EMPTY; 64],
-            bishop: [SliderEntry::empty(); 64],
-            rook: [SliderEntry::empty(); 64],
-            bishop_table: [Bitboard::EMPTY; BISHOP_TABLE_SIZE],
-            rook_table: [Bitboard::EMPTY; ROOK_TABLE_SIZE],
-        };
-        let mut bishop_offset = 0;
-        let mut rook_offset = 0;
-        let mut sq = Square(0);
-        while sq.0 < 64 {
-            let index = sq.0 as usize;
-            let bb = Bitboard(1 << index);
-            tables.pawn_attacks[Color::White as usize][index] = pawn_attacks_of(Color::White, bb);
-            tables.pawn_attacks[Color::Black as usize][index] = pawn_attacks_of(Color::Black, bb);
-            tables.knight_attacks[index] = knight_attacks_of(bb);
-            tables.king_attacks[index] = king_attacks_of(bb);
-            tables.bishop[index] = fill_slider(&mut tables.bishop_table, bishop_offset, sq, false);
-            bishop_offset += 1 << bishop_mask(sq).count_ones();
-            tables.rook[index] = fill_slider(&mut tables.rook_table, rook_offset, sq, true);
-            rook_offset += 1 << rook_mask(sq).count_ones();
-            sq.0 += 1;
+        let mut pawn_attacks = [[Bitboard::EMPTY; 64]; 2];
+        let mut knight_attacks = [Bitboard::EMPTY; 64];
+        let mut king_attacks = [Bitboard::EMPTY; 64];
+        let mut idx = 0usize;
+        while idx < 64 {
+            let bb = Bitboard(1u64 << idx);
+            pawn_attacks[Color::White as usize][idx] = pawn_attacks_of(Color::White, bb);
+            pawn_attacks[Color::Black as usize][idx] = pawn_attacks_of(Color::Black, bb);
+            knight_attacks[idx] = knight_attacks_of(bb);
+            king_attacks[idx] = king_attacks_of(bb);
+            idx += 1;
         }
-        assert!(bishop_offset == BISHOP_TABLE_SIZE && rook_offset == ROOK_TABLE_SIZE);
-        tables
+        Self {
+            pawn_attacks,
+            knight_attacks,
+            king_attacks,
+        }
     }
 }
 
-/// The squares attacked by pawns of `color` standing on `pawns`. The pawn
-/// table is built from these shifts square by square, and each shift
-/// distributes over a union, so this is the union of the table's entries for
-/// `pawns` without a lookup per pawn.
+const fn build_rays(is_rook: bool) -> [Bitboard; 64] {
+    let mut rays = [Bitboard::EMPTY; 64];
+    let mut sq = 0u8;
+    while sq < 64 {
+        rays[sq as usize] = Bitboard(if is_rook {
+            rook_attacks_slow(Square(sq), 0)
+        } else {
+            bishop_attacks_slow(Square(sq), 0)
+        });
+        sq += 1;
+    }
+    rays
+}
+
+const fn build_queen_rays() -> [Bitboard; 64] {
+    let mut rays = [Bitboard::EMPTY; 64];
+    let mut sq = 0u8;
+    while sq < 64 {
+        rays[sq as usize] =
+            Bitboard(rook_attacks_slow(Square(sq), 0) | bishop_attacks_slow(Square(sq), 0));
+        sq += 1;
+    }
+    rays
+}
+
+const fn build_slider_table<const N: usize>(is_rook: bool) -> SliderData<N> {
+    let mut table = [Bitboard::EMPTY; N];
+    let mut meta = [(0u64, 0usize); 64];
+    let mut offset = 0usize;
+    let mut sq = 0u8;
+    while sq < 64 {
+        let square = Square(sq);
+        let mask = if is_rook {
+            rook_mask(square)
+        } else {
+            bishop_mask(square)
+        };
+        #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
+        let magic = if is_rook {
+            ROOK_MAGICS[sq as usize]
+        } else {
+            BISHOP_MAGICS[sq as usize]
+        };
+        #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
+        let shift = 64 - mask.count_ones();
+
+        let mut occ = 0u64;
+        let mut rank = 0usize;
+        loop {
+            let attacks = if is_rook {
+                rook_attacks_slow(square, occ)
+            } else {
+                bishop_attacks_slow(square, occ)
+            };
+            #[cfg(all(rarog_pext, target_arch = "x86_64"))]
+            let slot = offset + rank;
+            #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
+            let slot = offset + infra::index(occ.wrapping_mul(magic) >> shift);
+            assert!(
+                table[slot].is_empty() || table[slot].0 == attacks,
+                "a baked magic sends two attack sets to one slot"
+            );
+            table[slot] = Bitboard(attacks);
+            rank += 1;
+            occ = occ.wrapping_sub(mask) & mask;
+            if occ == 0 {
+                break;
+            }
+        }
+        assert!(rank == 1 << mask.count_ones());
+        meta[sq as usize] = (mask, offset);
+        offset += 1 << mask.count_ones();
+        sq += 1;
+    }
+    assert!(offset == N);
+    SliderData { table, meta }
+}
+
+const fn build_entries(
+    table: &'static [Bitboard],
+    meta: &[(u64, usize); 64],
+    is_rook: bool,
+) -> [SliderEntry; 64] {
+    let _ = is_rook;
+    let mut entries = [SliderEntry {
+        mask: 0,
+        ptr: TablePtr(core::ptr::null()),
+        #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
+        magic: 0,
+        #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
+        shift: 0,
+    }; 64];
+    let mut sq = 0usize;
+    while sq < 64 {
+        let (mask, offset) = meta[sq];
+        // SAFETY: `offset < table.len()` is asserted in `build_slider_table`.
+        let ptr = TablePtr(unsafe { table.as_ptr().add(offset) });
+        #[cfg(all(rarog_pext, target_arch = "x86_64"))]
+        {
+            entries[sq] = SliderEntry { mask, ptr };
+        }
+        #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
+        {
+            let magic = if is_rook {
+                ROOK_MAGICS[sq]
+            } else {
+                BISHOP_MAGICS[sq]
+            };
+            entries[sq] = SliderEntry {
+                mask,
+                ptr,
+                magic,
+                shift: 64 - mask.count_ones(),
+            };
+        }
+        sq += 1;
+    }
+    entries
+}
+
+/// The squares attacked by pawns of `color` standing on `pawns`.
 #[inline(always)]
 pub(crate) const fn pawn_attacks_of(color: Color, pawns: Bitboard) -> Bitboard {
     match color {
-        // White pawns attack north-east and north-west, Black south-east and
-        // south-west.
         Color::White => Bitboard(pawns.north_east().0 | pawns.north_west().0),
         Color::Black => Bitboard(pawns.south_east().0 | pawns.south_west().0),
     }
 }
 
-/// The squares attacked by knights standing on `knights`; see
-/// [`pawn_attacks_of`].
+/// The squares attacked by knights standing on `knights`.
 #[inline(always)]
 pub(crate) const fn knight_attacks_of(knights: Bitboard) -> Bitboard {
-    // Two-square jumps: (±1, ±2) and (±2, ±1)
     let h1 = Bitboard(knights.east().0 | knights.west().0);
     let h2 = Bitboard(knights.east().east().0 | knights.west().west().0);
     Bitboard(h1.north().north().0 | h1.south().south().0 | h2.north().0 | h2.south().0)
@@ -229,69 +312,10 @@ pub(super) const fn king_attacks_of(king: Bitboard) -> Bitboard {
     )
 }
 
-/// Fill one square's run of a slider table, starting at `offset`, and return
-/// the square's entry. Under PEXT a blocker subset's slot is its rank among
-/// the mask's subsets, which is the order the carry-rippler visits them in;
-/// under magics it is the top bits of the magic product, and a baked magic
-/// that sends two different attack sets to one slot stops the build.
-const fn fill_slider(
-    table: &mut [Bitboard],
-    offset: usize,
-    sq: Square,
-    is_rook: bool,
-) -> SliderEntry {
-    let mask = if is_rook {
-        rook_mask(sq)
-    } else {
-        bishop_mask(sq)
-    };
-    #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
-    let magic = if is_rook {
-        ROOK_MAGICS[sq.0 as usize]
-    } else {
-        BISHOP_MAGICS[sq.0 as usize]
-    };
-    #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
-    let shift = 64 - mask.count_ones();
-    let mut occ = 0u64;
-    let mut rank = 0;
-    loop {
-        let attacks = if is_rook {
-            rook_attacks_slow(sq, occ)
-        } else {
-            bishop_attacks_slow(sq, occ)
-        };
-        #[cfg(all(rarog_pext, target_arch = "x86_64"))]
-        let slot = offset + rank;
-        #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
-        let slot = offset + infra::index(occ.wrapping_mul(magic) >> shift);
-        assert!(
-            table[slot].is_empty() || table[slot].0 == attacks,
-            "a baked magic sends two attack sets to one slot"
-        );
-        table[slot] = Bitboard(attacks);
-        rank += 1;
-        occ = occ.wrapping_sub(mask) & mask;
-        if occ == 0 {
-            break;
-        }
-    }
-    assert!(rank == 1 << mask.count_ones());
-    #[cfg(all(rarog_pext, target_arch = "x86_64"))]
-    {
-        SliderEntry::new(mask, offset)
-    }
-    #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
-    {
-        SliderEntry::new(mask, magic, shift, offset)
-    }
-}
-
 // -----------------------------------------------------------------------
 // Slow (reference) attack generators — used only to build the tables
 // -----------------------------------------------------------------------
 
-/// Rook relevant occupancy mask (excludes edges).
 const fn rook_mask(sq: Square) -> u64 {
     let r = sq.0 / 8;
     let f = sq.0 % 8;
@@ -319,7 +343,6 @@ const fn rook_mask(sq: Square) -> u64 {
     mask
 }
 
-/// Bishop relevant occupancy mask (excludes edges).
 const fn bishop_mask(sq: Square) -> u64 {
     let r = (sq.0 / 8) as i32;
     let f = (sq.0 % 8) as i32;
@@ -457,8 +480,6 @@ pub(super) const fn bishop_attacks_slow(sq: Square, occ: u64) -> u64 {
     att
 }
 
-// Without BMI2 as a target feature, `_pext_u64` still compiles, as a call
-// that is never inlined and faults on a CPU without the instruction.
 #[cfg(all(rarog_pext, target_arch = "x86_64", not(target_feature = "bmi2")))]
 compile_error!("`--cfg rarog_pext` needs `-C target-feature=+bmi2`");
 
@@ -467,13 +488,10 @@ compile_error!("`--cfg rarog_pext` needs `-C target-feature=+bmi2`");
 fn pext_index(occ: u64, mask: u64) -> usize {
     // SAFETY: `_pext_u64` needs BMI2. This path compiles only under
     // `--cfg rarog_pext`, which refuses to build without
-    // `-C target-feature=+bmi2`, so its binaries target BMI2 CPUs only.
+    // `-C target-feature=+bmi2`.
     infra::index(unsafe { std::arch::x86_64::_pext_u64(occ, mask) })
 }
 
-// Magics found once by a seeded search and baked in. The compiler builds the
-// tables from them and stops the build if one ever sends two different attack
-// sets to one slot, so a wrong constant cannot reach a binary.
 #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
 const BISHOP_MAGICS: [u64; 64] = [
     0x00500202205C0100,

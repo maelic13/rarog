@@ -240,7 +240,7 @@ fn format_values(values: SeeValues) -> String {
 fn see_verdicts(boards: &[Board], values: SeeValues) -> String {
     let mut verdicts = Vec::new();
     for (index, original) in boards.iter().enumerate() {
-        let mut board = original.clone();
+        let board = original.clone();
         for &mv in &board.generate_legal_captures() {
             verdicts.push(format!(
                 "{index}:{mv}={}",

@@ -8,6 +8,8 @@ use super::square::{File, Square};
 pub(crate) struct ZobristKeys {
     /// `piece_keys[color][piece][square]`
     piece_keys: [[[u64; 64]; 6]; 2],
+    /// Direct lookup indexed by mailbox piece encoding (`(color << 3) | piece`, 0..16).
+    piece_keys_enc: [[u64; 64]; 16],
     /// XOR in when it is black's turn to move.
     side_key: u64,
     /// `castling_keys[rights.0 as usize]` — 16 entries
@@ -23,13 +25,17 @@ impl ZobristKeys {
         let mut state = 0xDEAD_BEEF_CAFE_BABE_u64;
 
         let mut piece_keys = [[[0u64; 64]; 6]; 2];
+        let mut piece_keys_enc = [[0u64; 64]; 16];
         let mut c = 0;
         while c < 2 {
             let mut pt = 0;
             while pt < 6 {
+                let enc = (c << 3) | pt;
                 let mut sq = 0;
                 while sq < 64 {
-                    piece_keys[c][pt][sq] = sm64_next(&mut state);
+                    let k = sm64_next(&mut state);
+                    piece_keys[c][pt][sq] = k;
+                    piece_keys_enc[enc][sq] = k;
                     sq += 1;
                 }
                 pt += 1;
@@ -55,6 +61,7 @@ impl ZobristKeys {
 
         Self {
             piece_keys,
+            piece_keys_enc,
             side_key,
             castling_keys,
             ep_keys,
@@ -64,6 +71,11 @@ impl ZobristKeys {
     #[inline(always)]
     pub(crate) fn piece(&self, color: Color, piece: Piece, sq: Square) -> u64 {
         self.piece_keys[color as usize][piece as usize][sq.index()]
+    }
+
+    #[inline(always)]
+    pub(crate) fn piece_enc(&self, enc: u8, sq: Square) -> u64 {
+        self.piece_keys_enc[(enc & 15) as usize][sq.index()]
     }
 
     #[inline(always)]

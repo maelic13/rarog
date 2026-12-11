@@ -42,7 +42,7 @@ fn board_v2_isolated_primitives_do_not_allocate_after_warmup() {
         for &mv in &board.generate_legal_movelist() {
             mutations.push((board.clone(), mv));
         }
-        let mut capture_board = board.clone();
+        let capture_board = board.clone();
         for &mv in &capture_board.generate_legal_captures() {
             see_inputs.push((board.clone(), mv));
         }

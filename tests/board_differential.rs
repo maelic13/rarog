@@ -64,7 +64,6 @@ struct FullState {
     fen: String,
     hash: u64,
     pawn_key: u64,
-    minor_key: u64,
     non_pawn: [u64; 2],
     checkers: u64,
     all_occ: u64,
@@ -91,7 +90,6 @@ impl FullState {
             fen: board.to_fen(),
             hash: board.hash(),
             pawn_key: board.pawn_key(),
-            minor_key: board.minor_key(),
             non_pawn: [
                 board.non_pawn_key(Color::White),
                 board.non_pawn_key(Color::Black),

@@ -216,7 +216,7 @@ fn threshold_parity_on_deterministic_legal_walks() {
             if moves.is_empty() {
                 break;
             }
-            for mv in moves.iter().filter(|mv| mv.is_capture()) {
+            for mv in moves.iter().filter(|&&mv| board.is_capture(mv)) {
                 let value = board.see(*mv);
                 for threshold in [value - 1, value, value + 1, -300, 0, 100] {
                     assert_eq!(

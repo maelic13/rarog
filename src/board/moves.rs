@@ -1,25 +1,179 @@
+//! Compact 16-bit move encoding and fixed-capacity move lists.
+//!
+//! Layout:
+//! - bits  0..6:  `from` square (0..=63)
+//! - bits  6..12: `to` square (0..=63)
+//! - bits 12..14: promotion piece (0=Knight, 1=Bishop, 2=Rook, 3=Queen)
+//! - bits 14..16: `MoveKind` (0=Normal, 1=Promotion, 2=EnPassant, 3=Castling)
+//!
+//! Normal moves carry no capture or double-push flag, so emitting a move in
+//! move generation needs no occupancy test.
+
 use std::{fmt, mem::MaybeUninit, slice};
 
 use super::piece::Piece;
 use super::square::Square;
 
-/// Move flags — classic CPW 4-bit encoding.
-///
-/// bits 0-5:  from square
-/// bits 6-11: to square
-/// bits 12-15: flag (see constants below)
+/// Special move category in bits 14..16 of [`Move`].
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+#[repr(u16)]
+pub enum MoveKind {
+    Normal = 0,
+    Promotion = 1,
+    EnPassant = 2,
+    Castling = 3,
+}
+
 #[derive(Copy, Clone, PartialEq, Eq, Default, Hash, Debug)]
 pub struct Move(pub u16);
 
-// KEEP-UNSAFE (measured): a plain `[Move; 256]` with `Move::NULL` init
-// (and the analogous scored lists) was tried on 2026-07-19 and cost −10% NPS
-// on both the pext and magic builds: the per-node initialization of list
-// memory is exactly what the `MaybeUninit` pattern avoids. The unsafe is
-// confined to `as_slice` and `as_mut_slice`, whose invariant is local: only
-// the `..len` prefix is exposed and every element below `len` was written by
-// `push` or `retain`.
-/// A list of at most `N` items on the stack, nothing written until pushed:
-/// the move lists, the scored lists and a node's searched moves.
+pub(super) const KIND_SHIFT: u16 = 14;
+pub(super) const KIND_PROMOTION: u16 = 1 << KIND_SHIFT;
+pub(super) const KIND_EN_PASSANT: u16 = 2 << KIND_SHIFT;
+pub(super) const KIND_CASTLING: u16 = 3 << KIND_SHIFT;
+
+pub(super) const PROMO_KNIGHT_BITS: u16 = KIND_PROMOTION;
+pub(super) const PROMO_BISHOP_BITS: u16 = KIND_PROMOTION | (1 << 12);
+pub(super) const PROMO_ROOK_BITS: u16 = KIND_PROMOTION | (2 << 12);
+pub(super) const PROMO_QUEEN_BITS: u16 = KIND_PROMOTION | (3 << 12);
+
+impl Move {
+    pub const NULL: Self = Self(0);
+
+    #[inline(always)]
+    pub const fn normal(from: Square, to: Square) -> Self {
+        Self((from.0 as u16) | ((to.0 as u16) << 6))
+    }
+
+    #[inline(always)]
+    pub const fn make_promotion(from: Square, to: Square, piece: Piece) -> Self {
+        let promo_bits = match piece {
+            Piece::Knight => PROMO_KNIGHT_BITS,
+            Piece::Bishop => PROMO_BISHOP_BITS,
+            Piece::Rook => PROMO_ROOK_BITS,
+            _ => PROMO_QUEEN_BITS,
+        };
+        Self((from.0 as u16) | ((to.0 as u16) << 6) | promo_bits)
+    }
+
+    #[inline(always)]
+    pub const fn promotion_raw(from: Square, to: Square, promo_bits: u16) -> Self {
+        Self((from.0 as u16) | ((to.0 as u16) << 6) | promo_bits)
+    }
+
+    #[inline(always)]
+    pub const fn en_passant(from: Square, to: Square) -> Self {
+        Self((from.0 as u16) | ((to.0 as u16) << 6) | KIND_EN_PASSANT)
+    }
+
+    #[inline(always)]
+    pub const fn castling(from: Square, to: Square) -> Self {
+        Self((from.0 as u16) | ((to.0 as u16) << 6) | KIND_CASTLING)
+    }
+
+    #[inline(always)]
+    pub const fn from_sq(self) -> Square {
+        Square((self.0 & 0x3F) as u8)
+    }
+
+    #[inline(always)]
+    pub const fn to_sq(self) -> Square {
+        Square(((self.0 >> 6) & 0x3F) as u8)
+    }
+
+    #[inline(always)]
+    pub const fn kind(self) -> MoveKind {
+        match self.0 >> KIND_SHIFT {
+            0 => MoveKind::Normal,
+            1 => MoveKind::Promotion,
+            2 => MoveKind::EnPassant,
+            _ => MoveKind::Castling,
+        }
+    }
+
+    #[inline(always)]
+    pub const fn is_normal(self) -> bool {
+        self.0 < KIND_PROMOTION
+    }
+
+    #[inline(always)]
+    pub const fn is_promo(self) -> bool {
+        (self.0 & 0xC000) == KIND_PROMOTION
+    }
+
+    #[inline(always)]
+    pub const fn is_en_passant(self) -> bool {
+        (self.0 & 0xC000) == KIND_EN_PASSANT
+    }
+
+    #[inline(always)]
+    pub const fn is_castling(self) -> bool {
+        (self.0 & 0xC000) == KIND_CASTLING
+    }
+
+    #[inline(always)]
+    pub const fn is_castle_kingside(self) -> bool {
+        self.is_castling() && self.to_sq().0 > self.from_sq().0
+    }
+
+    /// Promotion piece (only meaningful when `is_promo()` is true).
+    #[inline(always)]
+    pub const fn promo_piece(self) -> Piece {
+        match (self.0 >> 12) & 3 {
+            0 => Piece::Knight,
+            1 => Piece::Bishop,
+            2 => Piece::Rook,
+            _ => Piece::Queen,
+        }
+    }
+
+    #[inline(always)]
+    pub const fn promotion_opt(self) -> Option<Piece> {
+        if self.is_promo() {
+            Some(self.promo_piece())
+        } else {
+            None
+        }
+    }
+
+    #[inline(always)]
+    pub(crate) const fn promotion(self) -> Option<Piece> {
+        self.promotion_opt()
+    }
+
+    #[inline(always)]
+    pub const fn is_null(self) -> bool {
+        self.0 == 0
+    }
+
+    /// True if `self` is non-null and its origin/destination differ (excludes
+    /// sentinel encodings while keeping normal, promotion, EP, and castling).
+    #[inline(always)]
+    pub const fn is_well_formed(self) -> bool {
+        if self.from_sq().0 == self.to_sq().0 {
+            return false;
+        }
+        // Only Promotion uses bits 12..14; Normal/EnPassant/Castling must have them 0.
+        self.is_promo() || (self.0 & 0x3000) == 0
+    }
+
+    #[inline(always)]
+    pub const fn same_uci_move(self, other: Move) -> bool {
+        self.from_sq().0 == other.from_sq().0
+            && self.to_sq().0 == other.to_sq().0
+            && self.is_promo() == other.is_promo()
+            && (!self.is_promo() || ((self.0 ^ other.0) & 0x3000) == 0)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn from_uci(input: &str) -> Option<Move> {
+        UciMove::parse(input).map(|mv| mv.0)
+    }
+}
+
+/// A list of at most `N` items on the stack, nothing written until pushed.
+// KEEP-UNSAFE (measured): avoiding zero-initialization of 512-byte move lists
+// saves ~10% NPS; only `..len` is exposed and every slot below `len` is written.
 pub struct FixedList<T: Copy, const N: usize> {
     items: [MaybeUninit<T>; N],
     len: usize,
@@ -41,8 +195,6 @@ impl<T: Copy, const N: usize> FixedList<T, N> {
         self.len += 1;
     }
 
-    /// Reset the list to empty without touching any element: nothing below
-    /// the new `len` is read, so a caller-owned list is reusable at no cost.
     #[inline(always)]
     pub fn clear(&mut self) {
         self.len = 0;
@@ -65,8 +217,8 @@ impl<T: Copy, const N: usize> FixedList<T, N> {
 
     #[inline(always)]
     pub fn as_slice(&self) -> &[T] {
-        // SAFETY: only the prefix below `len` is exposed and each element
-        // below `len` was initialized by `push` or `retain`.
+        // SAFETY: only the prefix below `len` is exposed and every element
+        // below `len` was initialized by `push`, `retain`, or `MoveWriter`.
         unsafe { slice::from_raw_parts(self.items.as_ptr().cast::<T>(), self.len) }
     }
 
@@ -76,19 +228,31 @@ impl<T: Copy, const N: usize> FixedList<T, N> {
         unsafe { slice::from_raw_parts_mut(self.items.as_mut_ptr().cast::<T>(), self.len) }
     }
 
-    /// Keep the items `keep` accepts, in their order, without allocating.
     pub fn retain(&mut self, mut keep: impl FnMut(T) -> bool) {
         let mut kept = 0;
         for read in 0..self.len {
             let item = self.as_slice()[read];
             if keep(item) {
-                // `kept <= read`, so every slot below the new `len` holds an
-                // item written by `push` or by this loop.
                 self.items[kept].write(item);
                 kept += 1;
             }
         }
         self.len = kept;
+    }
+
+    #[inline(always)]
+    pub(super) fn as_uninit_mut_ptr(&mut self) -> *mut T {
+        self.items.as_mut_ptr().cast::<T>()
+    }
+
+    /// Update length after direct pointer writes into `0..new_len`.
+    ///
+    /// # Safety
+    /// Caller must have initialized `0..new_len` and ensured `new_len <= N`.
+    #[inline(always)]
+    pub(super) unsafe fn set_len(&mut self, new_len: usize) {
+        debug_assert!(new_len <= N);
+        self.len = new_len;
     }
 }
 
@@ -96,8 +260,15 @@ impl<T: Copy, const N: usize> Clone for FixedList<T, N> {
     #[inline(always)]
     fn clone(&self) -> Self {
         let mut cloned = Self::new();
-        for &item in self.as_slice() {
-            cloned.push(item);
+        let len = self.len;
+        // SAFETY: `self.items[..len]` is initialized and `len <= N`.
+        unsafe {
+            core::ptr::copy_nonoverlapping(
+                self.items.as_ptr().cast::<T>(),
+                cloned.items.as_mut_ptr().cast::<T>(),
+                len,
+            );
+            cloned.set_len(len);
         }
         cloned
     }
@@ -120,162 +291,88 @@ impl<'a, T: Copy, const N: usize> IntoIterator for &'a FixedList<T, N> {
     }
 }
 
-/// The moves of one generation, at most 256.
+/// The moves of one generation, at most 256 (max legal chess moves = 218).
 pub type MoveList = FixedList<Move, 256>;
 
-// Move flag constants (upper 4 bits of a Move)
-pub(crate) const QUIET: u16 = 0;
-pub(super) const DOUBLE_PUSH: u16 = 1;
-pub(crate) const CASTLE_KINGSIDE: u16 = 2;
-pub(crate) const CASTLE_QUEENSIDE: u16 = 3;
-pub(crate) const CAPTURE: u16 = 4;
-pub(super) const EN_PASSANT: u16 = 5;
-// 6, 7 unused
-pub(crate) const PROMO_KNIGHT: u16 = 8;
-pub(super) const PROMO_BISHOP: u16 = 9;
-pub(super) const PROMO_ROOK: u16 = 10;
-pub(super) const PROMO_QUEEN: u16 = 11;
-pub(super) const PROMO_CAPTURE_KNIGHT: u16 = 12;
-pub(super) const PROMO_CAPTURE_BISHOP: u16 = 13;
-pub(super) const PROMO_CAPTURE_ROOK: u16 = 14;
-pub(super) const PROMO_CAPTURE_QUEEN: u16 = 15;
+/// Pointer-advancing writer into a [`MoveList`] for tight move-generation loops.
+/// Avoids reloading/storing `list.len` and checking bounds on every move.
+pub(super) struct MoveWriter<'a> {
+    list: &'a mut MoveList,
+    start: *mut Move,
+    cur: *mut Move,
+    #[cfg(debug_assertions)]
+    end: *mut Move,
+}
 
-impl Move {
-    pub const NULL: Self = Self(0);
-
+impl<'a> MoveWriter<'a> {
     #[inline(always)]
-    pub fn new(from: Square, to: Square, flags: u16) -> Self {
-        Self(u16::from(from.0) | (u16::from(to.0) << 6) | (flags << 12))
-    }
-
-    #[inline(always)]
-    pub fn from_sq(self) -> Square {
-        Square((self.0 & 0x3F) as u8)
-    }
-
-    #[inline(always)]
-    pub fn to_sq(self) -> Square {
-        Square(((self.0 >> 6) & 0x3F) as u8)
-    }
-
-    #[inline(always)]
-    pub(crate) fn flags(self) -> u16 {
-        self.0 >> 12
-    }
-
-    #[inline(always)]
-    pub fn is_capture(self) -> bool {
-        // flags 4,5,12-15 are captures
-        let f = self.flags();
-        f == CAPTURE || f == EN_PASSANT || f >= PROMO_CAPTURE_KNIGHT
-    }
-
-    #[inline(always)]
-    pub fn is_promo(self) -> bool {
-        self.flags() >= PROMO_KNIGHT
-    }
-
-    /// A capture or any promotion: the board's own split of the moves, which
-    /// only tests read. The search reads the kernel's partition instead
-    /// (`is_quiet_move`), in which a rook, bishop or knight push is quiet.
-    #[inline(always)]
-    pub fn is_noisy(self) -> bool {
-        self.is_capture() || self.is_promo()
-    }
-
-    /// Any move that is not noisy, castling included.
-    #[inline(always)]
-    pub fn is_quiet(self) -> bool {
-        !self.is_noisy()
-    }
-
-    #[inline(always)]
-    pub fn is_castling(self) -> bool {
-        let f = self.flags();
-        f == CASTLE_KINGSIDE || f == CASTLE_QUEENSIDE
-    }
-
-    #[inline(always)]
-    pub fn is_en_passant(self) -> bool {
-        self.flags() == EN_PASSANT
-    }
-
-    /// Promotion piece (only valid when `is_promo()` is true).
-    #[inline(always)]
-    pub fn promo_piece(self) -> Piece {
-        match self.flags() & 3 {
-            0 => Piece::Knight,
-            1 => Piece::Bishop,
-            2 => Piece::Rook,
-            _ => Piece::Queen,
+    pub(super) fn new(list: &'a mut MoveList) -> Self {
+        let start = list.as_uninit_mut_ptr();
+        Self {
+            list,
+            start,
+            cur: start,
+            #[cfg(debug_assertions)]
+            // SAFETY: `MoveList` has capacity 256.
+            end: unsafe { start.add(256) },
         }
     }
 
     #[inline(always)]
-    pub(crate) fn promotion(self) -> Option<Piece> {
-        if self.is_promo() {
-            Some(self.promo_piece())
-        } else {
-            None
+    pub(super) fn push(&mut self, mv: Move) {
+        #[cfg(debug_assertions)]
+        debug_assert!(
+            self.cur < self.end,
+            "MoveWriter overflowed 256-move capacity"
+        );
+        // SAFETY: Legal chess positions have at most 218 moves (< 256), and
+        // `cur` advances sequentially within `list.items`.
+        unsafe {
+            self.cur.write(mv);
+            self.cur = self.cur.add(1);
         }
     }
 
-    /// Test-only: the move UCI text names with its flags unset, which the
-    /// board must canonicalise before it is played. The engine reads text as
-    /// a [`UciMove`].
-    #[cfg(test)]
-    pub(crate) fn from_uci(input: &str) -> Option<Move> {
-        UciMove::parse(input).map(|mv| mv.0)
-    }
-
     #[inline(always)]
-    pub fn same_uci_move(self, other: Move) -> bool {
-        self.from_sq() == other.from_sq()
-            && self.to_sq() == other.to_sq()
-            && self.promotion() == other.promotion()
-    }
-
-    /// Is this a null move sentinel?
-    #[inline(always)]
-    pub fn is_null(self) -> bool {
-        self.0 == 0
+    pub(super) fn finish(self) {
+        // SAFETY: `cur >= start` and both point into `self.list.items`; every
+        // slot in `start..cur` was initialized by `push`.
+        let count = unsafe { self.cur.offset_from(self.start) };
+        debug_assert!((0..=256).contains(&count));
+        #[expect(
+            clippy::cast_sign_loss,
+            reason = "`cur >= start` is maintained monotonically by `push`"
+        )]
+        let len = count as usize;
+        // SAFETY: `0..len` was written sequentially by `push` and `len <= 256`.
+        unsafe {
+            self.list.set_len(len);
+        }
     }
 }
 
-/// A move as UCI text names it: its squares and promotion piece, without
-/// the capture, double-push, castling and en-passant flags the position
-/// gives it. Played as it stands it would corrupt make/unmake, so only
-/// [`Board::legal_uci_move`](super::Board::legal_uci_move) turns one into a
-/// [`Move`].
+/// A move as UCI text names it: origin, destination, and optional promotion,
+/// without castling or en-passant kind bits.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct UciMove(pub(in crate::board) Move);
 
 impl UciMove {
     pub fn parse(input: &str) -> Option<UciMove> {
-        // UCI moves are ASCII. Check that before byte-indexing: a four-byte
-        // UTF-8 token such as `aé1` has no valid [0..2] character boundary.
         if !input.is_ascii() || (input.len() != 4 && input.len() != 5) {
             return None;
         }
         let input = input.to_ascii_lowercase();
         let from = Square::from_algebraic(&input[0..2])?;
         let to = Square::from_algebraic(&input[2..4])?;
-        let flags = if input.len() == 5 {
-            match Piece::from_promo_char(input.as_bytes()[4] as char)? {
-                Piece::Knight => PROMO_KNIGHT,
-                Piece::Bishop => PROMO_BISHOP,
-                Piece::Rook => PROMO_ROOK,
-                Piece::Queen => PROMO_QUEEN,
-                _ => return None,
-            }
+        let mv = if input.len() == 5 {
+            let piece = Piece::from_promo_char(input.as_bytes()[4] as char)?;
+            Move::make_promotion(from, to, piece)
         } else {
-            QUIET
+            Move::normal(from, to)
         };
-        Some(UciMove(Move::new(from, to, flags)))
+        Some(UciMove(mv))
     }
 
-    /// Whether `mv` is the move this text names: the same squares and
-    /// promotion.
     #[inline(always)]
     pub fn names(self, mv: Move) -> bool {
         self.0.same_uci_move(mv)
@@ -283,17 +380,14 @@ impl UciMove {
 }
 
 impl From<Move> for UciMove {
-    /// The text form of a move: its squares and promotion, its other flags
-    /// dropped.
+    #[inline(always)]
     fn from(mv: Move) -> Self {
-        // A promotion's flags are `PROMO_KNIGHT` plus its piece in the low
-        // two bits, with or without the capture bit.
-        let flags = if mv.is_promo() {
-            PROMO_KNIGHT | (mv.flags() & 3)
+        let stripped = if mv.is_promo() {
+            mv
         } else {
-            QUIET
+            Move::normal(mv.from_sq(), mv.to_sq())
         };
-        UciMove(Move::new(mv.from_sq(), mv.to_sq(), flags))
+        UciMove(stripped)
     }
 }
 
@@ -320,9 +414,6 @@ impl fmt::Display for Move {
 mod tests {
     use super::*;
 
-    /// `as_slice` exposes `..len` as initialized, so `len` must never pass the
-    /// last slot `push` wrote: the push after a full list panics
-    /// instead (the debug assertion or, in release, the checked index).
     #[test]
     #[should_panic]
     fn a_push_past_the_last_slot_panics() {
@@ -335,11 +426,9 @@ mod tests {
         list.push(mv);
     }
 
-    /// Every legal move survives the trip through its text form: printed,
-    /// parsed or converted, the board gives it back with its flags.
     #[test]
     fn a_legal_move_round_trips_through_uci_move() {
-        let mut flagged = std::collections::BTreeSet::new();
+        let mut kinds = std::collections::BTreeSet::new();
         for fen in [
             "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
             "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3",
@@ -348,7 +437,7 @@ mod tests {
         ] {
             let board = crate::board::Board::from_fen(fen).expect("valid FEN");
             let legal = board.generate_legal_movelist();
-            flagged.extend(legal.iter().map(|mv| mv.flags()));
+            kinds.extend(legal.iter().map(|mv| mv.kind() as u16));
             for &mv in &legal {
                 let text = UciMove::from(mv);
                 assert_eq!(text.to_string(), mv.to_string(), "{fen}");
@@ -357,9 +446,7 @@ mod tests {
                 assert_eq!(board.legal_uci_move(text), Some(mv), "{fen} {mv}");
             }
         }
-        // Every flag a legal move can carry occurred.
-        let all = [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15];
-        assert_eq!(flagged, std::collections::BTreeSet::from(all));
+        assert_eq!(kinds, std::collections::BTreeSet::from([0, 1, 2, 3]));
     }
 
     #[test]

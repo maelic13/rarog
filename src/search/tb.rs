@@ -144,7 +144,7 @@ impl Searcher {
                 let replies: i32 = board
                     .generate_legal_movelist()
                     .iter()
-                    .map(|reply| if reply.is_capture() { 100 } else { 1 })
+                    .map(|reply| if board.is_capture(*reply) { 100 } else { 1 })
                     .sum();
                 board.unmake_move(ranked.mv);
                 if chosen.is_none_or(|(fewest, _)| replies < fewest) {

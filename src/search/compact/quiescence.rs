@@ -144,7 +144,7 @@ impl Searcher {
                     );
                     break;
                 }
-                let history = if is_quiet_move(mv) {
+                let history = if is_quiet_move(board, mv) {
                     self.quiet_pruning_history(board, threats.all, ply, mv)
                 } else {
                     self.td.hist.noisy(
@@ -218,7 +218,7 @@ impl Searcher {
         if move_count == 0 && self.compact_q_stalemated(board, ply) {
             best_score = rules::draw_score(self.td.nodes);
         }
-        let noisy_best = !best_move.is_null() && !is_quiet_move(best_move);
+        let noisy_best = !best_move.is_null() && !is_quiet_move(board, best_move);
         if let Some(bonus) = rules::q_cutoff_reward(self.seeds(), best_score, beta, noisy_best) {
             let piece = board.moving_piece(best_move);
             let captured = board.captured_piece(best_move);

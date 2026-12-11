@@ -59,8 +59,8 @@ pub(super) fn bounded_raw(raw: i32) -> i32 {
 /// queen promotion, the rook, bishop and knight promotions among them. The
 /// kernel's noisy tables, ordering and pruning read this partition. No move
 /// is not quiet.
-pub(super) fn is_quiet_move(mv: Move) -> bool {
-    !mv.is_null() && !mv.is_capture() && !(mv.is_promo() && mv.promo_piece() == Piece::Queen)
+pub(super) fn is_quiet_move(board: &Board, mv: Move) -> bool {
+    !mv.is_null() && !board.is_capture(mv) && !(mv.is_promo() && mv.promo_piece() == Piece::Queen)
 }
 
 /// The material on the board in the kernel's exchange values, kings at zero.
@@ -95,13 +95,15 @@ impl Searcher {
         move_count: i32,
     ) {
         let captured = board.captured_piece(mv);
+        let quiet = is_quiet_move(board, mv);
         let entry = &mut self.td.stack[ply];
         entry.mv = mv;
         entry.piece = piece;
         entry.captured = captured;
+        entry.quiet = quiet;
         entry.cont_key = cont_context(
             board.is_in_check(),
-            !is_quiet_move(mv),
+            !quiet,
             board.side_to_move(),
             piece,
             mv.to_sq(),

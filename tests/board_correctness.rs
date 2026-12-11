@@ -78,7 +78,7 @@ fn legal_captures_are_exact_for_curated_positions() {
     ];
 
     for (fen, expected) in cases {
-        let mut board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
+        let board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
         let moves = board
             .generate_legal_captures()
             .iter()
@@ -176,7 +176,7 @@ fn legal_move_validation_canonicalizes_move_flags() {
     let capture = capture_board
         .legal_uci_move(raw_capture)
         .expect("e4d5 must be legal");
-    assert!(capture.is_capture());
+    assert!(capture_board.is_capture(capture));
 
     let castle_board = Board::from_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1").expect("valid FEN");
     let raw_castle = UciMove::parse("e1g1").expect("valid UCI move shape");
@@ -208,7 +208,7 @@ fn legal_quiets_and_captures_partition_all_legal_moves() {
             .iter()
             .map(ToString::to_string)
             .collect::<BTreeSet<_>>();
-        let mut capture_board = board;
+        let capture_board = board;
         let captures = capture_board
             .generate_legal_captures()
             .iter()
@@ -232,7 +232,7 @@ fn threshold_see_matches_full_see_for_tactical_moves() {
     let thresholds = [-1200, -600, -100, -50, 0, 50, 100, 300, 600, 1200];
 
     for fen in ORACLE_FENS {
-        let mut board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
+        let board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
         let captures = board.generate_legal_captures();
         for &mv in &captures {
             let see = board.see(mv);
@@ -255,7 +255,7 @@ fn threshold_see_handles_promotion_edge_cases() {
         .expect("quiet promotion must be legal");
     let quiet_gain = piece_value(Piece::Queen) - piece_value(Piece::Pawn);
     assert!(promote_to_queen.is_promo());
-    assert!(!promote_to_queen.is_capture());
+    assert!(!quiet_promo.is_capture(promote_to_queen));
     assert_eq!(quiet_promo.see(promote_to_queen), quiet_gain);
     assert!(quiet_promo.see_ge(promote_to_queen, quiet_gain));
     assert!(quiet_promo.see_ge(promote_to_queen, quiet_gain - 1));
@@ -268,7 +268,7 @@ fn threshold_see_handles_promotion_edge_cases() {
     let capture_gain =
         piece_value(Piece::Rook) + piece_value(Piece::Queen) - piece_value(Piece::Pawn);
     assert!(promote_capture.is_promo());
-    assert!(promote_capture.is_capture());
+    assert!(capture_promo.is_capture(promote_capture));
     assert_eq!(capture_promo.see(promote_capture), capture_gain);
     assert!(capture_promo.see_ge(promote_capture, capture_gain));
     assert!(!capture_promo.see_ge(promote_capture, capture_gain + 1));
@@ -575,7 +575,7 @@ fn ordinary_relocation_updates_and_restores_every_piece_class() {
         let from = mv.from_sq();
         let to = mv.to_sq();
 
-        assert!(!mv.is_capture() && !mv.is_promo() && !mv.is_castling());
+        assert!(!board.is_capture(mv) && !mv.is_promo() && !mv.is_castling());
         board.make_move(mv);
         assert_eq!(board.piece_at(from), None, "{uci} left its origin occupied");
         assert_eq!(board.piece_at(to), Some((color, piece)), "{uci} target");
@@ -591,7 +591,7 @@ fn ordinary_relocation_updates_and_restores_every_piece_class() {
 #[test]
 fn move_generation_does_not_mutate_board_state() {
     for fen in ORACLE_FENS {
-        let mut board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
+        let board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
         let original = Snapshot::from(&board);
 
         let _ = board.generate_legal_moves();
@@ -659,7 +659,6 @@ struct Snapshot {
     in_check: bool,
     checkers: Bitboard,
     pawn_key: u64,
-    minor_key: u64,
     non_pawn_keys: [u64; 2],
 }
 
@@ -673,7 +672,6 @@ impl Snapshot {
             // These four are incrementally maintained CACHE KEYS (pawn cache,
             // correction history, pawn history) that `to_fen()` cannot express.
             pawn_key: board.pawn_key(),
-            minor_key: board.minor_key(),
             non_pawn_keys: [
                 board.non_pawn_key(Color::White),
                 board.non_pawn_key(Color::Black),
@@ -698,11 +696,6 @@ impl Snapshot {
             board.pawn_key(),
             self.pawn_key,
             "{context} changed pawn key"
-        );
-        assert_eq!(
-            board.minor_key(),
-            self.minor_key,
-            "{context} changed minor key"
         );
         assert_eq!(
             [

@@ -1,204 +1,313 @@
-//! Making and unmaking moves, the null move, and the piece and key
-//! bookkeeping they share.
+//! Allocation-free reversible state transitions.
+//!
+//! `make_move` updates physical bitboards/mailbox, computes new Zobrist keys
+//! and PSQ sums in registers, writes only cache line 0 of `states[sp + 1]`,
+//! and increments `sp`. `unmake_move` reverses only physical placement and
+//! decrements `sp` — zero state restoration copies.
 
 use super::*;
 
-/// Whether unmake's piece changes update the derived keys and the
-/// piece-square sum as make's do. Unmake restores them from its record;
-/// debug builds also recompute them and check the record against the
-/// recomputation.
-const UNMAKE_RECOMPUTES_DERIVED: bool = cfg!(debug_assertions);
+#[inline(always)]
+fn toggle_derived(
+    pawn_hash: &mut u64,
+    non_pawn_hash: &mut [u64; 2],
+    color: Color,
+    piece: Piece,
+    key: u64,
+) {
+    let pawn_mask = 0u64.wrapping_sub(u64::from(piece == Piece::Pawn));
+    *pawn_hash ^= key & pawn_mask;
+    non_pawn_hash[color as usize] ^= key & !pawn_mask;
+}
 
 impl Board {
-    /// Apply a move in-place, computing the new checker set from scratch. The
-    /// move must be legal.
     #[inline(always)]
     pub fn make_move(&mut self, mv: Move) {
         crate::diag_count!(board_make_plain_calls);
         self.make_move_inner(mv, None);
     }
 
-    /// Play `mv` when the caller ALREADY knows whether it gives check.
-    ///
-    /// `make_move` otherwise runs [`Board::calculate_checkers`] — four attack
-    /// lookups, two of them slider lookups — on every single move, and the
-    /// overwhelming majority of moves produce `EMPTY`. A caller that already
-    /// knows the answer turns the common case into a store of `EMPTY`.
-    /// Checking moves still take the exact computation, because evasion
-    /// generation needs the precise checker set.
-    ///
-    /// The hint is `debug_assert!`ed against the real computation, and
-    /// `tests/board_differential.rs` independently rebuilds `checkers` after
-    /// every make and unmake — a wrong hint fails loudly rather than
-    /// producing illegal moves.
+    #[inline(always)]
     pub fn make_move_with_check(&mut self, mv: Move, gives_check: bool) {
         crate::diag_count!(board_make_with_check_calls);
         self.make_move_inner(mv, Some(gives_check));
     }
 
+    #[inline(always)]
     fn make_move_inner(&mut self, mv: Move, check_hint: Option<bool>) {
-        let from = mv.from_sq();
-        let to = mv.to_sq();
-        let flags = mv.flags();
-        let us = self.side_to_move;
-        let them = !us;
-
-        let zob = &ZOBRIST;
-
-        let old_castling = self.castling;
-        let old_ep_sq = self.ep_sq;
-        let old_halfmove_clock = self.halfmove_clock;
-        let old_fullmove = self.fullmove;
-        let old_plies_from_null = self.plies_from_null;
-        self.plies_from_null = self.plies_from_null.saturating_add(1);
-        let old_hash = self.hash;
-        let old_checkers = self.checkers;
-        let old_pawn_hash = self.pawn_hash;
-        let old_minor_hash = self.minor_hash;
-        let old_non_pawn_hash = self.non_pawn_hash;
-        let old_psq = self.psq;
-        let mut captured = 255;
-
-        // Halfmove clock: reset on pawn move or capture; increment otherwise.
-        // We set it properly below after determining if it's a pawn move.
-
-        // Remove old EP contribution from hash
-        if self.ep_sq != 255 {
-            self.hash ^= zob.ep(Square(self.ep_sq).file());
-        }
-        self.ep_sq = 255;
-
-        debug_assert!(self.mailbox[from.index()] < 12);
-        let moving_piece = self.occupant_type(from);
-
-        if flags == QUIET {
-            // Fused ordinary relocation. `to` is empty and the piece
-            // keeps its identity, so one from/to mask and one paired key
-            // reproduce remove_piece(from) + add_piece(to) exactly.
-            self.move_piece::<true>(us, moving_piece, from, to);
-            self.hash ^= zob.piece(us, moving_piece, from) ^ zob.piece(us, moving_piece, to);
-            if moving_piece == Piece::Pawn {
-                self.halfmove_clock = 0;
-            } else {
-                self.halfmove_clock = self.halfmove_clock.saturating_add(1);
-            }
-        } else {
-            // Remove moving piece from origin
-            self.remove_piece::<true>(us, moving_piece, from);
-            self.hash ^= zob.piece(us, moving_piece, from);
-
-            // Handle en passant capture
-            if flags == EN_PASSANT {
-                let ep_cap_sq = if us == Color::White {
-                    Square(to.0 - 8)
-                } else {
-                    Square(to.0 + 8)
-                };
-                captured = encode_piece(them, Piece::Pawn);
-                self.remove_piece::<true>(them, Piece::Pawn, ep_cap_sq);
-                self.hash ^= zob.piece(them, Piece::Pawn, ep_cap_sq);
-                self.halfmove_clock = 0;
-            } else if flags == CAPTURE || flags >= PROMO_CAPTURE_KNIGHT {
-                // Regular capture (including promo-captures)
-                debug_assert!(self.mailbox[to.index()] < 12);
-                let captured_piece = self.occupant_type(to);
-                captured = encode_piece(them, captured_piece);
-                self.remove_piece::<true>(them, captured_piece, to);
-                self.hash ^= zob.piece(them, captured_piece, to);
-                self.halfmove_clock = 0;
-            } else if moving_piece == Piece::Pawn {
-                self.halfmove_clock = 0;
-            } else {
-                self.halfmove_clock = self.halfmove_clock.saturating_add(1);
-            }
-
-            // Place moving piece on destination (or promotion piece)
-            if flags >= PROMO_KNIGHT {
-                let promo = mv.promo_piece();
-                self.add_piece::<true>(us, promo, to);
-                self.hash ^= zob.piece(us, promo, to);
-            } else {
-                self.add_piece::<true>(us, moving_piece, to);
-                self.hash ^= zob.piece(us, moving_piece, to);
-            }
-        }
-
-        // Castling: move the rook as well
-        match flags {
-            CASTLE_KINGSIDE => {
-                let (rook_from, rook_to) = if us == Color::White {
-                    (Square::H1, Square::F1)
-                } else {
-                    (Square::H8, Square::F8)
-                };
-                self.remove_piece::<true>(us, Piece::Rook, rook_from);
-                self.hash ^= zob.piece(us, Piece::Rook, rook_from);
-                self.add_piece::<true>(us, Piece::Rook, rook_to);
-                self.hash ^= zob.piece(us, Piece::Rook, rook_to);
-            }
-            CASTLE_QUEENSIDE => {
-                let (rook_from, rook_to) = if us == Color::White {
-                    (Square::A1, Square::D1)
-                } else {
-                    (Square::A8, Square::D8)
-                };
-                self.remove_piece::<true>(us, Piece::Rook, rook_from);
-                self.hash ^= zob.piece(us, Piece::Rook, rook_from);
-                self.add_piece::<true>(us, Piece::Rook, rook_to);
-                self.hash ^= zob.piece(us, Piece::Rook, rook_to);
-            }
-            DOUBLE_PUSH => {
-                // Set en passant square (one step behind the destination)
-                let ep = if us == Color::White {
-                    Square(to.0 - 8)
-                } else {
-                    Square(to.0 + 8)
-                };
-                if self.legal_ep_capture_exists(them, ep) {
-                    self.ep_sq = ep.0;
-                    self.hash ^= zob.ep(ep.file());
-                }
-            }
-            _ => {}
-        }
-
-        // Update castling rights
-        let new_castling = self.castling.update(from, to);
-        if new_castling != self.castling {
-            self.hash ^= zob.castling(self.castling) ^ zob.castling(new_castling);
-            self.castling = new_castling;
-        }
-
-        // Flip side to move
-        self.hash ^= zob.side();
-        self.side_to_move = them;
-
-        // Fullmove counter
-        if us == Color::Black {
-            self.fullmove = self.fullmove.checked_add(1).unwrap_or(MAX_FULLMOVE);
+        let next_sp = self.sp + 1;
+        if next_sp >= self.states.len() {
+            self.grow_states();
         }
         #[cfg(feature = "diag")]
-        {
-            crate::diag_count!(board_history_pushes);
-            if self.history.len() == self.history.capacity() {
-                crate::diag_count!(board_history_growths);
-            }
+        crate::diag_count!(board_history_pushes);
+
+        if mv.is_normal() {
+            self.make_normal(mv, next_sp, check_hint);
+        } else {
+            self.make_special(mv, next_sp, check_hint);
         }
-        self.history.push(UnmakeInfo {
-            captured,
-            castling: old_castling,
-            ep_sq: old_ep_sq,
-            halfmove_clock: old_halfmove_clock,
-            fullmove: old_fullmove,
-            plies_from_null: old_plies_from_null,
-            hash: old_hash,
-            pawn_hash: old_pawn_hash,
-            minor_hash: old_minor_hash,
-            non_pawn_hash: old_non_pawn_hash,
-            psq: old_psq,
-            checkers: old_checkers,
-        });
-        self.checkers = match check_hint {
+    }
+
+    #[inline(always)]
+    fn make_normal(&mut self, mv: Move, next_sp: usize, check_hint: Option<bool>) {
+        let from = mv.from_sq();
+        let to = mv.to_sq();
+        let us = self.side_to_move;
+        let them = !us;
+        let zob = &ZOBRIST;
+
+        let (
+            mut hash,
+            mut pawn_hash,
+            mut non_pawn_hash,
+            mut psq,
+            old_castling,
+            old_ep_sq,
+            old_hmc,
+            old_fullmove,
+            old_pfn,
+        ) = {
+            let p = self.state();
+            (
+                p.hash,
+                p.pawn_hash,
+                p.non_pawn_hash,
+                p.psq,
+                p.castling,
+                p.ep_sq,
+                p.halfmove_clock,
+                p.fullmove,
+                p.plies_from_null,
+            )
+        };
+
+        if old_ep_sq != NO_EP {
+            hash ^= zob.ep(Square(old_ep_sq).file());
+        }
+
+        let moving_enc = self.mailbox[from.index()];
+        debug_assert!(is_color_piece(moving_enc, us));
+        let moving = piece_of_enc(moving_enc);
+        let cap_enc = self.mailbox[to.index()];
+        let from_bb = Bitboard::from(from);
+        let to_bb = Bitboard::from(to);
+        let move_bb = from_bb | to_bb;
+
+        let mut halfmove_clock;
+        if cap_enc == NO_PIECE {
+            self.mailbox[from.index()] = NO_PIECE;
+            self.mailbox[to.index()] = moving_enc;
+            self.by_type[moving as usize] ^= move_bb;
+            self.by_color[us as usize] ^= move_bb;
+            self.occupied ^= move_bb;
+            halfmove_clock = old_hmc.saturating_add(1);
+        } else {
+            debug_assert!(is_color_piece(cap_enc, them));
+            let cap_piece = piece_of_enc(cap_enc);
+            self.mailbox[from.index()] = NO_PIECE;
+            self.mailbox[to.index()] = moving_enc;
+            self.by_type[cap_piece as usize] ^= to_bb;
+            self.by_color[them as usize] ^= to_bb;
+            self.by_type[moving as usize] ^= move_bb;
+            self.by_color[us as usize] ^= move_bb;
+            self.occupied ^= from_bb;
+
+            let cap_key = zob.piece_enc(cap_enc, to);
+            hash ^= cap_key;
+            toggle_derived(&mut pawn_hash, &mut non_pawn_hash, them, cap_piece, cap_key);
+            psq.remove(them, cap_piece, to);
+            halfmove_clock = 0;
+        }
+
+        let move_key = zob.piece_enc(moving_enc, from) ^ zob.piece_enc(moving_enc, to);
+        hash ^= move_key;
+        toggle_derived(&mut pawn_hash, &mut non_pawn_hash, us, moving, move_key);
+        psq.relocate(us, moving, from, to);
+
+        let mut new_ep_sq = NO_EP;
+        if moving == Piece::Pawn {
+            halfmove_clock = 0;
+            if (from.0 ^ to.0) == 16 {
+                let ep = Square((from.0 + to.0) >> 1);
+                if self.legal_ep_capture_exists(them, ep) {
+                    new_ep_sq = ep.0;
+                    hash ^= zob.ep(ep.file());
+                }
+            }
+        } else if moving == Piece::King {
+            self.king_sq[us as usize] = to;
+        }
+
+        let new_castling = old_castling.update(from, to);
+        if new_castling != old_castling {
+            hash ^= zob.castling(old_castling) ^ zob.castling(new_castling);
+        }
+
+        hash ^= zob.side();
+        self.side_to_move = them;
+        let fullmove = old_fullmove.saturating_add(u16::from(us as u8));
+
+        let checkers = self.compute_new_checkers(check_hint, mv);
+
+        // SAFETY: `next_sp < self.states.len()` was established before entry.
+        let child = unsafe { self.states.get_unchecked_mut(next_sp) };
+        child.hash = hash;
+        child.pawn_hash = pawn_hash;
+        child.non_pawn_hash = non_pawn_hash;
+        child.psq = psq;
+        child.checkers = checkers;
+        child.plies_from_null = old_pfn.saturating_add(1);
+        child.fullmove = fullmove;
+        child.castling = new_castling;
+        child.ep_sq = new_ep_sq;
+        child.captured = cap_enc;
+        child.halfmove_clock = halfmove_clock;
+        child.cache_flags.set(0);
+        self.sp = next_sp;
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn make_special(&mut self, mv: Move, next_sp: usize, check_hint: Option<bool>) {
+        let from = mv.from_sq();
+        let to = mv.to_sq();
+        let us = self.side_to_move;
+        let them = !us;
+        let zob = &ZOBRIST;
+
+        let (
+            mut hash,
+            mut pawn_hash,
+            mut non_pawn_hash,
+            mut psq,
+            old_castling,
+            old_ep_sq,
+            old_hmc,
+            old_fullmove,
+            old_pfn,
+        ) = {
+            let p = self.state();
+            (
+                p.hash,
+                p.pawn_hash,
+                p.non_pawn_hash,
+                p.psq,
+                p.castling,
+                p.ep_sq,
+                p.halfmove_clock,
+                p.fullmove,
+                p.plies_from_null,
+            )
+        };
+
+        if old_ep_sq != NO_EP {
+            hash ^= zob.ep(Square(old_ep_sq).file());
+        }
+
+        let (captured, halfmove_clock) = match mv.kind() {
+            MoveKind::Promotion => {
+                let cap_enc = self.mailbox[to.index()];
+                if cap_enc != NO_PIECE {
+                    debug_assert!(is_color_piece(cap_enc, them));
+                    let cap_piece = piece_of_enc(cap_enc);
+                    self.remove_physical(them, cap_piece, to);
+                    let cap_key = zob.piece(them, cap_piece, to);
+                    hash ^= cap_key;
+                    toggle_derived(&mut pawn_hash, &mut non_pawn_hash, them, cap_piece, cap_key);
+                    psq.remove(them, cap_piece, to);
+                }
+                self.remove_physical(us, Piece::Pawn, from);
+                let pawn_key = zob.piece(us, Piece::Pawn, from);
+                hash ^= pawn_key;
+                pawn_hash ^= pawn_key;
+                psq.remove(us, Piece::Pawn, from);
+
+                let promo = mv.promo_piece();
+                self.add_physical(us, promo, to);
+                let promo_key = zob.piece(us, promo, to);
+                hash ^= promo_key;
+                non_pawn_hash[us as usize] ^= promo_key;
+                psq.add(us, promo, to);
+                (cap_enc, 0)
+            }
+            MoveKind::EnPassant => {
+                let cap_sq = if us == Color::White {
+                    Square(to.0 - 8)
+                } else {
+                    Square(to.0 + 8)
+                };
+                self.remove_physical(them, Piece::Pawn, cap_sq);
+                let cap_key = zob.piece(them, Piece::Pawn, cap_sq);
+                hash ^= cap_key;
+                pawn_hash ^= cap_key;
+                psq.remove(them, Piece::Pawn, cap_sq);
+
+                let moving_enc = encode_piece(us, Piece::Pawn);
+                self.move_physical(us, Piece::Pawn, moving_enc, from, to);
+                let move_key = zob.piece(us, Piece::Pawn, from) ^ zob.piece(us, Piece::Pawn, to);
+                hash ^= move_key;
+                pawn_hash ^= move_key;
+                psq.relocate(us, Piece::Pawn, from, to);
+                (encode_piece(them, Piece::Pawn), 0)
+            }
+            MoveKind::Castling => {
+                let king_enc = encode_piece(us, Piece::King);
+                self.move_physical(us, Piece::King, king_enc, from, to);
+                self.king_sq[us as usize] = to;
+                let k_key = zob.piece(us, Piece::King, from) ^ zob.piece(us, Piece::King, to);
+                hash ^= k_key;
+                non_pawn_hash[us as usize] ^= k_key;
+                psq.relocate(us, Piece::King, from, to);
+
+                let (rook_from, rook_to) = castling_rook_squares(to);
+                let rook_enc = encode_piece(us, Piece::Rook);
+                self.move_physical(us, Piece::Rook, rook_enc, rook_from, rook_to);
+                let r_key =
+                    zob.piece(us, Piece::Rook, rook_from) ^ zob.piece(us, Piece::Rook, rook_to);
+                hash ^= r_key;
+                non_pawn_hash[us as usize] ^= r_key;
+                psq.relocate(us, Piece::Rook, rook_from, rook_to);
+                (NO_PIECE, old_hmc.saturating_add(1))
+            }
+            MoveKind::Normal => unreachable!(),
+        };
+
+        let new_castling = old_castling.update(from, to);
+        if new_castling != old_castling {
+            hash ^= zob.castling(old_castling) ^ zob.castling(new_castling);
+        }
+
+        hash ^= zob.side();
+        self.side_to_move = them;
+        let fullmove = if us == Color::Black {
+            old_fullmove.saturating_add(1)
+        } else {
+            old_fullmove
+        };
+
+        let checkers = self.compute_new_checkers(check_hint, mv);
+
+        // SAFETY: `next_sp < self.states.len()` was established before entry.
+        let child = unsafe { self.states.get_unchecked_mut(next_sp) };
+        child.hash = hash;
+        child.pawn_hash = pawn_hash;
+        child.non_pawn_hash = non_pawn_hash;
+        child.psq = psq;
+        child.checkers = checkers;
+        child.plies_from_null = old_pfn.saturating_add(1);
+        child.fullmove = fullmove;
+        child.castling = new_castling;
+        child.ep_sq = NO_EP;
+        child.captured = captured;
+        child.halfmove_clock = halfmove_clock;
+        child.cache_flags.set(0);
+        self.sp = next_sp;
+    }
+
+    #[inline(always)]
+    fn compute_new_checkers(&self, check_hint: Option<bool>, mv: Move) -> Bitboard {
+        match check_hint {
             Some(false) => {
                 debug_assert!(
                     self.calculate_checkers().is_empty(),
@@ -209,260 +318,226 @@ impl Board {
             hint => {
                 let checkers = self.calculate_checkers();
                 debug_assert!(
-                    hint != Some(true) || !checkers.is_empty(),
+                    hint != Some(true) || checkers.any(),
                     "check hint claimed check, but {mv} does not give check"
                 );
                 checkers
             }
-        };
+        }
+    }
+
+    #[inline(always)]
+    pub fn unmake_move(&mut self, mv: Move) {
+        crate::diag_count!(board_unmake_calls);
+        debug_assert!(self.sp > 0, "unmake_move with empty history");
+
+        if mv.is_normal() {
+            let captured = self.state().captured;
+            let us = !self.side_to_move;
+            self.side_to_move = us;
+            let from = mv.from_sq();
+            let to = mv.to_sq();
+            let from_bb = Bitboard::from(from);
+            let to_bb = Bitboard::from(to);
+            let move_bb = from_bb | to_bb;
+
+            let moving_enc = self.mailbox[to.index()];
+            debug_assert!(is_color_piece(moving_enc, us));
+            let moving = piece_of_enc(moving_enc);
+            self.mailbox[from.index()] = moving_enc;
+            self.by_type[moving as usize] ^= move_bb;
+            self.by_color[us as usize] ^= move_bb;
+            if moving == Piece::King {
+                self.king_sq[us as usize] = from;
+            }
+            if captured == NO_PIECE {
+                self.mailbox[to.index()] = NO_PIECE;
+                self.occupied ^= move_bb;
+            } else {
+                let them = !us;
+                debug_assert!(is_color_piece(captured, them));
+                self.mailbox[to.index()] = captured;
+                self.by_type[piece_of_enc(captured) as usize] ^= to_bb;
+                self.by_color[them as usize] ^= to_bb;
+                self.occupied ^= from_bb;
+            }
+            self.sp -= 1;
+        } else {
+            self.unmake_special(mv);
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn unmake_special(&mut self, mv: Move) {
+        let captured = self.state().captured;
+        let us = !self.side_to_move;
+        let them = !us;
+        self.side_to_move = us;
+        let from = mv.from_sq();
+        let to = mv.to_sq();
+
+        match mv.kind() {
+            MoveKind::Promotion => {
+                self.remove_physical(us, mv.promo_piece(), to);
+                self.add_physical(us, Piece::Pawn, from);
+                if captured != NO_PIECE {
+                    self.add_physical(them, piece_of_enc(captured), to);
+                }
+            }
+            MoveKind::EnPassant => {
+                let moving_enc = encode_piece(us, Piece::Pawn);
+                self.move_physical(us, Piece::Pawn, moving_enc, to, from);
+                let cap_sq = if us == Color::White {
+                    Square(to.0 - 8)
+                } else {
+                    Square(to.0 + 8)
+                };
+                self.add_physical(them, Piece::Pawn, cap_sq);
+            }
+            MoveKind::Castling => {
+                let king_enc = encode_piece(us, Piece::King);
+                self.move_physical(us, Piece::King, king_enc, to, from);
+                self.king_sq[us as usize] = from;
+                let (rook_from, rook_to) = castling_rook_squares(to);
+                let rook_enc = encode_piece(us, Piece::Rook);
+                self.move_physical(us, Piece::Rook, rook_enc, rook_to, rook_from);
+            }
+            MoveKind::Normal => unreachable!(),
+        }
+        self.sp -= 1;
     }
 
     pub fn make_null_move(&mut self) {
         crate::diag_count!(board_make_null_calls);
         debug_assert!(!self.is_in_check(), "null move while in check");
-        let old_castling = self.castling;
-        let old_ep_sq = self.ep_sq;
-        let old_halfmove_clock = self.halfmove_clock;
-        let old_fullmove = self.fullmove;
-        let old_plies_from_null = self.plies_from_null;
-        self.plies_from_null = 0;
-        let old_hash = self.hash;
-        let old_checkers = self.checkers;
 
-        if self.ep_sq != 255 {
-            self.hash ^= ZOBRIST.ep(Square(self.ep_sq).file());
-            self.ep_sq = 255;
+        let next_sp = self.sp + 1;
+        if next_sp >= self.states.len() {
+            self.grow_states();
         }
-        if self.side_to_move == Color::Black {
-            self.fullmove = self.fullmove.checked_add(1).unwrap_or(MAX_FULLMOVE);
-        }
-        self.halfmove_clock = self.halfmove_clock.saturating_add(1);
-        self.side_to_move = !self.side_to_move;
-        self.hash ^= ZOBRIST.side();
         #[cfg(feature = "diag")]
-        {
-            crate::diag_count!(board_history_pushes);
-            if self.history.len() == self.history.capacity() {
-                crate::diag_count!(board_history_growths);
-            }
+        crate::diag_count!(board_history_pushes);
+
+        let (mut hash, pawn_hash, non_pawn_hash, psq, castling, old_ep_sq, hmc, old_fullmove) = {
+            let p = self.state();
+            (
+                p.hash,
+                p.pawn_hash,
+                p.non_pawn_hash,
+                p.psq,
+                p.castling,
+                p.ep_sq,
+                p.halfmove_clock,
+                p.fullmove,
+            )
+        };
+
+        if old_ep_sq != NO_EP {
+            hash ^= ZOBRIST.ep(Square(old_ep_sq).file());
         }
-        self.history.push(UnmakeInfo {
-            captured: NO_PIECE,
-            castling: old_castling,
-            ep_sq: old_ep_sq,
-            halfmove_clock: old_halfmove_clock,
-            fullmove: old_fullmove,
-            plies_from_null: old_plies_from_null,
-            hash: old_hash,
-            pawn_hash: self.pawn_hash,
-            minor_hash: self.minor_hash,
-            non_pawn_hash: self.non_pawn_hash,
-            psq: self.psq,
-            checkers: old_checkers,
-        });
-        self.checkers = Bitboard::EMPTY;
+        let fullmove = if self.side_to_move == Color::Black {
+            old_fullmove.saturating_add(1)
+        } else {
+            old_fullmove
+        };
+        hash ^= ZOBRIST.side();
+        self.side_to_move = !self.side_to_move;
+
+        // SAFETY: `next_sp < self.states.len()` was established above.
+        let child = unsafe { self.states.get_unchecked_mut(next_sp) };
+        child.hash = hash;
+        child.pawn_hash = pawn_hash;
+        child.non_pawn_hash = non_pawn_hash;
+        child.psq = psq;
+        child.checkers = Bitboard::EMPTY;
+        child.plies_from_null = 0;
+        child.fullmove = fullmove;
+        child.castling = castling;
+        child.ep_sq = NO_EP;
+        child.captured = NO_PIECE;
+        child.halfmove_clock = hmc.saturating_add(1);
+        child.cache_flags.set(0);
+        self.sp = next_sp;
     }
 
+    #[inline(always)]
     pub fn unmake_null_move(&mut self) {
         crate::diag_count!(board_unmake_null_calls);
-        let info = self
-            .history
-            .pop()
-            .expect("unmake_null_move with empty history");
-        debug_assert_eq!(info.captured, NO_PIECE);
+        debug_assert!(self.sp > 0, "unmake_null_move with empty history");
+        debug_assert_eq!(self.state().captured, NO_PIECE);
         self.side_to_move = !self.side_to_move;
-        self.castling = info.castling;
-        self.ep_sq = info.ep_sq;
-        self.halfmove_clock = info.halfmove_clock;
-        self.fullmove = info.fullmove;
-        self.plies_from_null = info.plies_from_null;
-        self.hash = info.hash;
-        self.checkers = info.checkers;
+        self.sp -= 1;
     }
 
-    /// Undo the last move.
+    // -----------------------------------------------------------------------
+    // Physical placement helpers
+    // -----------------------------------------------------------------------
+
     #[inline(always)]
-    pub fn unmake_move(&mut self, mv: Move) {
-        crate::diag_count!(board_unmake_calls);
-        let info = self.history.pop().expect("unmake_move with empty history");
-
-        let from = mv.from_sq();
-        let to = mv.to_sq();
-        let flags = mv.flags();
-
-        // Restore side to move (it was flipped by make_move)
-        self.side_to_move = !self.side_to_move;
-        let us = self.side_to_move;
-
-        // Restore state fields
-        self.castling = info.castling;
-        self.ep_sq = info.ep_sq;
-        self.halfmove_clock = info.halfmove_clock;
-        self.fullmove = info.fullmove;
-        self.plies_from_null = info.plies_from_null;
-        self.hash = info.hash;
-        self.checkers = info.checkers;
-
-        // Move the piece back from `to` to `from`
-        if flags == QUIET {
-            // Fused ordinary relocation; mirrors the make-side path.
-            debug_assert!(self.mailbox[to.index()] < 12);
-            let p = self.occupant_type(to);
-            self.move_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, p, to, from);
-        } else {
-            let moved_piece = if flags >= PROMO_KNIGHT {
-                // Promotion: remove the promo piece, restore a pawn
-                let promo = mv.promo_piece();
-                self.remove_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, promo, to);
-                Piece::Pawn
-            } else {
-                debug_assert!(self.mailbox[to.index()] < 12);
-                let p = self.occupant_type(to);
-                self.remove_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, p, to);
-                p
-            };
-
-            self.add_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, moved_piece, from);
-        }
-
-        // Restore captured piece
-        if info.captured != 255 {
-            let cap_color = if info.captured < 6 {
-                Color::White
-            } else {
-                Color::Black
-            };
-            let cap_piece = PIECE_FROM_ENCODED[info.captured as usize];
-            let cap_sq = if flags == EN_PASSANT {
-                if us == Color::White {
-                    Square(to.0 - 8)
-                } else {
-                    Square(to.0 + 8)
-                }
-            } else {
-                to
-            };
-            self.add_piece::<UNMAKE_RECOMPUTES_DERIVED>(cap_color, cap_piece, cap_sq);
-        }
-
-        // Undo castling rook move
-        match flags {
-            CASTLE_KINGSIDE => {
-                let (rook_from, rook_to) = if us == Color::White {
-                    (Square::H1, Square::F1)
-                } else {
-                    (Square::H8, Square::F8)
-                };
-                self.remove_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, Piece::Rook, rook_to);
-                self.add_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, Piece::Rook, rook_from);
-            }
-            CASTLE_QUEENSIDE => {
-                let (rook_from, rook_to) = if us == Color::White {
-                    (Square::A1, Square::D1)
-                } else {
-                    (Square::A8, Square::D8)
-                };
-                self.remove_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, Piece::Rook, rook_to);
-                self.add_piece::<UNMAKE_RECOMPUTES_DERIVED>(us, Piece::Rook, rook_from);
-            }
-            _ => {}
-        }
-
-        debug_assert!(
-            self.pawn_hash == info.pawn_hash
-                && self.minor_hash == info.minor_hash
-                && self.non_pawn_hash == info.non_pawn_hash
-                && self.psq == info.psq,
-            "unmake of {mv}: the recomputed derived values differ from the undo record's"
-        );
-        self.pawn_hash = info.pawn_hash;
-        self.minor_hash = info.minor_hash;
-        self.non_pawn_hash = info.non_pawn_hash;
-        self.psq = info.psq;
-    }
-
-    /// Toggle `key` into the pawn, minor-piece and non-pawn keys a piece of
-    /// type `piece` belongs to. A mask per type, not a branch: the moving
-    /// piece's type is as unpredictable as the move.
-    #[inline(always)]
-    fn toggle_derived_keys(&mut self, color: Color, piece: Piece, key: u64) {
-        let [pawn, minor, non_pawn] = DERIVED_KEY_MASKS[piece as usize];
-        self.pawn_hash ^= key & pawn;
-        self.minor_hash ^= key & minor;
-        self.non_pawn_hash[color as usize] ^= key & non_pawn;
-    }
-
-    /// Place a piece; `DERIVED` updates the derived keys and the piece-square
-    /// sum too.
-    #[inline(always)]
-    pub(super) fn add_piece<const DERIVED: bool>(
-        &mut self,
-        color: Color,
-        piece: Piece,
-        sq: Square,
-    ) {
+    pub(super) fn add_physical(&mut self, color: Color, piece: Piece, sq: Square) {
         let bb = Bitboard::from(sq);
         self.mailbox[sq.index()] = encode_piece(color, piece);
-        self.pieces[color as usize * 6 + piece as usize] |= bb;
-        self.occupancy[color as usize] |= bb;
-        self.all_occ |= bb;
-        if DERIVED {
-            let piece_key = ZOBRIST.piece(color, piece, sq);
-            self.toggle_derived_keys(color, piece, piece_key);
-            self.psq.add(color, piece, sq);
-        }
+        self.by_type[piece as usize] |= bb;
+        self.by_color[color as usize] |= bb;
+        self.occupied |= bb;
     }
 
-    /// Fused ordinary relocation of `piece` from `from` to `to`.
-    ///
-    /// Only valid when `to` is empty and the piece keeps its identity, i.e. for
-    /// `QUIET` moves. The combined from/to mask and paired key are exactly the
-    /// XOR of [`Board::remove_piece`] and [`Board::add_piece`].
     #[inline(always)]
-    fn move_piece<const DERIVED: bool>(
-        &mut self,
-        color: Color,
-        piece: Piece,
-        from: Square,
-        to: Square,
-    ) {
-        debug_assert!(self.mailbox[to.index()] == NO_PIECE);
-        debug_assert!(from != to);
-        let mask = Bitboard::from(from) | Bitboard::from(to);
-        self.mailbox[from.index()] = NO_PIECE;
-        self.mailbox[to.index()] = encode_piece(color, piece);
-        self.pieces[color as usize * 6 + piece as usize] ^= mask;
-        self.occupancy[color as usize] ^= mask;
-        self.all_occ ^= mask;
-        if DERIVED {
-            let key = ZOBRIST.piece(color, piece, from) ^ ZOBRIST.piece(color, piece, to);
-            self.toggle_derived_keys(color, piece, key);
-            self.psq.relocate(color, piece, from, to);
-        }
-    }
-
-    /// Lift a piece; `DERIVED` updates the derived keys and the piece-square
-    /// sum too.
-    #[inline(always)]
-    fn remove_piece<const DERIVED: bool>(&mut self, color: Color, piece: Piece, sq: Square) {
+    pub(super) fn remove_physical(&mut self, color: Color, piece: Piece, sq: Square) {
         let bb = Bitboard::from(sq);
         self.mailbox[sq.index()] = NO_PIECE;
-        self.pieces[color as usize * 6 + piece as usize] ^= bb;
-        self.occupancy[color as usize] ^= bb;
-        self.all_occ ^= bb;
-        if DERIVED {
-            let piece_key = ZOBRIST.piece(color, piece, sq);
-            self.toggle_derived_keys(color, piece, piece_key);
-            self.psq.remove(color, piece, sq);
-        }
+        self.by_type[piece as usize] ^= bb;
+        self.by_color[color as usize] ^= bb;
+        self.occupied ^= bb;
     }
 
-    /// The type of the piece on `sq`, which must be occupied: debug builds
-    /// check it, and a release read of an empty square yields some type.
+    #[inline(always)]
+    fn move_physical(&mut self, color: Color, piece: Piece, encoded: u8, from: Square, to: Square) {
+        debug_assert_eq!(self.mailbox[to.index()], NO_PIECE);
+        debug_assert_ne!(from, to);
+        let mask = Bitboard::from(from) | Bitboard::from(to);
+        self.mailbox[from.index()] = NO_PIECE;
+        self.mailbox[to.index()] = encoded;
+        self.by_type[piece as usize] ^= mask;
+        self.by_color[color as usize] ^= mask;
+        self.occupied ^= mask;
+    }
+
+    #[inline(always)]
+    pub(super) fn add_piece_setup(&mut self, color: Color, piece: Piece, sq: Square) {
+        self.add_physical(color, piece, sq);
+        if piece == Piece::King {
+            self.king_sq[color as usize] = sq;
+        }
+        let piece_key = ZOBRIST.piece(color, piece, sq);
+        let st = self.state_mut();
+        st.hash ^= piece_key;
+        toggle_derived(
+            &mut st.pawn_hash,
+            &mut st.non_pawn_hash,
+            color,
+            piece,
+            piece_key,
+        );
+        st.psq.add(color, piece, sq);
+    }
+
     #[inline(always)]
     pub(super) fn occupant_type(&self, sq: Square) -> Piece {
-        debug_assert!(self.mailbox[sq.index()] < 12);
-        // `& 15` into the padded 16-entry table — check elided, no unsafe.
-        PIECE_FROM_ENCODED[self.mailbox[sq.index()] as usize & 15]
+        let enc = self.mailbox[sq.index()];
+        debug_assert_ne!(enc, NO_PIECE, "occupant_type called on empty square {sq}");
+        piece_of_enc(enc)
+    }
+}
+
+#[inline(always)]
+pub(super) const fn castling_rook_squares(king_to: Square) -> (Square, Square) {
+    match king_to.0 {
+        6 => (Square::H1, Square::F1),  // G1
+        2 => (Square::A1, Square::D1),  // C1
+        62 => (Square::H8, Square::F8), // G8
+        58 => (Square::A8, Square::D8), // C8
+        _ => (Square::A1, Square::A1),
     }
 }
