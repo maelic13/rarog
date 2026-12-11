@@ -7,6 +7,9 @@
 /// load first.
 use crate::infra;
 
+#[cfg(all(rarog_pext, target_arch = "x86_64"))]
+mod pin_xrays;
+
 use super::bitboard::Bitboard;
 use super::piece::Color;
 use super::square::Square;

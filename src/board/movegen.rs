@@ -908,11 +908,17 @@ fn gen_castling<S: MoveSink>(
 fn compute_pinned(board: &Board, king_sq: Square, us: Color, them: Color) -> Bitboard {
     crate::diag_count!(board_compute_pinned_calls);
     let our_occ = board.color_occ(us);
+    #[cfg(all(rarog_pext, target_arch = "x86_64"))]
+    let occ = board.occupied();
     let atk = &ATTACKS;
     let mut pinned = Bitboard::EMPTY;
 
     // X-ray diagonal: see through our own pieces to find diagonal pinners
+    #[cfg(all(rarog_pext, target_arch = "x86_64"))]
+    let xray_bishop = atk.bishop_pin_xrays(king_sq, occ);
+    #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
     let bishop_vision = atk.bishop(king_sq, board.occupied());
+    #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
     let xray_bishop = atk.bishop(king_sq, board.occupied() ^ (bishop_vision & our_occ));
     let diag_pinners =
         (board.pieces(them, Piece::Bishop) | board.pieces(them, Piece::Queen)) & xray_bishop;
@@ -921,13 +927,23 @@ fn compute_pinned(board: &Board, king_sq: Square, us: Color, them: Color) -> Bit
         let pinner_sq = diag_pinners.pop_lsb();
         let ray = between(king_sq, pinner_sq);
         let blockers = ray & our_occ;
+        #[cfg(all(rarog_pext, target_arch = "x86_64"))]
+        {
+            debug_assert!((ray & occ).count() == 1);
+            pinned |= blockers;
+        }
+        #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
         if blockers.any() && !blockers.more_than_one() {
             pinned |= blockers;
         }
     }
 
     // X-ray orthogonal: see through our own pieces to find orthogonal pinners
+    #[cfg(all(rarog_pext, target_arch = "x86_64"))]
+    let xray_rook = atk.rook_pin_xrays(king_sq, occ);
+    #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
     let rook_vision = atk.rook(king_sq, board.occupied());
+    #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
     let xray_rook = atk.rook(king_sq, board.occupied() ^ (rook_vision & our_occ));
     let ortho_pinners =
         (board.pieces(them, Piece::Rook) | board.pieces(them, Piece::Queen)) & xray_rook;
@@ -936,6 +952,12 @@ fn compute_pinned(board: &Board, king_sq: Square, us: Color, them: Color) -> Bit
         let pinner_sq = ortho_pinners.pop_lsb();
         let ray = between(king_sq, pinner_sq);
         let blockers = ray & our_occ;
+        #[cfg(all(rarog_pext, target_arch = "x86_64"))]
+        {
+            debug_assert!((ray & occ).count() == 1);
+            pinned |= blockers;
+        }
+        #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
         if blockers.any() && !blockers.more_than_one() {
             pinned |= blockers;
         }
