@@ -52,6 +52,19 @@ the measured cohort and preparation off the timing host during timed runs.
 | Assign capture flags by target group | Most ordinary destinations in the common corpus are quiet. Use one flag for a group of all quiet or all capture targets and the exact per-target encoding for mixed groups. | Preserve flag bits and every move's order. Verify against color specialization and ordered list writes independently before combining changes. |
 | Pack derived key updates into four lanes | Store the pawn, minor and two non-pawn keys together. Capture updates can apply both masked deltas and write the lanes once while undo keeps its exact saved keys. | Check key and HCE state restoration. Inspect generated code for combined loads and stores, and retain the layout only if the mutation gain survives the full trace. |
 | Skip empty attacking slider families | The attacked-square predicate can skip an attack lookup when the relevant enemy bishops, rooks and queens are all absent. This should help sparse positions and costs an extra condition in populated ones. | Measure generation, king legality and SEE in isolation and across the full native replay. Require exact predicates after virtual captures. |
+| Count legal leaf targets | Bulk perft needs the number of legal moves at the final level. Count ordinary target sets directly while retaining individual treatment for king safety, promotion and other specials. | Match every perft root and start-position perft, and verify that the move-producing paths preserve order and throughput. |
+| Emit directly from compact slider rays | Keep qualifying rook and bishop destinations in their packed PEXT-indexed ray mask. Compare scalar emission and SSSE3 batching against the same packed table with PDEP reconstruction. | Cover ordered flags and destination codes, sparse and mixed masks, and storage near the list limit. Check complete replay, warm and cold generation, and portable fallback. |
+| Pack batches of knight moves | A qualifying same-flag knight group can extract at most eight candidate lanes and shuffle pre-encoded words into ascending destination order. The scratch tables add 5 KiB. | Check all source squares, sparse and mixed groups, bounded tail writes and ordered replay. Measure full and quiet stages alongside the scalar list. |
+| Write a legal list through a local cursor | Remove the per-move release bounds branch. The 256-entry physical index is masked, the actual length remains local, and an invalid length fails before publication. | Match complete ordered output and exercise capacity and overflow. Compare with the checked baseline and per-target batching on full and staged controls. |
+| Narrow capture pawn sources | Use backward pawn shifts from legal target and en-passant masks so the staged generator walks only pawns with a possible capture. Keep source and destination visitation order. | Require exact ordered real-search replay and special-move checks. Look for an effect on tactical generation with neutral quiet generation. |
+| Inline ordinary pawn captures | In the cold full-generator executable, Rarog calls a promotion helper from both pawn capture loops. Manta emits ordinary captures inline. Let the compiler specialize on each known capture or quiet flag. | Check the emitted code and match move order. Measure full generation after a transition and native staged captures. |
+| Hoist non-pawn destination masks | Intersect legal check targets and the stage occupancy mask once before scanning knights and sliders, as in Manta. | Verify every move and flag, then test full, quiet and staged timings against the matching binary. |
+| Dispatch the three slider loops on any slider pin | Only 10 of the 512 roots contain a pinned friendly slider. One guard can select loops without individual pin branches while preserving bishops, rooks and queens in the original order. | Test the mixed fallback on pinned corpus positions, require exact ordered replay, and time the full and quiet stages alongside actual search replay. |
+| Skip SEE recapture king queries on untouched rays | On a previously safe nonmoving king, a recapture can only expose a new attacker by removing a blocker from one of that king's empty-board rays. Use the original occupancy and walk the exact fallback whenever that proof is unavailable. | Assert each shortcut against the reference, match the ordered replay and legal-recapture tests, and retime capture/quiet threshold SEE separately. |
+| Store reversible state by child ply | A history entry contains the current keys, checker set and scalar state. Pop to expose the parent instead of storing those fields back into the physical board. Reads now depend on the current stack index. | Validate board initialization, clone reserve, all move categories, exact repetition and null semantics. Check isolated mutation, loaded generation, exact native replay and plain search together. |
+| Decode the one-byte mailbox directly | With role in the low three bits and color in bit three, an exhaustive enum match may eliminate the dependent type-table load. Color and type remain independently available from the mailbox. | Confirm code generation and preserve capture undo and every legality decision. Time make/unmake, TT validation and SEE against the software fallback. |
+| Isolate auxiliary key and PSQ transition cost | Diagnose the extra work in Rarog's native transition by omitting the minor and non-pawn keys and the incremental piece-square total. Preserve the pawn and full keys and all physical and rule state. The scratch engine executable is disabled. | Compare the transition-only common workload with a same-binary control. Verify that every physical state and principal key is unchanged. Use the result for cost attribution only. |
+| Prebias each PEXT subtable address | The Rarog generator disassembly shows a dependent add after PEXT. Manta loads the subtable pointer before PEXT and uses it as the indexed-load base. Keep the existing attack payload and change only lookup addressing. | Check the emitted address calculation, pass exact ordered and cross-backend output, and measure mutation with both warm and cold generation. |
 
 Test each mechanism separately before combining it. Recheck changes against
 the original board and the preceding winner. Use the actual search trace and
@@ -191,3 +204,132 @@ the recorded mix. Static sniper pins remain a candidate for the generator
 screen. Its total replay change is smaller than the control's median
 difference. The separate search candidate that reuses already prepared
 checker masks tests a different source of work reduction and stays open.
+
+## Cold child comparison
+
+The shared file selects 509 parent moves and four distinct legal replies
+per child. Each adapter verified the same move sequence, reply verdicts
+and digests. Native make and undo are always timed. The three timed modes
+use zero, one or four gives-check queries on the newly created child.
+Localized background load interrupted the CPU 14 run. A separate
+20-second idle probe selected CPU 18 with sibling 19. Each value below
+is a median across four matched pairs in the replacement session, in
+nanoseconds per parent transition.
+
+| Engine | Mutation | Mutation and first check | Mutation and four checks |
+|---|---:|---:|---:|
+| Rarog original | 19.136 | 20.637 | 49.610 |
+| Rarog rewrite | 18.021 | 19.556 | 30.556 |
+| Manta | 13.079 | 17.405 | 25.216 |
+| Basilisk | 18.205 | 20.678 | 37.980 |
+| Stockfish 11 | 25.377 | 27.084 | 32.733 |
+| Stockfish 16 HCE | 22.969 | 24.135 | 29.169 |
+| Rarog original A/A copy | 19.299 | 20.943 | 50.308 |
+
+Manta's first query charges more work after the transition, consistent
+with its lazy check cache. Its compound elapsed time still leads. Both
+Stockfish versions pay for their eager check information during make.
+These compound measurements keep producer work in the comparison.
+
+The generation variant uses the same fresh child positions and validates
+14,514 full legal moves, partitioned into 1,105 tactical moves and 13,409
+quiets by two external references.
+
+| Engine | Mutation | Mutation and legal generation | Mutation and both stage lists |
+|---|---:|---:|---:|
+| Rarog original | 19.294 | 73.159 | 81.989 |
+| Rarog rewrite | 17.883 | 76.484 | 84.278 |
+| Manta | 13.221 | 47.054 | 55.597 |
+| Rarog original A/A copy | 18.982 | 72.931 | 80.825 |
+
+Manta's generation advantage persisted on newly created positions. The
+median elapsed increments over mutation alone were 33.83 and 42.43 ns
+for Manta, and 58.60 and 66.21 ns for the Rarog rewrite. The rewrite
+was slower than original Rarog on all four pairs in both generation
+compounds. The paired medians were +4.84% for full generation and +3.89%
+for staged generation. The patch changes no generator logic, so a
+specific generator mechanism is still unproven for that regression.
+Both generation comparisons and their A/A also passed the 12% package
+sensitivity threshold.
+
+## First paired Rust generation screen
+
+Four CPU18 pairs per arm with an unchanged executable as control. Entries
+are paired percentage changes in elapsed time from the unchanged control.
+Negative values are faster. Raw positions and move counts matched before
+timing, and the complete ordered D9 replay passed for each arm.
+
+| Candidate | Full legal | Captures | Quiets | Staged |
+|---|---:|---:|---:|---:|
+| Scalar batches | −9.22% | +0.54% | −17.94% | −5.14% |
+| Two-move batches | −7.27% | +1.20% | −18.23% | −10.01% |
+| Color specialization and common mask | −3.61% | +3.72% | −8.73% | −4.23% |
+| Lazy pin cache | −2.67% | −21.35% | −10.32% | −4.65% |
+| Static pin snipers | −4.56% | −17.68% | −2.00% | +7.32% |
+| Six shared type boards | −2.58% | −4.99% | +0.32% | +4.00% |
+| Branchless capture flag loop | +3.28% | −0.63% | +0.91% | +0.23% |
+| Identical executable copy | +0.43% | +0.36% | +0.30% | +0.34% |
+
+Both batching variants reduced legal and quiet time in all four pairs.
+Two-move batches cut staged time by 7.48% to 13.61% across the pairs.
+The legal result for color specialization crossed zero. The warmed pin
+cache and static snipers both helped the capture column, so tracing when
+pins are shared and invalidated determines whether either result survives
+actual nodes. Run cold transitions and native replay before selecting an
+implementation or claiming a total speedup.
+
+## First paired Rust query screen
+
+The warmed check cache measured 2.793 ns versus 5.360 ns across the
+unchanged control runs. In its own four pairs, elapsed time fell 47.98%
+with a range of 46.66% to 48.49%. Measure the first and fourth queries
+after a move to charge cache production and compare with caller-owned
+check masks. The separate eager check-rewrite candidate increased time
+18.66%.
+
+The targeted TT legality path fell from 6.387 to 5.648 ns in the
+aggregated table, with a paired median of −11.15% and a range from
+−12.58% to −6.49%. The native result is comparable within this experiment
+because every arm produced the same 28,170-query result checksum
+`39a1586a440b551a`; the cross-engine inputs have different encodings and
+validation policies. The identical-binary contrast ranged from −10.29%
+to +5.45%, so confirm the candidate on ordered native replay.
+
+The packed u16 table with PDEP reconstruction increased `gives_check`
+time 8.30% in the four paired rounds. Capture and quiet SEE variants in
+this screen showed no repeatable gain beyond the corresponding
+identical-binary ranges. The cold and native confirmations remain open.
+
+## First paired Rust mutation screen
+
+Four CPU18 pairs ran per arm except for lazy pins, which completed two
+before the retry limit. Outlining rare moves had a −3.29% paired median
+on make/unmake (−4.60% to +0.44%) and increased staged generation by
+2.96% in the same campaign. Derived-key lanes had a −0.19% mutation
+median. Six type boards and packed PEXT reconstruction showed mixed
+mutation results and increased staged generation by 4.01% and 4.18%.
+
+The warmed check cache charged +3.03% during mutation and +10.77% in the
+staged column. Its large isolated warm query gain needs a cold compound
+and meaningful query frequency to justify carrying it in the board.
+The identical-binary medians were +0.44% for mutation and −0.19% for
+staged generation. These screens do not qualify a faster transition.
+
+## Stockfish move-counter attribution
+
+The scratch Stockfish ablations remove only the relaxed node-counter
+increment in `Position::do_move`. The paired preflights matched before
+timing. Other state production, including the eager pin and check setup,
+is retained.
+
+| Board transition | Native ns | Counter omitted ns | Paired elapsed change | Pairs |
+|---|---:|---:|---:|---:|
+| Stockfish 11 | 22.601 | 20.196 | −10.55% | 4 |
+| Stockfish 16 HCE | 22.206 | 20.423 | −7.92% | 4 |
+
+The direct native medians include the matching identical-binary arms.
+Stockfish 11's four A/A pairs had a −2.15% median. Stockfish 16's A/A
+reached only two pairs before the load retry limit, at −2.52% and +4.44%,
+so retain that caveat and the four actual ablation pairs separately.
+These are board-only price estimates. The whole-engine runs retain the
+shipping increments and normal search bookkeeping.
