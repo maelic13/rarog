@@ -7,12 +7,18 @@ use super::{
 
 static BISHOP_RAYS: [u64; 64] = full_rays(false);
 static ROOK_RAYS: [u64; 64] = full_rays(true);
-static BISHOP_XRAYS: [u16; BISHOP_TABLE_SIZE] = build(&ATTACKS.bishop, &BISHOP_RAYS, false);
-#[allow(
-    long_running_const_eval,
-    reason = "enumerates the fixed 102,400 rook PEXT entries"
-)]
-static ROOK_XRAYS: [u16; ROOK_TABLE_SIZE] = build(&ATTACKS.rook, &ROOK_RAYS, true);
+static BISHOP_XRAYS: [u16; BISHOP_TABLE_SIZE] = build(&ATTACKS.bishop, &BISHOP_RAYS, false, 0, 64);
+const ROOK_CHUNK_LEN: usize = ROOK_TABLE_SIZE / 5;
+
+// Every chunk is a contiguous run of the original offsets. Separate const
+// evaluations keep each run within the compiler's evaluation budget.
+static ROOK_XRAYS: [[u16; ROOK_CHUNK_LEN]; 5] = [
+    const { build(&ATTACKS.rook, &ROOK_RAYS, true, 0, 8) },
+    const { build(&ATTACKS.rook, &ROOK_RAYS, true, 8, 24) },
+    const { build(&ATTACKS.rook, &ROOK_RAYS, true, 24, 40) },
+    const { build(&ATTACKS.rook, &ROOK_RAYS, true, 40, 56) },
+    const { build(&ATTACKS.rook, &ROOK_RAYS, true, 56, 64) },
+];
 
 impl AttackTables {
     #[inline(always)]
@@ -29,7 +35,12 @@ impl AttackTables {
     #[inline(always)]
     pub(crate) fn rook_pin_xrays(&self, square: Square, occupied: Bitboard) -> Bitboard {
         let index = square.index();
-        lookup(&ROOK_XRAYS, &self.rook[index], ROOK_RAYS[index], occupied)
+        lookup(
+            ROOK_XRAYS.as_flattened(),
+            &self.rook[index],
+            ROOK_RAYS[index],
+            occupied,
+        )
     }
 }
 
@@ -62,12 +73,12 @@ const fn attacks(square: Square, occupied: u64, rook: bool) -> u64 {
 
 const fn full_rays(rook: bool) -> [u64; 64] {
     let mut result = [0; 64];
-    let mut index = 0;
-    while index < result.len() {
-        let rays = attacks(Square(index as u8), 0, rook);
+    let mut square = 0u8;
+    while square < 64 {
+        let rays = attacks(Square(square), 0, rook);
         assert!(rays.count_ones() <= 16);
-        result[index] = rays;
-        index += 1;
+        result[square as usize] = rays;
+        square += 1;
     }
     result
 }
@@ -76,7 +87,7 @@ const fn pack(attacks: u64, rays: u64) -> u16 {
     let mut compact = 0;
     let mut remaining = attacks & rays;
     while remaining != 0 {
-        let bit = remaining & remaining.wrapping_neg();
+        let bit = remaining.isolate_lowest_one();
         let rank = (rays & (bit - 1)).count_ones();
         compact |= 1 << rank;
         remaining ^= bit;
@@ -88,14 +99,19 @@ const fn build<const N: usize>(
     entries: &[SliderEntry; 64],
     rays: &[u64; 64],
     rook: bool,
+    begin: u8,
+    end: u8,
 ) -> [u16; N] {
     let mut table = [0; N];
+    let start_offset = entries[begin as usize].offset;
     let mut offset = 0;
-    let mut index = 0;
-    while index < entries.len() {
+    let mut square_index = begin;
+    while square_index < end {
+        let index = square_index as usize;
         let entry = &entries[index];
-        let square = Square(index as u8);
-        assert!(entry.offset == offset);
+        let square = Square(square_index);
+        let relative = entry.offset - start_offset;
+        assert!(relative == offset);
         let mut occupied = 0u64;
         loop {
             let first = attacks(square, occupied, rook);
@@ -109,8 +125,8 @@ const fn build<const N: usize>(
                 break;
             }
         }
-        assert!(offset - entry.offset == 1 << entry.mask.count_ones());
-        index += 1;
+        assert!(offset - relative == 1 << entry.mask.count_ones());
+        square_index += 1;
     }
     assert!(offset == N);
     table
@@ -146,8 +162,8 @@ fn pext_pin_xrays_match_every_full_ray_subset() {
 
     let diagonal = [(1, 1), (1, -1), (-1, 1), (-1, -1)];
     let straight = [(1, 0), (0, 1), (-1, 0), (0, -1)];
-    for index in 0..64 {
-        let square = Square(index as u8);
+    for index in 0..64u8 {
+        let square = Square(index);
         for (rook, directions) in [(false, diagonal), (true, straight)] {
             let rays = attacks(square, 0, rook);
             let mut subset = 0u64;
