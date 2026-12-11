@@ -194,11 +194,15 @@ pub(crate) fn perft(board: &mut Board, depth: u32) -> u64 {
     if depth == 0 {
         return 1;
     }
+    if depth == 1 {
+        let mut count = MoveCount(0);
+        gen_moves::<true, true, _>(board, &mut count);
+        crate::diag_count!(board_gen_full_calls);
+        crate::diag_add!(board_gen_full_moves, count.0);
+        return count.0;
+    }
     let mut moves = MoveList::new();
     generate_legal_into(board, &mut moves);
-    if depth == 1 {
-        return moves.len() as u64;
-    }
     let mut nodes = 0u64;
     for &mv in moves.as_slice() {
         board.make_move(mv);
@@ -214,6 +218,29 @@ pub(crate) fn perft(board: &mut Board, depth: u32) -> u64 {
 
 trait MoveSink {
     fn push_move(&mut self, mv: Move);
+
+    const COUNT_TARGETS: bool = false;
+
+    #[inline(always)]
+    fn count_targets(&mut self, _targets: Bitboard) {
+        unreachable!("only a leaf-count sink consumes target masks");
+    }
+}
+
+struct MoveCount(u64);
+
+impl MoveSink for MoveCount {
+    const COUNT_TARGETS: bool = true;
+
+    #[inline(always)]
+    fn push_move(&mut self, _: Move) {
+        self.0 += 1;
+    }
+
+    #[inline(always)]
+    fn count_targets(&mut self, targets: Bitboard) {
+        self.0 += u64::from(targets.count());
+    }
 }
 
 impl MoveSink for Vec<Move> {
@@ -340,6 +367,10 @@ fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
         let raw = atk.knight(from) & !our_occ & check_mask;
         let targets = filter_targets::<CAPTURES, QUIETS>(raw, their_occ);
         let mut targets = targets;
+        if S::COUNT_TARGETS {
+            moves.count_targets(targets);
+            targets = Bitboard::EMPTY;
+        }
         while targets.any() {
             let to = targets.pop_lsb();
             add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
@@ -353,6 +384,10 @@ fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
         let raw = atk.bishop(from, all_occ) & !our_occ & check_mask;
         let targets = filter_targets::<CAPTURES, QUIETS>(raw, their_occ);
         let mut targets = filter_pinned(from, targets, pinned, king_sq);
+        if S::COUNT_TARGETS {
+            moves.count_targets(targets);
+            targets = Bitboard::EMPTY;
+        }
         while targets.any() {
             let to = targets.pop_lsb();
             add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
@@ -366,6 +401,10 @@ fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
         let raw = atk.rook(from, all_occ) & !our_occ & check_mask;
         let targets = filter_targets::<CAPTURES, QUIETS>(raw, their_occ);
         let mut targets = filter_pinned(from, targets, pinned, king_sq);
+        if S::COUNT_TARGETS {
+            moves.count_targets(targets);
+            targets = Bitboard::EMPTY;
+        }
         while targets.any() {
             let to = targets.pop_lsb();
             add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
@@ -379,6 +418,10 @@ fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
         let raw = atk.queen(from, all_occ) & !our_occ & check_mask;
         let targets = filter_targets::<CAPTURES, QUIETS>(raw, their_occ);
         let mut targets = filter_pinned(from, targets, pinned, king_sq);
+        if S::COUNT_TARGETS {
+            moves.count_targets(targets);
+            targets = Bitboard::EMPTY;
+        }
         while targets.any() {
             let to = targets.pop_lsb();
             add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
@@ -646,6 +689,10 @@ fn gen_unpinned_pawn_quiets<S: MoveSink>(
         Color::Black => push_from.south(),
     } & empty;
     let mut targets = single & check_mask;
+    if S::COUNT_TARGETS {
+        moves.count_targets(targets);
+        targets = Bitboard::EMPTY;
+    }
     while targets.any() {
         let to = targets.pop_lsb();
         moves.push_move(Move::new(
@@ -661,6 +708,10 @@ fn gen_unpinned_pawn_quiets<S: MoveSink>(
     } & empty
         & check_mask;
     let mut targets = double;
+    if S::COUNT_TARGETS {
+        moves.count_targets(targets);
+        targets = Bitboard::EMPTY;
+    }
     while targets.any() {
         let to = targets.pop_lsb();
         moves.push_move(Move::new(
