@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.4.4** (`I2`): The evaluation rebuilt in `sf_11`'s form.
+**Now: E.15.0** (`R3`): The inventories, the oracle and the registrations.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -83,6 +83,14 @@ EBF 2.324.
     - [ ] **E.12.4** The rating lists asked to test the release — **RESEARCH / M**
 - [ ] **E.13** The proved-mate stop: whether the kernel still needs it — **RESEARCH / R2**
 - [ ] **E.14** The order equal scores fall in: the generator's emission order as the picker's tie-break — **RESEARCH / R2**
+- [ ] **E.15** The search rebuilt whole in Stockfish master's form — **R3**
+    - [ ] **E.15.0** The inventories, the oracle and the registrations — **RESEARCH / R3**
+    - [ ] **E.15.1** The board: Stockfish's emission order and the search's queries — **RESEARCH / I2**
+    - [ ] **E.15.2** The port — **RESEARCH / I2**
+    - [ ] **E.15.3** Parity — **RESEARCH / V**
+    - [ ] **E.15.4** The old kernel removed — **RESEARCH / I1**
+    - [ ] **E.15.5** The evaluation's scale into the new search — **RESEARCH / R2**
+    - [ ] **E.15.6** The unfitted read, and Phase E re-planned — **RESEARCH / V**
 
 ## Phase F — NNUE (own data only)
 

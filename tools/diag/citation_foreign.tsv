@@ -113,3 +113,4 @@ ff65589	Basilisk commit: the evaluation refitted on its own games (RAR-M93)
 373d3fa	Basilisk commit: its C.7.2, the relational forms, the source of E.9.4's list
 22bfa15	Basilisk development snapshot for the cross-engine review
 e564c17	Manta development snapshot for the cross-engine review
+feb944e2	Stockfish development commit of 2026-12-08, the tree E.15 ports the search from

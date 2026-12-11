@@ -428,9 +428,19 @@ open number changed. The maintainer approved the order the same day
 next unused number and is worked after E.4.4.5: here the register's order
 and the numbering differ. E.14, the generator's order as the picker's
 tie-break, was added the same way on 2026-12-11 and is worked after E.7.
+E.15, the search rebuilt whole in Stockfish master's form, was added on
+2026-12-12 (maintainer direction) and is worked first: its rows stand
+above the others, and E.15.6 re-orders and renumbers the phase.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
+| E.15.0 | RESEARCH | R3 | E.15, added 2026-12-12 (maintainer direction) and worked first: the search rebuilt whole as a port of Stockfish's development tree at `feb944e2`, on `search-rebuild` from `e4-rebuild` with `board-speed` merged (4,391,755 reproduced). Parity with the oracle accepts the port; the unfitted read accepts nothing and is predicted at −85 [−140, −30] against the pre-rebuild head. E.15.6 re-orders and renumbers the rows under E.15's. This leaf, started 2026-12-12: the inventories of Stockfish's search system and of the board's services, the oracle outside the tree, the base merged and its fingerprint reproduced |
+| E.15.1 | RESEARCH | I2 | Not started; opens on E.15.0's inventories: Stockfish's emission order (E.14's question, folded here) and the queries the search needs |
+| E.15.2 | RESEARCH | I2 | Not started; opens on E.15.1: the table, the histories, the picker, the search, the clock, the threads and the engine's wiring, Stockfish's constants as seeds |
+| E.15.3 | RESEARCH | V | Not started; one thread at a fixed depth equals the oracle's node counts, best moves and scores on the bench and game positions |
+| E.15.4 | RESEARCH | I1 | Not started; after parity: the compact kernel and what reads it removed, the fingerprint declared anew |
+| E.15.5 | RESEARCH | R2 | Not started; the one conversion from evaluation units into the new search's, seeded at 684/1024, read without games and then by a registered one-dimensional read; no SPSA |
+| E.15.6 | RESEARCH | V | Not started; the unfitted read against the pre-rebuild head, registered before any game, then Phase E re-ordered and renumbered on the new search |
 | E.4.4 | READY_FOR_IMPLEMENTATION | I2 | First in Phase E's order (maintainer direction 2026-12-03: the largest expected gains first). The evaluation rebuilt in `sf_11`'s form, decided at E.4.0 (2026-11-24) on its packet (`analysis/e40_donor_and_form_2026-11-24.md`), prior +55 [+30, +80]; it needs the donor bridge's patch and the terms harness under `local/tools/donor-eval/`. E.4.4.0 (2026-12-04, `analysis/e440_port_definition_2026-12-04.md`, RAR-E76) defined the port at halfmove clock 0, gave it a tracked fixture and re-ordered the steps. It closes with E.4.4.5's gate. It works on `e4-rebuild`, cut from the 2.8.0 release (`23b60bc`) |
 | E.4.4.4 | RESEARCH | R2 | E.4.4.3 until 2026-12-04. Started 2026-12-04, since E.4.4.3 closed (the port's cost premise held, RAR-P75; its one repair kept, +1.91% on `bench 13`, RAR-P76; the fingerprint unchanged). Rule 8's unfitted paired run is played (RAR-E77, 2026-12-04): the port **+79.4 ± 10.3 Elo** over 2.8.0 at `3+0.03`, predicted +85 [+72, +98], so the unit is cleared for its fit. Re-planned 2026-12-04: its one tune is PROCESS's margin block (69 coordinates, `LazyMargin` among them), and the family scales go to E.9.5. Read 2026-12-04 at zero games: the Syzygy screen hands no family to E.8 (RAR-E78); rule 8's sweep reads two of five coordinates curved, `LazyMargin` and the singular margin, so the tune opens (RAR-S145, `analysis/e444_sweep_2026-12-04.md`). **The block stopped quiet at 2,000** (2026-12-05, RAR-S145; 48 time losses of one burst accepted by the maintainer): the tune's own gain +6.4 Elo, three full-step movers. Theta baked would make `bench 13` 900,908,018, all but 5 million on bench position 15, D.19's stall. **Re-ordered by the maintainer 2026-12-05:** theta is gated against the seeds first (RAR-S146, `[0,3]` SPRT on the tune build: **H1 2026-12-05, +5.9 ± 3.4 Elo after 14,156 games**, so theta is kept), then the stall's card and repair, then the bake, then E.4.4.5 (*Holds*). **The card is read** (RAR-R42, 2026-12-05): past twice the depth the singular result's extension and a reduced move searched deeper than its unreduced depth carry the lines; both capped end every stall read, change 26 of 200 game trees and leave `bench 13` under theta at 21,378,096. **The repair is in and handed over** (maintainer's choice 2026-12-05): `c1a7fc9`, one seed `extension_reach` 2 (`bench 13` 15,405,915; 4,391,755 at 8, where it binds nothing), gated by RAR-S147, `[-5,5]` on one tune build under theta: **H0 2026-12-06 after 8,698 games, Elo −2.3 ± 4.1**, no fault, so `c1a7fc9` is reverted (`61618da`, `bench 13` 4,391,755 again) and the stall is open. **The maintainer chooses** a rework, registered anew, or the bake without a repair, and whether `bench 13` and the PGO profile keep position 15 (under theta without a repair 895.6 million of its 900.9 million nodes). The evaluation keeps its one conversion into search units (maintainer decision 2026-12-04) |
 | E.4.4.5 | RESEARCH | V | E.4.4.4 until 2026-12-04. Not started. The gate, registered before any game, and beside it the meter against Stockfish 16 HCE at `3+0.03`, at `10+0.1` and, since 2026-12-04, at four threads; the meter sizes the rest of the phase and opens or closes the clock and the threads inside it |
@@ -2610,6 +2620,120 @@ static fit precedes it.
   expected value. *Prior, frozen only at its registration:* 0 to +3
   Elo. *Stop rule:* if tied picks produce under 1% of the cutoffs on
   both sets, or no candidate moves the tree, `NO_CHANGE` with no game.
+- **E.15 The search rebuilt whole in Stockfish master's form — `R3` card, then `I2`/`V`.**
+  Added 2026-12-12 (maintainer direction). Numbered at its addition and
+  worked first: the register's order and the numbering differ until
+  E.15.6 re-orders and renumbers the phase.
+  *The direction:* the search re-implemented from scratch as a port of
+  Stockfish's development tree at `feb944e2` (2026-12-08): the search,
+  the move picker, the histories and correction histories, the
+  transposition table, the time management and Lazy SMP, with
+  Stockfish's constants as seeds. No existing search code need survive,
+  and the repository's structure may change. Rarog keeps its board as
+  `board-speed` left it, the port of `sf_11`'s evaluation, its UCI
+  shell and its Syzygy layer. The one change to the board is its
+  emission order, made Stockfish's (E.14's question, folded here),
+  beside any query the search needs and the board lacks. No SPSA
+  inside this step: by the maintainer's decision of the same day the
+  evaluation-coupled margins are fitted once after it, before the
+  evaluation's steps, and the closing fit stays at the phase's end.
+  *Why, and what the evidence says:* Stockfish is the primary donor and
+  shares Rarog's licence (PROCESS, *The independence boundary*), so its
+  search may cross whole and be proved against the donor itself; the
+  compact kernel, kept as ideas, could never be. The evidence does not
+  promise strength. Unfitted, Stockfish's development search on Rarog's
+  evaluation of that day read 53.6 ± 8.2 Elo below Rarog's search and
+  88.7 ± 7.7 below the shape that became the compact kernel (RAR-O08,
+  2026-11-13: bridges at time odds, the scale raw over raw). Fitted,
+  the two shapes stand about level on two engines: Basilisk's
+  `sf_19`-shaped search on its rebuilt evaluation read −12.9 ± 7.9
+  against Stockfish 16 HCE (BAS-M32), and the compact kernel on the
+  unfitted port stands about 24 below it, inferred (RAR-E77). The
+  agent's reading, given to the maintainer before the work: the rebuild
+  buys a search Rarog can verify against its donor, fit and keep as its
+  own line, at the price of one fit and a deficit until that fit. It is
+  not a measured gain.
+  *Mechanism and interactions:* every search decision changes at once,
+  so nothing fitted to the compact kernel carries: its 69-coordinate
+  margin block and RAR-S145's theta, the clock's twenty-three
+  constants, the two thread spreads, `LazyMargin`'s fit, E.7's price
+  list, E.13's question and E.4.4.4's stall, which is the old kernel's
+  and is read again on the new search. Stockfish's constants were
+  fitted to a network's output at long controls: the evaluation enters
+  the search through one conversion (E.15.5), and every constant
+  compared with a static evaluation or a score is a seed on the wrong
+  population until the margin fit.
+  *Invariants:* the board's move sets (perft and the board's tests);
+  one thread at a fixed depth reproduces the oracle's node counts, best
+  moves and scores exactly (E.15.3); no per-node allocation, clone or
+  lock (the rule module for engine code); the UCI surface the lists
+  and the harness use; the lifecycle tests (stop, ponder, `MultiPV`,
+  tablebases at the root and in the search, four threads).
+  *Prediction, frozen 2026-12-12 before a line of the port was
+  written:* the port after E.15.5's scale, unfitted, against the
+  pre-rebuild head at `3+0.03` on one thread: **−85 Elo**, 80% band
+  **[−140, −30]**; P(above zero) 0.05. Basis: RAR-O08's −53.6 against
+  the search of that day and the compact kernel's +78.3 over that
+  search (RAR-M90), about −132 together, less what a chosen scale, a
+  native port and the evaluation's donor form return, none of them
+  measured. *Use of the read, frozen:* it accepts and rejects nothing.
+  Parity accepts the port as a port; the read sizes the margin fit's
+  task. Below −140 after the scale, a defect outside the one-thread
+  tree (the clock, the scale, the threads) is looked for before
+  anything else is planned on the port.
+  *Stop rule:* if parity is not reached, the port is not played as the
+  line: the first divergence is reported with its trace and the step
+  stays open.
+    - **E.15.0 The inventories, the oracle and the registrations — `R3`.**
+      Started 2026-12-12. Stockfish's search system at `feb944e2` as a
+      port specification and the board's services against its needs;
+      the oracle, a copy of Stockfish at `feb944e2` outside the tree
+      that reads Rarog's evaluation through a bridge library, takes
+      Rarog's Zobrist tables and emits legal moves only, so that a
+      faithful port has one tree to equal (the recipe and its patch
+      are under `local/oracle/`, since no other engine's code is
+      tracked); the base, `e4-rebuild` with `board-speed` merged, its
+      fingerprint 4,391,755 reproduced.
+    - **E.15.1 The board: Stockfish's emission order and the search's queries — `I2`.**
+      Opens on E.15.0's inventories. The generators emit in Stockfish's
+      order, legal moves only as now; the queries the search needs are
+      added beside the hot paths. Perft and the board's tests pass; the
+      old kernel's fingerprint moves and is not declared anew, since
+      the kernel leaves in E.15.4.
+    - **E.15.2 The port — `I2`.** Opens on E.15.1. The transposition
+      table, the histories, the picker, the search and quiescence, the
+      root and iterative deepening, the time management, the threads
+      and the engine's wiring, each written from E.15.0's
+      specification with Stockfish's constants declared once, in a
+      table a `tune` build exposes.
+    - **E.15.3 Parity — `V`.** One thread, fixed depth, a fresh table
+      and fresh histories a position: the port's node count, best move
+      and score equal the oracle's on the forty bench positions and on
+      the 200 game positions (`tools/nps_positions_v1.jsonl`), at one
+      evaluation scale shared by both. A divergence is found by the two
+      engines' node traces and repaired in the port, or, where the
+      board's contract differs from Stockfish's on purpose, in the
+      oracle, each such difference recorded.
+    - **E.15.4 The old kernel removed — `I1`.** After parity. The
+      compact kernel, its tune surface, probes, pricing and the tools
+      and tests that read them go or are re-pointed; the suite, the
+      lints and the lifecycle tests pass on the port alone and the
+      fingerprint is declared anew.
+    - **E.15.5 The evaluation's scale into the new search — `R2`, then `V`.**
+      One conversion from evaluation units into the search's, seeded at
+      684/1024 (the value the compact kernel and Basilisk's
+      `sf_19`-shaped search use) and read two ways: the residual of
+      search against static evaluation beside the population
+      Stockfish's margins were fitted on, zero games; then a registered
+      one-dimensional read by games over a handful of values. No SPSA.
+    - **E.15.6 The unfitted read, and Phase E re-planned — `V`, then `R3`.**
+      The port at its chosen scale against the pre-rebuild head, both
+      PGO builds, registered before any game with the prediction above;
+      beside it Stockfish 16 HCE and four threads if the night allows.
+      Then the phase's open steps re-ordered and renumbered on the new
+      search: what was fitted to the old kernel and is owed again, the
+      margin fit before the evaluation's steps, and what the rebuild
+      retires.
 ## Phase F — NNUE (own data only)
 
 **Rules.** Own data only, generated by Rarog's classical head and later by its
