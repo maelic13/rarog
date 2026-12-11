@@ -8,7 +8,10 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Kind:** performance qualification of behaviour-neutral board changes.
   Evidence layer: nodes a second on `bench 13` and on the frozen game
   positions; none is Elo.
-- Disposition: open
+- Disposition: accepted — both new boards are faster than the base on
+  speed alone (Codex +3.34%, Gemini +3.21%); between them the frozen rule
+  reads a tie (Gemini +0.33% [+0.15%, +0.52%]), the game positions +0.92%
+  for Gemini; the combination adds nothing; the maintainer chooses.
 - **Research question:** two agents rebuilt the board from `e4-rebuild` at
   `70bd065`: Codex tuned the existing board (`board-performance`), Gemini
   wrote a new one (`board-v2`, `ec758f4`). Which is fastest in the engine,
@@ -74,6 +77,68 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Conditions:** rustc 1.100.1, `cargo xtask build --tier pext` (PGO on
   `bench 13`), the AMD Ryzen 9 5950X match host, one thread, the
   engine's default Hash of 64 for both sets; the read's own host guard.
-- Result: (appended after the reads)
-- **PREDICTION CALIBRATION (append after exposure):**
-- Artifacts: `local/analysis/artifacts/rar-p78/`.
+- **Result** (read 2026-12-11, 23:14 to 23:42; every cycle started at
+  under 1.5% CPU, no disturbed cycle; the pools' manifests name each
+  source clean):
+
+  | Read | Cycles | Base level (nps) | Candidate level | Δ | 95% interval | Verdict |
+  |---|---|---|---|---|---|---|
+  | base → Codex | 2 | 2,703,357 | 2,793,534 | **+3.34%** | +2.43% .. +4.24% | accepted, step 1 |
+  | base → Gemini | 2 | 2,713,892 | 2,801,092 | **+3.21%** | +3.06% .. +3.36% | accepted, step 1 |
+  | Codex → Gemini | 6 | 2,794,190 | 2,803,548 | **+0.33%** | +0.15% .. +0.52% | under step 2's +0.5%: a tie |
+  | Gemini → combined | 6 | 2,800,644 | 2,798,421 | −0.08% | −0.37% .. +0.21% | `NO_CHANGE` |
+  | base → base+rows | 2 | 2,712,635 | 2,747,293 | +1.28% | +0.67% .. +1.89% | accepted, step 1 |
+  | Codex → Gemini, game positions | 2 | 2,578,845 | 2,602,544 | +0.92% | +0.51% .. +1.33% | at step 1's +0.9% |
+
+  The board alone, by difference: Codex about +2.0% and Gemini about
+  +1.9% over the base, the rest of each arm's gain the rows' +1.28%
+  (inferred from three reads, not read as such). The Codex pool's
+  builds spread wider than the others', hence its interval.
+  *The board's own operations* (`cross-engine-board-v3`, Manta's
+  512-position corpus and runner at `D:/code/manta`, three alternating
+  rounds pinned to CPU 2, the shipping PEXT flags; ns an operation,
+  lower is faster; the delivered Gemini board as a fifth arm):
+
+  | Column | Base | Codex | Gemini delivered | Gemini | Combined |
+  |---|---:|---:|---:|---:|---:|
+  | legal_gen | 62.9 | 53.9 | 41.2 | 40.1 | 35.3 |
+  | capture_gen | 19.1 | 12.1 | 13.2 | 12.3 | 11.9 |
+  | quiet_gen | 58.5 | 47.7 | 41.3 | 38.2 | 34.4 |
+  | staged_gen | 66.1 | 51.9 | 46.4 | 43.6 | 42.0 |
+  | make_unmake | 19.8 | 18.5 | 14.5 | 14.5 | 14.4 |
+  | see_captures | 13.5 | 13.4 | 9.5 | 9.9 | 9.9 |
+  | see_quiets | 19.1 | 18.9 | 14.1 | 14.4 | 14.3 |
+  | table_move_test | 7.3 | 7.4 | 3.9 | 3.8 | 3.8 |
+  | board_perft | 4.2 | 2.5 | 3.2 | 3.2 | 3.0 |
+  | gives_check | 8.0 | 5.9 | 2.0 | 2.7 | 2.7 |
+  | child_legal | 99.4 | 92.0 | 77.9 | 76.7 | 71.9 |
+  | child_staged | 118.7 | 101.7 | 95.1 | 93.2 | 90.2 |
+
+  The base and Codex generate captures only in `capture_gen` and
+  `staged_gen` (871 moves against 927 with every promotion), so those
+  columns favour them slightly; the delivered Gemini board's `see_ge0`
+  count of 326 against 325 is the exchange defect repaired here.
+  A board's operations a third faster move the engine about 2%: the
+  board is about a fifth of the node (RAR-P77's 21.04%).
+- **PREDICTION CALIBRATION:**
+  - Original prediction (unchanged above): base+rows +1.5% [+0.5%,
+    +2.5%]; Codex +3.0% [+2.0%, +4.0%]; Gemini +3.5% [+2.5%, +4.5%];
+    combined within ±0.5% of Gemini; Gemini over Codex +0.4% [−0.6%,
+    +1.4%], unresolvable with probability about one half.
+  - Observed: +1.28%, +3.34%, +3.21%, −0.08% and +0.33%: every one
+    inside its band. Gemini's level was overestimated by 0.3, Codex's
+    underestimated by 0.3; the screens could not order them, and the
+    registered read could not either.
+  - Mechanism: the speed comes from the board's operations; the
+    bench and the game positions agree on the sign and differ in the
+    size of Gemini's lead (0.33% and 0.92%).
+  - Instrument: no disturbance; the two step-1 reads against base and
+    the six-cycle direct read are mutually consistent within their
+    intervals (+3.34 − 3.21 = +0.13 against −0.33 direct, the Codex
+    interval ±0.9).
+- **Decision:** both boards are kept as candidates; which one stays is
+  the maintainer's, on the tie, the change's size and its safety. The
+  combination is not kept. Tablebase play and the non-PEXT tiers are
+  read before the kept board merges.
+- Artifacts: `local/analysis/artifacts/rar-p78/` (pools, reads,
+  `micro/`).
