@@ -322,23 +322,14 @@ fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
     // --- King moves (always generated) ---
     let king_targets = atk.king(king_sq) & !our_occ;
     let targets = filter_targets::<CAPTURES, QUIETS>(king_targets, their_occ);
-    let mut targets = targets;
-    while targets.any() {
-        let to = targets.pop_lsb();
-        // Make sure the destination isn't attacked (use occ without the king)
-        let occ_no_king = all_occ ^ Bitboard::from(king_sq);
-        let safe = match king_danger {
-            Some(danger) => !danger.contains(to),
-            None => !board.attacked_by(to, them, occ_no_king, Bitboard::FULL),
-        };
-        debug_assert_eq!(
-            safe,
-            !board.attacked_by(to, them, occ_no_king, Bitboard::FULL)
-        );
-        if safe {
-            add_move::<CAPTURES, QUIETS, _>(king_sq, to, their_occ, moves);
-        }
-    }
+    emit_king_targets::<CAPTURES, QUIETS, _>(
+        board,
+        king_sq,
+        targets,
+        their_occ,
+        king_danger,
+        moves,
+    );
 
     // In double check only king moves are legal
     if in_double_check {
@@ -434,6 +425,49 @@ fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
     }
 }
 
+/// Emit the already-pseudo-legal destinations in native square order.
+#[inline(always)]
+fn emit_king_targets<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
+    board: &Board,
+    from: Square,
+    targets: Bitboard,
+    their_occ: Bitboard,
+    danger: Option<Bitboard>,
+    moves: &mut S,
+) {
+    if targets.is_empty() {
+        return;
+    }
+
+    if let Some(danger) = danger {
+        let safe = targets & !danger;
+        #[cfg(debug_assertions)]
+        {
+            let occ_without_king = board.occupied() ^ Bitboard::from(from);
+            let them = !board.side_to_move();
+            let mut reference = Bitboard::EMPTY;
+            for to in targets {
+                if !board.attacked_by(to, them, occ_without_king, Bitboard::FULL) {
+                    reference |= Bitboard::from(to);
+                }
+            }
+            debug_assert_eq!(safe, reference, "stale king-danger mask for {from}");
+        }
+        for to in safe {
+            add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
+        }
+        return;
+    }
+
+    let occ_without_king = board.occupied() ^ Bitboard::from(from);
+    let them = !board.side_to_move();
+    for to in targets {
+        if !board.attacked_by(to, them, occ_without_king, Bitboard::FULL) {
+            add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
+        }
+    }
+}
+
 #[inline(always)]
 fn filter_targets<const CAPTURES: bool, const QUIETS: bool>(
     raw: Bitboard,
@@ -460,24 +494,14 @@ fn gen_unpinned_captures(
     let atk = &ATTACKS;
     let their_occ = board.color_occ(them) & !board.pieces(them, Piece::King);
     let all_occ = board.occupied();
-    let king_bb = Bitboard::from(king_sq);
-
-    let mut targets = atk.king(king_sq) & their_occ;
-    while targets.any() {
-        let to = targets.pop_lsb();
-        // See `gen_moves_pinned` for `king_danger`.
-        let safe = match king_danger {
-            Some(danger) => !danger.contains(to),
-            None => !board.attacked_by(to, them, all_occ ^ king_bb, Bitboard::FULL),
-        };
-        debug_assert_eq!(
-            safe,
-            !board.attacked_by(to, them, all_occ ^ king_bb, Bitboard::FULL)
-        );
-        if safe {
-            moves.push_move(Move::new(king_sq, to, CAPTURE));
-        }
-    }
+    emit_king_targets::<true, false, _>(
+        board,
+        king_sq,
+        atk.king(king_sq) & their_occ,
+        their_occ,
+        king_danger,
+        moves,
+    );
 
     if checkers.more_than_one() {
         return;
