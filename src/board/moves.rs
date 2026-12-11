@@ -9,6 +9,15 @@ use super::square::Square;
 /// bits 6-11: to square
 /// bits 12-15: flag (see constants below)
 #[derive(Copy, Clone, PartialEq, Eq, Default, Hash, Debug)]
+#[cfg_attr(
+    all(
+        rarog_pext,
+        target_arch = "x86_64",
+        target_feature = "bmi2",
+        target_feature = "ssse3"
+    ),
+    repr(transparent)
+)]
 pub struct Move(pub u16);
 
 // KEEP-UNSAFE (measured): a plain `[Move; 256]` with `Move::NULL` init
@@ -119,6 +128,14 @@ impl<'a, T: Copy, const N: usize> IntoIterator for &'a FixedList<T, N> {
         self.iter()
     }
 }
+
+#[cfg(all(
+    rarog_pext,
+    target_arch = "x86_64",
+    target_feature = "bmi2",
+    target_feature = "ssse3"
+))]
+mod dense_slider;
 
 const MOVE_LIST_CAPACITY: usize = 256;
 const _: () = assert!(MOVE_LIST_CAPACITY.is_power_of_two());

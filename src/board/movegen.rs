@@ -219,6 +219,22 @@ pub(crate) fn perft(board: &mut Board, depth: u32) -> u64 {
 trait MoveSink {
     fn push_move(&mut self, mv: Move);
 
+    #[cfg(all(
+        rarog_pext,
+        target_arch = "x86_64",
+        target_feature = "bmi2",
+        target_feature = "ssse3"
+    ))]
+    #[inline(always)]
+    fn try_dense_slider<const ROOK: bool, const HAS_CAPTURES: bool>(
+        &mut self,
+        _from: Square,
+        _targets: Bitboard,
+        _their_occ: Bitboard,
+    ) -> bool {
+        false
+    }
+
     const COUNT_TARGETS: bool = false;
 
     #[inline(always)]
@@ -261,6 +277,22 @@ impl MoveSink for GenerationCursor<'_> {
     #[inline(always)]
     fn push_move(&mut self, mv: Move) {
         self.push_generated(mv);
+    }
+
+    #[cfg(all(
+        rarog_pext,
+        target_arch = "x86_64",
+        target_feature = "bmi2",
+        target_feature = "ssse3"
+    ))]
+    #[inline(always)]
+    fn try_dense_slider<const ROOK: bool, const HAS_CAPTURES: bool>(
+        &mut self,
+        from: Square,
+        targets: Bitboard,
+        their_occ: Bitboard,
+    ) -> bool {
+        GenerationCursor::try_dense_slider::<ROOK, HAS_CAPTURES>(self, from, targets, their_occ)
     }
 }
 
@@ -379,6 +411,15 @@ fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
             moves.count_targets(targets);
             targets = Bitboard::EMPTY;
         }
+        #[cfg(all(
+            rarog_pext,
+            target_arch = "x86_64",
+            target_feature = "bmi2",
+            target_feature = "ssse3"
+        ))]
+        if QUIETS && moves.try_dense_slider::<false, CAPTURES>(from, targets, their_occ) {
+            continue;
+        }
         while targets.any() {
             let to = targets.pop_lsb();
             add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
@@ -395,6 +436,15 @@ fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
         if S::COUNT_TARGETS {
             moves.count_targets(targets);
             targets = Bitboard::EMPTY;
+        }
+        #[cfg(all(
+            rarog_pext,
+            target_arch = "x86_64",
+            target_feature = "bmi2",
+            target_feature = "ssse3"
+        ))]
+        if QUIETS && moves.try_dense_slider::<true, CAPTURES>(from, targets, their_occ) {
+            continue;
         }
         while targets.any() {
             let to = targets.pop_lsb();
@@ -439,6 +489,13 @@ fn emit_king_targets<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
         return;
     }
 
+    // Full generation can amortize the map over a dense king target set.
+    // Staged generation already gets a map from search when available.
+    let danger = if CAPTURES && QUIETS {
+        danger.or_else(|| (targets.count() >= 4).then(|| board.threats().all))
+    } else {
+        danger
+    };
     if let Some(danger) = danger {
         let safe = targets & !danger;
         #[cfg(debug_assertions)]
