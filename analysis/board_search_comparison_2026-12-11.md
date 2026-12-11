@@ -58,7 +58,9 @@ the measured cohort and preparation off the timing host during timed runs.
 | Write a legal list through a local cursor | Remove the per-move release bounds branch. The 256-entry physical index is masked, the actual length remains local, and an invalid length fails before publication. | Match complete ordered output and exercise capacity and overflow. Compare with the checked baseline and per-target batching on full and staged controls. |
 | Narrow capture pawn sources | Use backward pawn shifts from legal target and en-passant masks so the staged generator walks only pawns with a possible capture. Keep source and destination visitation order. | Require exact ordered real-search replay and special-move checks. Look for an effect on tactical generation with neutral quiet generation. |
 | Inline ordinary pawn captures | In the cold full-generator executable, Rarog calls a promotion helper from both pawn capture loops. Manta emits ordinary captures inline. Let the compiler specialize on each known capture or quiet flag. | Check the emitted code and match move order. Measure full generation after a transition and native staged captures. |
+| Inline empty-stage handling for pawn captures | The first forced-inline build outlined its free-pawn capture stage, including empty inputs. Keep its two ordered loops inline and send only promotions through the existing helper. | Inspect the actual cold binary for calls on either empty stages or ordinary emissions. Require unchanged ordered replay and compare fresh-child timings. |
 | Hoist non-pawn destination masks | Intersect legal check targets and the stage occupancy mask once before scanning knights and sliders, as in Manta. | Verify every move and flag, then test full, quiet and staged timings against the matching binary. |
+| Mask king destinations from prepared threats | When search already holds its exact danger set, filter the entire set of king destinations before emitting any moves. The fallback keeps the per-square attack query and lifted king occupancy. | In debug reconstruct the complete king destination mask independently. Match ordered replay and time native stages and search where the caller supplies the hint. |
 | Dispatch the three slider loops on any slider pin | Only 10 of the 512 roots contain a pinned friendly slider. One guard can select loops without individual pin branches while preserving bishops, rooks and queens in the original order. | Test the mixed fallback on pinned corpus positions, require exact ordered replay, and time the full and quiet stages alongside actual search replay. |
 | Skip SEE recapture king queries on untouched rays | On a previously safe nonmoving king, a recapture can only expose a new attacker by removing a blocker from one of that king's empty-board rays. Use the original occupancy and walk the exact fallback whenever that proof is unavailable. | Assert each shortcut against the reference, match the ordered replay and legal-recapture tests, and retime capture/quiet threshold SEE separately. |
 | Store reversible state by child ply | A history entry contains the current keys, checker set and scalar state. Pop to expose the parent instead of storing those fields back into the physical board. Reads now depend on the current stack index. | Validate board initialization, clone reserve, all move categories, exact repetition and null semantics. Check isolated mutation, loaded generation, exact native replay and plain search together. |
@@ -333,3 +335,70 @@ reached only two pairs before the load retry limit, at −2.52% and +4.44%,
 so retain that caveat and the four actual ablation pairs separately.
 These are board-only price estimates. The whole-engine runs retain the
 shipping increments and normal search bookkeeping.
+
+## Portable timing process length
+
+The first portable attempt used 41 passes per process. Most short
+mutation-only processes consumed roughly 0.4 seconds, so one 15.6-ms
+CPU accounting tick could move the local 5% guard by about four percentage
+points. The first mode's attempt logs were kept and the run was stopped.
+The replacement uses 161 passes per process with the same four matched
+pairs, fixture, affinity and load thresholds. Process length was chosen
+from CPU accounting resolution before evaluating the timing differences.
+
+## Shared depth-eight replay
+
+Each arm verified 697,710 canonical transition or generation events and
+the exact digest `a7ea5f6d3a1d9d8e` against the portable sidecar. Timed
+passes retained every one of the recorded 261,202 real and 2,385 null
+make/unmake pairs. Generation included 1,331 complete, 119,631 tactical
+and 49,574 quiet lists. The exporter omitted 4,308 stage calls whose
+promotion partition differed and recorded every excluded event.
+
+These are accepted-process medians in ns per source real move. The
+rewrite median pools its reference runs from all six paired contrasts.
+
+| Engine | Transitions | + Full legal | + Tactical | + Quiet | + All generation |
+|---|---:|---:|---:|---:|---:|
+| Rarog original | 24.821 | 25.014 | 40.493 | 39.718 | 52.908 |
+| Rarog rewrite | 23.516 | 23.719 | 39.166 | 36.778 | 51.444 |
+| Manta | 22.679 | 22.654 | 34.674 | 34.028 | 44.621 |
+| Basilisk | 25.269 | 25.485 | 37.494 | 35.428 | 47.129 |
+| Stockfish 11 | 34.431 | 34.398 | 48.748 | 50.727 | 62.938 |
+| Stockfish 16 HCE | 34.648 | 34.526 | 48.608 | 50.509 | 62.665 |
+| Rarog rewrite A/A copy | 23.557 | 23.712 | 39.005 | 38.184 | 51.740 |
+
+The paired rewrite improvement against original Rarog was about 5%
+with transitions alone and 3% with all matching generation. Against
+the rewrite, Manta took 3.41% less elapsed time with transitions alone
+and 13.33% less with generation. Basilisk took 7.68% more in transitions
+and 8.72% less with generation. These totals use each engine's normal
+position upkeep. The neutral trace withholds Rarog's native prepared
+threats and pins. The native depth-nine replay measures that caller
+contract separately.
+
+Manta's paired advantage was 11.44% in the tactical compound and 9.53%
+in the quiet compound. Tactical generation appears more than twice as
+often as quiet generation in this workload. The A/A contrast was
+−0.03% for tactical and +4.06% for quiet, with accepted ranges from
+−0.33% to +0.17% and −3.59% to +4.83%. Basilisk's 3.45% quiet contrast
+is within that quiet control spread. The full-legal column adds only
+1,331 calls across the entire replay, and its small standalone increment
+is hard to resolve across separate timing groups. The cold 509-transition
+test has a full generation after every transition and isolates it better.
+
+## Final whole-engine matrix protocol
+
+The next matrix pairs original Rarog, the initial rewrite and the
+selected candidate separately within Plain and PGO. It also measures all
+four peer engines under both build flavors. The predeclared order uses
+12 repetitions per arm in mirrored blocks with four same-binary control
+pairs. Freeze executable, profile, source and parity-proof hashes in the
+run directory before timing.
+
+Use the strict local CPU and SMT-sibling checks because brief package
+bursts have occurred even when the pinned core was mostly idle. Keep a
+separate sensitivity analysis for blocks whose foreign package load was
+at most 10% before and throughout each timed arm. A rejected or interrupted
+block is preserved and retried. Accepted blocks survive a restart and
+the frozen core, input set, order and acceptance policy stay fixed.
