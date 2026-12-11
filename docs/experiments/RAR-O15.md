@@ -1,0 +1,25 @@
+# RAR-O15 — The evaluation's scale into Stockfish master's search, read on the oracle at equal nodes
+
+Indexed under *3. Search and selectivity › Search-oracle observations* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
+
+- **Date / owner:** registered 2026-12-12 (PLAN E.15.5), before any game; run by the agent overnight on the maintainer's delegation of that day ("allowed to run long commands, including SPRT", no SPSA).
+- **Kind:** observation that chooses one number. No change is accepted by it: the scale is a seed the margin fit after E.15 moves.
+- Disposition: observation — registered 2026-12-12, not yet played.
+- **Research question:** Stockfish master's margins were fitted on a network's output. Rarog's evaluation enters the ported search through one multiplier. Which value of it plays best with the constants as they are?
+- **What the reading is for:** the conversion E.15.6's unfitted read is played at, and the start of the margin fit. Nothing else.
+- **Why on the oracle:** E.15.3 makes the port's one-thread tree the oracle's, so at a fixed node budget the two play the same games and the read does not wait for the port. If E.15.3 ends with a recorded difference between them, this read is the oracle's and is said to be.
+- **The instrument:** the oracle of E.15.0, `local/oracle/sf-oracle.exe` (SHA-256 `0DDD3C11…22A388F6`), Stockfish `feb944e2` with `local/oracle/stockfish-feb944e2-rarog-hce.patch` (SHA-256 `28CD06C0…3D94ABBB`), MinGW `ARCH=x86-64-bmi2`, beside `rarog_hce.dll` (SHA-256 `F07815AE…AE043046`) built from Rarog `3e7e777`. The network's raw output is replaced by `clamp(raw × HceScale / 1024, ±31506)`, truncating, where `raw` is Rarog's `Evaluator::evaluate` in its search units (evaluation units × 684/1024); Stockfish's own `scale_evaluation` (the material term over 90649, the halfmove term over 189, the clamp) then applies as it does to its network. `HceScale` is the arm.
+  - *Checked by its builder (E.15.0), before this registration:* with the network and Stockfish's keys restored its `bench` is 2,429,098, unpatched `feb944e2`'s; the bridge's evaluation and five keys equal Rarog's on 54,655 positions; `nodes_at_depth` repeats exactly.
+  - *The wire is live:* `HceScale` 724 against 1024 from the start position to 100,000 nodes gives different trees (read at the smoke below).
+- **Arms and design:** fixed matches at **100,000 nodes a move**, each arm against `HceScale` **1024**.
+  1. Coarse, 1,000 games each: **512, 724, 1448, 2048**.
+  2. Fine, 2,000 games each: the two values a quarter of a doubling either side of the best coarse arm (1024 counted as an arm at 0), on the grid 431, 609, 861, 1218, 1722, 2435; each against 1024.
+  3. Extension: if the best coarse arm is 512 or 2048, one more coarse arm a half doubling beyond it (362 or 2896) is played first, once.
+  `tools/sprt.ps1 -Mode fixed -Nodes 100000 -NoAdjudication`, UHO_Lichess_4852_v1 in random order, Hash 64, one thread, **ten games at a time**, seed 20261212; the runner is fastchess because both arms are a foreign engine without sidecars, as in RAR-O08.
+- **The host is not idle, on purpose:** implementation agents build beside the games. A node budget makes the play independent of speed; the waiver covers nothing timed, and no speed figure is read from these games.
+- **Interacting mechanisms / confounds:** one multiplier moves every evaluation-coupled margin together and cannot stand for their fit; the material term of Stockfish's wrapper is a scale that depends on material and stays as it is; the optimum at 100,000 nodes may differ from the optimum at a longer budget; self-play between two scales exaggerates a difference against what a field would show.
+- **Exposure before this prediction:** none on this instrument beyond one 100,000-node search from the start position at 724.
+- **PRE-REGISTERED PREDICTION (frozen 2026-12-12, before any game):** the best coarse arm: 512 with probability 0.10, 724 with 0.30, 1024 with 0.35, 1448 with 0.20, 2048 with 0.05. Elo against 1024: 2048 **−25** [−60, +5]; 512 **−15** [−50, +15]. Basis: master's futility margin is at most 87 of its units a ply (`search.cpp:1053` at `feb944e2`), fitted on a network whose error is smaller than a hand-crafted evaluation's, so this evaluation wants its numbers small beside master's margins (a belief, not a measurement); RAR-O08 read master's search at a scale near 1870 on this grid and lost; Basilisk's `sf_19`-shaped search was fitted around 1024.
+- **Falsification criteria:** the coarse prediction misses if the best arm is one given under 0.15; each Elo band is judged as stated.
+- **Use of the reading, frozen:** the arm with the highest point estimate among the coarse and fine arms and 1024 itself (at 0) is the scale. If the best two lie within one standard error of each other, the one nearer 1024 is taken, since nothing separates them and 1024 leaves the evaluation's conversion as it is. The choice is a seed and is called one.
+- **Registered design and stop rule:** fixed matches, no early stop, no extension beyond rule 3, no re-run on the same instrument.
