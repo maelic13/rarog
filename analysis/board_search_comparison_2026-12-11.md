@@ -51,6 +51,7 @@ the measured cohort and preparation off the timing host during timed runs.
 | Resolve quiet history rows once | Use the current node's pawn key and continuation contexts to resolve immutable history rows before scoring any moves. Reuse one destination index for the five reads. | Compare exact scored order and fixed-depth fingerprints, then fixed-node throughput. Sparse quiet stages may pay back the saved addressing and conditionals. |
 | Assign capture flags by target group | Most ordinary destinations in the common corpus are quiet. Use one flag for a group of all quiet or all capture targets and the exact per-target encoding for mixed groups. | Preserve flag bits and every move's order. Verify against color specialization and ordered list writes independently before combining changes. |
 | Pack derived key updates into four lanes | Store the pawn, minor and two non-pawn keys together. Capture updates can apply both masked deltas and write the lanes once while undo keeps its exact saved keys. | Check key and HCE state restoration. Inspect generated code for combined loads and stores, and retain the layout only if the mutation gain survives the full trace. |
+| Skip empty attacking slider families | The attacked-square predicate can skip an attack lookup when the relevant enemy bishops, rooks and queens are all absent. This should help sparse positions and costs an extra condition in populated ones. | Measure generation, king legality and SEE in isolation and across the full native replay. Require exact predicates after virtual captures. |
 
 Test each mechanism separately before combining it. Recheck changes against
 the original board and the preceding winner. Use the actual search trace and
@@ -125,3 +126,68 @@ atomic-only adapter ablation estimates the part of the native make gap
 from counting. Other state costs remain in scope. [Stockfish 11 position
 code](https://github.com/official-stockfish/Stockfish/blob/sf_11/src/position.cpp)
 · [Stockfish 16 position code](https://github.com/official-stockfish/Stockfish/blob/sf_16/src/position.cpp)
+
+## Initial whole-engine throughput
+
+The eight-round CPU 14 matrix searched every build on all 200 FENs at the
+same nominal 186,000-node budget. Excluding one FEN with a last report
+below 5% of the budget on an arm leaves 199 shared positions in the rate.
+The host log flagged 27 of 64 arms before or during a reading and 14
+during a reading. The cross-engine table uses the nominal time measure.
+Actual work is additionally verified for Manta and both Stockfish versions.
+
+| Engine | Build | Median nominal Mnps | Mean last depth |
+|---|---|---:|---:|
+| Rarog original | Plain | 1.799 | 15.78 |
+| Rarog rewrite | Plain | 1.824 | 15.78 |
+| Rarog original | PGO | 2.274 | 15.78 |
+| Rarog rewrite | PGO | 2.357 | 15.78 |
+| Basilisk | Plain | 2.075 | 16.41 |
+| Manta | Plain | 2.073 | 12.03 |
+| Stockfish 11 | Plain | 2.764 | 14.74 |
+| Stockfish 16 HCE | Plain | 2.737 | 16.36 |
+
+| Paired comparison | Median NPS change | Full pair range |
+|---|---:|---:|
+| Rewrite over original, plain | −1.37% | −8.94% to +8.58% |
+| Rewrite over original, PGO | +3.00% | −11.49% to +23.32% |
+| PGO over plain, original | +26.93% | +14.20% to +41.15% |
+| PGO over plain, rewrite | +30.36% | +14.01% to +52.17% |
+
+The rewrite's throughput effect is unresolved. The three plain pairs
+without a during-arm flag have a median of +0.01%. The six PGO pairs in
+that filter have a median of +3.00%. Fully unflagged sample sizes fall to
+two for each comparison. PGO itself took less elapsed time in all eight
+pairs on each revision. All 32 Rarog cohort fingerprints and all 48
+fresh-process check results matched. Stockfish's exact calibration
+matched the direct UCI fingerprint on all 200 positions for each version.
+Its exact work exceeds the nominal count by 0.072% for SF11 and 0.085%
+for SF16. Manta's exact work equals the nominal count.
+
+At this point the PGO Rarog rewrite takes about 424 ns per nominal node,
+against about 362 ns for plain SF11 and 365 ns for plain SF16 HCE. The
+prior RAR-P77 results attribute most of the corresponding gap on its
+different workload to search and evaluation setup. The current native
+replay and changes to search's use of board data will show how much of
+the gap is addressable by this task.
+
+## First exact native replay screens
+
+The next four arms reproduced the depth-nine trace identity over all
+7,326,807 records. Four accepted AB/BA process pairs per arm ran on
+CPU 14. The baseline is the original rewrite, with a byte-identical copy
+for the A/A check. Lower elapsed times are better.
+
+| Candidate | Median ns/source-node change | Paired range |
+|---|---:|---:|
+| Static sniper pins | −0.83% | −1.84% to −0.49% |
+| Changed-square post-move checker set | +5.51% | +5.41% to +5.82% |
+| Lazy target-attack reuse in SEE | +2.58% | +2.31% to +3.12% |
+| Eager target-attack reuse in SEE | +3.07% | +2.90% to +3.55% |
+| Identical baseline executables | −1.98% | −3.72% to +0.29% |
+
+Both SEE variants and the changed-square checker calculation lost across
+the recorded mix. Static sniper pins remain a candidate for the generator
+screen. Its total replay change is smaller than the control's median
+difference. The separate search candidate that reuses already prepared
+checker masks tests a different source of work reduction and stays open.
