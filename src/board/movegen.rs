@@ -7,8 +7,8 @@ use super::bitboard::Bitboard;
 use super::board::Board;
 use super::geometry::{between, on_same_ray, ray_through};
 use super::moves::{
-    CAPTURE, CASTLE_KINGSIDE, CASTLE_QUEENSIDE, DOUBLE_PUSH, EN_PASSANT, Move, MoveList,
-    PROMO_BISHOP, PROMO_CAPTURE_BISHOP, PROMO_CAPTURE_KNIGHT, PROMO_CAPTURE_QUEEN,
+    CAPTURE, CASTLE_KINGSIDE, CASTLE_QUEENSIDE, DOUBLE_PUSH, EN_PASSANT, GenerationCursor, Move,
+    MoveList, PROMO_BISHOP, PROMO_CAPTURE_BISHOP, PROMO_CAPTURE_KNIGHT, PROMO_CAPTURE_QUEEN,
     PROMO_CAPTURE_ROOK, PROMO_KNIGHT, PROMO_QUEEN, PROMO_ROOK, QUIET,
 };
 use super::piece::{CastlingRights, Color, Piece};
@@ -43,8 +43,7 @@ pub(crate) fn generate_legal_moves(board: &Board) -> Vec<Move> {
 /// generation and +40.5% on captures. The list is cleared first,
 /// so a caller may reuse one list across generations.
 pub(super) fn generate_legal_into(board: &Board, moves: &mut MoveList) {
-    moves.clear();
-    gen_moves::<true, true, _>(board, moves);
+    gen_fixed::<true, true>(board, moves);
     crate::diag_count!(board_gen_full_calls);
     crate::diag_add!(board_gen_full_moves, moves.len() as u64);
 }
@@ -60,7 +59,7 @@ pub(crate) fn generate_legal_movelist(board: &Board) -> MoveList {
 /// Generate only legal quiet moves.
 pub(super) fn generate_quiets(board: &Board) -> MoveList {
     let mut moves = MoveList::new();
-    gen_moves::<false, true, _>(board, &mut moves);
+    gen_fixed::<false, true>(board, &mut moves);
     moves
 }
 
@@ -72,8 +71,9 @@ pub(super) fn generate_quiets_pinned_into(
     king_danger: Option<Bitboard>,
     moves: &mut MoveList,
 ) {
-    moves.clear();
-    gen_moves_pinned::<false, true, _>(board, pinned, king_danger, moves);
+    let mut cursor = moves.generation_cursor();
+    gen_moves_pinned::<false, true, _>(board, pinned, king_danger, &mut cursor);
+    cursor.finish();
     crate::diag_count!(board_gen_staged_quiet_calls);
     crate::diag_add!(board_gen_staged_quiet_moves, moves.len() as u64);
 }
@@ -228,6 +228,20 @@ impl MoveSink for MoveList {
     fn push_move(&mut self, mv: Move) {
         self.push(mv);
     }
+}
+
+impl MoveSink for GenerationCursor<'_> {
+    #[inline(always)]
+    fn push_move(&mut self, mv: Move) {
+        self.push_generated(mv);
+    }
+}
+
+#[inline(always)]
+fn gen_fixed<const CAPTURES: bool, const QUIETS: bool>(board: &Board, moves: &mut MoveList) {
+    let mut cursor = moves.generation_cursor();
+    gen_moves::<CAPTURES, QUIETS, _>(board, &mut cursor);
+    cursor.finish();
 }
 
 fn gen_moves<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(board: &Board, moves: &mut S) {
@@ -428,7 +442,22 @@ fn gen_unpinned_captures(
 
     let target_mask = if checkers.any() { checkers } else { their_occ };
 
-    let mut pawns = board.pieces(us, Piece::Pawn);
+    // Work backwards from potential destinations to keep the original
+    // source-square order while skipping pawns with no tactical moves.
+    let attacking_pawns = match us {
+        Color::White => target_mask.south_east() | target_mask.south_west(),
+        Color::Black => target_mask.north_east() | target_mask.north_west(),
+    };
+    let ep = board.ep_square().and_then(|to| {
+        let captured = if us == Color::White {
+            Square(to.0 - 8)
+        } else {
+            Square(to.0 + 8)
+        };
+        (checkers.is_empty() || checkers.contains(captured)).then_some((to, captured))
+    });
+    let ep_attackers = ep.map_or(Bitboard::EMPTY, |(to, _)| atk.pawn(them, to));
+    let mut pawns = board.pieces(us, Piece::Pawn) & (attacking_pawns | ep_attackers);
     while pawns.any() {
         let from = pawns.pop_lsb();
         let mut targets = atk.pawn(us, from) & target_mask;
@@ -437,20 +466,11 @@ fn gen_unpinned_captures(
             push_pawn_move_flags(from, to, true, moves);
         }
 
-        if let Some(ep_sq) = board.ep_square()
-            && (atk.pawn(us, from) & Bitboard::from(ep_sq)).any()
+        if let Some((to, captured)) = ep
+            && ep_attackers.contains(from)
+            && board.ep_capture_is_legal(us, from, to, captured)
         {
-            let ep_cap_sq = if us == Color::White {
-                Square(ep_sq.0 - 8)
-            } else {
-                Square(ep_sq.0 + 8)
-            };
-            let captures_checker =
-                checkers.is_empty() || (checkers & Bitboard::from(ep_cap_sq)).any();
-
-            if captures_checker && board.ep_capture_is_legal(us, from, ep_sq, ep_cap_sq) {
-                moves.push_move(Move::new(from, ep_sq, EN_PASSANT));
-            }
+            moves.push_move(Move::new(from, to, EN_PASSANT));
         }
     }
 

@@ -120,8 +120,69 @@ impl<'a, T: Copy, const N: usize> IntoIterator for &'a FixedList<T, N> {
     }
 }
 
+const MOVE_LIST_CAPACITY: usize = 256;
+const _: () = assert!(MOVE_LIST_CAPACITY.is_power_of_two());
+
 /// The moves of one generation, at most 256.
-pub type MoveList = FixedList<Move, 256>;
+pub type MoveList = FixedList<Move, MOVE_LIST_CAPACITY>;
+
+/// A producer owns a cleared list until its complete result can be published.
+pub(super) struct GenerationCursor<'a> {
+    list: &'a mut MoveList,
+    written: usize,
+}
+
+impl MoveList {
+    #[inline(always)]
+    pub(super) fn generation_cursor(&mut self) -> GenerationCursor<'_> {
+        self.clear();
+        GenerationCursor {
+            list: self,
+            written: 0,
+        }
+    }
+}
+
+impl GenerationCursor<'_> {
+    #[inline(always)]
+    pub(super) fn push_generated(&mut self, mv: Move) {
+        // The masked physical index stays inside the array. Only finish may
+        // publish the true length, after checking that no store wrapped.
+        self.list.items[self.written & (MOVE_LIST_CAPACITY - 1)].write(mv);
+        self.written += 1;
+    }
+
+    #[inline(always)]
+    pub(super) fn finish(self) {
+        assert!(
+            self.written <= MOVE_LIST_CAPACITY,
+            "generated move list exceeds capacity"
+        );
+        self.list.len = self.written;
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn generation_cursor_never_publishes_a_wrapped_list() {
+    let mut list = MoveList::new();
+    let mut cursor = list.generation_cursor();
+    for index in 0..256_u16 {
+        cursor.push_generated(Move(index));
+    }
+    cursor.finish();
+    assert!(list.as_slice().iter().map(|mv| mv.0).eq(0..256));
+
+    let overflow = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let mut cursor = list.generation_cursor();
+        for index in 0..257_u16 {
+            cursor.push_generated(Move(index));
+        }
+        cursor.finish();
+    }));
+    assert!(overflow.is_err());
+    assert!(list.is_empty());
+}
 
 // Move flag constants (upper 4 bits of a Move)
 pub(crate) const QUIET: u16 = 0;
