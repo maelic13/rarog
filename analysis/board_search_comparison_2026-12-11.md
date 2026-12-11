@@ -53,16 +53,20 @@ the measured cohort and preparation off the timing host during timed runs.
 | Pack derived key updates into four lanes | Store the pawn, minor and two non-pawn keys together. Capture updates can apply both masked deltas and write the lanes once while undo keeps its exact saved keys. | Check key and HCE state restoration. Inspect generated code for combined loads and stores, and retain the layout only if the mutation gain survives the full trace. |
 | Skip empty attacking slider families | The attacked-square predicate can skip an attack lookup when the relevant enemy bishops, rooks and queens are all absent. This should help sparse positions and costs an extra condition in populated ones. | Measure generation, king legality and SEE in isolation and across the full native replay. Require exact predicates after virtual captures. |
 | Count legal leaf targets | Bulk perft needs the number of legal moves at the final level. Count ordinary target sets directly while retaining individual treatment for king safety, promotion and other specials. | Match every perft root and start-position perft, and verify that the move-producing paths preserve order and throughput. |
+| Carry leaf counting into the generation combination | Leaf counting shares legal target sets with move generation. The cursor still handles the intermediate lists on recursive levels. | Compare against leaf counting and the generation combination individually. Require complete ordered replay and independent perft depths before delivering the combined code. |
 | Emit directly from compact slider rays | Keep qualifying rook and bishop destinations in their packed PEXT-indexed ray mask. Compare scalar emission and SSSE3 batching against the same packed table with PDEP reconstruction. | Cover ordered flags and destination codes, sparse and mixed masks, and storage near the list limit. Check complete replay, warm and cold generation, and portable fallback. |
 | Pack batches of knight moves | A qualifying same-flag knight group can extract at most eight candidate lanes and shuffle pre-encoded words into ascending destination order. The scratch tables add 5 KiB. | Check all source squares, sparse and mixed groups, bounded tail writes and ordered replay. Measure full and quiet stages alongside the scalar list. |
 | Write a legal list through a local cursor | Remove the per-move release bounds branch. The 256-entry physical index is masked, the actual length remains local, and an invalid length fails before publication. | Match complete ordered output and exercise capacity and overflow. Compare with the checked baseline and per-target batching on full and staged controls. |
 | Narrow capture pawn sources | Use backward pawn shifts from legal target and en-passant masks so the staged generator walks only pawns with a possible capture. Keep source and destination visitation order. | Require exact ordered real-search replay and special-move checks. Look for an effect on tactical generation with neutral quiet generation. |
+| Combine fixed-list cursor with capture source filtering | The cursor targets full and quiet emission. The capture source filter targets a separate tactical producer. Test their joint code generation and operation mix. | Compare the combined candidate with the same baseline on warm and cold compounds. Require exact native search replay and deterministic traces. |
+| Use the fixed-list cursor in dedicated tactical generation | The first cursor leaves the no-pin tactical path on checked pushes. Route both tactical paths through the same safe cursor and publish before appending staged queen promotions. | Validate support for both pin paths, the en-passant and promotion order and capacity. Compare directly against the cursor-plus-filter candidate. |
 | Inline ordinary pawn captures | In the cold full-generator executable, Rarog calls a promotion helper from both pawn capture loops. Manta emits ordinary captures inline. Let the compiler specialize on each known capture or quiet flag. | Check the emitted code and match move order. Measure full generation after a transition and native staged captures. |
 | Inline empty-stage handling for pawn captures | The first forced-inline build outlined its free-pawn capture stage, including empty inputs. Keep its two ordered loops inline and send only promotions through the existing helper. | Inspect the actual cold binary for calls on either empty stages or ordinary emissions. Require unchanged ordered replay and compare fresh-child timings. |
 | Hoist non-pawn destination masks | Intersect legal check targets and the stage occupancy mask once before scanning knights and sliders, as in Manta. | Verify every move and flag, then test full, quiet and staged timings against the matching binary. |
 | Mask king destinations from prepared threats | When search already holds its exact danger set, filter the entire set of king destinations before emitting any moves. The fallback keeps the per-square attack query and lifted king occupancy. | In debug reconstruct the complete king destination mask independently. Match ordered replay and time native stages and search where the caller supplies the hint. |
 | Dispatch the three slider loops on any slider pin | Only 10 of the 512 roots contain a pinned friendly slider. One guard can select loops without individual pin branches while preserving bishops, rooks and queens in the original order. | Test the mixed fallback on pinned corpus positions, require exact ordered replay, and time the full and quiet stages alongside actual search replay. |
 | Skip SEE recapture king queries on untouched rays | On a previously safe nonmoving king, a recapture can only expose a new attacker by removing a blocker from one of that king's empty-board rays. Use the original occupancy and walk the exact fallback whenever that proof is unavailable. | Assert each shortcut against the reference, match the ordered replay and legal-recapture tests, and retime capture/quiet threshold SEE separately. |
+| Check SEE recapture safety through present snipers | A slider on a matching empty-board king ray attacks exactly when none of the squares between it and the king are occupied. Test present snipers and exact leapers directly instead of doing both dependent slider table lookups. | Exclude the replaced target piece from the attacker set while retaining its square as a blocker. Debug-compare every verdict with the native predicate, pass ordered replay and measure capture and quiet SEE. |
 | Store reversible state by child ply | A history entry contains the current keys, checker set and scalar state. Pop to expose the parent instead of storing those fields back into the physical board. Reads now depend on the current stack index. | Validate board initialization, clone reserve, all move categories, exact repetition and null semantics. Check isolated mutation, loaded generation, exact native replay and plain search together. |
 | Decode the one-byte mailbox directly | With role in the low three bits and color in bit three, an exhaustive enum match may eliminate the dependent type-table load. Color and type remain independently available from the mailbox. | Confirm code generation and preserve capture undo and every legality decision. Time make/unmake, TT validation and SEE against the software fallback. |
 | Isolate auxiliary key and PSQ transition cost | Diagnose the extra work in Rarog's native transition by omitting the minor and non-pawn keys and the incremental piece-square total. Preserve the pawn and full keys and all physical and rule state. The scratch engine executable is disabled. | Compare the transition-only common workload with a same-binary control. Verify that every physical state and principal key is unchanged. Use the result for cost attribution only. |
@@ -386,6 +390,71 @@ is within that quiet control spread. The full-legal column adds only
 1,331 calls across the entire replay, and its small standalone increment
 is hard to resolve across separate timing groups. The cold 509-transition
 test has a full generation after every transition and isolates it better.
+
+## Structural generator screen
+
+A load-only recheck selected CPU10/11 with 19 of 20 joint idle windows.
+All six candidates and the identical binary completed four matched pairs
+on that core. The entries are paired changes in elapsed time from the
+unchanged build. Negative values are faster.
+
+| Candidate | Full legal | Captures | Quiets | Staged |
+|---|---:|---:|---:|---:|
+| Fixed-list cursor | −19.15% | −1.28% | −28.73% | −21.83% |
+| Pawn capture source filter | −0.13% | −20.98% | −0.38% | −6.14% |
+| Shared destination mask | +0.47% | +1.51% | −4.87% | +4.44% |
+| Inline pawn flag helper | −1.85% | +0.90% | +2.19% | +2.80% |
+| One dispatch for all slider pins | +2.76% | +0.83% | +4.47% | +13.54% |
+| SSSE3 knight groups | −1.98% | +1.87% | −1.59% | −1.95% |
+| Identical executable copy | +0.33% | +0.39% | −0.09% | +1.50% |
+
+The cursor's four staged results ranged from −25.04% to −18.85%. Its
+full and quiet medians reached 45.159 and 39.605 ns per generation. The
+pawn filter's four tactical results ranged from −22.46% to −19.77%, for
+a 12.459 ns median. The cold full-generator disassembly confirms that
+the cursor eliminates its 12 static per-write capacity comparisons,
+keeps the count in registers and validates the whole result before
+publishing it. The exact ordered D9 replay passes for both candidates.
+Measure their combined output and native search before keeping either.
+
+## Layout, SEE and perft follow-ups
+
+The ply-indexed state stack was 4.20% slower on warm make/unmake, with
+all four pairs slower. Prebiased PEXT pointers removed the dependent
+offset addition in the bishop and rook test-binary loops. Full generation
+changed by −0.62% in the paired median, with a range from −1.19% to
++4.01%. The staged median increased 3.70%. The oriented mailbox showed
+an initial −2.09% make/unmake median with a −3.09% to −0.66% range.
+Check it against loaded replay before adopting the representation.
+
+Explicitly inlining ordinary free-pawn emissions achieved the expected
+machine shape, including skipping both empty directions. The full legal
+median improved 0.83% in its four pairs and the staged median changed
++0.24%. The A/A control only reached two pairs. The exact SEE experiment
+that skips legality queries for untouched king rays completed three pairs
+and showed a large quiet SEE regression. It did not qualify.
+
+Counting legal leaf targets brought bulk perft from 3.934 to 2.306 ns
+per leaf while retaining the shared 969,767-leaf oracle. The paired median
+was −41.18%, with a range from −43.55% to −37.30%. The four A/A controls
+range from −6.03% to +2.52%. Qualify leaf counting independently from
+normal move generation and confirm its interaction with the cursor.
+
+Removing auxiliary key and piece-square updates reduced warm make/unmake
+from 15.061 to 13.729 ns in the diagnostic build. The four paired results
+ranged from −9.37% to −8.14%, with a median of −8.34%. Two A/A pairs
+reached the load guard before the retry limit. Both diagnostic and base
+preserved the full and pawn key fingerprint `976dbf3516d91626` through
+all 527,174 portable transitions. This indicates the cost of the omitted
+updates and their undo storage in this build. The diagnostic has a
+different accounting contract from Rarog's engine.
+
+Direct SSSE3 slider emission reduced the paired staged median 13.30%
+within the compact-table family. It reached 58.505 ns, compared with
+49.617 ns for the cursor on the separate same-core native-table screen.
+The compact family has a broad A/A range of −11.68% to +22.49% and the
+compact-table reconstruction variant had previously regressed some query
+columns. Keep the staged observation separate from production selection.
 
 ## Final whole-engine matrix protocol
 
