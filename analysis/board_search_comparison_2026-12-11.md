@@ -73,6 +73,8 @@ the measured cohort and preparation off the timing host during timed runs.
 | Bound search repetition history once | Read adjacent undo records from the end of one bounded window. The release image still checks one history index per iteration in the upcoming repetition scan and in the nested repeat path. | Compare exact draw and cycle answers, including null, halfmove and strict root boundaries. Test native replay with draw calls and compare whole-engine throughput at the same search tree. |
 | Reuse the captured mailbox byte in undo | Make already reads the encoded victim. Keep that value for undo while using the decoded type for the physical update. | Preserve captured-piece identity, compare native replay and test fresh transitions. |
 | Fuse double-push relocation | A double push is an ordinary pawn relocation followed by the existing en passant state check. Reuse the ordinary piece update on make and unmake. | Keep en passant normalization and hash changes identical. Verify keys plus attack, special move and undo tests. Measure common transition replay and bulk perft independently. |
+| Index pin x-rays directly with PEXT | Replace the dependent pair of lookups in each pin direction family with one lookup and PDEP. The secondary packed tables add about 211 KiB. | Verify every full-ray occupancy against a coordinate scan, including edge blockers. Keep the existing Magic backend and compare native replay, generation and fresh transitions. |
+| Cache each king square on the board | Make, pin detection and threat queries can load a square directly before indexing the attack tables. King moves pay to maintain the cached coordinate and the board grows by up to eight bytes. | Preserve king bitboards, check the cached squares against setup and every transition, and test the extra write and footprint in the recorded board mix and clean engine. |
 | Dispatch the three slider loops on any slider pin | Only 10 of the 512 roots contain a pinned friendly slider. One guard can select loops without individual pin branches while preserving bishops, rooks and queens in the original order. | Test the mixed fallback on pinned corpus positions, require exact ordered replay, and time the full and quiet stages alongside actual search replay. |
 | Skip SEE recapture king queries on untouched rays | On a previously safe nonmoving king, a recapture can only expose a new attacker by removing a blocker from one of that king's empty-board rays. Use the original occupancy and walk the exact fallback whenever that proof is unavailable. | Assert each shortcut against the reference, match the ordered replay and legal-recapture tests, and retime capture/quiet threshold SEE separately. |
 | Check SEE recapture safety through present snipers | A slider on a matching empty-board king ray attacks exactly when none of the squares between it and the king are occupied. Test present snipers and exact leapers directly instead of doing both dependent slider table lookups. | Exclude the replaced target piece from the attacker set while retaining its square as a blocker. Debug-compare every verdict with the native predicate, pass ordered replay and measure capture and quiet SEE. |
@@ -689,3 +691,62 @@ The SEE variant that tries to skip leaper checks around an unmoved,
 initially safe king passed exact ordered replay. Its warm capture and
 quiet medians were 10.996 and 17.119 ns, up from 10.313 and 15.712 ns.
 Keep the existing exact recapture safety path.
+
+## Repetition, dense king moves and mutation
+
+The CPU14 campaign selected its core from idle telemetry only. Each
+direct comparison below has four accepted pairs against the prepared
+king-mask build.
+
+| Candidate | Native D9 all-calls | Clean depth-13 search | Isolated result |
+|---|---:|---:|---|
+| Bounded repetition tail | +0.60% | +0.75% | Draw-call replay +2.34% |
+| Dense king danger fallback | +0.46% | −0.03% | Fresh full generation −2.83% |
+| Reuse captured mailbox byte | +0.17% | — | Warm make/unmake +2.80% |
+| Fused double-push relocation | +0.96% | — | Warm make/unmake −0.55%, bulk perft +0.96% |
+| Identical executable copy | −0.44% | +1.77% | Draw-call replay +0.11% |
+
+The compact repetition iterator removed two bounds branches from
+release assembly. Its draw-call regression held in every accepted
+pair, and the full replay also favored the existing traversal.
+The dense fallback saved 1.622 ns in fresh full generation, with every
+pair faster. Fresh staged generation ranged from −5.63% to +2.94%.
+Test the same fallback with its compile-time use limited to full
+generation to see if the full benefit carries without the staged cost.
+
+The warmed mailbox and double-push candidates both reduced staged
+generation elapsed, even though neither changes the generator. Their
+native replay and target transition rows give the more direct evidence
+for selecting a change.
+
+## Selected pin lookup
+
+The packed table passed all 1,119,744 full-ray occupancies against an
+independent coordinate scan, including edge blockers. The native
+replay and depth-13 search preserved all ordered board results and
+the recorded search scores and node counts.
+
+| Candidate | Native D9 all-calls | Clean depth-13 search | Fresh full | Fresh staged |
+|---|---:|---:|---:|---:|
+| Packed PEXT pin x-rays | −1.14% | −0.91% | +1.06% | −6.62% |
+| Cached king coordinates | +0.57% | −0.19% | −0.89% | −4.96% |
+| Dense fallback limited to full generation | −0.09% | −0.38% | −2.45% | −4.03% |
+| Identical executable copy | +0.14% | −0.40% | +0.05% | −0.15% |
+
+Each column above uses four accepted pairs. The packed-table ranges
+were −1.87% to −0.07% in all-calls replay, −1.50% to −0.27% in clean
+search and −7.80% to −5.19% for fresh staged generation. The separate
+generation-only replay yielded −1.50% (−1.62% to −1.44%) across three
+accepted pairs, with two accepted A/A pairs. It reached its load retry
+limit before four. Because the packed table has the clearest native
+and staged improvements, it is the selected candidate. The existing
+Magic pin calculation remains the backend for non-PEXT builds.
+
+Fresh make/unmake plus staged generation measured 58.796 ns with the
+pin table, versus 63.392 ns for the preceding Rust build and 53.645 ns
+for Manta. Make/unmake alone measured 16.834 and 12.352 ns respectively.
+The king-coordinate cache grew the board from 272 to 280 bytes and
+increased mutation time in three of four pairs. The full-only fallback
+helped full generation and stayed within the clean engine's A/A
+range. The selected source uses the prepared map when available
+and individual king-destination probes otherwise.
