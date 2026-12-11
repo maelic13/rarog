@@ -55,6 +55,7 @@ pub mod large_pages;
 pub(crate) mod physical_memory;
 pub mod score;
 pub mod search;
+mod search_next;
 pub mod syzygy;
 pub mod tools;
 pub mod tt;
