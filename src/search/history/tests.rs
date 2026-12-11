@@ -119,3 +119,44 @@ fn continuation_indexes_cover_the_table_exactly() {
         PAWN_HISTORY_SIZE * PIECE_TO_SIZE - 1
     );
 }
+
+#[test]
+fn prepared_quiet_history_rows_match_flat_accessors() {
+    let mut tables = HistoryTables::default();
+    let pawn_first = HistoryTables::pawn_row(0);
+    let pawn_last = HistoryTables::pawn_row(u64::MAX);
+    let first = cont_context(false, false, Color::White, Piece::Pawn, Square::A1);
+    let last = cont_context(true, true, Color::Black, Piece::King, Square::H8);
+    assert_eq!(first, 0);
+    let cases = [
+        (Color::White, Piece::Pawn, Square::A1, 21),
+        (Color::White, Piece::King, Square::H8, -43),
+        (Color::Black, Piece::Pawn, Square::A1, 65),
+        (Color::Black, Piece::King, Square::H8, -87),
+    ];
+    for &(color, piece, to, value) in &cases {
+        tables.update_pawn(pawn_first, color, piece, to, value + 1);
+        tables.update_pawn(pawn_last, color, piece, to, value);
+        tables.update_cont(first, color, piece, to, value + 100);
+        tables.update_cont(last, color, piece, to, value - 100);
+    }
+
+    for contexts in [[None; 4], [Some(first), None, Some(last), Some(first)]] {
+        for &(color, piece, to, value) in &cases {
+            for (pawn_row, expected_pawn) in [(pawn_first, value + 1), (pawn_last, value)] {
+                let rows = tables.quiet_history_rows(pawn_row, contexts, color);
+                let (prepared_pawn, prepared_cont) = rows.values(piece, to);
+                assert_eq!(prepared_pawn, expected_pawn);
+                assert_eq!(prepared_pawn, tables.pawn(pawn_row, color, piece, to));
+                assert_eq!(
+                    prepared_cont,
+                    contexts.map(|row| row.map_or(0, |row| tables.cont(row, color, piece, to))),
+                );
+                assert_eq!(prepared_cont[1], 0);
+                if contexts[0].is_some() {
+                    assert_eq!(prepared_cont, [value + 100, 0, value - 100, value + 100]);
+                }
+            }
+        }
+    }
+}

@@ -6,7 +6,7 @@
 use crate::board::{Bitboard, Board, CheckInfo, Move, MoveList, Piece, Threats};
 
 use super::super::Searcher;
-use super::super::history::HistoryTables;
+use super::super::history::{HistoryTables, QuietHistoryRows};
 use super::super::movepick::{QuietContext, ROOT_TT_SCORE, ScoredMoveList, pick_next};
 use super::is_quiet_move;
 use super::rules::{
@@ -296,11 +296,22 @@ impl Searcher {
             .peekable();
         if quiets.peek().is_some() {
             let ctx = self.quiet_context(board, threats, 0, &mut None);
+            let rows = self
+                .td
+                .hist
+                .quiet_history_rows(ctx.pawn_row, ctx.cont, ctx.stm);
             let mut quiet_list = ScoredMoveList::new();
             for mv in quiets {
                 probe!(self, PickQuiet, true);
-                let score =
-                    compact_quiet_score(self.seeds(), board, threats, &ctx, &self.td.hist, mv);
+                let score = compact_quiet_score(
+                    self.seeds(),
+                    board,
+                    threats,
+                    &ctx,
+                    &self.td.hist,
+                    &rows,
+                    mv,
+                );
                 debug_assert!(score.abs() < ROOT_ORDER_SPAN, "{score}");
                 quiet_list.push_scored(mv, score);
             }
@@ -360,6 +371,7 @@ impl Searcher {
         }
         let ctx = self.quiet_context(board, threats, ply, check_info);
         let hist = &self.td.hist;
+        let rows = hist.quiet_history_rows(ctx.pawn_row, ctx.cont, ctx.stm);
         for &mv in quiets {
             if mv == tt_move || (mv.is_promo() && mv.promo_piece() == Piece::Queen) {
                 continue;
@@ -367,7 +379,7 @@ impl Searcher {
             probe!(self, PickQuiet, true);
             out.push_scored(
                 mv,
-                compact_quiet_score(self.seeds(), board, threats, &ctx, hist, mv),
+                compact_quiet_score(self.seeds(), board, threats, &ctx, hist, &rows, mv),
             );
         }
     }
@@ -380,22 +392,18 @@ fn compact_quiet_score(
     threats: &Threats,
     ctx: &QuietContext,
     hist: &HistoryTables,
+    rows: &QuietHistoryRows<'_>,
     mv: Move,
 ) -> i32 {
     let piece = board.moving_piece(mv);
     let index = piece as usize;
     let (from, to) = (mv.from_sq(), mv.to_sq());
-    let mut cont = [0; 4];
-    for (value, context) in cont.iter_mut().zip(ctx.cont) {
-        if let Some(context) = context {
-            *value = hist.cont(context, ctx.stm, piece, to);
-        }
-    }
+    let (pawn, cont) = rows.values(piece, to);
     quiet_order(
         seeds,
         &QuietOrderInput {
             quiet: hist.quiet(threats.all, ctx.stm, mv),
-            pawn: hist.pawn(ctx.pawn_row, ctx.stm, piece, to),
+            pawn,
             cont,
             piece: index,
             escape: ctx.threatened[index].contains(from),
