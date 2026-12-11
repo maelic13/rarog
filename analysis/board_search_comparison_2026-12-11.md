@@ -48,6 +48,7 @@ the measured cohort and preparation off the timing host during timed runs.
 | Ordered list writes | Prove capacity once per target group then write moves in ascending square order. Compare scalar and pair-wise filling. The per-group popcount and reservation cost may cancel the avoided per-element bounds checks on small groups. | Require exact ordered trace and search results. Compare legal, quiet and staged generation, then pre-rewrite and current Rarog engine speed. |
 | Separate rare move updates | Keep ordinary moves and captures on a compact transition path and outline the special cases. Inlining and instruction-cache use could improve. Perft and opening roots may pay for the extra calls on double pushes. | Pass special-move rollback tests and exact ordered replay. Compare mutation and perft separately and check that any gain carries into fixed-node search. |
 | Fuse quiet generation and scoring | Write quiet scores directly as the board emits each move. RAR-P77 attributed 2.60% of the sampled search to the append stage and 9.92% to its scorer. Fusing the loops avoids an intermediate move list, with a possible cost in code size and load scheduling. | Confirm the complete searched tree and ordering. Isolate plain and PGO effects and compare against an equally qualified generator that still uses the two passes. |
+| Couple prepared history rows with the selected board producer | Hoist quiet-history row addresses and absent-continuation checks out of the per-move scorer. Run the same row code with the selected generation combination, then add prepared checks or mover metadata in separate arms. | Test row-index equivalence, particularly missing and first/last rows. Verify every bench tree, compare the clean combinations on the same core, and confirm the chosen pair under independent PGO and the held-out fixed-node cohort. |
 | Resolve quiet history rows once | Use the current node's pawn key and continuation contexts to resolve immutable history rows before scoring any moves. Reuse one destination index for the five reads. | Compare exact scored order and fixed-depth fingerprints, then fixed-node throughput. Sparse quiet stages may pay back the saved addressing and conditionals. |
 | Assign capture flags by target group | Most ordinary destinations in the common corpus are quiet. Use one flag for a group of all quiet or all capture targets and the exact per-target encoding for mixed groups. | Preserve flag bits and every move's order. Verify against color specialization and ordered list writes independently before combining changes. |
 | Pack derived key updates into four lanes | Store the pawn, minor and two non-pawn keys together. Capture updates can apply both masked deltas and write the lanes once while undo keeps its exact saved keys. | Check key and HCE state restoration. Inspect generated code for combined loads and stores, and retain the layout only if the mutation gain survives the full trace. |
@@ -439,6 +440,11 @@ per leaf while retaining the shared 969,767-leaf oracle. The paired median
 was −41.18%, with a range from −43.55% to −37.30%. The four A/A controls
 range from −6.03% to +2.52%. Qualify leaf counting independently from
 normal move generation and confirm its interaction with the cursor.
+The scratch leaf-count build passed all 48 `board_correctness` tests
+with the Magic backend in debug and all 48 with PEXT in release. The
+release assertions include seven deeper fixtures totaling 37,412,630
+leaves. The cursor's separate capacity test filled every slot and checked
+that a 257th move cannot publish a wrapped list.
 
 Removing auxiliary key and piece-square updates reduced warm make/unmake
 from 15.061 to 13.729 ns in the diagnostic build. The four paired results
@@ -455,6 +461,34 @@ within the compact-table family. It reached 58.505 ns, compared with
 The compact family has a broad A/A range of −11.68% to +22.49% and the
 compact-table reconstruction variant had previously regressed some query
 columns. Keep the staged observation separate from production selection.
+
+## First native search combination screen
+
+All eleven build preflights matched depth, score, node count and
+reported effective branching factor on each of the 40 depth-13 bench
+positions. The total is 4,391,755 nodes for every arm. This bench does
+not emit best moves or principal variations. Check those on the separate
+UCI cohort before treating a candidate as fully qualified.
+
+The prepared history row arm took 1,965 versus 2,320 ms, 1,963 versus
+2,196 ms, and 1,965 versus 2,220 ms across the three accepted pairs. The
+two pairs with similar package load saved 10.61% and 11.49%. Keeping the
+other pair gives a range from −15.30% to −10.61%. The three A/A times
+changed by −2.51%, −0.50% and +3.31%. All 27 positions that searched at
+least 50,000 nodes were faster in all three history pairs. No A/A
+position met the same consistency test. The arm resolves five typed
+side rows and the optional continuation contexts once per quiet stage,
+so each move can reuse the same `piece * 64 + destination` index.
+
+This compares non-PGO bench builds. The earlier RAR-P77 samples came
+from another workload and a PGO build. They attributed 9.92% to scoring
+and 2.60% to appending, and cannot explain the entire observed gain
+here. CPU10/11 developed sustained foreign load during the fourth
+round. The screening stop keeps all complete and rejected pairs. Test
+the history arm in clean board combinations and the independent PGO
+cohort. Other preliminary arms were mixed or smaller, including the
+board-only combinations, and remain subject to the native replay and
+paired qualification.
 
 ## Final whole-engine matrix protocol
 
