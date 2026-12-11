@@ -55,11 +55,13 @@ the measured cohort and preparation off the timing host during timed runs.
 | Skip empty attacking slider families | The attacked-square predicate can skip an attack lookup when the relevant enemy bishops, rooks and queens are all absent. This should help sparse positions and costs an extra condition in populated ones. | Measure generation, king legality and SEE in isolation and across the full native replay. Require exact predicates after virtual captures. |
 | Count legal leaf targets | Bulk perft needs the number of legal moves at the final level. Count ordinary target sets directly while retaining individual treatment for king safety, promotion and other specials. | Match every perft root and start-position perft, and verify that the move-producing paths preserve order and throughput. |
 | Carry leaf counting into the generation combination | Leaf counting shares legal target sets with move generation. The cursor still handles the intermediate lists on recursive levels. | Compare against leaf counting and the generation combination individually. Require complete ordered replay and independent perft depths before delivering the combined code. |
+| Preserve ordinary emission loops when counting perft leaves | The first count sink routes ordinary groups through new closures. An alternate count sink uses a constant gate so normal sinks keep the original ordered emission loops. | Confirm code generation and exact counts, then measure its quiet and staged timings directly against both the existing count sink and the combined generator. |
 | Emit directly from compact slider rays | Keep qualifying rook and bishop destinations in their packed PEXT-indexed ray mask. Compare scalar emission and SSSE3 batching against the same packed table with PDEP reconstruction. | Cover ordered flags and destination codes, sparse and mixed masks, and storage near the list limit. Check complete replay, warm and cold generation, and portable fallback. |
 | Pack batches of knight moves | A qualifying same-flag knight group can extract at most eight candidate lanes and shuffle pre-encoded words into ascending destination order. The scratch tables add 5 KiB. | Check all source squares, sparse and mixed groups, bounded tail writes and ordered replay. Measure full and quiet stages alongside the scalar list. |
 | Write a legal list through a local cursor | Remove the per-move release bounds branch. The 256-entry physical index is masked, the actual length remains local, and an invalid length fails before publication. | Match complete ordered output and exercise capacity and overflow. Compare with the checked baseline and per-target batching on full and staged controls. |
 | Narrow capture pawn sources | Use backward pawn shifts from legal target and en-passant masks so the staged generator walks only pawns with a possible capture. Keep source and destination visitation order. | Require exact ordered real-search replay and special-move checks. Look for an effect on tactical generation with neutral quiet generation. |
 | Combine fixed-list cursor with capture source filtering | The cursor targets full and quiet emission. The capture source filter targets a separate tactical producer. Test their joint code generation and operation mix. | Compare the combined candidate with the same baseline on warm and cold compounds. Require exact native search replay and deterministic traces. |
+| Recheck static pin scans and cache on the combined generator | The first static pin scan helped the independent tactical column and hurt staging. Changing the emitter and pawn walk can change that interaction. Compare both fresh static scans and lazy caching of the static result. | Match native replay and verify cache validity across make, undo, null moves and cloned roots. Charge mutation and first-use cache population in the cold compound before comparing throughput. |
 | Use the fixed-list cursor in dedicated tactical generation | The first cursor leaves the no-pin tactical path on checked pushes. Route both tactical paths through the same safe cursor and publish before appending staged queen promotions. | Validate support for both pin paths, the en-passant and promotion order and capacity. Compare directly against the cursor-plus-filter candidate. |
 | Inline ordinary pawn captures | In the cold full-generator executable, Rarog calls a promotion helper from both pawn capture loops. Manta emits ordinary captures inline. Let the compiler specialize on each known capture or quiet flag. | Check the emitted code and match move order. Measure full generation after a transition and native staged captures. |
 | Inline empty-stage handling for pawn captures | The first forced-inline build outlined its free-pawn capture stage, including empty inputs. Keep its two ordered loops inline and send only promotions through the existing helper. | Inspect the actual cold binary for calls on either empty stages or ordinary emissions. Require unchanged ordered replay and compare fresh-child timings. |
@@ -489,6 +491,66 @@ the history arm in clean board combinations and the independent PGO
 cohort. Other preliminary arms were mixed or smaller, including the
 board-only combinations, and remain subject to the native replay and
 paired qualification.
+
+In the exact plain control executable, the quiet loop calls an out-of-line
+scorer at `0x14003d200` for each retained move. The callee saves eight
+registers, reserves 216 stack bytes, copies a 64-byte continuation context
+and walks a branch-heavy iterator over four optional rows. In the exact
+row-prepared executable, the loop at `0x140026360` has no calls. It uses
+one shared move index for the five history table loads. The optional
+contexts are resolved before the loop. These instructions show that the
+change also improves compiler inlining and loop shape. Compare the same
+source change under PGO to establish how much carries over.
+
+## Clean search combinations
+
+The outcome-blind affinity probe selected CPU18/19 with 19 of 20 joint
+idle windows. All five contrasts completed four accepted pairs with
+identical per-position depth, score, nodes and EBF. The combined build
+also passes the targeted Magic history test for the first and last
+rows, both colors, zero rows, intermittent missing contexts and reuse
+of a real row at offset zero.
+
+| Plain candidate | Median ns/node | Paired elapsed change | Pair range |
+|---|---:|---:|---:|
+| History row preparation | 438.549 | −10.06% | −10.63% to −8.91% |
+| History rows, generation cursor and pawn-source filter | 447.771 | −10.83% | −10.98% to −4.66% |
+| Same combination with perft leaf counting | 433.995 | −11.51% | −12.48% to −11.41% |
+| Same combination with prepared checks in search | 435.247 | −12.25% | −16.27% to −8.85% |
+| Identical executable copy | 490.123 | +0.10% | −1.37% to +0.84% |
+
+The control medians across the first four contrasts were 488.529 to
+496.157 ns/node. The combined point estimates improve on the history
+loop result. Direct pairs can resolve the smaller incremental changes
+between these versions. The leaf-count improvement uses its separate
+perft workload.
+
+## Combined board emission
+
+The ordered replay passed for all three board combinations. The CPU18
+paired warm screen confirmed four comparisons for each arm. The entries
+are elapsed changes from the unchanged control.
+
+| Board change | Full legal | Captures | Quiets | Staged | Perft |
+|---|---:|---:|---:|---:|---:|
+| Cursor and pawn-source filter | −17.25% | −20.33% | −27.24% | −25.33% | −8.83% |
+| Extend the cursor to tactical emission | −17.54% | −19.13% | −27.44% | −25.87% | −6.94% |
+| Cursor, pawn filter and the first leaf-count sink | −14.62% | −22.17% | −19.93% | −15.46% | −42.05% |
+| Identical executable copy | −0.48% | +1.63% | +0.66% | +1.34% | +1.16% |
+
+The cursor and pawn-source combination measured 45.368, 12.380, 39.576
+and 46.091 ns across the four generation columns. Extending the cursor
+to the tactical emitter adds code and produced similar results. The
+first leaf-count implementation reached 2.281 ns per leaf but quiet and
+staged medians were 43.793 and 51.950 ns. A second formulation keeps the
+ordinary per-move output loops and tests whether it preserves leaf
+counting without that measured generation tradeoff.
+
+Testing present enemy snipers with between-square masks measured
+9.919 versus 10.265 ns on capture SEE, a −3.49% paired median with
+a range from −7.00% to +0.07%. Quiet SEE measured 16.839 versus 15.685
+ns with the same native result checksums. The quiet regression leaves
+the shipping SEE unchanged at this step.
 
 ## Final whole-engine matrix protocol
 
