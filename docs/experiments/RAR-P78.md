@@ -11,7 +11,8 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - Disposition: accepted — both new boards are faster than the base on
   speed alone (Codex +3.34%, Gemini +3.21%); between them the frozen rule
   reads a tie (Gemini +0.33% [+0.15%, +0.52%]), the game positions +0.92%
-  for Gemini; the combination adds nothing; the maintainer chooses.
+  for Gemini; the combination adds nothing. The maintainer keeps Codex's
+  board (2026-12-12); its two owed checks passed.
 - **Research question:** two agents rebuilt the board from `e4-rebuild` at
   `70bd065`: Codex tuned the existing board (`board-performance`), Gemini
   wrote a new one (`board-v2`, `ec758f4`). Which is fastest in the engine,
@@ -140,5 +141,29 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   the maintainer's, on the tie, the change's size and its safety. The
   combination is not kept. Tablebase play and the non-PEXT tiers are
   read before the kept board merges.
+- **Maintainer decision 2026-12-12:** Codex's board is kept
+  (`board-performance`, `b6e8228`), on the tie, the size of the change
+  (868 lines added to `src/` against 3,650) and its `unsafe` (two
+  blocks added against twelve).
+- **The two checks owed before it merges, read 2026-12-12 on
+  `b6e8228` against `70bd065`:**
+  1. *Tablebases.* With `RAROG_SYZYGY_PATH` at the 3-6-man set, the
+     tablebase tests (`multipv_syzygy`, `syzygy_fixture`, `kpk_syzygy`
+     and `behaviour_anchors` with its ignored tests included) give the
+     same outcomes on both: all seven tablebase tests pass, and the
+     three failures, the same on both, are the open evaluation defects
+     their ignore lines name (D.6.25, E.8). With the tables loaded, 123
+     positions of at most nine men (the frozen game positions) or seven
+     (Manta's corpus), each in a fresh process at `go nodes 400000`,
+     print identical search output on both pools' first builds, every
+     `info` line and the best move; 105 of them hit the tables.
+  2. *The tiers without PEXT.* Plain builds of `b6e8228` on `avx2`,
+     `sse42` and `base` each reproduce 4,391,755 / EBF 2.341; the
+     default test build (the magic backend) passes all 544 tests. The
+     `avx2` tier read for speed, four PGO builds an arm: **+2.26%**
+     [+1.92%, +2.59%] over the base's `avx2` pool, accepted by step 1,
+     no disturbed cycle; the PEXT-only pin tables and packed slider
+     writes account for the rest of the PEXT tier's +3.34%, inferred.
+     The `sse42` and `base` tiers are not read for speed.
 - Artifacts: `local/analysis/artifacts/rar-p78/` (pools, reads,
-  `micro/`).
+  `micro/`, the `avx2` pools and read).
