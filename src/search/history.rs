@@ -113,7 +113,48 @@ impl Default for HistoryTables {
     }
 }
 
+const COLORED_TO_SIZE: usize = PIECE_TO_SIZE / 2;
+static ZERO_ORDER_ROW: [i16; COLORED_TO_SIZE] = [0; COLORED_TO_SIZE];
+
+pub(super) struct QuietHistoryRows<'a> {
+    pawn: &'a [i16; COLORED_TO_SIZE],
+    continuation: [&'a [i16; COLORED_TO_SIZE]; 4],
+}
+
+impl QuietHistoryRows<'_> {
+    #[inline(always)]
+    pub(super) fn values(&self, mover: Piece, destination: Square) -> (i32, [i32; 4]) {
+        let index = mover as usize * 64 + destination.index();
+        (
+            i32::from(self.pawn[index]),
+            self.continuation.map(|row| i32::from(row[index])),
+        )
+    }
+}
+
 impl HistoryTables {
+    /// Resolve node-invariant color and row offsets once for all quiets.
+    pub(super) fn quiet_history_rows(
+        &self,
+        pawn_row: usize,
+        continuation: [Option<usize>; 4],
+        color: Color,
+    ) -> QuietHistoryRows<'_> {
+        fn side_row(table: &[i16], row: usize, color: Color) -> &[i16; COLORED_TO_SIZE] {
+            debug_assert_eq!(row % PIECE_TO_SIZE, 0);
+            let rows = table.as_chunks::<COLORED_TO_SIZE>().0;
+            &rows[row / COLORED_TO_SIZE + color as usize]
+        }
+
+        QuietHistoryRows {
+            pawn: side_row(&self.pawn[..], pawn_row, color),
+            continuation: continuation.map(|row| match row {
+                Some(row) => side_row(&self.cont[..], row, color),
+                None => &ZERO_ORDER_ROW,
+            }),
+        }
+    }
+
     /// The pawn table's limit for the next search.
     #[cfg(any(feature = "tune", feature = "pricing"))]
     pub(super) fn set_pawn_max(&mut self, max: i32) {
@@ -203,6 +244,7 @@ impl HistoryTables {
         (crate::infra::index(pawn_key) & (PAWN_HISTORY_SIZE - 1)) * PIECE_TO_SIZE
     }
 
+    #[cfg(test)]
     #[inline(always)]
     pub(super) fn pawn(&self, pawn_row: usize, color: Color, piece: Piece, to: Square) -> i32 {
         i32::from(self.pawn[pawn_row + piece_to(color, piece, to)])
