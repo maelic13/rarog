@@ -82,6 +82,7 @@ EBF 2.324.
     - [ ] **E.12.3** Release cut: the version, the `[Unreleased]` changelog reviewed and dated, suites, the release PR squash-merged, the `v` tag pushed on instruction through E.3.1's workflow — **RESEARCH / M**
     - [ ] **E.12.4** The rating lists asked to test the release — **RESEARCH / M**
 - [ ] **E.13** The proved-mate stop: whether the kernel still needs it — **RESEARCH / R2**
+- [ ] **E.14** The order equal scores fall in: the generator's emission order as the picker's tie-break — **RESEARCH / R2**
 
 ## Phase F — NNUE (own data only)
 

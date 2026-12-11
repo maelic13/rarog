@@ -426,7 +426,8 @@ E.6.1, E.6.2, E.11.1 and E.12.4 are new, the gate is E.11.2, and no other
 open number changed. The maintainer approved the order the same day
 (*Holds*) and added E.13, a card on the proved-mate stop, which takes the
 next unused number and is worked after E.4.4.5: here the register's order
-and the numbering differ.
+and the numbering differ. E.14, the generator's order as the picker's
+tie-break, was added the same way on 2026-12-11 and is worked after E.7.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
@@ -437,6 +438,7 @@ and the numbering differ.
 | E.6.1 | RESEARCH | R2 | Added 2026-12-04. Begun out of its order on the maintainer's instruction: RAR-P77 registered 2026-12-04, its read 1 done (the evaluation's entry and set-up 8.18% of the port's node against 4.05% of Stockfish 16's; quiet scoring 12.52% the node's largest item) and its timed passes run twice, both disturbed, so read as ranges: the port's node 1.25 to 1.27 times Stockfish 16's, the evaluation +19 to +21 ns over it, all in its entry and set-up. The count of evaluations a node in `sf_16` and the card follow E.4.4.5 |
 | E.6.2 | RESEARCH | I2 | Added 2026-12-04. Opens on E.6.1's card: behaviour-neutral passes on the port's evaluation, the fingerprint and the parity fixture exact, each kept by the pooled read and no game; band 0 to +8 (E.0's lever 5) |
 | E.7 | RESEARCH | R3 | E.5 until 2026-12-03. Not started; after E.6, the kernel's mechanisms priced on the port's node; each removal is a gated switch, refitted in E.10 (2026-12-04: no tune of its own); band 0 to +25 |
+| E.14 | RESEARCH | R2 | Added 2026-12-11 (maintainer decision). Not started; after E.7, whose removals change how often quiets tie, and before E.10, which fits the search on the order it keeps: whether the generator's emission order, which breaks the picker's ties, should follow Stockfish's (king moves after the queen's); a zero-game card first, then one gated candidate; prior 0 to +3 |
 | E.8 | RESEARCH | R2 | E.4.2 until 2026-12-03. Not started; structure before weights: the bound on the port's own games first, the donor's later terms by one bridge read of `9587eeeb`, the verdict repairs; band +3 to +10 |
 | E.9.1 | RESEARCH | R3 | E.4.5 until 2026-12-03. Not started; it chooses the objective of the static cycles (one K, or K by phase) by an admissibility test and, since 2026-12-04, no longer decides whether a cycle runs; band 0 to +12 for the cycles |
 | E.9.2 | RESEARCH | I1 | E.4.1 until 2026-12-03. Not started; the port's trace, its five checks and the null-refit walk bind E.9.3's first fit; after E.6 and E.8 settle the evaluation's code. The evaluation keeps its one conversion into search units (maintainer decision 2026-12-04, as Basilisk settled it); the recalculation into Rarog's units entered that morning is dropped, and the fits make the constants Rarog's own |
@@ -2571,6 +2573,43 @@ static fit precedes it.
   belief before any read, not frozen: the stop costs no result, and
   whether this kernel needs it is open. No band: it is a question of
   correctness and of one rule fewer, not of Elo.
+- **E.14 The order equal scores fall in: the generator's emission order as the picker's tie-break — `R2` card, then `I1`/`V`.**
+  Added 2026-12-11 (maintainer decision, after the board comparison of
+  that day). Numbered at its addition; the register works it after
+  E.7, whose removals change how often quiets tie, and before E.10,
+  which fits the search on the order it will keep.
+  *The mechanism:* the picker takes the highest remaining score with a
+  strict `>` (`pick_next`, `src/search/movepick.rs`), so among equal
+  scores the first move generated is searched first, and the
+  generator's emission order is a contract of the search: the board
+  comparison could keep the fingerprint only by reproducing it. Rarog
+  emits the king's moves first, then pawns, knights, bishops, rooks,
+  queens and castling. Stockfish 11 (`c3483fa9`) and 16 (`68e1e9b3`)
+  emit pawns (promotions before ordinary captures), knights, bishops,
+  rooks, queens, then the king and castling, and break their own ties
+  by that order too (a pick of the first maximum, a stable insertion
+  sort of the quiets). Read 2026-12-11; no measurement of the effect
+  exists here.
+  *Card, zero games, each classification frozen before its read:* how
+  often a pick is a tie (an equal top score among the moves left), by
+  stage, on `bench 13` and on the frozen game positions
+  (`tools/nps_positions_v1.jsonl`); the share of cutoffs and of
+  best-move changes a tied pick produced; for each candidate, the
+  tree at fixed depth beside the head's, a screen and no verdict.
+  E.7's card item (2), the quiet stage's selection with its tie-order
+  contract, is read beside it.
+  *Candidates:* (a) the king's moves after the queen's, castling
+  last, Stockfish's place for them; (b) Stockfish's whole order,
+  promotions before ordinary captures among the pawns'; (c) only if
+  the card finds the ties in one stage, an order within that stage.
+  *Contract:* the generators' move sets are unchanged (perft, the
+  search-path perft and the board tests pass), the fingerprint moves
+  and is declared anew.
+  *Gate:* the one candidate the card names, registered before any
+  game with the default bracket and its cap from RAR-M10 at the
+  expected value. *Prior, frozen only at its registration:* 0 to +3
+  Elo. *Stop rule:* if tied picks produce under 1% of the cutoffs on
+  both sets, or no candidate moves the tree, `NO_CHANGE` with no game.
 ## Phase F — NNUE (own data only)
 
 **Rules.** Own data only, generated by Rarog's classical head and later by its
