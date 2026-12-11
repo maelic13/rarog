@@ -17,5 +17,6 @@
     )
 )]
 
+pub mod history;
 pub mod params;
 pub mod types;
