@@ -118,26 +118,27 @@ impl Board {
             occ ^= Bitboard::from(cap_sq);
         }
 
-        let direct = match moving_piece {
-            Piece::Pawn => (atk.pawn(us, to) & their_king_bb).any(),
-            Piece::Knight => (atk.knight(to) & their_king_bb).any(),
-            Piece::Bishop => (atk.bishop(to, occ) & their_king_bb).any(),
-            Piece::Rook => (atk.rook(to, occ) & their_king_bb).any(),
-            Piece::Queen => (atk.queen(to, occ) & their_king_bb).any(),
-            Piece::King => false,
-        };
-        if direct {
+        if (moving_piece == Piece::Pawn && (atk.pawn(us, to) & their_king_bb).any())
+            || (moving_piece == Piece::Knight && (atk.knight(to) & their_king_bb).any())
+        {
             return true;
         }
 
-        let diagonal_sliders =
-            (self.pieces(us, Piece::Bishop) | self.pieces(us, Piece::Queen)) & !from_bb;
+        // A ray from the king sees both relocated sliders and discovered
+        // checkers, so each direction needs only one lookup.
+        let queens = self.pieces(us, Piece::Queen);
+        let mut diagonal_sliders = (self.pieces(us, Piece::Bishop) | queens) & !from_bb;
+        if matches!(moving_piece, Piece::Bishop | Piece::Queen) {
+            diagonal_sliders |= to_bb;
+        }
         if (atk.bishop(their_king, occ) & diagonal_sliders).any() {
             return true;
         }
 
-        let orthogonal_sliders =
-            (self.pieces(us, Piece::Rook) | self.pieces(us, Piece::Queen)) & !from_bb;
+        let mut orthogonal_sliders = (self.pieces(us, Piece::Rook) | queens) & !from_bb;
+        if matches!(moving_piece, Piece::Rook | Piece::Queen) {
+            orthogonal_sliders |= to_bb;
+        }
         (atk.rook(their_king, occ) & orthogonal_sliders).any()
     }
 

@@ -7,8 +7,8 @@ use super::bitboard::Bitboard;
 use super::board::Board;
 use super::geometry::{between, on_same_ray, ray_through};
 use super::moves::{
-    CAPTURE, CASTLE_KINGSIDE, CASTLE_QUEENSIDE, DOUBLE_PUSH, EN_PASSANT, Move, MoveList,
-    PROMO_BISHOP, PROMO_CAPTURE_BISHOP, PROMO_CAPTURE_KNIGHT, PROMO_CAPTURE_QUEEN,
+    CAPTURE, CASTLE_KINGSIDE, CASTLE_QUEENSIDE, DOUBLE_PUSH, EN_PASSANT, GenerationCursor, Move,
+    MoveList, PROMO_BISHOP, PROMO_CAPTURE_BISHOP, PROMO_CAPTURE_KNIGHT, PROMO_CAPTURE_QUEEN,
     PROMO_CAPTURE_ROOK, PROMO_KNIGHT, PROMO_QUEEN, PROMO_ROOK, QUIET,
 };
 use super::piece::{CastlingRights, Color, Piece};
@@ -43,8 +43,7 @@ pub(crate) fn generate_legal_moves(board: &Board) -> Vec<Move> {
 /// generation and +40.5% on captures. The list is cleared first,
 /// so a caller may reuse one list across generations.
 pub(super) fn generate_legal_into(board: &Board, moves: &mut MoveList) {
-    moves.clear();
-    gen_moves::<true, true, _>(board, moves);
+    gen_fixed::<true, true>(board, moves);
     crate::diag_count!(board_gen_full_calls);
     crate::diag_add!(board_gen_full_moves, moves.len() as u64);
 }
@@ -60,7 +59,7 @@ pub(crate) fn generate_legal_movelist(board: &Board) -> MoveList {
 /// Generate only legal quiet moves.
 pub(super) fn generate_quiets(board: &Board) -> MoveList {
     let mut moves = MoveList::new();
-    gen_moves::<false, true, _>(board, &mut moves);
+    gen_fixed::<false, true>(board, &mut moves);
     moves
 }
 
@@ -72,8 +71,9 @@ pub(super) fn generate_quiets_pinned_into(
     king_danger: Option<Bitboard>,
     moves: &mut MoveList,
 ) {
-    moves.clear();
-    gen_moves_pinned::<false, true, _>(board, pinned, king_danger, moves);
+    let mut cursor = moves.generation_cursor();
+    gen_moves_pinned::<false, true, _>(board, pinned, king_danger, &mut cursor);
+    cursor.finish();
     crate::diag_count!(board_gen_staged_quiet_calls);
     crate::diag_add!(board_gen_staged_quiet_moves, moves.len() as u64);
 }
@@ -194,11 +194,15 @@ pub(crate) fn perft(board: &mut Board, depth: u32) -> u64 {
     if depth == 0 {
         return 1;
     }
+    if depth == 1 {
+        let mut count = MoveCount(0);
+        gen_moves::<true, true, _>(board, &mut count);
+        crate::diag_count!(board_gen_full_calls);
+        crate::diag_add!(board_gen_full_moves, count.0);
+        return count.0;
+    }
     let mut moves = MoveList::new();
     generate_legal_into(board, &mut moves);
-    if depth == 1 {
-        return moves.len() as u64;
-    }
     let mut nodes = 0u64;
     for &mv in moves.as_slice() {
         board.make_move(mv);
@@ -214,6 +218,45 @@ pub(crate) fn perft(board: &mut Board, depth: u32) -> u64 {
 
 trait MoveSink {
     fn push_move(&mut self, mv: Move);
+
+    #[cfg(all(
+        rarog_pext,
+        target_arch = "x86_64",
+        target_feature = "bmi2",
+        target_feature = "ssse3"
+    ))]
+    #[inline(always)]
+    fn try_dense_slider<const ROOK: bool, const HAS_CAPTURES: bool>(
+        &mut self,
+        _from: Square,
+        _targets: Bitboard,
+        _their_occ: Bitboard,
+    ) -> bool {
+        false
+    }
+
+    const COUNT_TARGETS: bool = false;
+
+    #[inline(always)]
+    fn count_targets(&mut self, _targets: Bitboard) {
+        unreachable!("only a leaf-count sink consumes target masks");
+    }
+}
+
+struct MoveCount(u64);
+
+impl MoveSink for MoveCount {
+    const COUNT_TARGETS: bool = true;
+
+    #[inline(always)]
+    fn push_move(&mut self, _: Move) {
+        self.0 += 1;
+    }
+
+    #[inline(always)]
+    fn count_targets(&mut self, targets: Bitboard) {
+        self.0 += u64::from(targets.count());
+    }
 }
 
 impl MoveSink for Vec<Move> {
@@ -228,6 +271,36 @@ impl MoveSink for MoveList {
     fn push_move(&mut self, mv: Move) {
         self.push(mv);
     }
+}
+
+impl MoveSink for GenerationCursor<'_> {
+    #[inline(always)]
+    fn push_move(&mut self, mv: Move) {
+        self.push_generated(mv);
+    }
+
+    #[cfg(all(
+        rarog_pext,
+        target_arch = "x86_64",
+        target_feature = "bmi2",
+        target_feature = "ssse3"
+    ))]
+    #[inline(always)]
+    fn try_dense_slider<const ROOK: bool, const HAS_CAPTURES: bool>(
+        &mut self,
+        from: Square,
+        targets: Bitboard,
+        their_occ: Bitboard,
+    ) -> bool {
+        GenerationCursor::try_dense_slider::<ROOK, HAS_CAPTURES>(self, from, targets, their_occ)
+    }
+}
+
+#[inline(always)]
+fn gen_fixed<const CAPTURES: bool, const QUIETS: bool>(board: &Board, moves: &mut MoveList) {
+    let mut cursor = moves.generation_cursor();
+    gen_moves::<CAPTURES, QUIETS, _>(board, &mut cursor);
+    cursor.finish();
 }
 
 fn gen_moves<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(board: &Board, moves: &mut S) {
@@ -281,23 +354,14 @@ fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
     // --- King moves (always generated) ---
     let king_targets = atk.king(king_sq) & !our_occ;
     let targets = filter_targets::<CAPTURES, QUIETS>(king_targets, their_occ);
-    let mut targets = targets;
-    while targets.any() {
-        let to = targets.pop_lsb();
-        // Make sure the destination isn't attacked (use occ without the king)
-        let occ_no_king = all_occ ^ Bitboard::from(king_sq);
-        let safe = match king_danger {
-            Some(danger) => !danger.contains(to),
-            None => !board.attacked_by(to, them, occ_no_king, Bitboard::FULL),
-        };
-        debug_assert_eq!(
-            safe,
-            !board.attacked_by(to, them, occ_no_king, Bitboard::FULL)
-        );
-        if safe {
-            add_move::<CAPTURES, QUIETS, _>(king_sq, to, their_occ, moves);
-        }
-    }
+    emit_king_targets::<CAPTURES, QUIETS, _>(
+        board,
+        king_sq,
+        targets,
+        their_occ,
+        king_danger,
+        moves,
+    );
 
     // In double check only king moves are legal
     if in_double_check {
@@ -326,6 +390,10 @@ fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
         let raw = atk.knight(from) & !our_occ & check_mask;
         let targets = filter_targets::<CAPTURES, QUIETS>(raw, their_occ);
         let mut targets = targets;
+        if S::COUNT_TARGETS {
+            moves.count_targets(targets);
+            targets = Bitboard::EMPTY;
+        }
         while targets.any() {
             let to = targets.pop_lsb();
             add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
@@ -339,6 +407,19 @@ fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
         let raw = atk.bishop(from, all_occ) & !our_occ & check_mask;
         let targets = filter_targets::<CAPTURES, QUIETS>(raw, their_occ);
         let mut targets = filter_pinned(from, targets, pinned, king_sq);
+        if S::COUNT_TARGETS {
+            moves.count_targets(targets);
+            targets = Bitboard::EMPTY;
+        }
+        #[cfg(all(
+            rarog_pext,
+            target_arch = "x86_64",
+            target_feature = "bmi2",
+            target_feature = "ssse3"
+        ))]
+        if QUIETS && moves.try_dense_slider::<false, CAPTURES>(from, targets, their_occ) {
+            continue;
+        }
         while targets.any() {
             let to = targets.pop_lsb();
             add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
@@ -352,6 +433,19 @@ fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
         let raw = atk.rook(from, all_occ) & !our_occ & check_mask;
         let targets = filter_targets::<CAPTURES, QUIETS>(raw, their_occ);
         let mut targets = filter_pinned(from, targets, pinned, king_sq);
+        if S::COUNT_TARGETS {
+            moves.count_targets(targets);
+            targets = Bitboard::EMPTY;
+        }
+        #[cfg(all(
+            rarog_pext,
+            target_arch = "x86_64",
+            target_feature = "bmi2",
+            target_feature = "ssse3"
+        ))]
+        if QUIETS && moves.try_dense_slider::<true, CAPTURES>(from, targets, their_occ) {
+            continue;
+        }
         while targets.any() {
             let to = targets.pop_lsb();
             add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
@@ -365,6 +459,10 @@ fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
         let raw = atk.queen(from, all_occ) & !our_occ & check_mask;
         let targets = filter_targets::<CAPTURES, QUIETS>(raw, their_occ);
         let mut targets = filter_pinned(from, targets, pinned, king_sq);
+        if S::COUNT_TARGETS {
+            moves.count_targets(targets);
+            targets = Bitboard::EMPTY;
+        }
         while targets.any() {
             let to = targets.pop_lsb();
             add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
@@ -374,6 +472,56 @@ fn gen_moves_pinned<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
     // --- Castling (only when not in check, not captures_only) ---
     if QUIETS && !checkers.any() {
         gen_castling(board, us, them, all_occ, moves);
+    }
+}
+
+/// Emit the already-pseudo-legal destinations in native square order.
+#[inline(always)]
+fn emit_king_targets<const CAPTURES: bool, const QUIETS: bool, S: MoveSink>(
+    board: &Board,
+    from: Square,
+    targets: Bitboard,
+    their_occ: Bitboard,
+    danger: Option<Bitboard>,
+    moves: &mut S,
+) {
+    if targets.is_empty() {
+        return;
+    }
+
+    // Full generation can amortize the map over a dense king target set.
+    // Staged generation already gets a map from search when available.
+    let danger = if CAPTURES && QUIETS {
+        danger.or_else(|| (targets.count() >= 4).then(|| board.threats().all))
+    } else {
+        danger
+    };
+    if let Some(danger) = danger {
+        let safe = targets & !danger;
+        #[cfg(debug_assertions)]
+        {
+            let occ_without_king = board.occupied() ^ Bitboard::from(from);
+            let them = !board.side_to_move();
+            let mut reference = Bitboard::EMPTY;
+            for to in targets {
+                if !board.attacked_by(to, them, occ_without_king, Bitboard::FULL) {
+                    reference |= Bitboard::from(to);
+                }
+            }
+            debug_assert_eq!(safe, reference, "stale king-danger mask for {from}");
+        }
+        for to in safe {
+            add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
+        }
+        return;
+    }
+
+    let occ_without_king = board.occupied() ^ Bitboard::from(from);
+    let them = !board.side_to_move();
+    for to in targets {
+        if !board.attacked_by(to, them, occ_without_king, Bitboard::FULL) {
+            add_move::<CAPTURES, QUIETS, _>(from, to, their_occ, moves);
+        }
     }
 }
 
@@ -403,24 +551,14 @@ fn gen_unpinned_captures(
     let atk = &ATTACKS;
     let their_occ = board.color_occ(them) & !board.pieces(them, Piece::King);
     let all_occ = board.occupied();
-    let king_bb = Bitboard::from(king_sq);
-
-    let mut targets = atk.king(king_sq) & their_occ;
-    while targets.any() {
-        let to = targets.pop_lsb();
-        // See `gen_moves_pinned` for `king_danger`.
-        let safe = match king_danger {
-            Some(danger) => !danger.contains(to),
-            None => !board.attacked_by(to, them, all_occ ^ king_bb, Bitboard::FULL),
-        };
-        debug_assert_eq!(
-            safe,
-            !board.attacked_by(to, them, all_occ ^ king_bb, Bitboard::FULL)
-        );
-        if safe {
-            moves.push_move(Move::new(king_sq, to, CAPTURE));
-        }
-    }
+    emit_king_targets::<true, false, _>(
+        board,
+        king_sq,
+        atk.king(king_sq) & their_occ,
+        their_occ,
+        king_danger,
+        moves,
+    );
 
     if checkers.more_than_one() {
         return;
@@ -428,7 +566,22 @@ fn gen_unpinned_captures(
 
     let target_mask = if checkers.any() { checkers } else { their_occ };
 
-    let mut pawns = board.pieces(us, Piece::Pawn);
+    // Work backwards from potential destinations to keep the original
+    // source-square order while skipping pawns with no tactical moves.
+    let attacking_pawns = match us {
+        Color::White => target_mask.south_east() | target_mask.south_west(),
+        Color::Black => target_mask.north_east() | target_mask.north_west(),
+    };
+    let ep = board.ep_square().and_then(|to| {
+        let captured = if us == Color::White {
+            Square(to.0 - 8)
+        } else {
+            Square(to.0 + 8)
+        };
+        (checkers.is_empty() || checkers.contains(captured)).then_some((to, captured))
+    });
+    let ep_attackers = ep.map_or(Bitboard::EMPTY, |(to, _)| atk.pawn(them, to));
+    let mut pawns = board.pieces(us, Piece::Pawn) & (attacking_pawns | ep_attackers);
     while pawns.any() {
         let from = pawns.pop_lsb();
         let mut targets = atk.pawn(us, from) & target_mask;
@@ -437,20 +590,11 @@ fn gen_unpinned_captures(
             push_pawn_move_flags(from, to, true, moves);
         }
 
-        if let Some(ep_sq) = board.ep_square()
-            && (atk.pawn(us, from) & Bitboard::from(ep_sq)).any()
+        if let Some((to, captured)) = ep
+            && ep_attackers.contains(from)
+            && board.ep_capture_is_legal(us, from, to, captured)
         {
-            let ep_cap_sq = if us == Color::White {
-                Square(ep_sq.0 - 8)
-            } else {
-                Square(ep_sq.0 + 8)
-            };
-            let captures_checker =
-                checkers.is_empty() || (checkers & Bitboard::from(ep_cap_sq)).any();
-
-            if captures_checker && board.ep_capture_is_legal(us, from, ep_sq, ep_cap_sq) {
-                moves.push_move(Move::new(from, ep_sq, EN_PASSANT));
-            }
+            moves.push_move(Move::new(from, to, EN_PASSANT));
         }
     }
 
@@ -626,6 +770,10 @@ fn gen_unpinned_pawn_quiets<S: MoveSink>(
         Color::Black => push_from.south(),
     } & empty;
     let mut targets = single & check_mask;
+    if S::COUNT_TARGETS {
+        moves.count_targets(targets);
+        targets = Bitboard::EMPTY;
+    }
     while targets.any() {
         let to = targets.pop_lsb();
         moves.push_move(Move::new(
@@ -641,6 +789,10 @@ fn gen_unpinned_pawn_quiets<S: MoveSink>(
     } & empty
         & check_mask;
     let mut targets = double;
+    if S::COUNT_TARGETS {
+        moves.count_targets(targets);
+        targets = Bitboard::EMPTY;
+    }
     while targets.any() {
         let to = targets.pop_lsb();
         moves.push_move(Move::new(
@@ -813,11 +965,17 @@ fn gen_castling<S: MoveSink>(
 fn compute_pinned(board: &Board, king_sq: Square, us: Color, them: Color) -> Bitboard {
     crate::diag_count!(board_compute_pinned_calls);
     let our_occ = board.color_occ(us);
+    #[cfg(all(rarog_pext, target_arch = "x86_64"))]
+    let occ = board.occupied();
     let atk = &ATTACKS;
     let mut pinned = Bitboard::EMPTY;
 
     // X-ray diagonal: see through our own pieces to find diagonal pinners
+    #[cfg(all(rarog_pext, target_arch = "x86_64"))]
+    let xray_bishop = atk.bishop_pin_xrays(king_sq, occ);
+    #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
     let bishop_vision = atk.bishop(king_sq, board.occupied());
+    #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
     let xray_bishop = atk.bishop(king_sq, board.occupied() ^ (bishop_vision & our_occ));
     let diag_pinners =
         (board.pieces(them, Piece::Bishop) | board.pieces(them, Piece::Queen)) & xray_bishop;
@@ -826,13 +984,23 @@ fn compute_pinned(board: &Board, king_sq: Square, us: Color, them: Color) -> Bit
         let pinner_sq = diag_pinners.pop_lsb();
         let ray = between(king_sq, pinner_sq);
         let blockers = ray & our_occ;
+        #[cfg(all(rarog_pext, target_arch = "x86_64"))]
+        {
+            debug_assert!((ray & occ).count() == 1);
+            pinned |= blockers;
+        }
+        #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
         if blockers.any() && !blockers.more_than_one() {
             pinned |= blockers;
         }
     }
 
     // X-ray orthogonal: see through our own pieces to find orthogonal pinners
+    #[cfg(all(rarog_pext, target_arch = "x86_64"))]
+    let xray_rook = atk.rook_pin_xrays(king_sq, occ);
+    #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
     let rook_vision = atk.rook(king_sq, board.occupied());
+    #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
     let xray_rook = atk.rook(king_sq, board.occupied() ^ (rook_vision & our_occ));
     let ortho_pinners =
         (board.pieces(them, Piece::Rook) | board.pieces(them, Piece::Queen)) & xray_rook;
@@ -841,6 +1009,12 @@ fn compute_pinned(board: &Board, king_sq: Square, us: Color, them: Color) -> Bit
         let pinner_sq = ortho_pinners.pop_lsb();
         let ray = between(king_sq, pinner_sq);
         let blockers = ray & our_occ;
+        #[cfg(all(rarog_pext, target_arch = "x86_64"))]
+        {
+            debug_assert!((ray & occ).count() == 1);
+            pinned |= blockers;
+        }
+        #[cfg(not(all(rarog_pext, target_arch = "x86_64")))]
         if blockers.any() && !blockers.more_than_one() {
             pinned |= blockers;
         }
