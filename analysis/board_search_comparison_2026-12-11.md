@@ -69,6 +69,10 @@ the measured cohort and preparation off the timing host during timed runs.
 | Hoist non-pawn destination masks | Intersect legal check targets and the stage occupancy mask once before scanning knights and sliders, as in Manta. | Verify every move and flag, then test full, quiet and staged timings against the matching binary. |
 | Mask king destinations from prepared threats | When search already holds its exact danger set, filter the entire set of king destinations before emitting any moves. The fallback keeps the per-square attack query and lifted king occupancy. | In debug reconstruct the complete king destination mask independently. Match ordered replay and time native stages and search where the caller supplies the hint. |
 | Reuse prepared king danger in the combined generator | Combine the loop-preserving count, cursor and pawn-source filter with the supplied king-danger mask, then measure static pins in a separate arm. | Compare directly against the same combined board in native replay and depth-13 search. Keep the ordering, check and cold-generation oracles. |
+| Compute king danger once for at least four targets | Full moves without prepared threats can pay for many slider probes. The threshold applies to 334 of the 512 frozen full-generation roots, with a median of two enemy slider lookups in the shared danger calculation on those roots. | Keep per-square checks below the threshold and the existing per-square debug oracle for the shared map. Compare with the prepared-mask build on fresh-child generation and in ordinary search. |
+| Bound search repetition history once | Read adjacent undo records from the end of one bounded window. The release image still checks one history index per iteration in the upcoming repetition scan and in the nested repeat path. | Compare exact draw and cycle answers, including null, halfmove and strict root boundaries. Test native replay with draw calls and compare whole-engine throughput at the same search tree. |
+| Reuse the captured mailbox byte in undo | Make already reads the encoded victim. Keep that value for undo while using the decoded type for the physical update. | Preserve captured-piece identity, compare native replay and test fresh transitions. |
+| Fuse double-push relocation | A double push is an ordinary pawn relocation followed by the existing en passant state check. Reuse the ordinary piece update on make and unmake. | Keep en passant normalization and hash changes identical. Verify keys plus attack, special move and undo tests. Measure common transition replay and bulk perft independently. |
 | Dispatch the three slider loops on any slider pin | Only 10 of the 512 roots contain a pinned friendly slider. One guard can select loops without individual pin branches while preserving bishops, rooks and queens in the original order. | Test the mixed fallback on pinned corpus positions, require exact ordered replay, and time the full and quiet stages alongside actual search replay. |
 | Skip SEE recapture king queries on untouched rays | On a previously safe nonmoving king, a recapture can only expose a new attacker by removing a blocker from one of that king's empty-board rays. Use the original occupancy and walk the exact fallback whenever that proof is unavailable. | Assert each shortcut against the reference, match the ordered replay and legal-recapture tests, and retime capture/quiet threshold SEE separately. |
 | Check SEE recapture safety through present snipers | A slider on a matching empty-board king ray attacks exactly when none of the squares between it and the king are occupied. Test present snipers and exact leapers directly instead of doing both dependent slider table lookups. | Exclude the replaced target piece from the attacker set while retaining its square as a blocker. Debug-compare every verdict with the native predicate, pass ordered replay and measure capture and quiet SEE. |
@@ -652,7 +656,7 @@ pairs.
 | Add static pins | −4.01% | −4.13% to −3.66% |
 | Add lazy cache for static pins | −3.77% | −3.94% to −1.54% |
 | King-danger mask alone | −2.27% | −3.07% to −1.74% |
-| Faster-looking TT legality formulation | +0.56% | +0.06% to +0.95% |
+| TT move legality formulation | +0.56% | +0.06% to +0.95% |
 | Oriented mailbox | +0.16% | −2.53% to +0.86% |
 | SSSE3 Hyperbola | +12.32% | +11.89% to +13.08% |
 | AVX2 paired rays with PEXT single rays | +4.72% | +4.28% to +5.05% |
@@ -663,3 +667,25 @@ It also increased warm staged time from 62.465 to 65.541 ns. Retain
 PEXT for this CPU. Compare the king-danger candidates directly
 against the loop-perft board because the separate native gains may
 overlap.
+
+The direct king-mask comparison kept the loop-preserving perft build as
+the control. Each row used four load-qualified pairs. The clean engine
+preserved all 40 depth-13 scores and node counts. Static pins improved
+the recorded board operation mix more than the king mask alone, while
+the clean engine showed the clearer gain with the king mask alone.
+
+| Candidate | Native D9 all-calls | Clean depth-13 search | Clean paired range |
+|---|---:|---:|---:|
+| Prepared king-danger mask | −1.92% | −4.48% | −9.56% to −2.83% |
+| Prepared mask and static pins | −2.99% | −0.89% | −3.44% to +1.98% |
+| Identical executable copy | −0.05% | −0.32% | −1.52% to +3.00% |
+
+On the native generation-only replay, the mask reduced elapsed time
+3.71% (1.31% to 4.21%) and the static-pin combination reduced it 5.73%
+(4.71% to 6.12%). The A/A changed −0.24%. The selected search
+combination uses the mask with the existing pin calculation.
+
+The SEE variant that tries to skip leaper checks around an unmoved,
+initially safe king passed exact ordered replay. Its warm capture and
+quiet medians were 10.996 and 17.119 ns, up from 10.313 and 15.712 ns.
+Keep the existing exact recapture safety path.
