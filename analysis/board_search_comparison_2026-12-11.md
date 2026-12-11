@@ -68,9 +68,11 @@ the measured cohort and preparation off the timing host during timed runs.
 | Inline empty-stage handling for pawn captures | The first forced-inline build outlined its free-pawn capture stage, including empty inputs. Keep its two ordered loops inline and send only promotions through the existing helper. | Inspect the actual cold binary for calls on either empty stages or ordinary emissions. Require unchanged ordered replay and compare fresh-child timings. |
 | Hoist non-pawn destination masks | Intersect legal check targets and the stage occupancy mask once before scanning knights and sliders, as in Manta. | Verify every move and flag, then test full, quiet and staged timings against the matching binary. |
 | Mask king destinations from prepared threats | When search already holds its exact danger set, filter the entire set of king destinations before emitting any moves. The fallback keeps the per-square attack query and lifted king occupancy. | In debug reconstruct the complete king destination mask independently. Match ordered replay and time native stages and search where the caller supplies the hint. |
+| Reuse prepared king danger in the combined generator | Combine the loop-preserving count, cursor and pawn-source filter with the supplied king-danger mask, then measure static pins in a separate arm. | Compare directly against the same combined board in native replay and depth-13 search. Keep the ordering, check and cold-generation oracles. |
 | Dispatch the three slider loops on any slider pin | Only 10 of the 512 roots contain a pinned friendly slider. One guard can select loops without individual pin branches while preserving bishops, rooks and queens in the original order. | Test the mixed fallback on pinned corpus positions, require exact ordered replay, and time the full and quiet stages alongside actual search replay. |
 | Skip SEE recapture king queries on untouched rays | On a previously safe nonmoving king, a recapture can only expose a new attacker by removing a blocker from one of that king's empty-board rays. Use the original occupancy and walk the exact fallback whenever that proof is unavailable. | Assert each shortcut against the reference, match the ordered replay and legal-recapture tests, and retime capture/quiet threshold SEE separately. |
 | Check SEE recapture safety through present snipers | A slider on a matching empty-board king ray attacks exactly when none of the squares between it and the king are occupied. Test present snipers and exact leapers directly instead of doing both dependent slider table lookups. | Exclude the replaced target piece from the attacker set while retaining its square as a blocker. Debug-compare every verdict with the native predicate, pass ordered replay and measure capture and quiet SEE. |
+| Skip SEE leaper tests for an originally safe unmoved king | Outside the contested square original pieces only disappear in the simulated exchange. Leapers cannot newly attack an originally safe king that stays on its square. Continue checking both slider directions. | Fall back for a king recapture or a king initially in check. Debug-check the complete legality predicate and confirm both SEE policies' result sequences. |
 | Resolve the first SEE material bound before simulating occupancy | An obviously profitable exchange can return before computing hypothetical occupancy. The common non-promotion loop can use the occupant's material directly. | Match the previous threshold function in debug and preserve exact ordered results with every tested material scale. Measure capture and quiet SEE separately and check the emitted code. |
 | Measure the price of exact SEE recapture legality | A diagnostic uses the same cheapest-piece order and thresholds while skipping the recapture king-safety check. This intentionally changes some answers. | Keep unmodified corpus preflight as a control, retain both sets of result checksums, and time the diagnostic only in the board microbenchmark. The scratch UCI build is disabled. |
 | Compute slider rays with Hyperbola Quintessence | Test a compact byte-reversal backend with a rank lookup and a separately built SIMD variant. This removes the large attack lookup from the measured slider path. | Compare every square and blocker subset with the existing backend, require exact ordered replay and measure generation alongside SEE and mutation. [Stockfish's current implementation](https://github.com/official-stockfish/Stockfish/blob/master/src/attacks.h) |
@@ -607,3 +609,57 @@ separate sensitivity analysis for blocks whose foreign package load was
 at most 10% before and throughout each timed arm. A rejected or interrupted
 block is preserved and retried. Accepted blocks survive a restart and
 the frozen core, input set, order and acceptance policy stay fixed.
+
+## Load-qualified board refinements
+
+The loop-preserving perft build was 0.50% slower than the first perft
+build in direct depth-13 search pairs (range 0.00% to 1.71%). Its
+same-binary control was 0.40% slower (−0.05% to +1.17%). The first
+version with prepared checker reuse was 1.57% slower in this direct
+comparison (−0.21% to +4.78%). Keep the loop-preserving form for its
+generation and perft results. Its depth-13 proof matches depth, score
+and node count. The held-out UCI protocol checks best moves and PVs
+separately.
+
+For fresh children, every iteration pays for the source transition
+before generation. The following guarded medians are ns per paired
+transition. Each row has four accepted comparisons.
+
+| Board | Make/unmake | With full legal generation | With staged generation |
+|---|---:|---:|---:|
+| Rust with loop-preserving perft | 18.181 | 60.442 | 63.282 |
+| Add static pins | 17.864 | 59.109 | 64.230 |
+| Cache static pins lazily | 18.306 | 58.421 | 66.418 |
+| Manta | 13.087 | 46.983 | 55.541 |
+| Identical Rust executable copy | 18.279 | 60.638 | 63.789 |
+
+Relative to the first rewrite's 84.278 ns, the loop-preserving Rust
+build reduces staged compound time by about 25%. Of its 7.741 ns
+gap to Manta, 5.094 ns is also present in the mutation-only column.
+The lazy pin cache helps repeated-position generation, but the
+fresh-child staged column is 3.136 ns slower than the uncached Rust
+baseline. Search replay includes another mix of repeated board work.
+
+The complete native depth-nine trace produced the following elapsed
+changes against the first rewrite with the same replay instrumentation.
+Every arm preserved the ordered replay and contributed four accepted
+pairs.
+
+| Candidate | Median | Paired range |
+|---|---:|---:|
+| Move cursor and pawn-source filter | −2.97% | −3.47% to −2.58% |
+| Add loop-preserving perft | −3.31% | −6.52% to −2.73% |
+| Add static pins | −4.01% | −4.13% to −3.66% |
+| Add lazy cache for static pins | −3.77% | −3.94% to −1.54% |
+| King-danger mask alone | −2.27% | −3.07% to −1.74% |
+| Faster-looking TT legality formulation | +0.56% | +0.06% to +0.95% |
+| Oriented mailbox | +0.16% | −2.53% to +0.86% |
+| SSSE3 Hyperbola | +12.32% | +11.89% to +13.08% |
+| AVX2 paired rays with PEXT single rays | +4.72% | +4.28% to +5.05% |
+| Identical executable copy | −0.36% | −0.55% to −0.22% |
+
+The AVX2 pair has the same exhaustive coordinate-ray answers as PEXT.
+It also increased warm staged time from 62.465 to 65.541 ns. Retain
+PEXT for this CPU. Compare the king-danger candidates directly
+against the loop-perft board because the separate native gains may
+overlap.
