@@ -117,10 +117,12 @@ pub fn partial_insertion_sort(moves: &mut [ExtMove], limit: i32) {
 }
 
 impl<'h> MovePicker<'h> {
-    /// The picker of the main search (`depth > 0`) and of quiescence.
+    /// The picker of the main search (`depth > 0`) and of quiescence;
+    /// `tt_legal` says whether `ttm` is legal here.
     pub fn new(
         pos: &Position,
         ttm: Move,
+        tt_legal: bool,
         depth: Depth,
         continuation_history: [&'h PieceToHistory; 6],
         ply: i32,
@@ -132,7 +134,7 @@ impl<'h> MovePicker<'h> {
         } else {
             Stage::QSearch
         };
-        let stage = if !ttm.is_null() && pos.legal(ttm) {
+        let stage = if !ttm.is_null() && tt_legal {
             Stage::Tt
         } else {
             Stage::InitFirst
@@ -154,15 +156,17 @@ impl<'h> MovePicker<'h> {
         }
     }
 
-    /// The ProbCut picker: captures whose exchange is at least `threshold`.
+    /// The ProbCut picker: captures whose exchange is at least `threshold`;
+    /// `tt_legal` says whether `ttm` is legal here.
     pub fn new_probcut(
         pos: &Position,
         ttm: Move,
+        tt_legal: bool,
         threshold: i32,
         continuation_history: [&'h PieceToHistory; 6],
     ) -> Self {
         debug_assert!(pos.checkers().is_empty());
-        let stage = if !ttm.is_null() && pos.capture_stage(ttm) && pos.legal(ttm) {
+        let stage = if !ttm.is_null() && pos.capture_stage(ttm) && tt_legal {
             Stage::Tt
         } else {
             Stage::InitFirst

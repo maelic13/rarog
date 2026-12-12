@@ -511,12 +511,15 @@ impl<'a> Search<'a> {
         let (tt_hit, mut tt_data, tt_writer) = tt.probe(pos_key);
 
         self.st[ss].tt_hit = tt_hit;
-        tt_data.mv = if root_node {
-            self.w.root_moves[self.w.pv_idx].pv[0]
+        // Whether the transposition move is legal here, asked once a node.
+        let tt_legal;
+        (tt_data.mv, tt_legal) = if root_node {
+            let m = self.w.root_moves[self.w.pv_idx].pv[0];
+            (m, pos.legal(m))
         } else if tt_hit {
             canonical_tt_move(pos, tt_data.mv)
         } else {
-            MOVE_NONE
+            (MOVE_NONE, false)
         };
         tt_data.value = if tt_hit {
             value_from_tt(tt_data.value, ply, pos.rule50_count())
@@ -638,7 +641,7 @@ impl<'a> Search<'a> {
                 if pos.rule50_count() < P.tt_cutoff_max_rule50() {
                     if depth >= P.tt_cutoff_verify_depth()
                         && !tt_data.mv.is_null()
-                        && pos.legal(tt_data.mv)
+                        && tt_legal
                         && !is_decisive(tt_data.value)
                     {
                         let gives_check = pos.gives_check(tt_data.mv);
@@ -797,6 +800,7 @@ impl<'a> Search<'a> {
                 let mut mp = MovePicker::new_probcut(
                     pos,
                     tt_data.mv,
+                    tt_legal,
                     prob_cut_beta - self.st[ss].static_eval,
                     cont,
                 );
@@ -887,7 +891,7 @@ impl<'a> Search<'a> {
             self.st[ss - 6].continuation_history,
         ];
 
-        let mut mp = MovePicker::new(pos, tt_data.mv, depth, cont_hist, ply);
+        let mut mp = MovePicker::new(pos, tt_data.mv, tt_legal, depth, cont_hist, ply);
 
         let mut value = best_value;
         let mut move_count = 0;
@@ -1534,10 +1538,11 @@ impl<'a> Search<'a> {
         let (tt_hit, mut tt_data, tt_writer) = tt.probe(pos_key);
 
         self.st[ss].tt_hit = tt_hit;
-        tt_data.mv = if tt_hit {
+        let tt_legal;
+        (tt_data.mv, tt_legal) = if tt_hit {
             canonical_tt_move(pos, tt_data.mv)
         } else {
-            MOVE_NONE
+            (MOVE_NONE, false)
         };
         tt_data.value = if tt_hit {
             value_from_tt(tt_data.value, ply, pos.rule50_count())
@@ -1632,7 +1637,7 @@ impl<'a> Search<'a> {
         let prev_move = self.st[ss - 1].current_move;
         let prev_sq = is_ok(prev_move).then(|| sf_to(prev_move));
 
-        let mut mp = MovePicker::new(pos, tt_data.mv, DEPTH_QS, cont, ply);
+        let mut mp = MovePicker::new(pos, tt_data.mv, tt_legal, DEPTH_QS, cont, ply);
 
         // Step 5. Loop through all legal moves until no moves remain or a beta cutoff occurs.
         loop {
@@ -1904,13 +1909,14 @@ pub(super) fn count_scaled_bonus(bonus: i32, n: i64) -> i32 {
 }
 
 /// The transposition move as this position's own move when it is legal
-/// here; a move of another position that is not stays as read.
+/// here, and whether it is; a move of another position that is not stays
+/// as read.
 #[inline(always)]
-fn canonical_tt_move(pos: &Position, m: Move) -> Move {
+fn canonical_tt_move(pos: &Position, m: Move) -> (Move, bool) {
     if m.is_null() {
-        m
+        (m, false)
     } else {
-        pos.tt_move(m).unwrap_or(m)
+        pos.tt_move(m).map_or((m, false), |legal| (legal, true))
     }
 }
 
