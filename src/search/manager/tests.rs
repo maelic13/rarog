@@ -1,10 +1,10 @@
 use super::*;
 use crate::board::Board;
-use crate::search_next::history::SharedHistories;
-use crate::search_next::threads::ThreadCounters;
-use crate::search_next::timeman::{LimitsType, now};
-use crate::search_next::tt::TranspositionTable;
-use crate::search_next::worker::{RootMove, Signals, Worker};
+use crate::search::history::SharedHistories;
+use crate::search::threads::ThreadCounters;
+use crate::search::timeman::{LimitsType, now};
+use crate::search::tt::TranspositionTable;
+use crate::search::worker::{RootMove, Signals, Worker};
 
 /// A main thread with its counters registered, a table and signals: what a
 /// search's management reads.

@@ -33,12 +33,6 @@ fn piece_values_follow_the_donors_index() {
     assert_eq!(PIECE_VALUE[1], PAWN_VALUE);
     assert_eq!(PIECE_VALUE[8 + 5], QUEEN_VALUE);
     assert_eq!(PIECE_VALUE[6], VALUE_ZERO);
-    assert_eq!(piece_value(Piece::Pawn), 208);
-    assert_eq!(piece_value(Piece::Knight), 781);
-    assert_eq!(piece_value(Piece::Bishop), 825);
-    assert_eq!(piece_value(Piece::Rook), 1276);
-    assert_eq!(piece_value(Piece::Queen), 2538);
-    assert_eq!(piece_value(Piece::King), 0);
 }
 
 #[test]

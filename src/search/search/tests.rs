@@ -1,6 +1,6 @@
 use super::*;
-use crate::search_next::iterate::weighted_average;
-use crate::search_next::worker::reductions_table;
+use crate::search::iterate::weighted_average;
+use crate::search::worker::reductions_table;
 
 /// C++'s `int(i64(x) * u64(n) / 256)`, computed as the donor's machine does:
 /// unsigned 64-bit wrap-around, unsigned division, truncation to 32 bits.
@@ -95,7 +95,7 @@ fn the_reduction_table_is_the_donors() {
 
 #[test]
 fn draw_values_lie_a_unit_either_side_of_zero_by_the_node_count() {
-    use crate::search_next::worker::value_draw;
+    use crate::search::worker::value_draw;
     assert_eq!(value_draw(0), -1);
     assert_eq!(value_draw(1), -1);
     assert_eq!(value_draw(2), 1);

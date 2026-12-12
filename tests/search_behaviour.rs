@@ -53,11 +53,6 @@ fn search_returns_legal_root_move_in_drawn_material_positions() {
 
         let result = searcher.search(board, &options, false, || SearchEvent::None);
 
-        // The old search scores insufficient material a draw; Stockfish's
-        // search has no such verdict and scores the evaluation.
-        if cfg!(not(feature = "next-search")) {
-            assert!(result.score.abs() <= DRAW_SPREAD, "{fen}: {}", result.score);
-        }
         assert_ne!(result.bestmove, Move::NULL, "{fen}");
         assert!(
             legal_moves
@@ -210,11 +205,6 @@ fn search_quit_event_exits_search() {
 
     assert_eq!(result.exit, SearchExit::Quit);
     assert!(polls > 0);
-    // The old search polls first after 512 nodes; Stockfish's clock at the
-    // first node of a new game.
-    if cfg!(not(feature = "next-search")) {
-        assert!(result.nodes >= 512, "nodes: {}", result.nodes);
-    }
     assert!(result.depth < 99);
 }
 

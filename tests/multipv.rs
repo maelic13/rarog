@@ -250,7 +250,7 @@ fn four_threads_with_three_lines_report_distinct_legal_lines() {
     assert_eq!(bestmove.to_string(), lines[0].pv[0]);
 }
 
-/// The kernel opens each line's window round that line's own average; its
+/// The search opens each line's window round that line's own average; its
 /// lines must be distinct, exact and in search units.
 #[test]
 fn lines_are_distinct_exact_and_in_search_units() {
@@ -266,8 +266,7 @@ fn lines_are_distinct_exact_and_in_search_units() {
         assert_well_formed(fen, &lines, 3);
         assert_eq!(bestmove.to_string(), lines[0].pv[0], "{fen}");
     }
-    // A queen up reads about a queen in search units; in the unit the kernel
-    // was ported in, 2536/1024 of them, it would read over two thousand.
+    // A queen up.
     let queen_up = "rnb1kbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3";
     let (lines, _, _) = search_lines(queen_up, 8, |options| {
         options.engine.multi_pv = 3;
@@ -275,16 +274,14 @@ fn lines_are_distinct_exact_and_in_search_units() {
     assert_well_formed(queen_up, &lines, 3);
     // Stockfish's material scaling of the evaluation grows a queen to about
     // 2,600 displayed (2,642 measured at depth 8) until the display's win
-    // rate model is refitted to the rebuilt search.
-    let band = if cfg!(feature = "next-search") {
-        1_500..4_000
-    } else {
-        500..1_800
-    };
-    assert!(band.contains(&lines[0].score), "a queen up: {lines:#?}");
+    // rate model is refitted to the search.
+    assert!(
+        (1_500..4_000).contains(&lines[0].score),
+        "a queen up: {lines:#?}"
+    );
 }
 
-/// A window round a score in the wrong unit once ran the kernel away on
+/// A window round a score in the wrong unit once ran the search away on
 /// bench position 11 (35.5 million nodes at depth 13 with one line).
 #[test]
 fn two_lines_at_depth_13_do_not_run_away() {

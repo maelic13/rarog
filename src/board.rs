@@ -23,7 +23,6 @@ pub(crate) mod zobrist;
 // Convenient re-exports of the most commonly used types.
 pub use attacks::ATTACKS;
 pub use bitboard::Bitboard;
-pub(crate) use board::CheckInfo;
 pub use board::{
     Board, CROSS_ENGINE_SEE_VALUES, DONOR_PIECE_VALUES, DonorMoveType, DonorPiece, DonorState,
     GameResult, PRODUCTION_SEE_VALUES, STARTING_FEN, SeeValues, Threats, adjust_key50, make_key,

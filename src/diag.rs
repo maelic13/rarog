@@ -4,10 +4,10 @@
 //! counter code at all (`diag_count!` expands to nothing), so `bench` stays a
 //! stable fingerprint — the gate for this feature is *bench identical with diag
 //! off*. When enabled, counters are process-global atomics (the search may run
-//! several worker threads), reset at each `go`, and dumped as `info string diag
-//! <name> <value>` lines when the search completes. Every counter is exact and
-//! observational only: none may steer the search. The kernel's per-node rule
-//! counts are its probes (`search/compact/probes.rs`), not these.
+//! several worker threads), reset at each search, and dumped as `info string
+//! diag <name> <value>` lines when the search completes: the endgame families
+//! the evaluation meets and the board's work. Every counter is exact and
+//! observational only: none may steer the search.
 
 #[cfg(feature = "diag")]
 // Counter statics are deliberately lower_snake_case: the name is emitted
@@ -37,51 +37,6 @@ pub mod counters {
     }
 
     declare!(
-        // SMP quality: where does helper work go when more threads buy nodes
-        // but little depth?
-        //
-        // Aspiration churn. A thread re-centres its window on the
-        // POOL's deepest Exact score; if the pool disagrees with what the
-        // thread then finds, it pays fail-high/low re-searches. A re-search
-        // rate that climbs with thread count indicts pool-seeded windows.
-        asp_fail_high,
-        asp_fail_low,
-        // The aspiration loop's cost, all EXACT and Rarog-only: nodes of every
-        // root window search from depth 4, and of those that failed low or
-        // high and were searched again.
-        asp_search_nodes,
-        asp_fail_low_nodes,
-        asp_fail_high_nodes,
-        // Completed single-PV root iterations, EXACT: those that prove a
-        // win; later ones in the same search that no longer do; and of those,
-        // the ones whose move differs from the last proving iteration's.
-        iter_mate_win,
-        iter_mate_win_lost,
-        iter_mate_win_lost_move,
-        // Single-PV searches, EXACT: those that proved a win in a completed
-        // iteration and end without one, and of those, the ones whose final
-        // move differs from the last proving iteration's.
-        search_mate_win_dropped,
-        search_mate_win_dropped_move,
-        // Root iteration census.
-        root_iterations,
-        root_best_changes,
-        root_interrupted_fallback,
-        // A single-PV search stopped inside an iteration, and what the
-        // fallback to the last completed one discards: a move that raised
-        // alpha in the interrupted window, a move an earlier window of the
-        // iteration failed high on, either.
-        root_searches,
-        root_stop_mid_iteration,
-        root_stop_partial_new_best,
-        root_stop_after_fail_high_new,
-        root_stop_discards,
-        // Clock stops: a proved mate held for three iterations (or a loss in
-        // two plies), a root fail-high past the soft target, and hard-limit
-        // polls held because no iteration had completed.
-        tm_mate_stop,
-        tm_fail_high_stop,
-        tm_first_iteration_guard,
         // Endgame-family occurrence in the SEARCH TREE, which differs from
         // occurrence on the board in real games: a bare-king minor mate drive
         // can leave `bench 13` byte-identical (no bench tree reaches one at
@@ -283,9 +238,9 @@ macro_rules! diag_count {
 
 /// Reset all counters (no-op without the `diag` feature).
 ///
-/// ⚠ Must be called ONCE per `go`, by the main thread, BEFORE any helper is
-/// spawned. Helpers reach `search_root` too, so a reset there would run once
-/// per thread and wipe whatever the earlier-starting threads had counted.
+/// ⚠ Must be called ONCE per search, by the engine's thread, BEFORE any
+/// helper starts: a reset inside a thread's search would wipe whatever the
+/// earlier-starting threads had counted.
 #[inline(always)]
 pub fn reset() {
     #[cfg(feature = "diag")]

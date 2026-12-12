@@ -22,12 +22,6 @@ use super::square::{Rank, Square};
 ///   4. No check: generate all moves for each piece, respecting pins.
 use crate::infra;
 
-// The rebuilt search calls every generator; without it only `generate_all`
-// has a caller outside the tests (the donor legality test).
-#[cfg_attr(
-    not(any(test, feature = "next-search")),
-    expect(dead_code, reason = "only the next-search build calls every generator")
-)]
 pub(crate) mod sf_order;
 
 // -----------------------------------------------------------------------
@@ -84,66 +78,6 @@ pub(super) fn generate_quiets_pinned_into(
     cursor.finish();
     crate::diag_count!(board_gen_staged_quiet_calls);
     crate::diag_add!(board_gen_staged_quiet_moves, moves.len() as u64);
-}
-
-/// The free squares our pawns on their seventh rank could push to.
-fn promotion_push_targets(board: &Board, us: Color) -> Bitboard {
-    let pawns = board.pieces(us, Piece::Pawn);
-    let ahead = match us {
-        Color::White => (pawns & Bitboard::RANK_7).north(),
-        Color::Black => (pawns & Bitboard::RANK_2).south(),
-    };
-    ahead & !board.occupied()
-}
-
-/// The legal queen pushes onto `targets`. A push captures nothing, so in check
-/// it must block the single checker; a pinned pawn moves only along its pin.
-fn push_queen_promotions(
-    board: &Board,
-    us: Color,
-    king_sq: Square,
-    pinned: Bitboard,
-    targets: Bitboard,
-    moves: &mut MoveList,
-) {
-    let checkers = board.checkers();
-    if checkers.more_than_one() {
-        return;
-    }
-    let check_mask = if checkers.any() {
-        between(king_sq, checkers.lsb())
-    } else {
-        Bitboard::FULL
-    };
-    let mut targets = targets & check_mask;
-    while targets.any() {
-        let to = targets.pop_lsb();
-        let from = match us {
-            Color::White => Square(to.0 - 8),
-            Color::Black => Square(to.0 + 8),
-        };
-        if pinned.contains(from) && !on_same_ray(from, to, king_sq) {
-            continue;
-        }
-        moves.push_move(Move::new(from, to, PROMO_QUEEN));
-    }
-}
-
-/// [`generate_captures_pinned_into`] with the legal non-capturing queen
-/// promotions after the captures: the noisy stage of a picker that keeps the
-/// rook, bishop and knight pushes with the quiets.
-pub(super) fn generate_noisy_pinned_into(
-    board: &mut Board,
-    king_danger: Option<Bitboard>,
-    moves: &mut MoveList,
-) -> Bitboard {
-    let pinned = generate_captures_pinned_into(board, king_danger, moves);
-    let us = board.side_to_move();
-    let pushes = promotion_push_targets(board, us);
-    if pushes.any() {
-        push_queen_promotions(board, us, board.king_sq(us), pinned, pushes, moves);
-    }
-    pinned
 }
 
 /// The legal captures into a caller-owned list, handing back the pinned set

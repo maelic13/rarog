@@ -1,10 +1,10 @@
 //! Static evaluation: Stockfish 11's classical evaluation at halfmove clock
-//! 0, written in Rarog's structure (`classical`), and the draw verdict the
-//! search passes on uncorrected (`endgame`).
+//! 0, written in Rarog's structure (`classical`), with the KPK bitbase its
+//! pawn endings read (`endgame`).
 //!
 //! `Evaluator` is what a searching thread holds: the evaluation's tables,
-//! the lazy threshold the search sets, and in the diagnostic bridge's build
-//! a foreign evaluation installed in its place.
+//! its lazy threshold, and in the diagnostic bridge's build a foreign
+//! evaluation installed in its place.
 
 pub mod classical;
 pub(crate) mod endgame;
@@ -16,8 +16,8 @@ use classical::ClassicalEvaluator;
 
 /// A foreign evaluation called in place of this one, from the side to
 /// move's point of view: the board, and the root's last score this search
-/// in this evaluation's units once a root window has returned. The
-/// diagnostic bridge's hook (E.4.0.1).
+/// in this evaluation's units, which the search does not hand over, so it
+/// is always `None`. The diagnostic bridge's hook (E.4.0.1).
 #[cfg(feature = "donor-eval")]
 pub type DonorEval = fn(&Board, Option<i32>) -> i32;
 
@@ -40,8 +40,6 @@ pub struct Evaluator {
     /// made, so a node reads a field and no shared state.
     #[cfg(feature = "donor-eval")]
     donor: Option<DonorEval>,
-    #[cfg(feature = "donor-eval")]
-    donor_root: Option<i32>,
 }
 
 /// The bridge's evaluator reads the installed foreign evaluation when it is
@@ -53,8 +51,6 @@ impl Default for Evaluator {
             classical: ClassicalEvaluator::default(),
             #[cfg(feature = "donor-eval")]
             donor: DONOR.get().copied(),
-            #[cfg(feature = "donor-eval")]
-            donor_root: None,
         }
     }
 }
@@ -69,21 +65,8 @@ impl Evaluator {
         self.classical.set_lazy_threshold(margin)
     }
 
-    /// The root's last score this search, for a foreign evaluation whose
-    /// lazy cut reads it; `None` until the search's first window returns.
-    #[cfg(feature = "donor-eval")]
-    pub(crate) fn set_donor_root(&mut self, score: Option<i32>) {
-        self.donor_root = score;
-    }
-
     pub(crate) fn clear_pawn_table(&mut self) {
         self.classical.clear();
-    }
-
-    /// The evaluation's tables allocated again, empty; the old ones are
-    /// released first.
-    pub(crate) fn reallocate_pawn_table(&mut self) {
-        self.classical.reallocate();
     }
 
     pub fn evaluate_result(&self, result: GameResult, color: Color, ply: usize) -> i32 {
@@ -104,7 +87,7 @@ impl Evaluator {
     pub fn evaluate(&mut self, board: &Board) -> i32 {
         #[cfg(feature = "donor-eval")]
         if let Some(donor) = self.donor {
-            return donor(board, self.donor_root);
+            return donor(board, None);
         }
         // Endgame-family occurrence in the search tree, counted on every call.
         // Compiled out entirely without `--features diag`.

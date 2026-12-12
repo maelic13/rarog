@@ -35,7 +35,6 @@ pub struct LimitsType {
     pub movestogo: i32,
     pub depth: i32,
     pub mate: i32,
-    pub perft: i32,
     pub infinite: i32,
     pub nodes: u64,
     pub ponder_mode: bool,

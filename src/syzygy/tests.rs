@@ -13,10 +13,6 @@ fn encoded_root_result(from: Square, to: Square, promotes: u32) -> u32 {
         | (promotes << TB_RESULT_PROMOTES_SHIFT)
 }
 
-fn encoded_tb_move(from: Square, to: Square, promotes: u16) -> u16 {
-    (u16::from(from.0) << 6) | u16::from(to.0) | (promotes << 12)
-}
-
 /// The value of `#define <name> <value>` in Fathom's header, where the
 /// value is a number or a parenthesised sum of numbers.
 fn fathom_define(header: &str, name: &str) -> u64 {
@@ -52,9 +48,8 @@ fn mirrored_constants_match_fathoms_header() {
         "/vendor/fathom/src/tbprobe.h"
     ))
     .expect("read Fathom's header");
-    let mirrored: [(&str, u64); 18] = [
+    let mirrored: [(&str, u64); 17] = [
         ("TB_MAX_MOVES", TB_MAX_MOVES as u64),
-        ("TB_MAX_PLY", TB_MAX_PLY as u64),
         ("TB_LOSS", TB_LOSS.into()),
         ("TB_BLESSED_LOSS", TB_BLESSED_LOSS.into()),
         ("TB_DRAW", TB_DRAW.into()),
@@ -124,30 +119,6 @@ fn root_move_from_result_rejects_no_move_and_unknown_promotion() {
     );
     assert_eq!(
         root_move_from_result(encoded_root_result(Square::A7, Square::A8, 7)),
-        None
-    );
-}
-
-#[test]
-fn root_move_from_tb_move_decodes_fathom_move_fields() {
-    assert_eq!(
-        root_move_from_tb_move(encoded_tb_move(Square::C6, Square::C7, 0)),
-        Some(RootMove {
-            from: Square::C6.0,
-            to: Square::C7.0,
-            promotes: None,
-        })
-    );
-    assert_eq!(
-        root_move_from_tb_move(encoded_tb_move(Square::A7, Square::A8, 1)),
-        Some(RootMove {
-            from: Square::A7.0,
-            to: Square::A8.0,
-            promotes: Some(Piece::Queen),
-        })
-    );
-    assert_eq!(
-        root_move_from_tb_move(encoded_tb_move(Square::A7, Square::A8, 7)),
         None
     );
 }

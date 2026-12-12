@@ -9,18 +9,15 @@ mod common;
 use common::args;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
-use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use rarog::Searcher;
-use rarog::board::{Board, Move};
+use rarog::board::Board;
 use rarog::search::options::{EngineOptions, HashRequest, SearchOptions};
-use rarog::search::{InfoReport, InfoSink, ScoreBound, SearchEvent, SearchResult};
+use rarog::search::{SearchEvent, SearchResult};
 use rarog::tools::bench::BENCH_FENS;
-use rarog::tt::{Bound, TranspositionTable, TtStore};
 use rarog::uci::go;
 use rarog::uci::options::{self, OptionUpdate};
 use rarog::uci::position;
@@ -212,11 +209,6 @@ fn won_ending_does_not_sink_the_clock() {
         .cloned()
         .unwrap_or_default();
     eprintln!("won ending: {seconds:.2} s, bestmove {best}, last line: {last_info}");
-    // Stockfish's clock may spend more here (8.24 s measured, inside its
-    // 17 s maximum): the 8 s bound is the old clock's.
-    if cfg!(not(feature = "next-search")) {
-        assert!(seconds < 8.0, "took {seconds:.2} s; last line {last_info}");
-    }
     assert!(best != "f7f8" && best != "f5h3", "threw the win: {best}");
     session.quit();
 }
@@ -337,122 +329,8 @@ fn hash_setup_is_off_the_clock_threaded_extra() {
 }
 
 // ---------------------------------------------------------------------------
-// 5. stopped_fail_high_line_names_the_move_played (test_search.cpp) and
-//    threaded_last_line_names_bestmove (test_engine_threading.cpp).
+// 5. threaded_last_line_names_bestmove (test_engine_threading.cpp).
 // ---------------------------------------------------------------------------
-
-#[derive(Default)]
-struct FailHighState {
-    depth_move: Option<Move>,
-    last_move: Option<Move>,
-    fired: bool,
-    /// Lines from the fire onward: (bound, first move).
-    after: Vec<String>,
-}
-
-struct FailHighSink {
-    state: Arc<Mutex<FailHighState>>,
-    stop: Arc<AtomicBool>,
-}
-
-impl InfoSink for FailHighSink {
-    fn line(&self, _line: &str) {}
-    fn report(&self, report: &InfoReport<'_>) {
-        let InfoReport::Iteration(record) = report else {
-            return;
-        };
-        let Some(&mv) = record.pv.first() else {
-            return;
-        };
-        let mut state = self.state.lock().expect("state lock");
-        state.last_move = Some(mv);
-        if state.fired {
-            state
-                .after
-                .push(format!("d{} {:?} {mv}", record.depth, record.bound));
-        }
-        match record.bound {
-            ScoreBound::Lower => {
-                if !state.fired && state.depth_move.is_some_and(|d| d != mv) {
-                    state.fired = true;
-                    let note = format!(
-                        "FIRE d{} {mv} over {:?}",
-                        record.depth,
-                        state.depth_move.map(|m| m.to_string())
-                    );
-                    state.after.push(note);
-                    self.stop.store(true, Ordering::SeqCst);
-                }
-            }
-            ScoreBound::Upper => {}
-            ScoreBound::Exact => state.depth_move = Some(mv),
-        }
-    }
-}
-
-/// A bound line names a new move failing high; the sink then stops the
-/// search (seen by the poll, every 2,048 nodes), so bestmove may be the
-/// previous depth's move. The last reported line must name bestmove.
-/// Basilisk: bench positions to depth 14, the first that fires. Every
-/// bound line is printed, as past the node floor a long search's are.
-/// Stockfish's search prints bound lines only past ten million nodes and
-/// has no option to lower that floor, so the rebuilt search has no such
-/// line to catch; `uci_process`'s last-line test holds the contract there.
-#[test]
-fn stopped_fail_high_line_names_the_move_played() {
-    if cfg!(feature = "next-search") {
-        return;
-    }
-    let mut found = 0;
-    let mut checked = Vec::new();
-    for fen in BENCH_FENS {
-        let state = Arc::new(Mutex::new(FailHighState::default()));
-        let stop = Arc::new(AtomicBool::new(false));
-        let mut searcher = Searcher::with_sink(Box::new(FailHighSink {
-            state: Arc::clone(&state),
-            stop: Arc::clone(&stop),
-        }));
-        let board = Board::from_fen(fen).expect("valid FEN");
-        let mut options = SearchOptions {
-            board: board.clone(),
-            ..SearchOptions::default()
-        };
-        options.limits.depth = Some(14);
-        options.engine.bound_lines_from_nodes = 0;
-        let poll_stop = Arc::clone(&stop);
-        let result = searcher.search(board, &options, true, || {
-            if poll_stop.load(Ordering::SeqCst) {
-                SearchEvent::Stop
-            } else {
-                SearchEvent::None
-            }
-        });
-        let state = state.lock().expect("state lock");
-        if !state.fired || result.bestmove.is_null() {
-            continue;
-        }
-        found += 1;
-        checked.push(format!(
-            "{fen}: bestmove {} last line {:?}; trace {:?}",
-            result.bestmove,
-            state.last_move.map(|m| m.to_string()),
-            state.after
-        ));
-        assert_eq!(
-            state.last_move,
-            Some(result.bestmove),
-            "{fen}: the last line names {:?}, bestmove {}",
-            state.last_move.map(|m| m.to_string()),
-            result.bestmove
-        );
-        // Basilisk stops at the first; checking up to five costs little more.
-        if found == 5 {
-            break;
-        }
-    }
-    eprintln!("stopped fail-high checks:\n{}", checked.join("\n"));
-    assert!(found > 0, "no bench position failed high on a new move");
-}
 
 /// Every one of the 40 bench positions at `go movetime 25`: the last
 /// `info ... pv` line before each bestmove names it (Basilisk: Threads 8).
@@ -497,64 +375,6 @@ fn threaded_last_line_names_bestmove() {
 #[test]
 fn single_thread_last_line_names_bestmove() {
     last_line_names_bestmove_at(1);
-}
-
-// ---------------------------------------------------------------------------
-// 6. test_tt.cpp: empty_slot_with_key_zero_is_a_miss
-// ---------------------------------------------------------------------------
-
-/// Keys whose verification fragment is zero (Rarog's tag is the low 16 bits)
-/// or whose cluster index is zero, which match an empty slot's zeroed key.
-const ZERO_FRAGMENT_KEYS: [u64; 5] = [
-    0,
-    0x0000_1234_5678_9ABC, // Basilisk's key
-    0x1234_5678_9ABC_0000, // low 16 bits zero: Rarog's key16
-    0xFFFF_FFFF_FFFF_0000,
-    0x0000_0000_0000_FFFF,
-];
-
-fn assert_zero_fragment_misses(tt: &TranspositionTable, what: &str) {
-    for key in ZERO_FRAGMENT_KEYS {
-        assert!(
-            tt.probe(key).is_none(),
-            "{what}: key {key:#018x} hit an empty slot: {:?}",
-            tt.probe(key).map(|e| (e.depth, e.score, e.bound()))
-        );
-    }
-}
-
-#[test]
-fn empty_slot_with_key_zero_is_a_miss() {
-    let mut tt = TranspositionTable::new(1);
-    assert_zero_fragment_misses(&tt, "local, fresh");
-    tt.new_search();
-    assert_zero_fragment_misses(&tt, "local, after new_search");
-    tt.clear();
-    assert_zero_fragment_misses(&tt, "local, after clear");
-
-    let mut shared = TranspositionTable::new(1);
-    shared.make_shared(1);
-    assert_zero_fragment_misses(&shared, "shared, fresh");
-    shared.new_search();
-    assert_zero_fragment_misses(&shared, "shared, after new_search");
-    shared.clear();
-    assert_zero_fragment_misses(&shared, "shared, after clear");
-
-    // A real store to a neighbouring key leaves the zero keys missing.
-    for (tt, what) in [(&mut tt, "local"), (&mut shared, "shared")] {
-        tt.store(TtStore {
-            key: 0x0000_0000_0000_0001,
-            depth: 5,
-            score: 10,
-            bound: Bound::Exact,
-            mv: Move::NULL,
-            ply: 0,
-            static_eval: 0,
-            is_pv: false,
-        });
-        assert!(tt.probe(1).is_some(), "{what}: stored key is found");
-        assert_zero_fragment_misses(tt, &format!("{what}, after a store"));
-    }
 }
 
 // ---------------------------------------------------------------------------

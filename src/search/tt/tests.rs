@@ -1,5 +1,5 @@
 use super::*;
-use crate::search_next::types::{DEPTH_QS, DEPTH_UNSEARCHED, mate_in};
+use crate::search::types::{DEPTH_QS, DEPTH_UNSEARCHED, mate_in};
 
 /// A 1 MiB table: 32768 clusters, so a key's top 15 bits are its cluster.
 fn table() -> TranspositionTable {

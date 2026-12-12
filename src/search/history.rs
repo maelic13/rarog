@@ -1,378 +1,445 @@
-//! Move-ordering histories: threat-aware quiet and noisy tables, pawn-structure
-//! and continuation tables, their gravity update and the continuation helpers.
+//! The search's statistics tables: move-ordering histories, correction
+//! histories and the tables threads share.
+//!
+//! Every table keeps Stockfish's dimensions and index spaces. A piece index
+//! is Stockfish's (`colour * 8 + type`, types from 1), a move index is
+//! Stockfish's 16-bit `from_to` space, and the caller maps a board move to
+//! them; the tables only take `usize` indices.
+//!
+//! Entries a thread owns are plain `i16`. Entries threads share are relaxed
+//! atomics, read and written without a lock: two threads may update one entry
+//! at once and one update be lost, which costs a little ordering quality and
+//! nothing else. A relaxed atomic compiles to the plain load and store, so the
+//! race is the donor's and is still free of undefined behaviour.
 
-use crate::board::{Bitboard, Board, Color, FixedList, Move, Piece, Square};
+use std::sync::atomic::{AtomicI16, Ordering};
 
-use super::Searcher;
+use super::types::{COLOR_NB, PIECE_NB, PIECE_TYPE_NB, SQUARE_NB};
 
-/// `(colour, piece type, square)` slots: the second index of every
-/// piece-to table.
-pub(super) const PIECE_TO_SIZE: usize = 12 * 64;
-/// Continuation contexts: whether the earlier node was in check, whether its
-/// move was noisy, and that move's coloured piece and destination.
-const CONT_CONTEXTS: usize = 2 * 2 * PIECE_TO_SIZE;
-pub(super) const CONT_SIZE: usize = CONT_CONTEXTS * PIECE_TO_SIZE;
-/// How many plies back each continuation term looks.
-pub(super) const CONT_PLY_BACK: [usize; 4] = [1, 2, 4, 6];
+pub const PAWN_HISTORY_BASE_SIZE: usize = 8192;
+pub const UINT_16_HISTORY_SIZE: usize = 1 << 16;
+pub const CORRHIST_BASE_SIZE: usize = 2 * UINT_16_HISTORY_SIZE;
+pub const CORRECTION_HISTORY_LIMIT: i32 = 1024;
+pub const LOW_PLY_HISTORY_SIZE: usize = 5;
 
-const QUIET_MAX: i32 = 8_192;
-const NOISY_MAX: i32 = 12_800;
-/// The pawn table's limit, the kernel's seed; a tuning or pricing build
-/// sets it for each search.
-const PAWN_MAX: i32 = super::compact::rules::SEEDS.pawn_history_max;
-const CONT_MAX: i32 = 15_320;
-const PAWN_HISTORY_SIZE: usize = 512;
-/// Captured-type slots of the noisy table: the six piece types and "none",
-/// for a non-capturing promotion.
-const CAPTURED_SLOTS: usize = 7;
+const _: () = assert!(PAWN_HISTORY_BASE_SIZE.is_power_of_two());
+const _: () = assert!(CORRHIST_BASE_SIZE.is_power_of_two());
 
-/// Index of a coloured piece standing on `sq`.
+// Each table's bound: updates keep an entry within `[-D, D]`.
+pub const BUTTERFLY_HISTORY_LIMIT: i32 = 7183;
+pub const LOW_PLY_HISTORY_LIMIT: i32 = 7183;
+pub const CAPTURE_HISTORY_LIMIT: i32 = 10692;
+pub const PIECE_TO_HISTORY_LIMIT: i32 = 30000;
+pub const PAWN_HISTORY_LIMIT: i32 = 8192;
+pub const TT_MOVE_HISTORY_LIMIT: i32 = 8192;
+
+/// The narrowing C++ applies when an `int` is stored in an `i16` entry. The
+/// gravity update keeps every stored value within its limit, so it never
+/// changes one.
 #[inline(always)]
-pub(super) fn piece_to(color: Color, piece: Piece, sq: Square) -> usize {
-    (color as usize * 6 + piece as usize) * 64 + sq.index()
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "C++'s int-to-int16 conversion, exact for every value the tables hold"
+)]
+const fn to_entry(value: i32) -> i16 {
+    value as i16
 }
 
-/// The continuation context a move made at a node selects, as a row base
-/// into a `CONT_SIZE` table.
+/// The gravity update: `bonus` clamped to `[-D, D]` moves the value toward
+/// the bonus's side by a step that shrinks as the value nears the limit, so
+/// the value never leaves `[-D, D]`. Integer division truncates, as in C++.
 #[inline(always)]
-pub(super) fn cont_context(
-    in_check: bool,
-    noisy: bool,
-    color: Color,
-    piece: Piece,
-    to: Square,
-) -> usize {
-    ((usize::from(in_check) * 2 + usize::from(noisy)) * PIECE_TO_SIZE + piece_to(color, piece, to))
-        * PIECE_TO_SIZE
+const fn gravity<const D: i32>(value: i32, bonus: i32) -> i32 {
+    let clamped = if bonus < -D {
+        -D
+    } else if bonus > D {
+        D
+    } else {
+        bonus
+    };
+    value + clamped - value * clamped.abs() / D
 }
 
-/// Gravity update. The bonus is clamped to `±max` and the entry moves toward
-/// its sign by `bonus - |bonus| * entry / max`, so an entry never leaves
-/// `[-max, max]` and a saturated entry moves little.
-#[inline(always)]
-pub(super) fn apply_bonus(entry: &mut i16, bonus: i32, max: i32) {
-    let bonus = bonus.clamp(-max, max);
-    let current = i32::from(*entry);
-    *entry = crate::infra::saturating_i16(current + bonus - bonus.abs() * current / max);
+/// The limit's bounds: within `i16`, and small enough that `value * bonus`
+/// cannot overflow an `i32`.
+const fn check_limit(d: i32) {
+    assert!(d > 0 && d <= 32767 && d <= i32::MAX / d);
 }
 
-/// Heap-allocate a zeroed table without building it on the stack first.
-fn zeroed<const N: usize>() -> Box<[i16; N]> {
-    vec![0i16; N]
-        .into_boxed_slice()
-        .try_into()
-        .unwrap_or_else(|_| unreachable!("length is N by construction"))
+/// One statistic a thread owns, bounded by `D`.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+#[repr(transparent)]
+pub struct StatsEntry<const D: i32>(i16);
+
+impl<const D: i32> StatsEntry<D> {
+    const LIMIT_IS_SOUND: () = check_limit(D);
+
+    pub const fn new(value: i32) -> Self {
+        Self(to_entry(value))
+    }
+
+    #[inline(always)]
+    pub fn get(&self) -> i32 {
+        i32::from(self.0)
+    }
+
+    #[inline(always)]
+    pub fn set(&mut self, value: i32) {
+        self.0 = to_entry(value);
+    }
+
+    /// Stockfish's `entry << bonus`.
+    #[inline(always)]
+    pub fn update(&mut self, bonus: i32) {
+        let () = Self::LIMIT_IS_SOUND;
+        let value = gravity::<D>(self.get(), bonus);
+        debug_assert!(value.abs() <= D);
+        self.set(value);
+    }
 }
 
-/// `[side to move][from threatened][to threatened][from][to]`.
-type QuietTable = [[[[[i16; 64]; 64]; 2]; 2]; 2];
+/// One statistic threads share, bounded by `D`. The update loads and then
+/// stores, as the donor's does: a concurrent update between the two is lost.
+#[derive(Debug, Default)]
+#[repr(transparent)]
+pub struct AtomicStatsEntry<const D: i32>(AtomicI16);
 
-/// `[coloured piece and destination][captured type][destination threatened]`.
-type NoisyTable = [[[i16; 2]; CAPTURED_SLOTS]; PIECE_TO_SIZE];
+impl<const D: i32> AtomicStatsEntry<D> {
+    const LIMIT_IS_SOUND: () = check_limit(D);
 
-// Empty tables as statics: a box made from one is zeroed on the heap,
-// where an array expression is built in the caller's frame and copied.
-static EMPTY_QUIET: QuietTable = [[[[[0; 64]; 64]; 2]; 2]; 2];
-static EMPTY_NOISY: NoisyTable = [[[0; 2]; CAPTURED_SLOTS]; PIECE_TO_SIZE];
+    pub const fn new(value: i32) -> Self {
+        Self(AtomicI16::new(to_entry(value)))
+    }
 
-/// One thread's move-ordering tables. None of them age between searches.
-pub(super) struct HistoryTables {
-    quiet: Box<QuietTable>,
-    noisy: Box<NoisyTable>,
-    /// `[pawn-key slot][coloured piece and destination]`, flat.
-    pawn: Box<[i16; PAWN_HISTORY_SIZE * PIECE_TO_SIZE]>,
-    /// `[context][coloured piece and destination]`, flat; a context is a row
-    /// base from [`cont_context`].
-    cont: Box<[i16; CONT_SIZE]>,
-    /// The pawn table's limit, set from the seed table for each search.
-    #[cfg(any(feature = "tune", feature = "pricing"))]
-    pawn_max: i32,
-    /// Set while a pricing probe runs: no update writes, so the measured
-    /// search finds the tables as it left them.
-    #[cfg(feature = "pricing")]
-    pub(super) frozen: bool,
-    /// Updates since the search began, for the rates line.
-    #[cfg(feature = "probes")]
-    pub(super) updates: u64,
+    #[inline(always)]
+    pub fn get(&self) -> i32 {
+        i32::from(self.0.load(Ordering::Relaxed))
+    }
+
+    #[inline(always)]
+    pub fn set(&self, value: i32) {
+        self.0.store(to_entry(value), Ordering::Relaxed);
+    }
+
+    /// Stockfish's `entry << bonus`.
+    #[inline(always)]
+    pub fn update(&self, bonus: i32) {
+        let () = Self::LIMIT_IS_SOUND;
+        let value = gravity::<D>(self.get(), bonus);
+        debug_assert!(value.abs() <= D);
+        self.set(value);
+    }
 }
 
-impl Default for HistoryTables {
-    fn default() -> Self {
+/// A table of thread-owned entries set to one value throughout.
+pub trait Fill {
+    fn fill(&mut self, value: i32);
+}
+
+impl<const D: i32> Fill for StatsEntry<D> {
+    #[inline(always)]
+    fn fill(&mut self, value: i32) {
+        self.set(value);
+    }
+}
+
+impl<T: Fill, const N: usize> Fill for [T; N] {
+    fn fill(&mut self, value: i32) {
+        for entry in self {
+            entry.fill(value);
+        }
+    }
+}
+
+/// A table of shared entries set to one value throughout.
+pub trait FillShared {
+    fn fill(&self, value: i32);
+}
+
+impl<const D: i32> FillShared for AtomicStatsEntry<D> {
+    #[inline(always)]
+    fn fill(&self, value: i32) {
+        self.set(value);
+    }
+}
+
+impl<T: FillShared, const N: usize> FillShared for [T; N] {
+    fn fill(&self, value: i32) {
+        for entry in self {
+            entry.fill(value);
+        }
+    }
+}
+
+/// A table's zero, built in place of a `Default` that arrays past 32
+/// elements lack.
+pub trait Zeroed: Sized {
+    fn zeroed() -> Self;
+}
+
+impl<const D: i32> Zeroed for StatsEntry<D> {
+    fn zeroed() -> Self {
+        Self::new(0)
+    }
+}
+
+impl<const D: i32> Zeroed for AtomicStatsEntry<D> {
+    fn zeroed() -> Self {
+        Self::new(0)
+    }
+}
+
+impl<T: Zeroed, const N: usize> Zeroed for [T; N] {
+    fn zeroed() -> Self {
+        std::array::from_fn(|_| T::zeroed())
+    }
+}
+
+/// `count` zeroed elements on the heap. Each element is built on the stack
+/// and moved, so an element must stay small; the tables split themselves
+/// into rows of at most 128 KB for this.
+fn zeroed_slice<T: Zeroed>(count: usize) -> Box<[T]> {
+    let mut elements = Vec::with_capacity(count);
+    elements.resize_with(count, T::zeroed);
+    elements.into_boxed_slice()
+}
+
+/// A zeroed table on the heap, never built whole on the stack: a table of
+/// `N` rows of `T`, as [`zeroed_slice`] builds them.
+pub fn zeroed_table<T: Zeroed, const N: usize>() -> Box<[T; N]> {
+    match zeroed_slice::<T>(N).try_into() {
+        Ok(table) => table,
+        Err(_) => unreachable!("the slice was built with N elements"),
+    }
+}
+
+/// How often quiet moves succeeded, by side to move and the move's
+/// `from_to`: `[colour][from_to]`. Build with [`zeroed_table`].
+pub type ButterflyHistory = [[StatsEntry<BUTTERFLY_HISTORY_LIMIT>; UINT_16_HISTORY_SIZE]; COLOR_NB];
+
+/// The quiet history of the first plies, `[ply][from_to]` for
+/// `ply < LOW_PLY_HISTORY_SIZE`. Build with [`zeroed_table`].
+pub type LowPlyHistory =
+    [[StatsEntry<LOW_PLY_HISTORY_LIMIT>; UINT_16_HISTORY_SIZE]; LOW_PLY_HISTORY_SIZE];
+
+pub type CaptureHistoryEntry = StatsEntry<CAPTURE_HISTORY_LIMIT>;
+
+/// Capture history, `[moved piece][to][to is threatened][captured type]`.
+pub type CapturePieceToHistory = [[[[CaptureHistoryEntry; PIECE_TYPE_NB]; 2]; SQUARE_NB]; PIECE_NB];
+
+/// A history addressed by a move's `[piece][to]`, shared between threads.
+pub type PieceToHistory = [[AtomicStatsEntry<PIECE_TO_HISTORY_LIMIT>; SQUARE_NB]; PIECE_NB];
+
+/// The history of a move given an earlier one: `[earlier piece][earlier
+/// to]` selects the [`PieceToHistory`] of the moves that follow it.
+pub type ContinuationHistory = [[PieceToHistory; SQUARE_NB]; PIECE_NB];
+
+/// A pawn structure's history, `[piece][to]`, shared between threads.
+pub type PawnHistoryEntry = [[AtomicStatsEntry<PAWN_HISTORY_LIMIT>; SQUARE_NB]; PIECE_NB];
+
+/// Pawn-structure histories, as many per thread as
+/// [`PAWN_HISTORY_BASE_SIZE`].
+pub type PawnHistory = DynStats<PawnHistoryEntry, PAWN_HISTORY_BASE_SIZE>;
+
+/// A correction history addressed by a move's `[piece][to]`, thread-owned.
+pub type PieceToCorrectionHistory = [[StatsEntry<CORRECTION_HISTORY_LIMIT>; SQUARE_NB]; PIECE_NB];
+
+/// The correction history of a move pair, `[earlier piece][earlier to]`
+/// then `[piece][to]`, thread-owned. Build with [`zeroed_table`].
+pub type ContinuationCorrectionHistory = [[PieceToCorrectionHistory; SQUARE_NB]; PIECE_NB];
+
+/// Whether the previous move was a capture: the second continuation index.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+#[repr(usize)]
+pub enum StatsType {
+    NoCaptures = 0,
+    Captures = 1,
+}
+
+/// The correction entries one position's keys select: the pawn structure's
+/// (by whether a queen is on the board), the minor pieces' and each side's
+/// non-pawn material's. One bundle serves every key; each key's lookup
+/// reads its own field.
+#[derive(Debug, Default)]
+pub struct CorrectionBundle {
+    pub pawn: [AtomicStatsEntry<CORRECTION_HISTORY_LIMIT>; 2],
+    pub minor: AtomicStatsEntry<CORRECTION_HISTORY_LIMIT>,
+    pub non_pawn_white: AtomicStatsEntry<CORRECTION_HISTORY_LIMIT>,
+    pub non_pawn_black: AtomicStatsEntry<CORRECTION_HISTORY_LIMIT>,
+}
+
+impl FillShared for CorrectionBundle {
+    fn fill(&self, value: i32) {
+        self.pawn[0].set(value);
+        self.pawn[1].set(value);
+        self.minor.set(value);
+        self.non_pawn_white.set(value);
+        self.non_pawn_black.set(value);
+    }
+}
+
+impl Zeroed for CorrectionBundle {
+    fn zeroed() -> Self {
+        Self::default()
+    }
+}
+
+/// The correction bundles, as many per thread as [`CORRHIST_BASE_SIZE`].
+pub type UnifiedCorrectionHistory = DynStats<CorrectionBundle, CORRHIST_BASE_SIZE>;
+
+/// The move a transposition entry suggested: how often it was best.
+pub type TTMoveHistory = StatsEntry<TT_MOVE_HISTORY_LIMIT>;
+
+/// A shared table whose size grows with the threads: `MULTIPLIER` entries
+/// per thread.
+pub struct DynStats<T, const MULTIPLIER: usize> {
+    data: Box<[T]>,
+}
+
+impl<T: Zeroed + FillShared, const MULTIPLIER: usize> DynStats<T, MULTIPLIER> {
+    /// The table for `threads` threads, zeroed.
+    pub fn new(threads: usize) -> Self {
         Self {
-            quiet: Box::new(EMPTY_QUIET),
-            noisy: Box::new(EMPTY_NOISY),
-            pawn: zeroed(),
-            cont: zeroed(),
-            #[cfg(any(feature = "tune", feature = "pricing"))]
-            pawn_max: PAWN_MAX,
-            #[cfg(feature = "pricing")]
-            frozen: false,
-            #[cfg(feature = "probes")]
-            updates: 0,
+            data: zeroed_slice(threads * MULTIPLIER),
+        }
+    }
+
+    /// Fills thread `thread_idx`'s share of the table with `value`; the
+    /// `numa_total` threads together cover it, the last one to the end.
+    pub fn clear_range(&self, value: i32, thread_idx: usize, numa_total: usize) {
+        let size = self.data.len();
+        let share =
+            |thread: usize| crate::infra::index(thread as u64 * size as u64 / numa_total as u64);
+        let start = share(thread_idx);
+        debug_assert!(start < size);
+        let end = if thread_idx + 1 == numa_total {
+            size
+        } else {
+            share(thread_idx + 1)
+        };
+        for entry in &self.data[start..end] {
+            entry.fill(value);
         }
     }
 }
 
-const COLORED_TO_SIZE: usize = PIECE_TO_SIZE / 2;
-static ZERO_ORDER_ROW: [i16; COLORED_TO_SIZE] = [0; COLORED_TO_SIZE];
-
-pub(super) struct QuietHistoryRows<'a> {
-    pawn: &'a [i16; COLORED_TO_SIZE],
-    continuation: [&'a [i16; COLORED_TO_SIZE]; 4],
-}
-
-impl QuietHistoryRows<'_> {
-    #[inline(always)]
-    pub(super) fn values(&self, mover: Piece, destination: Square) -> (i32, [i32; 4]) {
-        let index = mover as usize * 64 + destination.index();
-        (
-            i32::from(self.pawn[index]),
-            self.continuation.map(|row| i32::from(row[index])),
-        )
+impl<T, const MULTIPLIER: usize> DynStats<T, MULTIPLIER> {
+    pub fn get_size(&self) -> usize {
+        self.data.len()
     }
 }
 
-impl HistoryTables {
-    /// Resolve node-invariant color and row offsets once for all quiets.
-    pub(super) fn quiet_history_rows(
-        &self,
-        pawn_row: usize,
-        continuation: [Option<usize>; 4],
-        color: Color,
-    ) -> QuietHistoryRows<'_> {
-        fn side_row(table: &[i16], row: usize, color: Color) -> &[i16; COLORED_TO_SIZE] {
-            debug_assert_eq!(row % PIECE_TO_SIZE, 0);
-            let rows = table.as_chunks::<COLORED_TO_SIZE>().0;
-            &rows[row / COLORED_TO_SIZE + color as usize]
-        }
-
-        QuietHistoryRows {
-            pawn: side_row(&self.pawn[..], pawn_row, color),
-            continuation: continuation.map(|row| match row {
-                Some(row) => side_row(&self.cont[..], row, color),
-                None => &ZERO_ORDER_ROW,
-            }),
-        }
-    }
-
-    /// The pawn table's limit for the next search.
-    #[cfg(any(feature = "tune", feature = "pricing"))]
-    pub(super) fn set_pawn_max(&mut self, max: i32) {
-        self.pawn_max = max;
-    }
-
-    /// Forget everything, for a new game.
-    pub(super) fn clear(&mut self) {
-        *self.quiet = EMPTY_QUIET;
-        *self.noisy = EMPTY_NOISY;
-        self.pawn.fill(0);
-        self.cont.fill(0);
-    }
+impl<T, const MULTIPLIER: usize> std::ops::Index<usize> for DynStats<T, MULTIPLIER> {
+    type Output = T;
 
     #[inline(always)]
-    pub(super) fn quiet(&self, threats: Bitboard, stm: Color, mv: Move) -> i32 {
-        let (from, to) = (mv.from_sq(), mv.to_sq());
-        i32::from(
-            self.quiet[stm as usize][usize::from(threats.contains(from))]
-                [usize::from(threats.contains(to))][from.index()][to.index()],
-        )
-    }
-
-    #[inline(always)]
-    pub(super) fn update_quiet(&mut self, threats: Bitboard, stm: Color, mv: Move, bonus: i32) {
-        #[cfg(feature = "pricing")]
-        if self.frozen {
-            return;
-        }
-        let (from, to) = (mv.from_sq(), mv.to_sq());
-        #[cfg(feature = "probes")]
-        {
-            self.updates += 1;
-        }
-        apply_bonus(
-            &mut self.quiet[stm as usize][usize::from(threats.contains(from))]
-                [usize::from(threats.contains(to))][from.index()][to.index()],
-            bonus,
-            QUIET_MAX,
-        );
-    }
-
-    #[inline(always)]
-    pub(super) fn noisy(
-        &self,
-        threats: Bitboard,
-        color: Color,
-        piece: Piece,
-        to: Square,
-        captured: Option<Piece>,
-    ) -> i32 {
-        i32::from(
-            self.noisy[piece_to(color, piece, to)][captured.map_or(6, |p| p as usize)]
-                [usize::from(threats.contains(to))],
-        )
-    }
-
-    #[inline(always)]
-    pub(super) fn update_noisy(
-        &mut self,
-        threats: Bitboard,
-        color: Color,
-        piece: Piece,
-        to: Square,
-        captured: Option<Piece>,
-        bonus: i32,
-    ) {
-        #[cfg(feature = "pricing")]
-        if self.frozen {
-            return;
-        }
-        #[cfg(feature = "probes")]
-        {
-            self.updates += 1;
-        }
-        apply_bonus(
-            &mut self.noisy[piece_to(color, piece, to)][captured.map_or(6, |p| p as usize)]
-                [usize::from(threats.contains(to))],
-            bonus,
-            NOISY_MAX,
-        );
-    }
-
-    /// Row base of the pawn table for this pawn structure.
-    #[inline(always)]
-    pub(super) fn pawn_row(pawn_key: u64) -> usize {
-        (crate::infra::index(pawn_key) & (PAWN_HISTORY_SIZE - 1)) * PIECE_TO_SIZE
-    }
-
-    #[cfg(test)]
-    #[inline(always)]
-    pub(super) fn pawn(&self, pawn_row: usize, color: Color, piece: Piece, to: Square) -> i32 {
-        i32::from(self.pawn[pawn_row + piece_to(color, piece, to)])
-    }
-
-    #[inline(always)]
-    pub(super) fn update_pawn(
-        &mut self,
-        pawn_row: usize,
-        color: Color,
-        piece: Piece,
-        to: Square,
-        bonus: i32,
-    ) {
-        #[cfg(feature = "pricing")]
-        if self.frozen {
-            return;
-        }
-        #[cfg(feature = "probes")]
-        {
-            self.updates += 1;
-        }
-        #[cfg(any(feature = "tune", feature = "pricing"))]
-        let max = self.pawn_max;
-        #[cfg(not(any(feature = "tune", feature = "pricing")))]
-        let max = PAWN_MAX;
-        apply_bonus(
-            &mut self.pawn[pawn_row + piece_to(color, piece, to)],
-            bonus,
-            max,
-        );
-    }
-
-    #[inline(always)]
-    pub(super) fn cont(&self, context: usize, color: Color, piece: Piece, to: Square) -> i32 {
-        i32::from(self.cont[context + piece_to(color, piece, to)])
-    }
-
-    #[inline(always)]
-    pub(super) fn update_cont(
-        &mut self,
-        context: usize,
-        color: Color,
-        piece: Piece,
-        to: Square,
-        bonus: i32,
-    ) {
-        #[cfg(feature = "pricing")]
-        if self.frozen {
-            return;
-        }
-        #[cfg(feature = "probes")]
-        {
-            self.updates += 1;
-        }
-        apply_bonus(
-            &mut self.cont[context + piece_to(color, piece, to)],
-            bonus,
-            CONT_MAX,
-        );
+    fn index(&self, index: usize) -> &T {
+        &self.data[index]
     }
 }
 
-impl Searcher {
-    /// The continuation context `back` plies before `ply`, or `None` when no
-    /// move was made there.
-    #[inline(always)]
-    pub(super) fn cont_context_back(&self, ply: usize, back: usize) -> Option<usize> {
-        let entry = self.td.stack.back(ply, back);
-        (!entry.mv.is_null()).then_some(entry.cont_key)
-    }
+/// The continuation histories of both check states and both kinds of
+/// earlier move: `[in check][capture]`, each a [`ContinuationHistory`].
+/// Stored as rows of `[PieceToHistory; SQUARE_NB]` so that no row built on
+/// the stack is large.
+pub struct ContinuationHistoryBlock {
+    rows: Box<[[PieceToHistory; SQUARE_NB]]>,
+}
 
-    /// The history a pruning or reduction decision reads for a quiet move:
-    /// the quiet table plus the one- and two-ply continuations.
-    pub(super) fn quiet_pruning_history(
-        &self,
-        board: &Board,
-        threats: Bitboard,
-        ply: usize,
-        mv: Move,
-    ) -> i32 {
-        let stm = board.side_to_move();
-        let piece = board.moving_piece(mv);
-        let mut history = self.td.hist.quiet(threats, stm, mv);
-        for back in [1, 2] {
-            if let Some(context) = self.cont_context_back(ply, back) {
-                history += self.td.hist.cont(context, stm, piece, mv.to_sq());
-            }
+impl ContinuationHistoryBlock {
+    pub fn new() -> Self {
+        Self {
+            rows: zeroed_slice(2 * 2 * PIECE_NB),
         }
-        history
     }
 
-    /// Update the continuation histories of the move `piece` to `to`, made
-    /// at `ply` by `color`, in every context it follows.
-    pub(super) fn update_continuations(
-        &mut self,
-        ply: usize,
-        color: Color,
-        piece: Piece,
-        to: Square,
-        bonus: i32,
-    ) {
-        for back in CONT_PLY_BACK {
-            if let Some(context) = self.cont_context_back(ply, back) {
-                self.td.hist.update_cont(context, color, piece, to, bonus);
-            }
+    /// `table[in_check][capture]`.
+    #[inline(always)]
+    pub fn table(&self, in_check: usize, capture: usize) -> &ContinuationHistory {
+        let start = (in_check * 2 + capture) * PIECE_NB;
+        match self.rows[start..start + PIECE_NB].try_into() {
+            Ok(table) => table,
+            Err(_) => unreachable!("the range has PIECE_NB rows"),
+        }
+    }
+
+    /// Sets every entry of every table to `value`.
+    pub fn fill(&self, value: i32) {
+        for row in &self.rows {
+            row.fill(value);
         }
     }
 }
 
-/// Up to 32 moves of one class a node searched without raising alpha; the
-/// moves past 32 are not kept. Nothing is written until a move is pushed, as
-/// every node makes two.
-pub(super) struct SearchedMoves(FixedList<Move, 32>);
-
-impl SearchedMoves {
-    pub(super) const fn new() -> Self {
-        Self(FixedList::new())
+impl Default for ContinuationHistoryBlock {
+    fn default() -> Self {
+        Self::new()
     }
+}
 
-    pub(super) fn push(&mut self, mv: Move) {
-        if self.0.len() < 32 {
-            self.0.push(mv);
+/// The histories all search threads share. Stockfish keeps one set per
+/// NUMA node; Rarog keeps one for all threads, sized as Stockfish sizes the
+/// set of a node that holds every thread.
+pub struct SharedHistories {
+    pub correction_history: UnifiedCorrectionHistory,
+    pub continuation_history_block: ContinuationHistoryBlock,
+    pub pawn_history: PawnHistory,
+    size_minus1: usize,
+    pawn_hist_size_minus1: usize,
+}
+
+impl SharedHistories {
+    /// The tables for `thread_count` threads, which must be a power of two:
+    /// the thread pool passes its thread count rounded up to one
+    /// (`usize::next_power_of_two`, which gives 1 for 0 and 1 as Stockfish's
+    /// `next_power_of_two` does).
+    pub fn new(thread_count: usize) -> Self {
+        assert!(thread_count.is_power_of_two());
+        let correction_history = UnifiedCorrectionHistory::new(thread_count);
+        let pawn_history = PawnHistory::new(thread_count);
+        let size_minus1 = correction_history.get_size() - 1;
+        let pawn_hist_size_minus1 = pawn_history.get_size() - 1;
+        Self {
+            correction_history,
+            continuation_history_block: ContinuationHistoryBlock::new(),
+            pawn_history,
+            size_minus1,
+            pawn_hist_size_minus1,
         }
     }
 
-    pub(super) fn as_slice(&self) -> &[Move] {
-        self.0.as_slice()
+    /// `continuationHistory()[in_check][capture]`.
+    #[inline(always)]
+    pub fn continuation_history(&self, in_check: usize, capture: usize) -> &ContinuationHistory {
+        self.continuation_history_block.table(in_check, capture)
+    }
+
+    pub fn get_size(&self) -> usize {
+        self.size_minus1 + 1
+    }
+
+    /// The pawn structure's history. The key's lowest bit, the side to move,
+    /// is dropped, so both sides share it.
+    #[inline(always)]
+    pub fn pawn_entry(&self, pawn_key: u64) -> &PawnHistoryEntry {
+        &self.pawn_history[crate::infra::index(pawn_key >> 1) & self.pawn_hist_size_minus1]
+    }
+
+    #[inline(always)]
+    pub fn pawn_correction_entry(&self, pawn_key: u64) -> &CorrectionBundle {
+        &self.correction_history[crate::infra::index(pawn_key) & self.size_minus1]
+    }
+
+    #[inline(always)]
+    pub fn minor_piece_correction_entry(&self, minor_piece_key: u64) -> &CorrectionBundle {
+        &self.correction_history[crate::infra::index(minor_piece_key) & self.size_minus1]
+    }
+
+    /// One side's non-pawn correction entry: the caller passes that side's
+    /// non-pawn key and reads the side's field of the bundle.
+    #[inline(always)]
+    pub fn nonpawn_correction_entry(&self, non_pawn_key: u64) -> &CorrectionBundle {
+        &self.correction_history[crate::infra::index(non_pawn_key) & self.size_minus1]
     }
 }
 

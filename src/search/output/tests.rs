@@ -1,5 +1,5 @@
 use super::*;
-use crate::search_next::types::{VALUE_TB_WIN_IN_MAX_PLY, mate_in, mated_in};
+use crate::search::types::{VALUE_TB_WIN_IN_MAX_PLY, mate_in, mated_in};
 use crate::uci::info::format_score;
 
 /// The shell's display of a search value at the starting material.

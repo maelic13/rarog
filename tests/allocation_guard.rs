@@ -27,7 +27,7 @@ static GLOBAL: CountingAllocator = CountingAllocator;
 
 /// Plies between the two searches; each extra ply is one more iteration.
 const SHALLOW_DEPTH: u32 = 5;
-/// The kernel's trees are small: bench position 0 grows from 4,811 nodes at
+/// The search's trees are small: bench position 0 grows from 4,811 nodes at
 /// depth 5 only 8.7-fold by depth 13 and 18.8-fold by 14, so it searches to
 /// 15 in both builds, where it grows 28.6-fold.
 const DEEP_DEPTH: u32 = 15;

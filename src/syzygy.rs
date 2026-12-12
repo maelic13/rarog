@@ -1,6 +1,6 @@
 use std::ffi::CString;
 use std::fs;
-use std::os::raw::{c_char, c_int, c_uint};
+use std::os::raw::{c_char, c_uint};
 use std::sync::{
     LazyLock, Mutex,
     atomic::{AtomicUsize, Ordering},
@@ -25,7 +25,6 @@ const TB_RESULT_TO_SHIFT: u32 = 4;
 const TB_RESULT_FROM_SHIFT: u32 = 10;
 const TB_RESULT_PROMOTES_SHIFT: u32 = 16;
 const TB_MAX_MOVES: usize = 193;
-const TB_MAX_PLY: usize = 256;
 
 static SYZYGY_PATH: LazyLock<Mutex<String>> = LazyLock::new(|| Mutex::new(String::new()));
 static LARGEST: AtomicUsize = AtomicUsize::new(0);
@@ -60,63 +59,6 @@ unsafe extern "C" {
         turn: bool,
         results: *mut c_uint,
     ) -> c_uint;
-    fn tb_probe_root_wdl(
-        white: u64,
-        black: u64,
-        kings: u64,
-        queens: u64,
-        rooks: u64,
-        bishops: u64,
-        knights: u64,
-        pawns: u64,
-        rule50: c_uint,
-        castling: c_uint,
-        ep: c_uint,
-        turn: bool,
-        use_rule50: bool,
-        results: *mut TbRootMovesRaw,
-    ) -> c_int;
-}
-
-#[repr(C)]
-#[derive(Copy, Clone)]
-struct TbRootMoveRaw {
-    mv: u16,
-    pv: [u16; TB_MAX_PLY],
-    pv_size: c_uint,
-    tb_score: i32,
-    tb_rank: i32,
-}
-
-impl TbRootMoveRaw {
-    const EMPTY: Self = Self {
-        mv: 0,
-        pv: [0; TB_MAX_PLY],
-        pv_size: 0,
-        tb_score: 0,
-        tb_rank: 0,
-    };
-}
-
-#[repr(C)]
-struct TbRootMovesRaw {
-    size: c_uint,
-    moves: [TbRootMoveRaw; TB_MAX_MOVES],
-}
-
-// Fathom's `struct TbRootMove` and `struct TbRootMoves` (`tbprobe.h`), as its
-// C compiler lays them out. Fathom writes into these buffers, so a layout
-// that drifted from the C one would corrupt memory silently.
-const _: () = assert!(size_of::<TbRootMoveRaw>() == 528 && align_of::<TbRootMoveRaw>() == 4);
-const _: () = assert!(size_of::<TbRootMovesRaw>() == 101_908 && align_of::<TbRootMovesRaw>() == 4);
-
-impl TbRootMovesRaw {
-    /// About 100 KB, so a box made from this constant is zeroed on the heap
-    /// rather than built in the caller's frame and copied.
-    const EMPTY: Self = Self {
-        size: 0,
-        moves: [TbRootMoveRaw::EMPTY; TB_MAX_MOVES],
-    };
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -224,30 +166,6 @@ impl TbPosition {
             )
         }
     }
-
-    /// Fathom's WDL ranking of the root moves into `results`; zero on failure.
-    fn probe_root_wdl(self, use_rule50: bool, results: &mut TbRootMovesRaw) -> c_int {
-        // SAFETY: FFI into Fathom. `results` is a live `TbRootMovesRaw` that
-        // outlives the call and is only written by Fathom.
-        unsafe {
-            tb_probe_root_wdl(
-                self.white,
-                self.black,
-                self.kings,
-                self.queens,
-                self.rooks,
-                self.bishops,
-                self.knights,
-                self.pawns,
-                self.rule50,
-                0,
-                self.ep,
-                self.turn,
-                use_rule50,
-                results,
-            )
-        }
-    }
 }
 
 pub fn initialize(path: &str) -> usize {
@@ -326,84 +244,6 @@ pub fn probe_wdl(board: &Board, use_rule50: bool) -> Option<Wdl> {
     wdl_from_raw(TbPosition::of(board).probe_wdl())
 }
 
-/// Options for ranking root moves against the tables.
-#[derive(Copy, Clone, Debug)]
-pub(crate) struct RootRankOptions {
-    pub(crate) use_rule50: bool,
-    pub(crate) rank_dtz: bool,
-    pub(crate) max_pieces: usize,
-}
-
-/// Rank scale of the root ranking: a clean win ranks `MAX_DTZ`, less its
-/// distance to zeroing when moves are ordered by it; a win the rule-50
-/// counter may spoil ranks below `MAX_DTZ / 2`; losses mirror wins.
-const MAX_DTZ: i32 = 1 << 18;
-
-/// One root move and its rank, higher better.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub(crate) struct RankedMove {
-    pub(crate) mv: Move,
-    pub(crate) rank: i32,
-}
-
-/// The root's legal moves ranked by the tables, best first (stable among
-/// equals). `dtz` says whether DTZ ranked them; otherwise WDL did, and the
-/// search may still need its in-search probes to make progress.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct RootRanking {
-    pub(crate) dtz: bool,
-    pub(crate) moves: Vec<RankedMove>,
-}
-
-/// Rank every legal root move. With `rank_dtz`, wins are ordered by distance
-/// to zeroing; that is forced where distance to zeroing is distance to mate.
-/// A move into a claimable threefold, or with `use_rule50` a rule-50 draw,
-/// ranks as a draw: Fathom does not see the game history. `None` when the
-/// root is not in the tables or a probe fails.
-pub(crate) fn rank_root_moves(board: &Board, options: RootRankOptions) -> Option<RootRanking> {
-    if !can_probe_root(board, options.max_pieces) {
-        return None;
-    }
-    let mut ranking = rank_by_dtz(
-        board,
-        options.use_rule50,
-        options.rank_dtz || board.dtz_is_dtm(),
-    )
-    .or_else(|| rank_by_wdl(board, options.use_rule50))?;
-    ranking
-        .moves
-        .sort_by_key(|ranked| std::cmp::Reverse(ranked.rank));
-    Some(ranking)
-}
-
-/// The score a ranked root move shows, in search units: a clean win the
-/// tablebase value at the root, a win the rule-50 counter may spoil 1 to 49
-/// centipawns growing toward the real win, a draw 0, losses mirrored. A WDL
-/// ranking knows no distance, so its cursed results show 2.
-pub(crate) fn display_score(rank: i32, dtz: bool, use_rule50: bool) -> i32 {
-    use crate::score::TB_VALUE;
-    const PAWN: i32 = 100;
-    if !dtz {
-        return match rank {
-            0 => 0,
-            rank if rank.abs() >= MAX_DTZ || !use_rule50 => rank.signum() * TB_VALUE,
-            rank => rank.signum() * 2,
-        };
-    }
-    let bound = if use_rule50 { MAX_DTZ / 2 - 100 } else { 1 };
-    if rank >= bound {
-        TB_VALUE
-    } else if rank > 0 {
-        (rank - (MAX_DTZ / 2 - 200)).max(3) * PAWN / 200
-    } else if rank == 0 {
-        0
-    } else if rank > -bound {
-        (rank + (MAX_DTZ / 2 - 200)).min(-3) * PAWN / 200
-    } else {
-        -TB_VALUE
-    }
-}
-
 /// Every legal root move with its distance to zeroing counted from the
 /// root, from the root side's view: positive a win, negative a loss, 0 a
 /// draw; a mating move 1. `None` when the root is not in the tables or a
@@ -434,83 +274,6 @@ pub(crate) fn root_move_dtz(board: &Board) -> Option<Vec<(Move, i32)>> {
     Some(moves)
 }
 
-fn rank_by_dtz(board: &Board, use_rule50: bool, rank_dtz: bool) -> Option<RootRanking> {
-    let cnt50 = i32::from(board.halfmove_clock());
-    let repeated = board.has_repetition_since_zeroing();
-    let mut after = board.clone();
-    let mut moves = Vec::new();
-    for (mv, mut dtz) in root_move_dtz(board)? {
-        after.make_move(mv);
-        if after.halfmove_clock() != 0 && after.is_arbiter_draw(use_rule50) {
-            dtz = 0;
-        }
-        after.unmake_move(mv);
-        moves.push(RankedMove {
-            mv,
-            rank: dtz_rank(dtz, cnt50, repeated, rank_dtz),
-        });
-    }
-    (!moves.is_empty()).then_some(RootRanking { dtz: true, moves })
-}
-
-/// Better moves rank higher. Certain wins rank equally unless `rank_dtz`;
-/// losses rank equally unless a rule-50 draw is in sight.
-fn dtz_rank(dtz: i32, cnt50: i32, repeated: bool, rank_dtz: bool) -> i32 {
-    let order = if rank_dtz { dtz } else { 0 };
-    if dtz > 0 {
-        if dtz + cnt50 <= 99 && !repeated {
-            MAX_DTZ - order
-        } else {
-            MAX_DTZ / 2 - (dtz + cnt50)
-        }
-    } else if dtz < 0 {
-        if -dtz * 2 + cnt50 < 100 {
-            -MAX_DTZ - order
-        } else {
-            -MAX_DTZ / 2 + (-dtz + cnt50)
-        }
-    } else {
-        0
-    }
-}
-
-/// The fallback when DTZ tables are missing: Fathom's per-move WDL ranks,
-/// mapped onto the DTZ scale (a win `MAX_DTZ`, a cursed win `MAX_DTZ − 101`).
-fn rank_by_wdl(board: &Board, use_rule50: bool) -> Option<RootRanking> {
-    let probe = probe_root_moves_wdl(board, use_rule50)?;
-    let mut after = board.clone();
-    let mut moves = Vec::new();
-    for &(root_move, fathom_rank) in &probe {
-        let mv = legal_move_from_root_probe(board, root_move)?;
-        after.make_move(mv);
-        let drawn = after.is_arbiter_draw(use_rule50);
-        after.unmake_move(mv);
-        let rank = match fathom_rank {
-            _ if drawn => 0,
-            0 => 0,
-            rank if rank.abs() >= 1000 => rank.signum() * MAX_DTZ,
-            rank => rank.signum() * (MAX_DTZ - 101),
-        };
-        moves.push(RankedMove { mv, rank });
-    }
-    (!moves.is_empty()).then_some(RootRanking { dtz: false, moves })
-}
-
-fn probe_root_moves_wdl(board: &Board, use_rule50: bool) -> Option<Vec<(RootMove, i32)>> {
-    let mut results = Box::new(TbRootMovesRaw::EMPTY);
-    let ok = TbPosition::of(board).probe_root_wdl(use_rule50, &mut results);
-    if ok == 0 {
-        return None;
-    }
-    let len = (results.size as usize).min(TB_MAX_MOVES);
-    results
-        .moves
-        .iter()
-        .take(len)
-        .map(|result| Some((root_move_from_tb_move(result.mv)?, result.tb_rank)))
-        .collect()
-}
-
 pub(crate) fn legal_move_from_root_probe(board: &Board, root_move: RootMove) -> Option<Move> {
     board.generate_legal_movelist().iter().copied().find(|mv| {
         mv.from_sq().0 == root_move.from
@@ -529,24 +292,11 @@ fn can_probe_wdl(board: &Board, use_rule50: bool) -> bool {
     board.occupied_count() as usize <= largest()
 }
 
-fn can_probe_root(board: &Board, max_pieces: usize) -> bool {
-    let limit = largest().min(max_pieces);
-    limit > 0 && board.castling().0 == 0 && board.occupied_count() as usize <= limit
-}
-
 fn root_move_from_result(result: u32) -> Option<RootMove> {
     root_move(
         ((result & TB_RESULT_FROM_MASK) >> TB_RESULT_FROM_SHIFT) as u8,
         ((result & TB_RESULT_TO_MASK) >> TB_RESULT_TO_SHIFT) as u8,
         (result & TB_RESULT_PROMOTES_MASK) >> TB_RESULT_PROMOTES_SHIFT,
-    )
-}
-
-fn root_move_from_tb_move(mv: u16) -> Option<RootMove> {
-    root_move(
-        ((mv >> 6) & 0x3F) as u8,
-        (mv & 0x3F) as u8,
-        u32::from((mv >> 12) & 0x7),
     )
 }
 

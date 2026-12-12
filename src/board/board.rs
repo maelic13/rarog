@@ -340,26 +340,6 @@ impl Board {
         self.hash
     }
 
-    /// The key the position will have after `mv`, exact for a plain move or
-    /// capture that changes no castling right and sets no en-passant square,
-    /// and only a guess otherwise. A hint for prefetching, nothing else.
-    #[inline(always)]
-    pub(crate) fn key_after_hint(&self, mv: Move) -> u64 {
-        let zob = &ZOBRIST;
-        let us = self.side_to_move;
-        let (from, to) = (mv.from_sq(), mv.to_sq());
-        let piece = self.occupant_type(from);
-        let mut key =
-            self.hash ^ zob.side() ^ zob.piece(us, piece, from) ^ zob.piece(us, piece, to);
-        if self.ep_sq != 255 {
-            key ^= zob.ep(Square(self.ep_sq).file());
-        }
-        if mv.flags() == CAPTURE {
-            key ^= zob.piece(!us, self.occupant_type(to), to);
-        }
-        key
-    }
-
     #[inline(always)]
     pub fn occupied_count(&self) -> u32 {
         self.all_occ.count()
@@ -598,28 +578,6 @@ impl Board {
     /// [`Board::generate_legal_captures_pinned_into`] at the same node.
     pub fn generate_legal_quiets_pinned_into(&self, pinned: Bitboard, moves: &mut MoveList) {
         super::movegen::generate_quiets_pinned_into(self, pinned, None, moves);
-    }
-
-    /// [`Board::generate_legal_captures_pinned_into`] for a caller that holds
-    /// this node's [`Board::threats`], with the legal non-capturing queen
-    /// promotions after the captures: its `all` decides every king move.
-    pub(crate) fn generate_legal_noisy_staged_into(
-        &mut self,
-        threats: &Threats,
-        moves: &mut MoveList,
-    ) -> Bitboard {
-        super::movegen::generate_noisy_pinned_into(self, Some(threats.all), moves)
-    }
-
-    /// [`Board::generate_legal_quiets_pinned_into`] for a caller that holds
-    /// this node's [`Board::threats`]: its `all` decides every king move.
-    pub(crate) fn generate_legal_quiets_staged_into(
-        &self,
-        pinned: Bitboard,
-        threats: &Threats,
-        moves: &mut MoveList,
-    ) {
-        super::movegen::generate_quiets_pinned_into(self, pinned, Some(threats.all), moves);
     }
 
     pub fn perft(&mut self, depth: u32) -> u64 {

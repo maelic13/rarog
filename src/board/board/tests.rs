@@ -1,75 +1,3 @@
-/// The noisy stage's list is the legal captures plus the legal
-/// non-capturing queen promotions, each once, through checks and pins.
-#[test]
-fn the_noisy_list_is_the_captures_and_the_queen_pushes() {
-    fn expected(board: &Board) -> Vec<String> {
-        let mut moves: Vec<String> = board
-            .generate_legal_moves()
-            .into_iter()
-            .filter(|mv| mv.is_capture() || (mv.is_promo() && mv.promo_piece() == Piece::Queen))
-            .map(|mv| mv.to_string())
-            .collect();
-        moves.sort_unstable();
-        moves
-    }
-    fn noisy(board: &mut Board) -> Vec<String> {
-        let mut list = MoveList::new();
-        let threats = board.threats();
-        board.generate_legal_noisy_staged_into(&threats, &mut list);
-        let mut moves: Vec<String> = list.iter().map(|mv| mv.to_string()).collect();
-        moves.sort_unstable();
-        moves
-    }
-    fn walk(board: &mut Board, depth: u32, pushes: &mut usize) {
-        let got = noisy(board);
-        let mut unique = got.clone();
-        unique.dedup();
-        assert_eq!(got, unique, "a move twice in {}", board.to_fen());
-        assert_eq!(got, expected(board), "noisy list in {}", board.to_fen());
-        *pushes += got.iter().filter(|mv| mv.ends_with('q')).count();
-        if depth == 0 {
-            return;
-        }
-        for mv in board.generate_legal_moves() {
-            board.make_move(mv);
-            walk(board, depth - 1, pushes);
-            board.unmake_move(mv);
-        }
-    }
-    let mut pushes = 0;
-    for fen in [
-        "8/P6k/8/8/8/8/8/K7 w - - 0 1",
-        "k7/8/8/8/8/8/p6K/8 b - - 0 1",
-        "8/2p2P1P/2n2P2/1k6/p7/6N1/P5K1/8 b - - 0 44",
-        "8/2p2P1P/2n2P2/1k6/p7/6N1/P5K1/8 w - - 0 44",
-        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
-    ] {
-        let mut board = Board::from_fen(fen).expect("valid FEN");
-        walk(&mut board, 2, &mut pushes);
-    }
-    assert!(pushes > 0, "no queen push reached");
-
-    let list = |fen: &str| noisy(&mut Board::from_fen(fen).expect("valid FEN"));
-    assert_eq!(list("8/P6k/8/8/8/8/8/K7 w - - 0 1"), ["a7a8q"]);
-    assert!(
-        list("n7/P6k/8/8/8/8/8/K7 w - - 0 1").is_empty(),
-        "a blocked pawn"
-    );
-    // In check the push must block: on the checking rank, not off its file.
-    assert!(list("K6r/2P5/8/8/8/8/8/7k w - - 0 1").contains(&"c7c8q".to_owned()));
-    assert!(
-        !list("K7/2P5/8/8/8/8/8/r6k w - - 0 1")
-            .iter()
-            .any(|mv| mv.ends_with('q'))
-    );
-    // Pinned on the diagonal, the pawn may take the pinner but not push.
-    let pinned = list("2b4k/1P6/K7/8/8/8/8/8 w - - 0 1");
-    assert!(pinned.contains(&"b7c8q".to_owned()) && !pinned.contains(&"b7b8q".to_owned()));
-    // The captures list itself is unchanged.
-    let mut board = Board::from_fen("8/P6k/8/8/8/8/8/K7 w - - 0 1").expect("valid FEN");
-    assert!(board.generate_legal_captures().is_empty());
-}
-
 /// The partition, judged from what each legal move does on the board and
 /// not from its flags: a piece taken, a pawn changing file, or a pawn
 /// reaching the last rank is noisy, and everything else is quiet.
@@ -324,56 +252,6 @@ fn legal_move_canonicalizes_flags_that_from_uci_cannot_know() {
     }
 }
 
-/// The prefetch hint is the real key after the make for every plain move
-/// or capture that changes no castling right and sets no en-passant
-/// square, over every position of a depth-3 walk from several roots. The
-/// walk must also reach the excluded moves, or the exclusions are untested.
-#[test]
-fn key_after_hint_is_exact_for_plain_moves_and_captures() {
-    #[derive(Default)]
-    struct Seen {
-        exact: u64,
-        castling_changed: u64,
-        ep_set: u64,
-    }
-    fn walk(board: &mut Board, depth: u32, seen: &mut Seen) {
-        if depth == 0 {
-            return;
-        }
-        for mv in board.generate_legal_moves() {
-            let hint = board.key_after_hint(mv);
-            let castling = board.castling();
-            let plain = matches!(mv.flags(), QUIET | DOUBLE_PUSH | CAPTURE);
-            board.make_move(mv);
-            if plain {
-                if board.castling() != castling {
-                    seen.castling_changed += 1;
-                } else if board.ep_square().is_some() {
-                    seen.ep_set += 1;
-                } else {
-                    assert_eq!(hint, board.hash(), "{mv} reaching {}", board.to_fen());
-                    seen.exact += 1;
-                }
-            }
-            walk(board, depth - 1, seen);
-            board.unmake_move(mv);
-        }
-    }
-    let mut seen = Seen::default();
-    for fen in [
-        STARTING_FEN,
-        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
-        "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3",
-        "8/PPPk4/8/8/8/8/4Kppp/8 w - - 0 1",
-        "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
-    ] {
-        let mut board = Board::from_fen(fen).expect("valid FEN");
-        walk(&mut board, 3, &mut seen);
-    }
-    assert!(seen.exact > 50_000, "only {} exact cases", seen.exact);
-    assert!(seen.castling_changed > 0 && seen.ep_set > 0);
-}
-
 /// A board built from its placement is the board its FEN builds without
 /// the en-passant square: every derived key, the checkers and the
 /// consistency check agree, over a tree of positions with castling,
@@ -462,8 +340,8 @@ fn a_placement_builds_the_board_its_fen_builds() {
     );
 }
 
-/// A queen pushed onto a defended square is taken: the compact kernel's
-/// test plays that exchange, the gain form credits the promotion's gain,
+/// A queen pushed onto a defended square is taken: the exchange test
+/// plays that exchange, the gain form credits the promotion's gain,
 /// and a capture or an undefended push reads the same in both.
 #[test]
 fn the_exchange_test_puts_a_promotion_push_at_risk() {

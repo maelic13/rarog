@@ -1,6 +1,5 @@
 //! The `donor-eval` hook (E.4.0.1): an installed evaluation replaces
-//! Rarog's, and the search hands it the root's last score, none before a
-//! search's first root window returns.
+//! Rarog's in the search. The search hands it no root score.
 #![cfg(feature = "donor-eval")]
 
 use std::sync::Mutex;
@@ -34,7 +33,7 @@ fn search_roots(board: &Board) -> Vec<Option<i32>> {
 }
 
 #[test]
-fn an_installed_donor_replaces_the_evaluation_and_reads_the_root() {
+fn an_installed_donor_replaces_the_evaluation_in_the_search() {
     let board =
         Board::from_fen("r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4")
             .expect("a legal FEN");
@@ -47,15 +46,9 @@ fn an_installed_donor_replaces_the_evaluation_and_reads_the_root() {
     for search in 0..2 {
         let roots = search_roots(&board);
         assert!(!roots.is_empty(), "search {search} evaluated nothing");
-        assert_eq!(roots[0], None, "search {search} starts with no root score");
         assert!(
-            roots.iter().any(Option::is_some),
-            "search {search} never handed the donor a root score"
-        );
-        let first_some = roots.iter().position(Option::is_some).expect("one exists");
-        assert!(
-            roots[first_some..].iter().all(Option::is_some),
-            "search {search} lost its root score"
+            roots.iter().all(Option::is_none),
+            "search {search} handed the donor a root score"
         );
     }
 }

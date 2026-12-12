@@ -98,43 +98,6 @@ impl Board {
             .is_some_and(|nearest| nearest < ply || self.repeats_back(nearest, window))
     }
 
-    /// Whether the side to move has a move that repeats a position that
-    /// [`Board::is_draw_at`] would score as a draw: a reversible move joins
-    /// this position to one an odd number of plies back, the opponent's moves
-    /// since then cancel out, nothing stands between the move's squares, and
-    /// the earlier position lies inside the search or had itself occurred
-    /// before.
-    pub(crate) fn upcoming_repetition(&self, ply: usize) -> bool {
-        let window = self.repetition_window();
-        if window < 3 {
-            return false;
-        }
-        let side = ZOBRIST.side();
-        // The piece-square change of the opponent's moves since `plies` back.
-        let mut theirs = self.hash ^ self.key_back(1) ^ side;
-        let mut plies = 3;
-        while plies <= window {
-            theirs ^= self.key_back(plies - 1) ^ self.key_back(plies) ^ side;
-            if theirs == 0
-                && let Some((from, to)) = CUCKOO.reversible_move(self.hash ^ self.key_back(plies))
-                && (between(from, to) & self.all_occ).is_empty()
-                && (ply > plies || self.repeats_back(plies, window))
-            {
-                return true;
-            }
-            plies += 2;
-        }
-        false
-    }
-
-    /// The arbiter's draws a move can reach at the tablebase root: a
-    /// claimable threefold, or with `rule50` a rule-50 draw. The search's
-    /// aggressive twofold does not count here, because a root move ranked as
-    /// a draw is one the game would score as a draw.
-    pub(crate) fn is_arbiter_draw(&self, rule50: bool) -> bool {
-        (rule50 && self.is_rule50_draw()) || self.is_threefold_repetition()
-    }
-
     /// Whether any position since the last zeroing move, at least four plies
     /// back from the oldest, repeats an earlier one in that window. A winning
     /// side that has already repeated must make progress by distance to
