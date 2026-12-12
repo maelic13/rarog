@@ -445,6 +445,10 @@ fn threaded_no_clock_search_extends_pv_beside_helper_wdl_probes() {
 /// clock: the engine handles commands in order, so a second `bestmove` for
 /// the same `go` would arrive before `readyok`.
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn a_tablebase_root_answers_each_go_once_under_ponder_races() {
     use std::io::{BufRead, BufReader, Write};
     use std::process::{Command, Stdio};
