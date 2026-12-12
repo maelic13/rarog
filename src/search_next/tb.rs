@@ -14,8 +14,8 @@ use super::search::{NON_PV, Search};
 use super::timeman::LimitsType;
 use super::tt::TTWriter;
 use super::types::{
-    Bound, Depth, MAX_PLY, PAWN_VALUE, VALUE_DRAW, VALUE_MATE, VALUE_NONE, VALUE_TB, Value,
-    is_mate, is_mated, value_to_tt,
+    Bound, Depth, MAX_PLY, PAWN_VALUE, VALUE_DRAW, VALUE_INFINITE, VALUE_MATE, VALUE_NONE,
+    VALUE_TB, Value, is_mate, is_mated, value_to_tt,
 };
 use super::worker::{RootMove, TbConfig};
 
@@ -271,9 +271,13 @@ impl Search<'_> {
         let root_moves = &mut self.w.root_moves;
         if !root_moves[pv_idx].is_inexact() {
             let searched = &root_moves[pv_idx];
+            // Stockfish asserts that a proven score agrees with the tables;
+            // a line a stop reached before its first move was scored still
+            // holds -VALUE_INFINITE, which proves nothing, so it is left out.
             debug_assert!(
-                !((searched.tb_rank >= 0 && is_mated(searched.score))
-                    || (searched.tb_rank <= 0 && is_mate(searched.score)))
+                searched.score == -VALUE_INFINITE
+                    || !((searched.tb_rank >= 0 && is_mated(searched.score))
+                        || (searched.tb_rank <= 0 && is_mate(searched.score)))
             );
             if searched.tb_rank > 0 && is_mate(searched.score) {
                 root_moves[pv_idx].tb_rank = root_moves[pv_idx].tb_rank.max(root_moves[0].tb_rank);
