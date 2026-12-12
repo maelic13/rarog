@@ -11,6 +11,11 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
 
 ## [Unreleased]
 
+### Changed
+
+- **A new search.** The search has been rebuilt on Stockfish's design, and
+  its time management and multi-threaded search with it.
+
 ## [2.8.0] - 2026-12-04
 
 A new search. 2.8.0 plays about 80 Elo stronger than 2.7.0 in fast

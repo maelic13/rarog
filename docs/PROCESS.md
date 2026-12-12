@@ -195,7 +195,11 @@ reference and donor: search, threading, time management, the network
 runtime and trainer pipeline, and how the engine behaves. It is read by area.
 **Stockfish 19** (tag `sf_19`) is the reference for everything that is not the
 classical evaluation, and the latest development tree, named by its date,
-where a question needs it. **Stockfish 11** is the
+where a question needs it. By the maintainer's direction of 2026-12-12 the
+search, the move picker, the histories, the transposition table, the time
+management and the threads are ported from the development tree at
+`feb944e2` (2026-12-08), its constants as seeds, and proved by node parity
+against it (PLAN E.15). **Stockfish 11** is the
 reference for the classical evaluation (tag `sf_11`; the king-safety and
 threat fixtures, and the forms fitted from them, follow `9587eeeb` of
 2020-07-30: `analysis/engine_review_2026-11-01.md`, EVAL-4), or a later
