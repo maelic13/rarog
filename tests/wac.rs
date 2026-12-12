@@ -92,6 +92,7 @@ fn wac_solved_count_stays_in_its_band() {
             solved += 1;
         }
     }
+    eprintln!("WAC solved {solved}/300 at {TEST_NODES} nodes");
 
     assert!(
         solved >= FLOOR,
