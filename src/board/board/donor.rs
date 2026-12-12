@@ -309,6 +309,17 @@ impl Board {
         }
     }
 
+    /// Both colours' king blockers and pinners, `[white, black]` each: the
+    /// pins [`DonorState`] holds, without its check squares.
+    pub fn donor_pins(&self) -> ([Bitboard; 2], [Bitboard; 2]) {
+        let (white_blockers, black_pinners) = self.slider_blockers(Color::White);
+        let (black_blockers, white_pinners) = self.slider_blockers(Color::Black);
+        (
+            [white_blockers, black_blockers],
+            [white_pinners, black_pinners],
+        )
+    }
+
     /// [`DonorState::blockers_for_king`], computed for this call.
     pub fn blockers_for_king(&self, color: Color) -> Bitboard {
         self.slider_blockers(color).0
@@ -341,15 +352,23 @@ impl Board {
     /// pinner is still on the board, by this position's pins; capturing with
     /// the king loses when the opponent still attacks the square.
     pub fn donor_see_ge(&self, mv: Move, threshold: i32) -> bool {
-        self.see_ge_core(mv, threshold, None)
+        self.donor_see_ge_lazy(mv, threshold, || self.donor_pins())
     }
 
     /// [`Board::donor_see_ge`] with this node's precomputed pins.
     pub fn donor_see_ge_with(&self, state: &DonorState, mv: Move, threshold: i32) -> bool {
-        self.see_ge_core(mv, threshold, Some(state))
+        self.donor_see_ge_lazy(mv, threshold, || (state.blockers_for_king, state.pinners))
     }
 
-    fn see_ge_core(&self, mv: Move, threshold: i32, state: Option<&DonorState>) -> bool {
+    /// [`Board::donor_see_ge`] with this position's [`Board::donor_pins`]
+    /// from `pins`, called only when the exchange gets past its fast exits.
+    #[inline(always)]
+    pub fn donor_see_ge_lazy(
+        &self,
+        mv: Move,
+        threshold: i32,
+        pins: impl FnOnce() -> ([Bitboard; 2], [Bitboard; 2]),
+    ) -> bool {
         if mv.donor_type() != DonorMoveType::Normal {
             return 0 >= threshold;
         }
@@ -365,17 +384,7 @@ impl Board {
             return true;
         }
 
-        let (blockers, pinners) = match state {
-            Some(state) => (state.blockers_for_king, state.pinners),
-            None => {
-                let (white_blockers, black_pinners) = self.slider_blockers(Color::White);
-                let (black_blockers, white_pinners) = self.slider_blockers(Color::Black);
-                (
-                    [white_blockers, black_blockers],
-                    [white_pinners, black_pinners],
-                )
-            }
-        };
+        let (blockers, pinners) = pins();
         let atk = &ATTACKS;
         let bishops_queens = self.both(Piece::Bishop) | self.both(Piece::Queen);
         let rooks_queens = self.both(Piece::Rook) | self.both(Piece::Queen);
@@ -460,16 +469,47 @@ impl Board {
     /// [`Board::legal`], returning the legal move with the flags this
     /// position gives it.
     pub fn legal_canonical(&self, mv: Move) -> Option<Move> {
+        self.legal_canonical_with(
+            mv,
+            || self.threats().all,
+            || self.slider_blockers(self.side_to_move).0,
+        )
+    }
+
+    /// [`Board::legal_canonical`] with this position's enemy attacks and our
+    /// king's blockers from `threats_all` and `our_blockers`, called only
+    /// when the move needs them.
+    #[inline(always)]
+    pub fn legal_canonical_with(
+        &self,
+        mv: Move,
+        threats_all: impl FnOnce() -> Bitboard,
+        our_blockers: impl FnOnce() -> Bitboard,
+    ) -> Option<Move> {
         if matches!(mv.flags(), 6 | 7) {
             return None;
         }
-        self.donor_legal_raw(mv.donor_raw())
+        self.donor_legal_raw_with(mv.donor_raw(), threats_all, our_blockers)
     }
 
     /// Stockfish's `legal` on Stockfish's 16-bit encoding of a move:
     /// normal moves by its rule, the other types by membership in the legal
     /// move list. Returns the legal move in Rarog's encoding.
     pub fn donor_legal_raw(&self, raw: u16) -> Option<Move> {
+        self.donor_legal_raw_with(
+            raw,
+            || self.threats().all,
+            || self.slider_blockers(self.side_to_move).0,
+        )
+    }
+
+    #[inline(always)]
+    fn donor_legal_raw_with(
+        &self,
+        raw: u16,
+        threats_all: impl FnOnce() -> Bitboard,
+        our_blockers: impl FnOnce() -> Bitboard,
+    ) -> Option<Move> {
         let to = Square(infra::to_u8(i32::from(raw & 63)));
         let from = Square(infra::to_u8(i32::from(raw >> 6 & 63)));
         if raw >> 14 != DonorMoveType::Normal as u16 {
@@ -521,7 +561,7 @@ impl Board {
         }
 
         let legal = if piece == Piece::King {
-            !self.threats().all.contains(to)
+            !threats_all().contains(to)
         } else {
             let ksq = self.king_sq(us);
             if self.checkers.any() {
@@ -534,7 +574,7 @@ impl Board {
                     return None;
                 }
             }
-            !self.slider_blockers(us).0.contains(from) || ray_through(from, to).contains(ksq)
+            !our_blockers().contains(from) || ray_through(from, to).contains(ksq)
         };
         legal.then(|| Move::new(from, to, flags))
     }

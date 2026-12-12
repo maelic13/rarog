@@ -9,10 +9,12 @@
 //! donor's view of one, so every table index and every comparison the donor
 //! makes on a move is made on the same identity.
 
+use std::cell::Cell;
+
 use crate::board::movegen::sf_order;
 use crate::board::{Bitboard, Board, Color, Move, MoveList, Piece, Square};
 
-use super::types::{PIECE_VALUE, Value};
+use super::types::{MAX_PLY, PIECE_VALUE, Value};
 
 /// A Stockfish piece: `colour * 8 + type`, types numbered from 1 (pawn) to
 /// 6 (king); 0 is no piece.
@@ -142,16 +144,95 @@ fn adjust_key50(key: u64, r50: u8) -> u64 {
     }
 }
 
+/// The per-position sets Stockfish keeps in its state: the enemy attacks,
+/// the check squares and both kings' blockers and pinners. Each is computed
+/// the first time a node asks for it and kept until the node's position is
+/// left by a move; a frame per ply, so a parent's sets survive its children.
+#[derive(Clone, Default)]
+struct NodeSets {
+    /// Which of the sets below hold this position's values.
+    filled: Cell<u8>,
+    /// Enemy attacks by piece, then their union.
+    threats: [Cell<Bitboard>; 7],
+    check_squares: [Cell<Bitboard>; 6],
+    blockers: [Cell<Bitboard>; 2],
+    pinners: [Cell<Bitboard>; 2],
+}
+
+const THREATS: u8 = 1;
+const CHECK_SQUARES: u8 = 2;
+const PINS: u8 = 4;
+
+/// Frames for every ply a search can reach below its root, null moves and
+/// the transposition move's look-ahead included.
+const NODE_SETS: usize = MAX_PLY as usize + 16;
+
 /// The search's position: a board with Stockfish's queries.
 #[derive(Clone)]
-#[repr(transparent)]
 pub struct Position {
     board: Board,
+    /// One frame per ply from the root; `ply` indexes the current one.
+    sets: Box<[NodeSets]>,
+    ply: usize,
 }
 
 impl Position {
     pub fn new(board: Board) -> Self {
-        Self { board }
+        Self {
+            board,
+            sets: (0..NODE_SETS).map(|_| NodeSets::default()).collect(),
+            ply: 0,
+        }
+    }
+
+    #[inline(always)]
+    fn sets(&self) -> &NodeSets {
+        &self.sets[self.ply]
+    }
+
+    /// Enters a new position: its frame starts empty.
+    #[inline(always)]
+    fn enter(&mut self) {
+        self.ply += 1;
+        self.sets[self.ply].filled.set(0);
+    }
+
+    #[inline(always)]
+    fn threat_sets(&self) -> &[Cell<Bitboard>; 7] {
+        let sets = self.sets();
+        if sets.filled.get() & THREATS == 0 {
+            let threats = self.board.threats();
+            for (cell, &bb) in sets.threats.iter().zip(threats.by_piece.iter()) {
+                cell.set(bb);
+            }
+            sets.threats[6].set(threats.all);
+            sets.filled.set(sets.filled.get() | THREATS);
+        }
+        &sets.threats
+    }
+
+    /// Both kings' blockers and pinners, `[white, black]` each.
+    #[inline(always)]
+    fn pins(&self) -> ([Bitboard; 2], [Bitboard; 2]) {
+        let sets = self.sets();
+        if sets.filled.get() & PINS == 0 {
+            let (blockers, pinners) = self.board.donor_pins();
+            for i in 0..2 {
+                sets.blockers[i].set(blockers[i]);
+                sets.pinners[i].set(pinners[i]);
+            }
+            sets.filled.set(sets.filled.get() | PINS);
+        }
+        (
+            [sets.blockers[0].get(), sets.blockers[1].get()],
+            [sets.pinners[0].get(), sets.pinners[1].get()],
+        )
+    }
+
+    /// Our king's blockers.
+    #[inline(always)]
+    fn our_blockers(&self) -> Bitboard {
+        self.pins().0[self.side_to_move() as usize]
     }
 
     #[inline(always)]
@@ -308,31 +389,32 @@ impl Position {
 
     #[inline(always)]
     pub fn see_ge(&self, m: Move, threshold: Value) -> bool {
-        self.board.donor_see_ge(m, threshold)
+        self.board.donor_see_ge_lazy(m, threshold, || self.pins())
     }
 
     /// Whether `m` is a legal move here, by Stockfish's identity of a move.
     #[inline(always)]
     pub fn legal(&self, m: Move) -> bool {
-        self.board.legal(m)
+        self.tt_move(m).is_some()
     }
 
     /// The legal move here with the identity of `m`, a move read from the
     /// transposition table, possibly another position's.
     #[inline(always)]
     pub fn tt_move(&self, m: Move) -> Option<Move> {
-        self.board.legal_canonical(m)
+        self.board
+            .legal_canonical_with(m, || self.threats_by(ALL_PIECES), || self.our_blockers())
     }
 
     /// The squares the side not to move attacks with pieces of type `pt`
     /// (`ALL_PIECES`: with any), our king removed from the occupancy.
     #[inline(always)]
     pub fn threats_by(&self, pt: SfPieceType) -> Bitboard {
-        let threats = self.board.threats();
+        let threats = self.threat_sets();
         if pt == ALL_PIECES {
-            threats.all
+            threats[6].get()
         } else {
-            threats.by_piece[board_piece(pt) as usize]
+            threats[board_piece(pt) as usize].get()
         }
     }
 
@@ -340,7 +422,15 @@ impl Position {
     /// would give check.
     #[inline(always)]
     pub fn check_squares(&self, pt: SfPieceType) -> Bitboard {
-        self.board.check_squares(board_piece(pt))
+        let sets = self.sets();
+        if sets.filled.get() & CHECK_SQUARES == 0 {
+            let info = self.board.check_info();
+            for (cell, piece) in sets.check_squares.iter().zip(Piece::ALL) {
+                cell.set(info.direct_check_squares(piece));
+            }
+            sets.filled.set(sets.filled.get() | CHECK_SQUARES);
+        }
+        sets.check_squares[board_piece(pt) as usize].get()
     }
 
     /// The piece the last move took, `NO_PIECE` after a quiet or null move.
@@ -367,21 +457,25 @@ impl Position {
     #[inline(always)]
     pub fn do_move(&mut self, m: Move, gives_check: bool) {
         self.board.make_move_with_check(m, gives_check);
+        self.enter();
     }
 
     #[inline(always)]
     pub fn undo_move(&mut self, m: Move) {
         self.board.unmake_move(m);
+        self.ply -= 1;
     }
 
     #[inline(always)]
     pub fn do_null_move(&mut self) {
         self.board.do_null_move();
+        self.enter();
     }
 
     #[inline(always)]
     pub fn undo_null_move(&mut self) {
         self.board.undo_null_move();
+        self.ply -= 1;
     }
 
     /// Appends the legal captures and queen promotions.
