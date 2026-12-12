@@ -9,6 +9,7 @@
 //! donor's view of one, so every table index and every comparison the donor
 //! makes on a move is made on the same identity.
 
+use crate::board::movegen::sf_order;
 use crate::board::{Bitboard, Board, Color, Move, MoveList, Piece, Square};
 
 use super::types::{PIECE_VALUE, Value};
@@ -367,41 +368,25 @@ impl Position {
     /// Appends the legal captures and queen promotions.
     #[inline(always)]
     pub fn generate_captures(&self, moves: &mut MoveList) {
-        for m in self.board.generate_legal_movelist().iter() {
-            if self.capture_stage(*m) {
-                moves.push(*m);
-            }
-        }
+        sf_order::generate_captures(&self.board, moves);
     }
 
     /// Appends the legal moves the capture stage leaves.
     #[inline(always)]
     pub fn generate_quiets(&self, moves: &mut MoveList) {
-        for m in self.board.generate_legal_movelist().iter() {
-            if !self.capture_stage(*m) {
-                moves.push(*m);
-            }
-        }
+        sf_order::generate_quiets(&self.board, moves);
     }
 
     /// Appends the legal moves out of check.
     #[inline(always)]
     pub fn generate_evasions(&self, moves: &mut MoveList) {
-        for m in self.board.generate_legal_movelist().iter() {
-            if true {
-                moves.push(*m);
-            }
-        }
+        sf_order::generate_evasions(&self.board, moves);
     }
 
     /// Appends every legal move.
     #[inline(always)]
     pub fn generate_all(&self, moves: &mut MoveList) {
-        for m in self.board.generate_legal_movelist().iter() {
-            if true {
-                moves.push(*m);
-            }
-        }
+        sf_order::generate_all(&self.board, moves);
     }
 }
 

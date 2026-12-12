@@ -544,9 +544,8 @@ impl Board {
     #[inline(never)]
     fn legal_list_member(&self, raw: u16) -> Option<Move> {
         let mut moves = MoveList::new();
-        // The full legal generator. Membership does not depend on emission
-        // order, so a generator in Stockfish's order may replace this call.
-        self.generate_legal_movelist_into(&mut moves);
+        // Stockfish's own test: membership in its full legal list.
+        crate::board::movegen::sf_order::generate_all(self, &mut moves);
         moves.iter().copied().find(|mv| mv.donor_raw() == raw)
     }
 
