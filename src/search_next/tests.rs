@@ -89,8 +89,10 @@ const PINNED: [(&str, u64, &str, i32, u64, &str); 8] = [
 const DEPTH: u32 = 9;
 
 fn searcher() -> (Searcher, EngineOptions) {
-    let mut engine = EngineOptions::default();
-    engine.hash_mb = 16;
+    let engine = EngineOptions {
+        hash_mb: 16,
+        ..EngineOptions::default()
+    };
     let mut searcher = Searcher::with_sink(Box::new(Silent));
     searcher.configure(&engine, HashRequest::Sent);
     searcher.new_game();
