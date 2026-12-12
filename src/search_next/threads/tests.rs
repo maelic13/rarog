@@ -160,3 +160,18 @@ fn the_pool_builds_its_helpers_on_their_threads_and_runs_their_jobs() {
     assert_eq!(pool.set(1), 0, "one thread is the main thread alone");
     assert_eq!(pool.len(), 0);
 }
+
+#[test]
+fn a_helpers_panic_reaches_the_thread_that_waits_for_it() {
+    let mut pool = ThreadPool::default();
+    assert_eq!(pool.set(2), 1);
+    pool.run_on_helpers(|_| Box::new(|_: &mut ThreadState| panic!("a helper's fault")));
+    let waited = std::panic::catch_unwind(AssertUnwindSafe(|| pool.wait_for_search_finished()));
+    let panic = waited.expect_err("the wait fails with the helper's panic");
+    assert_eq!(panic.downcast_ref::<&str>(), Some(&"a helper's fault"));
+
+    // The helper lives on and runs the next job.
+    pool.run_on_helpers(|_| Box::new(|state: &mut ThreadState| state.worker.root_depth = 7));
+    pool.wait_for_search_finished();
+    assert_eq!(pool.with_state(1, |state| state.worker.root_depth), Some(7));
+}

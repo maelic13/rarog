@@ -102,6 +102,14 @@ impl InfoSink for SilentSink {
     fn report(&self, _report: &crate::search::InfoReport<'_>) {}
 }
 
+impl Drop for Searcher {
+    /// Stops any search still running, as when the main thread's search
+    /// panicked, so the helpers finish their jobs and the pool can end.
+    fn drop(&mut self) {
+        self.shared.signals.stop.store(true, Ordering::Relaxed);
+    }
+}
+
 impl Default for Searcher {
     fn default() -> Self {
         Self::with_sink(Box::new(SilentSink))

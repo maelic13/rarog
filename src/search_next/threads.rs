@@ -4,7 +4,9 @@
 //! one at a time, as Stockfish's `idle_loop` does. Between jobs the pool
 //! may read a helper's state; during one, only the helper touches it.
 
+use std::any::Any;
 use std::ops::Deref;
+use std::panic::AssertUnwindSafe;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
@@ -123,6 +125,10 @@ struct Control {
     job: Option<Job>,
     busy: bool,
     exit: bool,
+    /// A job's panic, carried to the thread that next waits for the helper,
+    /// so it fails there instead of waiting for ever. A release build
+    /// aborts at the panic instead.
+    panic: Option<Box<dyn Any + Send>>,
 }
 
 struct Slot {
@@ -137,8 +143,16 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Slot {
-    /// Waits until the helper has finished its job.
+    /// Waits until the helper has finished its job; a panic of that job
+    /// panics here.
     fn wait_idle(&self) {
+        if let Some(panic) = self.wait_quietly() {
+            std::panic::resume_unwind(panic);
+        }
+    }
+
+    /// Waits until the helper has finished its job, and returns its panic.
+    fn wait_quietly(&self) -> Option<Box<dyn Any + Send>> {
         let mut control = lock(&self.control);
         while control.busy {
             control = self
@@ -146,6 +160,7 @@ impl Slot {
                 .wait(control)
                 .unwrap_or_else(PoisonError::into_inner);
         }
+        control.panic.take()
     }
 
     /// Hands the helper a job, once it has finished the last one.
@@ -184,7 +199,10 @@ impl Slot {
             if let Some(job) = job {
                 let mut state = lock(&self.state);
                 if let Some(state) = state.as_mut() {
-                    job(state);
+                    let ran = std::panic::catch_unwind(AssertUnwindSafe(|| job(state)));
+                    if let Err(panic) = ran {
+                        lock(&self.control).panic = Some(panic);
+                    }
                 }
             }
         }
@@ -198,7 +216,7 @@ struct Helper {
 
 impl Drop for Helper {
     fn drop(&mut self) {
-        self.slot.wait_idle();
+        let _ = self.slot.wait_quietly();
         {
             let mut control = lock(&self.slot.control);
             control.exit = true;
