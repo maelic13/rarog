@@ -90,8 +90,8 @@ pub struct ClassicalEvaluator {
     /// production build reads the sum the board keeps instead.
     #[cfg(any(feature = "tune", feature = "texel", test))]
     psq: Box<PsqTables>,
-    /// The lazy exit's threshold: the weights' `lazy_threshold` until the
-    /// search sets its `LazyMargin`, in these units.
+    /// The lazy exit's threshold, in these units: the weights'
+    /// `lazy_threshold` unless a caller set another.
     lazy_threshold: i32,
 }
 

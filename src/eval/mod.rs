@@ -56,11 +56,10 @@ impl Default for Evaluator {
 }
 
 impl Evaluator {
-    /// Override the lazy-eval margin (the search's `LazyMargin` parameter),
-    /// the evaluation's lazy threshold in its own units. Returns whether the
-    /// evaluation changed, so the search owner can invalidate the raw
-    /// evaluations it caches. The search's default equals the evaluation's
-    /// own threshold, so a fresh process's first search clears nothing.
+    /// Overrides the evaluation's lazy threshold, in its own units. Returns
+    /// whether the evaluation changed, so a caller that caches raw
+    /// evaluations can drop them. The search never calls it: it plays the
+    /// evaluation's own threshold.
     pub fn set_lazy_margin(&mut self, margin: i32) -> bool {
         self.classical.set_lazy_threshold(margin)
     }

@@ -80,7 +80,7 @@ fn allocations_grow_per_iteration_never_per_node() {
             "{fen} must be in check at the boundary to reach the mate test"
         );
         let before = allocations();
-        let result = board.is_draw_at(1);
+        let result = board.is_draw(1);
         let allocations = allocations() - before;
         assert_eq!(result, drawn, "{fen}");
         assert_eq!(allocations, 0, "the rule-50 draw test allocated at {fen}");
