@@ -125,7 +125,7 @@ pub(super) fn helper_search(shared: Arc<SharedState>) -> Job {
         };
         let mut never = || SearchEvent::None;
         let mut search = Search::new(
-            &mut **worker,
+            worker,
             &shared.tt,
             &shared.histories,
             &shared.signals,
@@ -490,7 +490,6 @@ impl Searcher {
             sink,
         );
         let outcome = search.start_searching(&mut pos, &self.pool, &shared);
-        drop(search);
         drop(shared);
 
         let (nodes, tb_hits) = self.main.manager.as_ref().map_or((0, 0), |manager| {
@@ -564,7 +563,13 @@ impl Searcher {
 }
 
 /// `nodestime`: nodes per millisecond for nodes-as-time play, 0 for the
-/// clock.
+/// clock. Only the `next-search` build has the option.
+#[cfg(feature = "next-search")]
 fn engine_nodestime(engine: &EngineOptions) -> i64 {
     i64::try_from(engine.nodestime).unwrap_or(0)
+}
+
+#[cfg(not(feature = "next-search"))]
+fn engine_nodestime(_engine: &EngineOptions) -> i64 {
+    0
 }
