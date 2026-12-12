@@ -147,9 +147,9 @@ games until the end destroys attribution and lets losing structures hide.
    seam must preserve the exact accepted fingerprint when disabled.
 5. **Explain** — use the frozen suite at fixed depth/nodes to compare nodes,
    qnodes, move source, cutoff index, TT use, reductions and re-searches,
-   pruning, extensions and aspiration against the oracle; on the compact
-   kernel these are its rate probes (`--features probes`,
-   `tools/oracle-hybrids/tree_stats.py`). Counters explain a
+   pruning, extensions and aspiration against the oracle; on the port
+   these are its diagnostic trace (`--features search-trace`, `TraceFile`)
+   and `nodes_at_depth`, compared with the oracle's. Counters explain a
    candidate; they cannot accept it. For extension/depth-authority changes,
    pair average depth at fixed nodes with the tactical suite at both fixed
    depth and equal node cost. Register floors and the treatment of disagreement
@@ -647,8 +647,8 @@ engine's own rate, and neither is measured).
 instrument: the `ablate` feature, `Searcher::ablated`, `AblationMask` and
 the ten guards. The protocol below stays as the recipe. To bring it back,
 restore those from `a0ddbbf` (the head before the removal): `Cargo.toml`'s
-`ablate` feature, `ablated()` in `src/search/mod.rs`, `ablation_mask` in
-`src/search/params.rs` and the guards in `src/search/node.rs`. Their bits
+`ablate` feature, `ablated()` in that tree's `search/mod.rs`, `ablation_mask`
+in its `search/params.rs` and the guards in its `search/node.rs`. Their bits
 are the core's, not the list below: 0 razoring, 1 reverse futility, 2 null
 move, 3 ProbCut, 4 IIR and hindsight reductions, 5 move-loop pruning, 6
 singular extensions, 7 late-move reductions. The oracle's side was the tag

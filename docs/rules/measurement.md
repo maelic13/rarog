@@ -46,10 +46,9 @@ line below applies; when unsure, read it.
   toolchain or build settings change. Keep test builds separate.
 - A `diag` build's `bench` dumps counters once per position (40 lines per
   name for `bench 13`); sum them with `tools/diag/bench_counters.py`, never a
-  hand-rolled parser. The search's rule counts are the kernel's rate probes
-  (`--features probes`), read by `tools/oracle-hybrids/tree_stats.py`;
-  `tools/diag/phase4_differential.py` reads node counters that only builds
-  before the compact kernel emit.
+  hand-rolled parser. The search is read against the oracle by its trace
+  (`--features search-trace`, `TraceFile`) and `nodes_at_depth`, each the
+  oracle's command and format, so the two outputs diff line for line.
 - Before differencing two counters, confirm they are in the same unit (per
   node versus per move produced RAR-S25). A passing invariant does not prove
   comparability.
