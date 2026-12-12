@@ -22,6 +22,14 @@ use super::square::{Rank, Square};
 ///   4. No check: generate all moves for each piece, respecting pins.
 use crate::infra;
 
+// The rebuilt search calls every generator; without it only `generate_all`
+// has a caller outside the tests (the donor legality test).
+#[cfg_attr(
+    not(any(test, feature = "next-search")),
+    expect(dead_code, reason = "only the next-search build calls every generator")
+)]
+pub(crate) mod sf_order;
+
 // -----------------------------------------------------------------------
 // Public API
 // -----------------------------------------------------------------------

@@ -200,6 +200,14 @@ pub enum EngineCommand {
     },
     ClearHash,
     NewGame,
+    /// The rebuilt search's diagnostic: each position of a FEN file
+    /// searched to `depth` from cleared tables.
+    #[cfg(feature = "next-search")]
+    NodesAtDepth {
+        depth: u32,
+        path: String,
+        options: SearchOptions,
+    },
     /// Answered once every earlier command has run.
     Ready(Sender<()>),
 }

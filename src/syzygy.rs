@@ -404,15 +404,17 @@ pub(crate) fn display_score(rank: i32, dtz: bool, use_rule50: bool) -> i32 {
     }
 }
 
-fn rank_by_dtz(board: &Board, use_rule50: bool, rank_dtz: bool) -> Option<RootRanking> {
+/// Every legal root move with its distance to zeroing counted from the
+/// root, from the root side's view: positive a win, negative a loss, 0 a
+/// draw; a mating move 1. `None` when the root is not in the tables or a
+/// probe fails. The game history is not read: a move into a repetition
+/// keeps its table distance.
+pub(crate) fn root_move_dtz(board: &Board) -> Option<Vec<(Move, i32)>> {
     let mut results = [TB_RESULT_FAILED; TB_MAX_MOVES + 1];
     let root = TbPosition::of(board).probe_root(&mut results);
     if root == TB_RESULT_FAILED {
         return None;
     }
-    let cnt50 = i32::from(board.halfmove_clock());
-    let repeated = board.has_repetition_since_zeroing();
-    let mut after = board.clone();
     let mut moves = Vec::new();
     for &result in results
         .iter()
@@ -422,11 +424,22 @@ fn rank_by_dtz(board: &Board, use_rule50: bool, rank_dtz: bool) -> Option<RootRa
         let distance = i32::try_from((result & TB_RESULT_DTZ_MASK) >> TB_RESULT_DTZ_SHIFT).ok()?;
         // Fathom reports the move's result from the root side's view and
         // the absolute distance; the sign follows the result.
-        let mut dtz = match wdl_from_raw((result & TB_RESULT_WDL_MASK) >> TB_RESULT_WDL_SHIFT)? {
+        let dtz = match wdl_from_raw((result & TB_RESULT_WDL_MASK) >> TB_RESULT_WDL_SHIFT)? {
             Wdl::Win | Wdl::CursedWin => distance,
             Wdl::Loss | Wdl::BlessedLoss => -distance,
             Wdl::Draw => 0,
         };
+        moves.push((mv, dtz));
+    }
+    Some(moves)
+}
+
+fn rank_by_dtz(board: &Board, use_rule50: bool, rank_dtz: bool) -> Option<RootRanking> {
+    let cnt50 = i32::from(board.halfmove_clock());
+    let repeated = board.has_repetition_since_zeroing();
+    let mut after = board.clone();
+    let mut moves = Vec::new();
+    for (mv, mut dtz) in root_move_dtz(board)? {
         after.make_move(mv);
         if after.halfmove_clock() != 0 && after.is_arbiter_draw(use_rule50) {
             dtz = 0;

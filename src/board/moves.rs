@@ -158,6 +158,16 @@ impl MoveList {
             written: 0,
         }
     }
+
+    /// A producer appending to the moves already in the list.
+    #[inline(always)]
+    pub(super) fn append_cursor(&mut self) -> GenerationCursor<'_> {
+        let written = self.len;
+        GenerationCursor {
+            list: self,
+            written,
+        }
+    }
 }
 
 impl GenerationCursor<'_> {

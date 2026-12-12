@@ -137,6 +137,8 @@ impl UciProtocol {
                 }
             },
             "bench" => self.bench(args),
+            #[cfg(feature = "next-search")]
+            "nodes_at_depth" => self.nodes_at_depth(args),
             "wac" => self.wac(args),
             #[cfg(feature = "tune")]
             "dumpeval" => self.dump_eval(),
@@ -262,6 +264,22 @@ impl UciProtocol {
             repeats,
             options: self.search_options.clone(),
             epoch,
+        });
+    }
+
+    /// `nodes_at_depth <depth> <fen-file>`: the rebuilt search's node
+    /// counts, position by position, in the oracle's format.
+    #[cfg(feature = "next-search")]
+    fn nodes_at_depth(&mut self, args: &[String]) {
+        let depth = args.first().and_then(|d| d.parse::<u32>().ok());
+        let (Some(depth), Some(path)) = (depth, args.get(1)) else {
+            crate::info_string!("usage: nodes_at_depth <depth> <fen-file>");
+            return;
+        };
+        self.commands.push(EngineCommand::NodesAtDepth {
+            depth: depth.max(1),
+            path: path.clone(),
+            options: self.search_options.clone(),
         });
     }
 

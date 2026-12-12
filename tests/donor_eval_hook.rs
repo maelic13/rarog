@@ -5,10 +5,11 @@
 
 use std::sync::Mutex;
 
+use rarog::Searcher;
 use rarog::board::Board;
 use rarog::eval::{Evaluator, install_donor};
+use rarog::search::SearchEvent;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, Searcher};
 
 /// Every root value the donor was handed, in call order.
 static ROOTS: Mutex<Vec<Option<i32>>> = Mutex::new(Vec::new());

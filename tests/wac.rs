@@ -21,9 +21,10 @@
 //! hit equals a cold recompute).
 #![cfg(not(feature = "texel"))]
 
+use rarog::Searcher;
 use rarog::board::Board;
+use rarog::search::SearchEvent;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, Searcher};
 use rarog::tools::wac::{move_matches_any, wac_positions};
 
 /// Nodes a position: a budget, not a depth, so the count reads tactics per
@@ -91,6 +92,7 @@ fn wac_solved_count_stays_in_its_band() {
             solved += 1;
         }
     }
+    eprintln!("WAC solved {solved}/300 at {TEST_NODES} nodes");
 
     assert!(
         solved >= FLOOR,

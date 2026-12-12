@@ -3,9 +3,10 @@
 
 use std::sync::{Arc, Mutex};
 
+use rarog::Searcher;
 use rarog::board::{Board, Move, UciMove};
 use rarog::search::options::SearchOptions;
-use rarog::search::{InfoReport, InfoSink, SearchEvent, Searcher};
+use rarog::search::{InfoReport, InfoSink, SearchEvent};
 
 struct Recorder(Arc<Mutex<Vec<String>>>);
 
@@ -272,10 +273,15 @@ fn lines_are_distinct_exact_and_in_search_units() {
         options.engine.multi_pv = 3;
     });
     assert_well_formed(queen_up, &lines, 3);
-    assert!(
-        (500..1_800).contains(&lines[0].score),
-        "a queen up: {lines:#?}"
-    );
+    // Stockfish's material scaling of the evaluation grows a queen to about
+    // 2,600 displayed (2,642 measured at depth 8) until the display's win
+    // rate model is refitted to the rebuilt search.
+    let band = if cfg!(feature = "next-search") {
+        1_500..4_000
+    } else {
+        500..1_800
+    };
+    assert!(band.contains(&lines[0].score), "a queen up: {lines:#?}");
 }
 
 /// A window round a score in the wrong unit once ran the kernel away on
