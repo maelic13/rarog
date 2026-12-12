@@ -5,8 +5,12 @@ use std::time::Duration;
 use crate::board::Board;
 use crate::engine_command::{EngineCommand, EngineCommandQueue, EngineControl, SearchControl};
 use crate::infra::flush_stdout;
+#[cfg(not(feature = "next-search"))]
+use crate::search::Searcher;
 use crate::search::options::SearchOptions;
-use crate::search::{InfoReport, InfoSink, SearchEvent, SearchExit, SearchResult, Searcher};
+use crate::search::{InfoReport, InfoSink, SearchEvent, SearchExit, SearchResult};
+#[cfg(feature = "next-search")]
+use crate::search_next::Searcher;
 use crate::tools::bench::BENCH_FENS;
 use crate::tools::wac::{move_matches_any, wac_positions};
 
@@ -85,6 +89,15 @@ impl Engine {
             }
             EngineCommand::NewGame => {
                 self.searcher.new_game();
+                SearchExit::Stop
+            }
+            #[cfg(feature = "next-search")]
+            EngineCommand::NodesAtDepth {
+                depth,
+                path,
+                options,
+            } => {
+                self.searcher.nodes_at_depth(depth, &path, &options.engine);
                 SearchExit::Stop
             }
             EngineCommand::Ready(ready) => {

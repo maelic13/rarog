@@ -120,8 +120,11 @@ fn check(name: &'static str, default: bool, apply: fn(&mut EngineOptions, bool))
 /// Every option, in the order `uci` lists them.
 fn table() -> Vec<UciOption> {
     #[cfg_attr(
-        not(any(windows, target_os = "linux")),
-        expect(unused_mut, reason = "LargePages is pushed only on Windows and Linux")
+        not(any(windows, target_os = "linux", feature = "search-trace")),
+        expect(
+            unused_mut,
+            reason = "LargePages is pushed only on Windows and Linux, TraceFile only when traced"
+        )
     )]
     let mut options = vec![
         spin(
@@ -187,6 +190,14 @@ fn table() -> Vec<UciOption> {
     options.push(check("LargePages", true, |engine, on| {
         engine.large_pages = on;
     }));
+    // The rebuilt search's trace, in the oracle's line format.
+    #[cfg(feature = "search-trace")]
+    options.push(UciOption {
+        name: "TraceFile",
+        kind: Kind::Text {
+            apply: |engine, path| engine.trace_file = path,
+        },
+    });
     options
 }
 
@@ -316,6 +327,8 @@ pub fn apply(engine: &mut EngineOptions, args: &[String]) -> OptionUpdate {
 fn tune_option_lines() -> Vec<String> {
     let mut lines = SearchParams::uci_option_strings();
     lines.extend(EngineOptions::compact_seed_option_lines());
+    #[cfg(feature = "next-search")]
+    lines.extend(crate::search_next::params::Params::uci_option_strings());
     lines
 }
 
@@ -331,6 +344,10 @@ fn apply_tunable(engine: &mut EngineOptions, name: &str, value: &str) -> OptionU
     let lower = name.to_lowercase();
     if engine.search_params.set_uci_option(&lower, value) || engine.set_compact_seed(&lower, value)
     {
+        return OptionUpdate::Applied;
+    }
+    #[cfg(feature = "next-search")]
+    if crate::search_next::params::P.set_uci_option(name, value) {
         return OptionUpdate::Applied;
     }
     OptionUpdate::Unknown {

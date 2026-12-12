@@ -134,6 +134,11 @@ pub const P: Params = Params::defaults();
 pub static P: Params = Params::defaults();
 
 search_params! {
+    // ── The evaluation ──────────────────────────────────────────────────────
+    /// Rarog's evaluation is multiplied by this over 1024 before Stockfish's
+    /// own scaling, in place of the network's output.
+    hce_scale = 1024, "HceScale", 1..=65536;
+
     // ── The transposition table ─────────────────────────────────────────────
     /// A probe that misses replaces the entry of least `depth - weight * age`.
     tt_replace_age_weight = 8, "TtReplaceAgeWeight", 1..=32;

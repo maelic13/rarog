@@ -49,6 +49,10 @@ pub struct EngineOptions {
     /// The compact kernel's seeds, which only a tuning build can set.
     #[cfg(feature = "tune")]
     pub(crate) compact_seeds: super::compact::rules::Seeds,
+    /// Where the rebuilt search writes its trace (`TraceFile`); empty for
+    /// none.
+    #[cfg(feature = "search-trace")]
+    pub trace_file: String,
 }
 
 #[cfg(feature = "tune")]
@@ -81,6 +85,8 @@ impl Default for EngineOptions {
             bound_lines_from_nodes: BOUND_LINES_FROM_NODES,
             #[cfg(feature = "tune")]
             compact_seeds: super::compact::rules::Seeds::FITTED,
+            #[cfg(feature = "search-trace")]
+            trace_file: String::new(),
         }
     }
 }

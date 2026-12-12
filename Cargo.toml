@@ -60,6 +60,14 @@ texel = []
 # in a shipped build; without an installed evaluation nothing changes.
 donor-eval = []
 
+# The search rebuilt in Stockfish's form (src/search_next) in place of the
+# current one, while it grows beside it. Temporary: it goes when the old
+# search does.
+next-search = []
+# The rebuilt search's line trace (`TraceFile`) and the `nodes_at_depth`
+# diagnostic's trace lines, in the oracle's format. Instrument-only.
+search-trace = ["next-search"]
+
 # ─── Lint wall ───────────────────────────────────────────────────────────────
 # Clean, idiomatic Rust only — no new violations. This section makes that a
 # BUILD property rather than a habit; CI runs clippy with `-D warnings` so a

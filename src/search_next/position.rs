@@ -1,0 +1,412 @@
+//! The position as the search reads it: Rarog's board seen through
+//! Stockfish's vocabulary.
+//!
+//! The search indexes its tables with Stockfish's pieces (`colour * 8 +
+//! type`, types from 1) and Stockfish's move identities: a castling move is
+//! the king taking its own rook, and a move's 16-bit index is Stockfish's
+//! `raw()`. Rarog's `Move` keeps its own encoding (castling as the king's
+//! destination, capture and double-push flags); the helpers here give the
+//! donor's view of one, so every table index and every comparison the donor
+//! makes on a move is made on the same identity.
+
+use crate::board::{Bitboard, Board, Color, Move, Piece, Square};
+
+use super::types::{PIECE_VALUE, Value};
+
+/// A Stockfish piece: `colour * 8 + type`, types numbered from 1 (pawn) to
+/// 6 (king); 0 is no piece.
+pub type SfPiece = usize;
+/// A Stockfish piece type, 1 (pawn) to 6 (king); 0 is no piece and, as an
+/// argument to a set query, every type.
+pub type SfPieceType = usize;
+
+pub const NO_PIECE: SfPiece = 0;
+pub const ALL_PIECES: SfPieceType = 0;
+pub const PAWN: SfPieceType = 1;
+pub const KNIGHT: SfPieceType = 2;
+pub const BISHOP: SfPieceType = 3;
+pub const ROOK: SfPieceType = 4;
+pub const QUEEN: SfPieceType = 5;
+pub const KING: SfPieceType = 6;
+
+/// The type of a Stockfish piece.
+#[inline(always)]
+pub const fn type_of(pc: SfPiece) -> SfPieceType {
+    pc & 7
+}
+
+/// The Stockfish piece of a board piece of `color`.
+#[inline(always)]
+pub const fn sf_piece(color: Color, piece: Piece) -> SfPiece {
+    (color as usize) * 8 + piece as usize + 1
+}
+
+/// The board piece of a Stockfish piece type (1 to 6).
+#[inline(always)]
+pub const fn board_piece(pt: SfPieceType) -> Piece {
+    match pt {
+        PAWN => Piece::Pawn,
+        KNIGHT => Piece::Knight,
+        BISHOP => Piece::Bishop,
+        ROOK => Piece::Rook,
+        QUEEN => Piece::Queen,
+        _ => Piece::King,
+    }
+}
+
+/// A Stockfish move's kind, the two top bits of its `raw()`.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum MoveType {
+    Normal = 0,
+    Promotion = 1,
+    EnPassant = 2,
+    Castling = 3,
+}
+
+/// No move: the zero move, never legal (its squares coincide).
+pub const MOVE_NONE: Move = Move::NULL;
+/// The null move's marker on the stack: Stockfish's `Move::null()`, squares
+/// b1 to b1 in either encoding, so never a legal move either.
+pub const MOVE_NULL: Move = Move(65);
+
+/// Stockfish's `Move::is_ok()`: neither no move nor the null move.
+#[inline(always)]
+pub const fn is_ok(m: Move) -> bool {
+    m.0 != MOVE_NONE.0 && m.0 != MOVE_NULL.0
+}
+
+/// The move's kind as Stockfish encodes it.
+#[inline(always)]
+pub fn move_type(m: Move) -> MoveType {
+    if m.is_castling() {
+        MoveType::Castling
+    } else if m.is_en_passant() {
+        MoveType::EnPassant
+    } else if m.is_promo() {
+        MoveType::Promotion
+    } else {
+        MoveType::Normal
+    }
+}
+
+/// Stockfish's `to_sq()`: the destination, except that castling names the
+/// rook's square.
+#[inline(always)]
+pub fn sf_to(m: Move) -> Square {
+    let to = m.to_sq();
+    if m.is_castling() {
+        let from = m.from_sq().0;
+        // The king steps two files towards the rook on h (kingside) or a.
+        if to.0 > from {
+            Square(from + 3)
+        } else {
+            Square(from - 4)
+        }
+    } else {
+        to
+    }
+}
+
+/// Stockfish's `raw()`: `to | from << 6 | (promotion - knight) << 12 |
+/// type << 14`, the index of the butterfly and low-ply histories.
+#[inline(always)]
+pub fn sf_raw(m: Move) -> usize {
+    let to = sf_to(m).index();
+    let from = m.from_sq().index();
+    let kind = move_type(m);
+    let promo = if kind == MoveType::Promotion {
+        // Knight 0, bishop 1, rook 2, queen 3, as Rarog numbers them too.
+        m.promo_piece() as usize - Piece::Knight as usize
+    } else {
+        0
+    };
+    to | (from << 6) | (promo << 12) | ((kind as usize) << 14)
+}
+
+/// Stockfish's `make_key`: one step of a linear congruential generator.
+#[inline(always)]
+const fn make_key(seed: u64) -> u64 {
+    seed.wrapping_mul(6_364_136_223_846_793_005)
+        .wrapping_add(1_442_695_040_888_963_407)
+}
+
+/// The search's position: a board with Stockfish's queries.
+#[derive(Clone)]
+#[repr(transparent)]
+pub struct Position {
+    board: Board,
+}
+
+impl Position {
+    pub fn new(board: Board) -> Self {
+        Self { board }
+    }
+
+    #[inline(always)]
+    pub fn board(&self) -> &Board {
+        &self.board
+    }
+
+    #[inline(always)]
+    pub fn side_to_move(&self) -> Color {
+        self.board.side_to_move()
+    }
+
+    #[inline(always)]
+    pub fn checkers(&self) -> Bitboard {
+        self.board.checkers()
+    }
+
+    /// The piece on `sq`, `NO_PIECE` if it is empty.
+    #[inline(always)]
+    pub fn piece_on(&self, sq: Square) -> SfPiece {
+        match self.board.piece_at(sq) {
+            Some((color, piece)) => sf_piece(color, piece),
+            None => NO_PIECE,
+        }
+    }
+
+    /// The piece a move moves: the king for castling.
+    #[inline(always)]
+    pub fn moved_piece(&self, m: Move) -> SfPiece {
+        self.piece_on(m.from_sq())
+    }
+
+    #[inline(always)]
+    pub fn pieces(&self, color: Color, pt: SfPieceType) -> Bitboard {
+        self.board.pieces(color, board_piece(pt))
+    }
+
+    /// Whether either side has a queen.
+    #[inline(always)]
+    pub fn has_queen(&self) -> bool {
+        (self.pieces(Color::White, QUEEN) | self.pieces(Color::Black, QUEEN)).any()
+    }
+
+    #[inline(always)]
+    pub fn occupied(&self) -> Bitboard {
+        self.board.occupied()
+    }
+
+    /// The pawns of both sides.
+    #[inline(always)]
+    pub fn pawn_count(&self) -> i32 {
+        crate::infra::to_i32(
+            (self.pieces(Color::White, PAWN) | self.pieces(Color::Black, PAWN)).count(),
+        )
+    }
+
+    /// Stockfish's `rule50_count()`.
+    #[inline(always)]
+    pub fn rule50_count(&self) -> i32 {
+        i32::from(self.board.halfmove_clock())
+    }
+
+    /// The position's raw Zobrist key, which repetition compares.
+    #[inline(always)]
+    pub fn raw_key(&self) -> u64 {
+        self.board.hash()
+    }
+
+    /// The key the transposition table is probed with: the raw key, varied
+    /// by the fifty-move counter in steps of eight plies from fourteen on.
+    #[inline(always)]
+    pub fn key(&self) -> u64 {
+        let k = self.raw_key();
+        let r50 = self.board.halfmove_clock();
+        if r50 < 14 {
+            k
+        } else {
+            k ^ (make_key(u64::from((r50 - 14) / 8)) << 1)
+        }
+    }
+
+    /// The pawn structure's key, varied by the side to move.
+    #[inline(always)]
+    pub fn pawn_key(&self) -> u64 {
+        self.board.pawn_key() ^ self.side_to_move() as u64
+    }
+
+    #[inline(always)]
+    pub fn minor_piece_key(&self) -> u64 {
+        self.board.minor_key() ^ self.side_to_move() as u64
+    }
+
+    #[inline(always)]
+    pub fn non_pawn_key(&self, color: Color) -> u64 {
+        self.board.non_pawn_key(color) ^ self.side_to_move() as u64
+    }
+
+    /// The value of `color`'s knights, bishops, rooks and queens, in
+    /// Stockfish's piece values.
+    #[inline(always)]
+    pub fn non_pawn_material(&self, color: Color) -> Value {
+        [KNIGHT, BISHOP, ROOK, QUEEN]
+            .into_iter()
+            .map(|pt| crate::infra::to_i32(self.pieces(color, pt).count()) * PIECE_VALUE[pt])
+            .sum()
+    }
+
+    /// Whether the move takes a piece: an occupied destination, or en
+    /// passant.
+    #[inline(always)]
+    pub fn capture(&self, m: Move) -> bool {
+        match move_type(m) {
+            MoveType::Normal | MoveType::Promotion => self.board.piece_at(m.to_sq()).is_some(),
+            MoveType::EnPassant => true,
+            MoveType::Castling => false,
+        }
+    }
+
+    /// Whether the picker's capture stage generates the move: a capture or
+    /// a queen promotion.
+    #[inline(always)]
+    pub fn capture_stage(&self, m: Move) -> bool {
+        match move_type(m) {
+            MoveType::Normal => self.board.piece_at(m.to_sq()).is_some(),
+            MoveType::Promotion => {
+                self.board.piece_at(m.to_sq()).is_some() || m.promo_piece() == Piece::Queen
+            }
+            MoveType::EnPassant => true,
+            MoveType::Castling => false,
+        }
+    }
+
+    /// The board, for the moves that change it.
+    #[inline(always)]
+    pub fn board_mut(&mut self) -> &mut Board {
+        &mut self.board
+    }
+}
+
+// The board's Stockfish services. Until the board provides each with the
+// donor's exact semantics, the nearest existing query stands in.
+impl Position {
+    #[inline(always)]
+    pub fn gives_check(&self, m: Move) -> bool {
+        self.board.gives_check(m)
+    }
+
+    #[inline(always)]
+    pub fn see_ge(&self, m: Move, threshold: Value) -> bool {
+        self.board.see_ge(m, threshold)
+    }
+
+    /// Whether `m` is a legal move here, by Stockfish's identity of a move.
+    #[inline(always)]
+    pub fn legal(&self, m: Move) -> bool {
+        self.tt_move(m).is_some()
+    }
+
+    /// The legal move here with the identity of `m`, a move read from the
+    /// transposition table, possibly another position's.
+    #[inline(always)]
+    pub fn tt_move(&self, m: Move) -> Option<Move> {
+        self.board
+            .legal_move(m)
+            .filter(|legal| legal.is_en_passant() == m.is_en_passant())
+    }
+
+    /// The squares the side not to move attacks with pieces of type `pt`
+    /// (`ALL_PIECES`: with any), our king removed from the occupancy.
+    #[inline(always)]
+    pub fn threats_by(&self, pt: SfPieceType) -> Bitboard {
+        let threats = self.board.threats();
+        if pt == ALL_PIECES {
+            threats.all
+        } else {
+            threats.by_piece[board_piece(pt) as usize]
+        }
+    }
+
+    /// The squares from which a piece of type `pt` of the side to move
+    /// would give check.
+    #[inline(always)]
+    pub fn check_squares(&self, pt: SfPieceType) -> Bitboard {
+        self.board
+            .check_info()
+            .direct_check_squares(board_piece(pt))
+    }
+
+    /// The piece the last move took, `NO_PIECE` after a quiet or null move.
+    #[inline(always)]
+    pub fn captured_piece(&self) -> SfPiece {
+        NO_PIECE
+    }
+
+    #[inline(always)]
+    pub fn is_draw(&self, ply: i32) -> bool {
+        self.board.is_draw_at(crate::infra::to_usize(ply))
+    }
+
+    #[inline(always)]
+    pub fn upcoming_repetition(&self, ply: i32) -> bool {
+        self.board.upcoming_repetition(crate::infra::to_usize(ply))
+    }
+
+    #[inline(always)]
+    pub fn rep_window(&self) -> i32 {
+        0
+    }
+
+    #[inline(always)]
+    pub fn do_move(&mut self, m: Move, gives_check: bool) {
+        self.board.make_move_with_check(m, gives_check);
+    }
+
+    #[inline(always)]
+    pub fn undo_move(&mut self, m: Move) {
+        self.board.unmake_move(m);
+    }
+
+    #[inline(always)]
+    pub fn do_null_move(&mut self) {
+        self.board.make_null_move();
+    }
+
+    #[inline(always)]
+    pub fn undo_null_move(&mut self) {
+        self.board.unmake_null_move();
+    }
+
+    /// Appends the legal captures and queen promotions.
+    pub fn generate_captures(&self, moves: &mut crate::board::MoveList) {
+        for m in self.board.generate_legal_movelist().iter() {
+            if self.capture_stage(*m) {
+                moves.push(*m);
+            }
+        }
+    }
+
+    /// Appends the legal moves the capture stage leaves.
+    pub fn generate_quiets(&self, moves: &mut crate::board::MoveList) {
+        for m in self.board.generate_legal_movelist().iter() {
+            if !self.capture_stage(*m) {
+                moves.push(*m);
+            }
+        }
+    }
+
+    /// Appends the legal moves out of check.
+    pub fn generate_evasions(&self, moves: &mut crate::board::MoveList) {
+        for m in self.board.generate_legal_movelist().iter() {
+            moves.push(*m);
+        }
+    }
+
+    /// Appends every legal move.
+    pub fn generate_all(&self, moves: &mut crate::board::MoveList) {
+        for m in self.board.generate_legal_movelist().iter() {
+            moves.push(*m);
+        }
+    }
+}
+
+impl Position {
+    /// Whether the side to move has a legal move.
+    pub fn has_legal_move(&self) -> bool {
+        let mut moves = crate::board::MoveList::new();
+        self.generate_all(&mut moves);
+        !moves.is_empty()
+    }
+}

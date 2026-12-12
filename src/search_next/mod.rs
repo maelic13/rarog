@@ -2,23 +2,26 @@
 //! until it replaces it. Each module transliterates its donor file: same
 //! names in Rust case, same arguments, same arithmetic.
 
-// Nothing outside the tests calls these modules yet. In a test build the
-// tests reach part of them, so whether `dead_code` fires depends on the
-// configuration.
+// Only the `next-search` build calls these modules; without it, and in
+// tests, part of them is unused, which depends on the configuration.
 #![cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the rebuilt search has no caller yet")
-)]
-#![cfg_attr(
-    test,
+    not(feature = "next-search"),
     allow(
         dead_code,
-        reason = "the tests reach only part of the rebuilt search, which has no caller yet"
+        reason = "only the next-search build calls the rebuilt search"
     )
 )]
 
+pub mod driver;
 pub mod history;
+pub mod iterate;
+pub mod movepick;
 pub mod params;
+pub mod position;
+pub mod search;
 pub mod timeman;
 pub mod tt;
 pub mod types;
+pub mod worker;
+
+pub use driver::Searcher;
