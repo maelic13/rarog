@@ -5,6 +5,7 @@ use std::sync::atomic::Ordering;
 
 use crate::board::Move;
 
+use super::params::P;
 use super::position::{NO_PIECE, Position};
 use super::search::to_int;
 use super::search::{NODES_LIMIT_OUTPUT, ROOT, Search};
@@ -115,9 +116,9 @@ impl Search<'_> {
                 self.w.sel_depth = 0;
 
                 // Reset aspiration window starting size
-                let mut delta = 5
+                let mut delta = P.asp_delta()
                     + crate::infra::to_i32(self.w.thread_idx % 8)
-                    + self.w.root_moves[pv_idx].mean_squared_score.abs() / 11172;
+                    + self.w.root_moves[pv_idx].mean_squared_score.abs() / P.asp_delta_mss_div();
                 let avg = self.w.root_moves[pv_idx].average_score;
                 let mut alpha = (avg - delta).max(-VALUE_INFINITE);
                 let mut beta = (avg + delta).min(VALUE_INFINITE);
@@ -170,7 +171,7 @@ impl Search<'_> {
                         break;
                     }
 
-                    delta += 49 * delta / 128;
+                    delta += P.asp_growth() * delta / 128;
 
                     debug_assert!(alpha >= -VALUE_INFINITE && beta <= VALUE_INFINITE);
                 }
@@ -363,12 +364,12 @@ impl Search<'_> {
         const SCALE: u64 = 32;
         const CHI_NUMERATOR: u64 = 3;
         const CHI_DENOMINATOR: u64 = 2;
-        const MIN_WEIGHT: u64 = 12;
-        const MAX_WEIGHT: u64 = 24;
+        let min_weight = u64::try_from(P.avg_min_weight()).unwrap_or(0);
+        let max_weight = u64::try_from(P.avg_max_weight()).unwrap_or(0);
 
         let w = ((SCALE * n * CHI_DENOMINATOR) / (n * CHI_DENOMINATOR + CHI_NUMERATOR * e_prev))
-            .clamp(MIN_WEIGHT, MAX_WEIGHT);
-        let w_mss = w.min(16);
+            .clamp(min_weight, max_weight);
+        let w_mss = w.min(u64::try_from(P.avg_mss_max_weight()).unwrap_or(0));
         let v2 = i64::from(value) * i64::from(value.abs());
         let (w, w_mss, scale) = (
             i64::try_from(w).unwrap_or(0),

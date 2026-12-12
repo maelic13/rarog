@@ -12,6 +12,7 @@ use super::history::{
     CORRECTION_HISTORY_LIMIT, LOW_PLY_HISTORY_SIZE, PieceToHistory, SharedHistories,
 };
 use super::movepick::{MovePicker, PickerTables, capture_index};
+use super::params::P;
 use super::position::{
     ALL_PIECES, MOVE_NONE, MOVE_NULL, MoveType, NO_PIECE, PAWN, Position, is_ok, move_type, sf_raw,
     sf_to, type_of,
@@ -63,15 +64,16 @@ pub const NODES_LIMIT_OUTPUT: u64 = 10_000_000;
 /// The late-move-reduction divisor of a history score at `depth`.
 #[inline(always)]
 fn lmr_divisor(depth: Depth) -> i32 {
-    let d = depth.min(16);
-    2989 + 6 * (d - 9) * (d - 8)
+    let d = depth.min(P.lmr_hist_div_depth_cap());
+    P.lmr_hist_div_base()
+        + P.lmr_hist_div_mul() * (d - P.lmr_hist_div_a()) * (d - P.lmr_hist_div_b())
 }
 
 /// The correction history's adjustment of a static evaluation, kept out of
 /// the tablebase range.
 #[inline(always)]
 fn to_corrected_static_eval(v: Value, cv: i32) -> Value {
-    (v + cv / 131_072).clamp(VALUE_TB_LOSS_IN_MAX_PLY + 1, VALUE_TB_WIN_IN_MAX_PLY - 1)
+    (v + cv / P.corr_eval_div()).clamp(VALUE_TB_LOSS_IN_MAX_PLY + 1, VALUE_TB_WIN_IN_MAX_PLY - 1)
 }
 
 /// One search over the tables it shares: a worker, the transposition table,
@@ -195,41 +197,44 @@ impl<'a> Search<'a> {
             let to = sf_to(m);
             let pc = pos.piece_on(to);
             let to = to.index();
-            8335 * self.cont_corr(ss - 2, pc, to)
-                + 8337 * self.cont_corr(ss - 4, pc, to)
-                + 6237 * self.cont_corr(ss - 6, pc, to)
+            P.corr_cont2_weight() * self.cont_corr(ss - 2, pc, to)
+                + P.corr_cont4_weight() * self.cont_corr(ss - 4, pc, to)
+                + P.corr_cont6_weight() * self.cont_corr(ss - 6, pc, to)
         } else {
-            76511
+            P.corr_cont_none()
         };
-        14120 * pcv + 9650 * micv + 12401 * (wnpcv + bnpcv) + cntcv
+        P.corr_pawn_weight() * pcv
+            + P.corr_minor_weight() * micv
+            + P.corr_non_pawn_weight() * (wnpcv + bnpcv)
+            + cntcv
     }
 
     fn update_correction_history(&mut self, pos: &Position, ss: usize, bonus: i32) {
         let m = self.st[ss - 1].current_move;
-        const NON_PAWN_WEIGHT: i32 = 179;
+        let non_pawn_weight = P.corr_update_non_pawn();
         let shared = self.shared;
         shared.pawn_correction_entry(pos.pawn_key()).pawn[usize::from(pos.has_queen())]
             .update(bonus);
         shared
             .minor_piece_correction_entry(pos.minor_piece_key())
             .minor
-            .update(bonus * 144 / 128);
+            .update(bonus * P.corr_update_minor() / 128);
         shared
             .nonpawn_correction_entry(pos.non_pawn_key(Color::White))
             .non_pawn_white
-            .update(bonus * NON_PAWN_WEIGHT / 128);
+            .update(bonus * non_pawn_weight / 128);
         shared
             .nonpawn_correction_entry(pos.non_pawn_key(Color::Black))
             .non_pawn_black
-            .update(bonus * NON_PAWN_WEIGHT / 128);
+            .update(bonus * non_pawn_weight / 128);
 
         if is_ok(m) {
             let to = sf_to(m);
             let pc = pos.piece_on(to);
             let to = to.index();
-            self.cont_corr_update(ss - 2, pc, to, bonus * 124 / 128);
-            self.cont_corr_update(ss - 4, pc, to, bonus * 70 / 128);
-            self.cont_corr_update(ss - 6, pc, to, bonus * 32 / 128);
+            self.cont_corr_update(ss - 2, pc, to, bonus * P.corr_update_cont2() / 128);
+            self.cont_corr_update(ss - 4, pc, to, bonus * P.corr_update_cont4() / 128);
+            self.cont_corr_update(ss - 6, pc, to, bonus * P.corr_update_cont6() / 128);
         }
     }
 
@@ -302,7 +307,9 @@ impl<'a> Search<'a> {
     fn reduction(&self, improving: bool, d: Depth, mn: i32) -> i32 {
         let reduction_scale = self.w.reductions[crate::infra::to_usize(d)]
             * self.w.reductions[crate::infra::to_usize(mn)];
-        reduction_scale + i32::from(!improving) * reduction_scale * 193 / 512 + 961
+        reduction_scale
+            + i32::from(!improving) * reduction_scale * P.lmr_not_improving() / 512
+            + P.lmr_base()
     }
 
     /// The clock's and the engine's check, every few hundred calls on the
@@ -577,10 +584,13 @@ impl<'a> Search<'a> {
         let opponent_worsening = static_eval > -self.st[ss - 1].static_eval;
 
         // Hindsight adjustment of reductions based on static evaluation difference
-        if prior_reduction >= 3 && !opponent_worsening {
+        if prior_reduction >= P.hindsight_extend_reduction() && !opponent_worsening {
             depth += 1;
         }
-        if prior_reduction >= 2 && depth >= 2 && static_eval + self.st[ss - 1].static_eval > 166 {
+        if prior_reduction >= P.hindsight_cut_reduction()
+            && depth >= 2
+            && static_eval + self.st[ss - 1].static_eval > P.hindsight_eval_sum()
+        {
             depth -= 1;
         }
 
@@ -595,31 +605,36 @@ impl<'a> Search<'a> {
                 Bound::Lower
             } else {
                 Bound::Upper
-            }) && (cut_node == (tt_data.value >= beta) || depth > 4)
+            }) && (cut_node == (tt_data.value >= beta) || depth > P.tt_cutoff_any_node_depth())
             {
                 if !tt_data.mv.is_null() && tt_data.value >= beta {
                     // Bonus for a quiet ttMove that fails high
                     if !tt_capture {
-                        self.update_quiet_histories(pos, ss, tt_data.mv, 142 * depth);
+                        self.update_quiet_histories(
+                            pos,
+                            ss,
+                            tt_data.mv,
+                            P.tt_cutoff_quiet_bonus() * depth,
+                        );
                     }
 
                     // Extra penalty for early quiet moves of the previous ply
                     if let Some(prev_sq) = prev_sq
-                        && self.st[ss - 1].move_count < 5
+                        && self.st[ss - 1].move_count < P.tt_cutoff_prev_move_count()
                         && !prior_capture
                     {
                         self.update_continuation_histories(
                             ss - 1,
                             pos.piece_on(prev_sq),
                             prev_sq.index(),
-                            -2240,
+                            P.tt_cutoff_prev_malus(),
                         );
                     }
                 }
 
                 // Partial workaround for the graph history interaction problem.
-                if pos.rule50_count() < 96 {
-                    if depth >= 7
+                if pos.rule50_count() < P.tt_cutoff_max_rule50() {
+                    if depth >= P.tt_cutoff_verify_depth()
                         && !tt_data.mv.is_null()
                         && pos.legal(tt_data.mv)
                         && !is_decisive(tt_data.value)
@@ -643,7 +658,7 @@ impl<'a> Search<'a> {
                 }
             }
             // Case B: No cutoff, but depth was sufficient, so the bound points the wrong way.
-            else if depth > 5 {
+            else if depth > P.tt_penalize_min_depth() {
                 tt_writer.penalize(1);
             }
         }
@@ -674,21 +689,23 @@ impl<'a> Search<'a> {
 
             // Use static evaluation difference to improve quiet move ordering
             if is_ok(prev_move) && !self.st[ss - 1].in_check && !prior_capture {
-                let eval_diff =
-                    (-(self.st[ss - 1].static_eval + static_eval)).clamp(-191, 177) + 60;
-                self.w.main_history[(!us) as usize][sf_raw(prev_move)].update(eval_diff * 10);
+                let eval_diff = (-(self.st[ss - 1].static_eval + static_eval))
+                    .clamp(P.eval_diff_min(), P.eval_diff_max())
+                    + P.eval_diff_offset();
+                self.w.main_history[(!us) as usize][sf_raw(prev_move)]
+                    .update(eval_diff * P.eval_diff_main());
                 if let Some(prev_sq) = prev_sq
                     && !tt_hit
                     && type_of(pos.piece_on(prev_sq)) != PAWN
                     && move_type(prev_move) != MoveType::Promotion
                 {
                     self.shared.pawn_entry(pos.pawn_key())[pos.piece_on(prev_sq)][prev_sq.index()]
-                        .update(eval_diff * 14);
+                        .update(eval_diff * P.eval_diff_pawn());
                 }
             }
 
             // Step 8. Razoring
-            if all_node && eval < alpha - 339 * depth && !self.w.seek_mate {
+            if all_node && eval < alpha - P.razor_margin() * depth && !self.w.seek_mate {
                 return self.qsearch::<false>(pos, ss, alpha, beta);
             }
 
@@ -700,33 +717,38 @@ impl<'a> Search<'a> {
                 && !is_loss(beta)
                 && !is_win(eval)
             {
-                let mut futility_mult = (45 + depth * 4).min(87);
-                futility_mult -= 20 * i32::from(!self.st[ss].tt_hit);
+                let mut futility_mult =
+                    (P.fut_mult_base() + depth * P.fut_mult_depth()).min(P.fut_mult_max());
+                futility_mult -= P.fut_mult_no_tt_hit() * i32::from(!self.st[ss].tt_hit);
 
                 let futility_margin = futility_mult * depth
-                    - (2790 * i32::from(improving) + 316 * i32::from(opponent_worsening))
+                    - (P.fut_improving() * i32::from(improving)
+                        + P.fut_opp_worsening() * i32::from(opponent_worsening))
                         * futility_mult
                         / 1024
-                    + correction_value.abs() / 187_260;
+                    + correction_value.abs() / P.fut_corr_div();
 
                 if eval - futility_margin >= beta {
-                    return (702 * beta + 322 * eval) / 1024;
+                    return (P.fut_return_beta() * beta + P.fut_return_eval() * eval) / 1024;
                 }
             }
 
             // Step 10. Null move search with verification search
             if cut_node
-                && static_eval + 50 * self.st[ss].prior_nmp_fail_high
-                    >= beta - 14 * depth - 46 * i32::from(improving) + 368
+                && static_eval + P.nmp_fail_high_bonus() * self.st[ss].prior_nmp_fail_high
+                    >= beta - P.nmp_depth_mul() * depth - P.nmp_improving() * i32::from(improving)
+                        + P.nmp_base()
                 && excluded_move.is_null()
                 && pos.non_pawn_material(us) != 0
                 && ply >= self.w.nmp_min_ply
-                && beta >= -2028
+                && beta >= P.nmp_min_beta()
             {
                 debug_assert!(prev_move != MOVE_NULL);
 
                 // Null move dynamic reduction based on depth; odd threads reduce one ply less
-                let mut r = 7 + depth / 3 + ((static_eval - beta) / 261).clamp(0, ply / 2)
+                let mut r = P.nmp_r_base()
+                    + depth / P.nmp_r_depth_div()
+                    + ((static_eval - beta) / P.nmp_r_eval_div()).clamp(0, ply / 2)
                     - i32::from(self.w.thread_idx & 1 != 0);
                 r -= i32::from(self.w.seek_mate) * r / 2;
                 self.do_null_move(pos, ss);
@@ -738,7 +760,7 @@ impl<'a> Search<'a> {
 
                 // Do not return unproven mate or TB scores
                 if null_value >= beta && !is_win(null_value) {
-                    if self.w.nmp_min_ply != 0 || depth < 16 {
+                    if self.w.nmp_min_ply != 0 || depth < P.nmp_verify_depth() {
                         self.st[ss].prior_nmp_fail_high += 1;
                         return null_value;
                     }
@@ -760,7 +782,8 @@ impl<'a> Search<'a> {
                 }
                 // If the null move search only just failed low, search the
                 // rest of the node one ply shallower.
-                else if null_value < beta && null_value >= beta - 57 && depth >= 2 {
+                else if null_value < beta && null_value >= beta - P.nmp_near_miss() && depth >= 2
+                {
                     depth -= 1;
                 }
             }
@@ -768,13 +791,18 @@ impl<'a> Search<'a> {
             improving |= self.st[ss].static_eval >= beta;
 
             // Step 11. Internal iterative reductions
-            if !self.st[ss].follow_pv && !all_node && depth >= 6 && tt_data.mv.is_null() {
+            if !self.st[ss].follow_pv
+                && !all_node
+                && depth >= P.iir_min_depth()
+                && tt_data.mv.is_null()
+            {
                 depth -= 1;
             }
 
             // Step 12. ProbCut
-            let prob_cut_beta = beta + 242 - 66 * i32::from(improving);
-            if depth >= 3
+            let prob_cut_beta =
+                beta + P.probcut_margin() - P.probcut_improving() * i32::from(improving);
+            if depth >= P.probcut_min_depth()
                 && !is_decisive(beta)
                 && !(is_valid(tt_data.value) && tt_data.value < prob_cut_beta)
             {
@@ -787,7 +815,12 @@ impl<'a> Search<'a> {
                     prob_cut_beta - self.st[ss].static_eval,
                     cont,
                 );
-                let prob_cut_depth = depth - if improving { 5 } else { 3 };
+                let prob_cut_depth = depth
+                    - if improving {
+                        P.probcut_depth_improving()
+                    } else {
+                        P.probcut_depth()
+                    };
 
                 loop {
                     let m = mp.next_move(pos, &self.picker_tables());
@@ -848,9 +881,9 @@ impl<'a> Search<'a> {
         // moves_loop: when in check, search starts here
 
         // Step 13. A small ProbCut idea
-        let prob_cut_beta = beta + 404;
+        let prob_cut_beta = beta + P.small_probcut_margin();
         if tt_data.bound.includes(Bound::Lower)
-            && tt_data.depth >= depth - 4
+            && tt_data.depth >= depth - P.small_probcut_depth()
             && tt_data.value >= prob_cut_beta
             && !is_decisive(beta)
             && is_valid(tt_data.value)
@@ -918,18 +951,20 @@ impl<'a> Search<'a> {
 
             // Decrease reduction for PvNodes
             if pv_node {
-                r -= 532;
+                r -= P.lmr_pv_node();
             }
 
             // Increase reduction for ttPv nodes
             if self.st[ss].tt_pv {
-                r += 958;
+                r += P.lmr_tt_pv();
             }
 
             // Step 15. Pruning at shallow depths.
             if !root_node && pos.non_pawn_material(us) != 0 && !is_loss(best_value) {
                 // Skip quiet moves if movecount exceeds our threshold
-                if move_count >= (3 + depth * depth) / (2 - i32::from(improving)) {
+                if move_count
+                    >= (P.mcp_base() + depth * depth) / (P.mcp_divisor() - i32::from(improving))
+                {
                     mp.skip_quiet_moves();
                 }
 
@@ -942,12 +977,12 @@ impl<'a> Search<'a> {
                     let capt_hist = self.w.capture_history[a][b][c][d].get();
 
                     // Futility pruning for captures
-                    if !gives_check && lmr_depth < 8 {
+                    if !gives_check && lmr_depth < P.cap_fut_max_lmr_depth() {
                         let futility_value = self.st[ss].static_eval
-                            + 234
-                            + 238 * lmr_depth
+                            + P.cap_fut_base()
+                            + P.cap_fut_lmr_depth() * lmr_depth
                             + PIECE_VALUE[captured_piece]
-                            + 117 * capt_hist / 1024;
+                            + P.cap_fut_hist() * capt_hist / 1024;
 
                         if futility_value <= alpha {
                             continue;
@@ -955,7 +990,7 @@ impl<'a> Search<'a> {
                     }
 
                     // SEE based pruning for captures and checks.
-                    let margin = 173 * depth + capt_hist * 33 / 1024;
+                    let margin = P.cap_see_depth() * depth + capt_hist * P.cap_see_hist() / 1024;
                     if (alpha >= VALUE_DRAW
                         || pos.non_pawn_material(us) != PIECE_VALUE[moved_piece])
                         && !pos.see_ge(m, -margin)
@@ -963,27 +998,33 @@ impl<'a> Search<'a> {
                         continue;
                     }
                 } else if !self.st[ss].follow_pv || !pv_node {
-                    let mut history = (961 * cont_hist[0][moved_piece][toi].get()
-                        + 923 * cont_hist[1][moved_piece][toi].get()
-                        + 1012 * self.shared.pawn_entry(pos.pawn_key())[moved_piece][toi].get())
+                    let mut history = (P.quiet_hist_cont0() * cont_hist[0][moved_piece][toi].get()
+                        + P.quiet_hist_cont1() * cont_hist[1][moved_piece][toi].get()
+                        + P.quiet_hist_pawn()
+                            * self.shared.pawn_entry(pos.pawn_key())[moved_piece][toi].get())
                         / 1024;
 
                     // Continuation history based pruning
-                    if history < -4346 * depth {
+                    if history < P.quiet_cont_prune() * depth {
                         continue;
                     }
 
-                    history += 69 * self.w.main_history[us as usize][sf_raw(m)].get() / 32;
+                    history += P.quiet_hist_main()
+                        * self.w.main_history[us as usize][sf_raw(m)].get()
+                        / 32;
 
                     lmr_depth += history / lmr_divisor(depth);
 
                     let futility_value = self.st[ss].static_eval
-                        + 112 * lmr_depth
-                        + 86 * i32::from(self.st[ss].static_eval > alpha)
-                        + 152;
+                        + P.quiet_fut_lmr_depth() * lmr_depth
+                        + P.quiet_fut_above_alpha() * i32::from(self.st[ss].static_eval > alpha)
+                        + P.quiet_fut_base();
 
                     // Futility pruning: parent node
-                    if !in_check && lmr_depth < 12 && futility_value <= alpha {
+                    if !in_check
+                        && lmr_depth < P.quiet_fut_max_lmr_depth()
+                        && futility_value <= alpha
+                    {
                         if best_value <= futility_value && !is_win(futility_value) {
                             best_value = futility_value;
                         }
@@ -993,7 +1034,7 @@ impl<'a> Search<'a> {
                     lmr_depth = lmr_depth.max(0);
 
                     // Prune moves with negative SEE
-                    if !pos.see_ge(m, -25 * lmr_depth * lmr_depth) {
+                    if !pos.see_ge(m, -P.quiet_see() * lmr_depth * lmr_depth) {
                         continue;
                     }
                 }
@@ -1003,16 +1044,18 @@ impl<'a> Search<'a> {
             if !root_node
                 && m == tt_data.mv
                 && excluded_move.is_null()
-                && depth >= 6 + i32::from(self.st[ss].tt_pv)
+                && depth >= P.se_min_depth() + i32::from(self.st[ss].tt_pv)
                 && is_valid(tt_data.value)
                 && !is_decisive(tt_data.value)
                 && tt_data.bound.includes(Bound::Lower)
-                && tt_data.depth >= depth - 3
+                && tt_data.depth >= depth - P.se_tt_depth_margin()
                 && !self.is_shuffling(m, ss, pos)
                 && !self.w.seek_mate
             {
                 let singular_beta = tt_data.value
-                    - (947 * depth + 970 * i32::from(self.st[ss].tt_pv && !pv_node) * depth) / 1024;
+                    - (P.se_beta_depth() * depth
+                        + P.se_beta_tt_pv() * i32::from(self.st[ss].tt_pv && !pv_node) * depth)
+                        / 1024;
                 let singular_depth = new_depth / 2;
 
                 self.st[ss].excluded_move = m;
@@ -1027,17 +1070,17 @@ impl<'a> Search<'a> {
                 self.st[ss].excluded_move = MOVE_NONE;
 
                 if value < singular_beta {
-                    let corr_val_adj = correction_value.abs() / 201_447;
-                    let double_margin = -2 + 191 * i32::from(pv_node)
-                        - 161 * i32::from(!tt_capture)
+                    let corr_val_adj = correction_value.abs() / P.se_corr_div();
+                    let double_margin = P.se_double_base() + P.se_double_pv() * i32::from(pv_node)
+                        - P.se_double_quiet_tt() * i32::from(!tt_capture)
                         - corr_val_adj
-                        - 383 * self.w.tt_move_history.get() / 32768
-                        - i32::from(ply > self.w.root_depth) * 37;
-                    let triple_margin = 70 + 267 * i32::from(pv_node)
-                        - 198 * i32::from(!tt_capture)
-                        + 79 * i32::from(self.st[ss].tt_pv)
+                        - P.se_double_tt_move_hist() * self.w.tt_move_history.get() / 32768
+                        - i32::from(ply > self.w.root_depth) * P.se_double_deep();
+                    let triple_margin = P.se_triple_base() + P.se_triple_pv() * i32::from(pv_node)
+                        - P.se_triple_quiet_tt() * i32::from(!tt_capture)
+                        + P.se_triple_tt_pv() * i32::from(self.st[ss].tt_pv)
                         - corr_val_adj
-                        - i32::from(ply > self.w.root_depth) * 42;
+                        - i32::from(ply > self.w.root_depth) * P.se_triple_deep();
 
                     extension = 1
                         + i32::from(value < singular_beta - double_margin)
@@ -1047,19 +1090,25 @@ impl<'a> Search<'a> {
                 }
                 // Multi-cut pruning
                 else if value >= beta && !is_decisive(value) {
-                    self.w.tt_move_history.update(-396 - 102 * depth);
+                    self.w.tt_move_history.update(
+                        P.multicut_tt_move_hist() - P.multicut_tt_move_hist_depth() * depth,
+                    );
 
                     if !in_check && value > self.st[ss].static_eval {
-                        let bonus = ((value - self.st[ss].static_eval) * 704 / 1024)
+                        let bonus = ((value - self.st[ss].static_eval) * P.multicut_corr() / 1024)
                             .clamp(-CORRECTION_HISTORY_LIMIT / 4, CORRECTION_HISTORY_LIMIT / 4);
-                        self.update_correction_history(pos, ss, 1098 * bonus / 1024);
+                        self.update_correction_history(
+                            pos,
+                            ss,
+                            P.multicut_corr_scale() * bonus / 1024,
+                        );
                     }
 
                     return value;
                 }
                 // Negative extensions
                 else if tt_data.value >= beta || cut_node {
-                    extension = -3;
+                    extension = P.se_negative_extension();
                 }
             }
 
@@ -1075,62 +1124,69 @@ impl<'a> Search<'a> {
             if pv_node || depth > 1 {
                 // Decrease reduction for PvNodes
                 if self.st[ss].tt_pv {
-                    r -= 3188
-                        + i32::from(pv_node) * 986
-                        + i32::from(is_valid(tt_data.value) && tt_data.value > alpha) * 889
-                        + i32::from(tt_data.depth >= depth) * (834 + i32::from(cut_node) * 933);
+                    r -= P.lmr_tt_pv_base()
+                        + i32::from(pv_node) * P.lmr_tt_pv_pv_node()
+                        + i32::from(is_valid(tt_data.value) && tt_data.value > alpha)
+                            * P.lmr_tt_pv_above_alpha()
+                        + i32::from(tt_data.depth >= depth)
+                            * (P.lmr_tt_pv_deep_tt()
+                                + i32::from(cut_node) * P.lmr_tt_pv_deep_tt_cut());
                 }
 
                 // Base reduction offset to compensate for other tweaks
-                r += 696;
+                r += P.lmr_offset();
 
-                r -= move_count * 70;
-                r -= correction_value.abs() / 25622;
+                r -= move_count * P.lmr_move_count();
+                r -= correction_value.abs() / P.lmr_corr_div();
 
                 // Increase reduction for cut nodes
                 if cut_node {
-                    r += 4267 + 1031 * i32::from(tt_data.mv.is_null());
+                    r += P.lmr_cut_node()
+                        + P.lmr_cut_node_no_tt_move() * i32::from(tt_data.mv.is_null());
                 }
 
                 // Increase reduction if ttMove is a capture
                 if tt_capture {
-                    r += 1057;
+                    r += P.lmr_tt_capture();
                 }
 
                 // Increase reduction if next ply has a lot of fail high
                 if self.st[ss + 1].cutoff_cnt > 1 {
-                    r += 257
-                        + 1061 * i32::from(self.st[ss + 1].cutoff_cnt > 2)
-                        + 1154 * i32::from(all_node);
+                    r += P.lmr_cutoff_cnt()
+                        + P.lmr_cutoff_cnt_many() * i32::from(self.st[ss + 1].cutoff_cnt > 2)
+                        + P.lmr_cutoff_cnt_all_node() * i32::from(all_node);
                 }
                 // For first picked move (ttMove) reduce reduction
                 else if m == tt_data.mv {
-                    r -= 1909;
+                    r -= P.lmr_tt_move();
                 }
 
                 if capture {
                     let (a, b, c, d) = self.st[ss].capture_entry;
-                    self.st[ss].stat_score = (973 * PIECE_VALUE[pos.captured_piece()]
-                        + 124 * self.w.capture_history[a][b][c][d].get())
+                    self.st[ss].stat_score = (P.stat_score_capture_value()
+                        * PIECE_VALUE[pos.captured_piece()]
+                        + P.stat_score_capture_hist() * self.w.capture_history[a][b][c][d].get())
                         / 128;
                 } else {
-                    self.st[ss].stat_score = (2236
+                    self.st[ss].stat_score = (P.stat_score_main()
                         * self.w.main_history[us as usize][sf_raw(m)].get()
-                        + 1160 * cont_hist[0][moved_piece][toi].get()
-                        + 1082 * cont_hist[1][moved_piece][toi].get())
+                        + P.stat_score_cont0() * cont_hist[0][moved_piece][toi].get()
+                        + P.stat_score_cont1() * cont_hist[1][moved_piece][toi].get())
                         / 1024;
                 }
 
                 // Decrease/increase reduction for moves with a good/bad history
-                r -= self.st[ss].stat_score * 429 / 4096;
+                r -= self.st[ss].stat_score * P.lmr_stat_score() / 4096;
 
                 if !capture && !is_decisive(alpha) {
-                    r += 3 * (alpha - eval).clamp(-64, 96);
+                    r += P.lmr_alpha_eval_mul()
+                        * (alpha - eval).clamp(P.lmr_alpha_eval_min(), P.lmr_alpha_eval_max());
                 }
 
                 // Scale up reductions for expected ALL nodes
                 if all_node {
-                    r += r * 268 / (256 * depth + 286);
+                    r += r * P.lmr_all_node_mul()
+                        / (P.lmr_all_node_depth_mul() * depth + P.lmr_all_node_base());
                 }
 
                 // When seeking a mate, reduce non-checking moves more and checking moves less
@@ -1153,7 +1209,11 @@ impl<'a> Search<'a> {
             // Apply the computed LMR
             if depth >= 2 && move_count > 1 {
                 let d = (new_depth
-                    + (-r / 1024).min(if ply < 2 * self.w.root_depth { 2 } else { 0 }))
+                    + (-r / 1024).min(if ply < 2 * self.w.root_depth {
+                        P.lmr_max_extension()
+                    } else {
+                        0
+                    }))
                 .max(1)
                     + i32::from(pv_node);
 
@@ -1163,8 +1223,9 @@ impl<'a> Search<'a> {
 
                 // Do a full-depth search when reduced LMR search fails high
                 if value > alpha {
-                    let do_deeper_search = d < new_depth && value > best_value + 58;
-                    let do_shallower_search = value < best_value + 8;
+                    let do_deeper_search =
+                        d < new_depth && value > best_value + P.lmr_deeper_margin();
+                    let do_shallower_search = value < best_value + P.lmr_shallower_margin();
 
                     new_depth += i32::from(do_deeper_search) - i32::from(do_shallower_search);
 
@@ -1180,14 +1241,14 @@ impl<'a> Search<'a> {
                     }
 
                     // Post LMR continuation history updates
-                    self.update_continuation_histories(ss, moved_piece, toi, 1305);
+                    self.update_continuation_histories(ss, moved_piece, toi, P.lmr_cont_bonus());
                 }
             }
             // Step 19. Full-depth search when LMR is skipped
             else if !pv_node || move_count > 1 {
                 // Increase reduction if ttMove is not present
                 if tt_data.mv.is_null() {
-                    r += 1244;
+                    r += P.full_no_tt_move();
                 }
 
                 value = -self.search::<NON_PV>(
@@ -1195,7 +1256,9 @@ impl<'a> Search<'a> {
                     ss + 1,
                     -(alpha + 1),
                     -alpha,
-                    new_depth - i32::from(r > 5114) - i32::from(r > 5309 && new_depth > 2),
+                    new_depth
+                        - i32::from(r > P.full_reduce_one())
+                        - i32::from(r > P.full_reduce_two() && new_depth > 2),
                     !cut_node,
                 );
             }
@@ -1265,8 +1328,11 @@ impl<'a> Search<'a> {
                     }
 
                     // Reduce other moves if we have found at least one score improvement
-                    if depth > 3 && depth < 12 && !is_decisive(value) {
-                        depth -= 3;
+                    if depth > P.alpha_raise_min_depth()
+                        && depth < P.alpha_raise_max_depth()
+                        && !is_decisive(value)
+                    {
+                        depth -= P.alpha_raise_reduction();
                     }
 
                     debug_assert!(depth > 0);
@@ -1312,49 +1378,57 @@ impl<'a> Search<'a> {
                 tt_data.mv,
             );
             if !pv_node {
-                self.w
-                    .tt_move_history
-                    .update(if best_move == tt_data.mv { 948 } else { -786 });
+                self.w.tt_move_history.update(if best_move == tt_data.mv {
+                    P.tt_move_hist_bonus()
+                } else {
+                    P.tt_move_hist_malus()
+                });
             }
         }
         // Bonus for the prior quiet move that caused the fail low
         else if !prior_capture && let Some(prev_sq) = prev_sq {
-            let mut bonus_scale = -235;
-            bonus_scale -= self.st[ss - 1].stat_score / 109;
-            bonus_scale += (59 * depth).min(431);
-            bonus_scale += 200 * i32::from(self.st[ss - 1].move_count > 8);
+            let mut bonus_scale = P.fl_base();
+            bonus_scale -= self.st[ss - 1].stat_score / P.fl_stat_div();
+            bonus_scale += (P.fl_depth() * depth).min(P.fl_depth_max());
             bonus_scale +=
-                152 * i32::from(!in_check && best_value <= self.st[ss].static_eval - 111);
-            bonus_scale += 153
+                P.fl_late_move() * i32::from(self.st[ss - 1].move_count > P.fl_late_move_count());
+            bonus_scale += P.fl_eval_below()
                 * i32::from(
-                    !self.st[ss - 1].in_check && best_value <= -self.st[ss - 1].static_eval - 64,
+                    !in_check && best_value <= self.st[ss].static_eval - P.fl_eval_margin(),
+                );
+            bonus_scale += P.fl_parent_eval_below()
+                * i32::from(
+                    !self.st[ss - 1].in_check
+                        && best_value <= -self.st[ss - 1].static_eval - P.fl_parent_eval_margin(),
                 );
 
             bonus_scale = bonus_scale.max(0);
 
-            let scaled_bonus = (148 * depth - 83).min(1217) * bonus_scale;
+            let scaled_bonus = (P.fl_bonus_depth() * depth - P.fl_bonus_offset())
+                .min(P.fl_bonus_max())
+                * bonus_scale;
 
             let prev_piece = pos.piece_on(prev_sq);
             self.update_continuation_histories(
                 ss - 1,
                 prev_piece,
                 prev_sq.index(),
-                scaled_bonus * 286 / 16384,
+                scaled_bonus * P.fl_cont() / 16384,
             );
 
             self.w.main_history[(!us) as usize][sf_raw(prev_move)]
-                .update(scaled_bonus * 212 / 32768);
+                .update(scaled_bonus * P.fl_main() / 32768);
 
             if type_of(prev_piece) != PAWN && move_type(prev_move) != MoveType::Promotion {
                 self.shared.pawn_entry(pos.pawn_key())[prev_piece][prev_sq.index()]
-                    .update(scaled_bonus * 329 / 8192);
+                    .update(scaled_bonus * P.fl_pawn() / 8192);
             }
         }
         // Bonus for the prior capture that caused the fail low
         else if prev_sq.is_some() {
             debug_assert!(prior_capture);
             let (a, b, c, d) = self.st[ss - 1].capture_entry;
-            self.w.capture_history[a][b][c][d].update(847);
+            self.w.capture_history[a][b][c][d].update(P.fl_capture_bonus());
         }
 
         if pv_node {
@@ -1384,7 +1458,7 @@ impl<'a> Search<'a> {
                 if move_count != 0 {
                     depth
                 } else {
-                    (MAX_PLY - 1).min(depth + 6)
+                    (MAX_PLY - 1).min(depth + P.no_move_depth_bonus())
                 },
                 best_move,
                 unadjusted_static_eval,
@@ -1400,10 +1474,14 @@ impl<'a> Search<'a> {
         {
             let bonus = ((best_value - self.st[ss].static_eval)
                 * depth
-                * (if best_move.is_null() { 19 } else { 12 })
+                * (if best_move.is_null() {
+                    P.corr_update_no_best_move()
+                } else {
+                    P.corr_update_best_move()
+                })
                 / 128)
                 .clamp(-CORRECTION_HISTORY_LIMIT / 4, CORRECTION_HISTORY_LIMIT / 4);
-            self.update_correction_history(pos, ss, 1057 * bonus / 1024);
+            self.update_correction_history(pos, ss, P.corr_update_scale() * bonus / 1024);
         }
 
         debug_assert!(-VALUE_INFINITE < best_value && best_value < VALUE_INFINITE);
@@ -1539,7 +1617,8 @@ impl<'a> Search<'a> {
             // Stand pat. Return immediately if static value is at least beta
             if best_value >= beta {
                 debug_assert!(!is_decisive(best_value));
-                best_value = (478 * best_value + 546 * beta) / 1024;
+                best_value =
+                    (P.qs_stand_pat_value() * best_value + P.qs_stand_pat_beta() * beta) / 1024;
 
                 if !self.st[ss].tt_hit {
                     tt_writer.write(
@@ -1560,7 +1639,7 @@ impl<'a> Search<'a> {
                 alpha = best_value;
             }
 
-            futility_base = self.st[ss].static_eval + 316;
+            futility_base = self.st[ss].static_eval + P.qs_futility_margin();
         }
 
         let cont = [self.st[ss - 1].continuation_history; 6];
@@ -1587,7 +1666,7 @@ impl<'a> Search<'a> {
             if !is_loss(best_value) {
                 // Futility pruning and moveCount pruning
                 if !gives_check && Some(sf_to(m)) != prev_sq && !is_loss(futility_base) {
-                    if move_count > 2 {
+                    if move_count > P.qs_move_count() {
                         continue;
                     }
 
@@ -1613,7 +1692,7 @@ impl<'a> Search<'a> {
                 }
 
                 // Do not search moves with bad enough SEE values
-                if !pos.see_ge(m, -74) {
+                if !pos.see_ge(m, P.qs_see()) {
                     continue;
                 }
             }
@@ -1676,7 +1755,8 @@ impl<'a> Search<'a> {
         }
 
         if !is_decisive(best_value) && best_value > beta {
-            best_value = (482 * best_value + 542 * beta) / 1024;
+            best_value =
+                (P.qs_fail_high_value() * best_value + P.qs_fail_high_beta() * beta) / 1024;
         }
 
         // Step 10. Save gathered info in transposition table.
@@ -1713,10 +1793,12 @@ impl<'a> Search<'a> {
     ) {
         let threats = pos.threats_by(ALL_PIECES);
 
-        let mut bonus = (133 * depth - 85).min(1379)
-            + 378 * i32::from(best_move == tt_move)
-            + 38 * self.st[ss - 1].stat_score / 1024;
-        let malus = (968 * depth - 235).min(2244);
+        let mut bonus = (P.stats_bonus_depth() * depth - P.stats_bonus_offset())
+            .min(P.stats_bonus_max())
+            + P.stats_bonus_tt_move() * i32::from(best_move == tt_move)
+            + P.stats_bonus_prev_stat() * self.st[ss - 1].stat_score / 1024;
+        let malus =
+            (P.stats_malus_depth() * depth - P.stats_malus_offset()).min(P.stats_malus_max());
 
         // C++ multiplies by an unsigned count: a negative bonus wraps, and the
         // unsigned division floors it.
@@ -1724,18 +1806,18 @@ impl<'a> Search<'a> {
         bonus += count_scaled_bonus(bonus, searched);
 
         if !pos.capture_stage(best_move) {
-            self.update_quiet_histories(pos, ss, best_move, bonus * 903 / 1024);
+            self.update_quiet_histories(pos, ss, best_move, bonus * P.stats_quiet_bonus() / 1024);
 
             // Decrease stats for all non-best quiet moves
-            let mut actual_malus = malus * 1168 / 1024;
+            let mut actual_malus = malus * P.stats_quiet_malus() / 1024;
             for &m in quiets_searched.as_slice() {
-                actual_malus = actual_malus * 922 / 1024;
+                actual_malus = actual_malus * P.stats_quiet_malus_decay() / 1024;
                 self.update_quiet_histories(pos, ss, m, -actual_malus);
             }
         } else {
             // Increase stats for the best move in case it was a capture move
             let (a, b, c, d) = capture_index(pos, best_move, threats);
-            self.w.capture_history[a][b][c][d].update(bonus * 1423 / 1024);
+            self.w.capture_history[a][b][c][d].update(bonus * P.stats_capture_bonus() / 1024);
         }
 
         // Extra penalty for a quiet early move that was not a TT move in
@@ -1750,7 +1832,7 @@ impl<'a> Search<'a> {
                     ss - 1,
                     pos.piece_on(sq),
                     sq.index(),
-                    -malus * 704 / 1024,
+                    -malus * P.stats_prev_malus() / 1024,
                 );
             }
         }
@@ -1758,20 +1840,32 @@ impl<'a> Search<'a> {
         // Decrease stats for all non-best capture moves
         for &m in captures_searched.as_slice() {
             let (a, b, c, d) = capture_index(pos, m, threats);
-            self.w.capture_history[a][b][c][d].update(-malus * 1380 / 1024);
+            self.w.capture_history[a][b][c][d].update(-malus * P.stats_capture_malus() / 1024);
         }
     }
 
     /// The continuation histories of the move pairs the move `pc` to `to`
     /// forms with the moves of the plies before.
     fn update_continuation_histories(&mut self, ss: usize, pc: usize, to: usize, bonus: i32) {
-        const CONTHIST_BONUSES: [(usize, i32); 5] =
-            [(1, 511), (2, 345), (3, 151), (4, 257), (6, 203)];
+        let conthist_bonuses: [(usize, i32); 5] = [
+            (1, P.cont_weight1()),
+            (2, P.cont_weight2()),
+            (3, P.cont_weight3()),
+            (4, P.cont_weight4()),
+            (6, P.cont_weight6()),
+        ];
         // Multipliers for positive history consistency
-        const CMHC_MULTIPLIERS: [i32; 6] = [95, 98, 113, 108, 123, 119];
+        let cmhc_multipliers: [i32; 6] = [
+            P.cmhc0(),
+            P.cmhc1(),
+            P.cmhc2(),
+            P.cmhc3(),
+            P.cmhc4(),
+            P.cmhc5(),
+        ];
         let mut positive_count = 0;
 
-        for (i, weight) in CONTHIST_BONUSES {
+        for (i, weight) in conthist_bonuses {
             // Only update the first 2 continuation histories if we are in check
             if self.st[ss].in_check && i > 2 {
                 break;
@@ -1782,8 +1876,10 @@ impl<'a> Search<'a> {
                 if entry.get() > 0 {
                     positive_count += 1;
                 }
-                let multiplier = CMHC_MULTIPLIERS[positive_count];
-                entry.update(bonus * weight * multiplier / 65536 + 73 * i32::from(i < 2));
+                let multiplier = cmhc_multipliers[positive_count];
+                entry.update(
+                    bonus * weight * multiplier / 65536 + P.cont_near_bonus() * i32::from(i < 2),
+                );
             }
         }
     }
@@ -1795,15 +1891,23 @@ impl<'a> Search<'a> {
 
         let ply = self.st[ss].ply;
         if crate::infra::to_usize(ply) < LOW_PLY_HISTORY_SIZE {
-            self.w.low_ply_history[crate::infra::to_usize(ply)][raw].update(bonus * 734 / 1024);
+            self.w.low_ply_history[crate::infra::to_usize(ply)][raw]
+                .update(bonus * P.quiet_low_ply() / 1024);
         }
 
         let pc = pos.moved_piece(m);
         let to = sf_to(m).index();
-        self.update_continuation_histories(ss, pc, to, bonus * 795 / 1024);
+        self.update_continuation_histories(ss, pc, to, bonus * P.quiet_cont() / 1024);
 
-        self.shared.pawn_entry(pos.pawn_key())[pc][to]
-            .update(bonus * (if bonus > -5 { 1056 } else { 423 }) / 1024);
+        self.shared.pawn_entry(pos.pawn_key())[pc][to].update(
+            bonus
+                * (if bonus > -5 {
+                    P.quiet_pawn_bonus()
+                } else {
+                    P.quiet_pawn_malus()
+                })
+                / 1024,
+        );
     }
 }
 
@@ -1811,7 +1915,7 @@ impl<'a> Search<'a> {
 /// so a negative bonus wraps and the unsigned division floors it.
 #[inline(always)]
 pub(super) fn count_scaled_bonus(bonus: i32, n: i64) -> i32 {
-    to_int((i64::from(bonus) * n).div_euclid(256))
+    to_int((i64::from(bonus) * n).div_euclid(i64::from(P.stats_bonus_count_div())))
 }
 
 /// The transposition move as this position's own move when it is legal
@@ -1830,11 +1934,11 @@ fn canonical_tt_move(pos: &Position, m: Move) -> Move {
 /// fifty-move counter rises, kept out of the tablebase range.
 pub fn scale_evaluation(nnue: Value, pos: &Position) -> Value {
     let mut v = nnue;
-    let material = 521 * pos.pawn_count()
+    let material = P.eval_material_pawn() * pos.pawn_count()
         + pos.non_pawn_material(Color::White)
         + pos.non_pawn_material(Color::Black);
-    v += to_int(i64::from(material) * i64::from(v) / 90649);
-    v -= v * pos.rule50_count() / 189;
+    v += to_int(i64::from(material) * i64::from(v) / i64::from(P.eval_material_div()));
+    v -= v * pos.rule50_count() / P.eval_rule50_div();
     v.clamp(VALUE_TB_LOSS_IN_MAX_PLY + 1, VALUE_TB_WIN_IN_MAX_PLY - 1)
 }
 

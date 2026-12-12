@@ -403,8 +403,9 @@ impl Worker {
     }
 }
 
-/// The reduction table: `int(2872 / 128.0 * ln(i))`. No entry lies within
-/// 1e-9 of an integer, so any correctly rounded logarithm gives these.
+/// The reduction table: `int(scale / 128.0 * ln(i))`. At the default scale
+/// no entry lies within 1e-9 of an integer, so any correctly rounded
+/// logarithm gives Stockfish's.
 pub fn reductions_table() -> [i32; MAX_MOVES] {
     let mut table = [0; MAX_MOVES];
     for (i, r) in table.iter_mut().enumerate().skip(1) {
@@ -414,7 +415,7 @@ pub fn reductions_table() -> [i32; MAX_MOVES] {
             reason = "C++'s double-to-int conversion of a value below 125"
         )]
         {
-            *r = (2872.0 / 128.0 * (i as f64).ln()) as i32;
+            *r = (f64::from(P.lmr_table_scale()) / 128.0 * (i as f64).ln()) as i32;
         }
     }
     table

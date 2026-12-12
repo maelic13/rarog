@@ -15,7 +15,6 @@ use crate::search::{InfoSink, SearchEvent, SearchExit, SearchResult};
 
 use super::history::SharedHistories;
 use super::manager::OutputOptions;
-use super::output::shell_score;
 use super::position::Position;
 use super::search::Search;
 use super::tb::{TbOptions, rank_root_moves};
@@ -30,6 +29,18 @@ use super::worker::{RootMove, Signals, TbConfig, Worker};
 /// The history a root position keeps room for beyond its game: a line
 /// never grows it during the search.
 const ROOT_HISTORY_RESERVE: usize = MAX_PLY as usize + 16;
+
+/// `Move Overhead` in whole milliseconds, as Stockfish's integer option
+/// holds it; the option is at most 5000.
+fn move_overhead_ms(ms: f64) -> i64 {
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "a value the option holds to 0..=5000, truncated as C++ converts it"
+    )]
+    {
+        ms as i64
+    }
+}
 
 pub struct Searcher {
     /// The main thread's worker, searched on the engine's own thread.
@@ -433,11 +444,7 @@ impl Searcher {
                 .store(setup.limits.ponder_mode, Ordering::Relaxed);
             manager.time_options = TimeOptions {
                 nodestime: engine_nodestime(engine),
-                #[expect(
-                    clippy::cast_possible_truncation,
-                    reason = "Move Overhead lies in 0..=5000 ms; its fraction is dropped"
-                )]
-                move_overhead: engine.move_overhead as i64,
+                move_overhead: move_overhead_ms(engine.move_overhead),
                 ponder: engine.ponder,
             };
             manager.output = OutputOptions {
@@ -475,12 +482,12 @@ impl Searcher {
         let (nodes, tb_hits) = self.main.manager.as_ref().map_or((0, 0), |manager| {
             (manager.threads.nodes_searched(), manager.threads.tb_hits())
         });
-        let hce_scale = self.main.hce_scale;
         (
             SearchResult {
                 bestmove: outcome.best_move,
                 pondermove: outcome.ponder_move,
-                score: shell_score(outcome.score, hce_scale),
+                // The search's own value; the `info` lines carry the shell's.
+                score: outcome.score,
                 depth: crate::infra::to_usize(outcome.depth),
                 pv: outcome.pv,
                 seldepth: crate::infra::to_usize(outcome.sel_depth),
