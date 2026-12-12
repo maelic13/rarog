@@ -11,6 +11,7 @@
 
 use std::cell::Cell;
 
+use crate::board::geometry::ray_through;
 use crate::board::movegen::sf_order;
 use crate::board::{Bitboard, Board, Color, Move, MoveList, Piece, Square};
 
@@ -382,9 +383,25 @@ impl Position {
 
 // The board's Stockfish services.
 impl Position {
+    /// Whether `m` checks. A normal move checks directly from a check
+    /// square, or by uncovering a slider when it leaves the enemy king's
+    /// line through a blocker, both read from the node's sets; castling, en
+    /// passant and promotions go to the board's full test.
     #[inline(always)]
     pub fn gives_check(&self, m: Move) -> bool {
-        self.board.gives_check(m)
+        if move_type(m) != MoveType::Normal {
+            return self.board.gives_check(m);
+        }
+        let from = m.from_sq();
+        let to = m.to_sq();
+        let them = !self.side_to_move();
+        let checks = self
+            .check_squares(type_of(self.piece_on(from)))
+            .contains(to)
+            || (self.pins().0[them as usize].contains(from)
+                && !ray_through(from, to).contains(self.board.king_sq(them)));
+        debug_assert_eq!(checks, self.board.gives_check(m));
+        checks
     }
 
     #[inline(always)]
