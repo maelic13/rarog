@@ -120,10 +120,11 @@ fn check(name: &'static str, default: bool, apply: fn(&mut EngineOptions, bool))
 /// Every option, in the order `uci` lists them.
 fn table() -> Vec<UciOption> {
     #[cfg_attr(
-        not(any(windows, target_os = "linux", feature = "search-trace")),
+        not(any(windows, target_os = "linux", feature = "next-search")),
         expect(
             unused_mut,
-            reason = "LargePages is pushed only on Windows and Linux, TraceFile only when traced"
+            reason = "LargePages is pushed only on Windows and Linux, the rebuilt search's \
+                      options only in its build"
         )
     )]
     let mut options = vec![
@@ -189,6 +190,11 @@ fn table() -> Vec<UciOption> {
     #[cfg(any(windows, target_os = "linux"))]
     options.push(check("LargePages", true, |engine, on| {
         engine.large_pages = on;
+    }));
+    // Stockfish's nodes-as-time clock, which only the rebuilt search reads.
+    #[cfg(feature = "next-search")]
+    options.push(spin("nodestime", 0, 0..=10_000, |engine, value, range| {
+        store(&mut engine.nodestime, clamped(value, range))
     }));
     // The rebuilt search's trace, in the oracle's line format.
     #[cfg(feature = "search-trace")]

@@ -6,7 +6,7 @@
 use std::sync::atomic::Ordering;
 
 use crate::board::{Color, Move};
-use crate::search::InfoSink;
+use crate::search::{InfoSink, SearchEvent};
 
 use super::history::{
     CORRECTION_HISTORY_LIMIT, LOW_PLY_HISTORY_SIZE, PieceToHistory, SharedHistories,
@@ -82,9 +82,9 @@ pub struct Search<'a> {
     pub shared: &'a SharedHistories,
     pub signals: &'a Signals,
     pub st: [Stack<'a>; STACK_SIZE],
-    /// Asked every so many nodes on the main thread whether the engine
-    /// wants the search stopped.
-    pub poll: &'a mut dyn FnMut() -> bool,
+    /// Asked every so many nodes on the main thread for the engine's
+    /// commands: `stop`, `quit` or `ponderhit`.
+    pub poll: &'a mut dyn FnMut() -> SearchEvent,
     /// Where the main thread reports; helpers report nowhere.
     pub sink: Option<&'a dyn InfoSink>,
 }
@@ -118,7 +118,7 @@ impl<'a> Search<'a> {
         tt: &'a TranspositionTable,
         shared: &'a SharedHistories,
         signals: &'a Signals,
-        poll: &'a mut dyn FnMut() -> bool,
+        poll: &'a mut dyn FnMut() -> SearchEvent,
         sink: Option<&'a dyn InfoSink>,
     ) -> Self {
         let sentinel = Self::sentinel_row(shared);
@@ -305,29 +305,11 @@ impl<'a> Search<'a> {
         reduction_scale + i32::from(!improving) * reduction_scale * 193 / 512 + 961
     }
 
-    /// Asks the engine, every few hundred calls on the main thread, whether
-    /// to stop; and stops at the node limit.
+    /// The clock's and the engine's check, every few hundred calls on the
+    /// main thread (`super::manager`).
+    #[inline(always)]
     fn check_time(&mut self) {
-        let limit_nodes = self.w.limits.nodes;
-        let Some(manager) = self.w.manager.as_mut() else {
-            return;
-        };
-        manager.calls_cnt -= 1;
-        if manager.calls_cnt > 0 {
-            return;
-        }
-        manager.calls_cnt = if limit_nodes != 0 {
-            512.min(i32::try_from(limit_nodes / 1024).unwrap_or(i32::MAX))
-        } else {
-            512
-        };
-        if manager.ponder.load(Ordering::Relaxed) {
-            return;
-        }
-        // The clock's stopping rules hook in here.
-        if (limit_nodes != 0 && self.w.nodes() >= limit_nodes) || (self.poll)() {
-            self.signals.stop.store(true, Ordering::Relaxed);
-        }
+        self.check_time_manager();
     }
 
     /// The main search of a node at ply `ss - STACK_OFFSET` of `NT`.
@@ -464,8 +446,8 @@ impl<'a> Search<'a> {
         let us = pos.side_to_move();
         self.st[ss].move_count = 0;
         let mut best_value = -VALUE_INFINITE;
-        // Tablebase probes lower it at PV nodes; without tables it stays.
-        let max_value = VALUE_INFINITE;
+        // Tablebase probes lower it at PV nodes.
+        let mut max_value = VALUE_INFINITE;
 
         self.st[ss].follow_pv = root_node
             || (self.st[ss - 1].follow_pv
@@ -666,7 +648,24 @@ impl<'a> Search<'a> {
             }
         }
 
-        // Step 7. Tablebases probe: none without tables.
+        // Step 7. Tablebases probe
+        if !root_node
+            && excluded_move.is_null()
+            && self.w.tb_config.cardinality != 0
+            && let super::tb::TbProbe::Cutoff(value) = self.probe_tb::<NT>(
+                pos,
+                ss,
+                depth,
+                &mut alpha,
+                beta,
+                &mut best_value,
+                &mut max_value,
+                pos_key,
+                &tt_writer,
+            )
+        {
+            return value;
+        }
 
         'moves_loop: {
             if in_check {

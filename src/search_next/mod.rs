@@ -15,10 +15,14 @@
 pub mod driver;
 pub mod history;
 pub mod iterate;
+pub mod manager;
 pub mod movepick;
+pub mod output;
 pub mod params;
 pub mod position;
 pub mod search;
+pub mod tb;
+pub mod threads;
 pub mod timeman;
 pub mod tt;
 pub mod types;

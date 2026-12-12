@@ -53,6 +53,10 @@ pub struct EngineOptions {
     /// none.
     #[cfg(feature = "search-trace")]
     pub trace_file: String,
+    /// Nodes per millisecond the rebuilt search's clock counts in place of
+    /// time (`nodestime`); 0 plays on the clock.
+    #[cfg(feature = "next-search")]
+    pub nodestime: u64,
 }
 
 #[cfg(feature = "tune")]
@@ -87,6 +91,8 @@ impl Default for EngineOptions {
             compact_seeds: super::compact::rules::Seeds::FITTED,
             #[cfg(feature = "search-trace")]
             trace_file: String::new(),
+            #[cfg(feature = "next-search")]
+            nodestime: 0,
         }
     }
 }

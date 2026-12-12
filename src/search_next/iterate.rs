@@ -1,87 +1,19 @@
 //! Iterative deepening at the root: the aspiration windows, the MultiPV
-//! lines, the root moves' running scores and the `info` lines; and one
-//! thread's whole search, `start_searching`.
+//! lines and the root moves' running scores.
 
 use std::sync::atomic::Ordering;
 
 use crate::board::Move;
-use crate::search::{InfoRecord, InfoReport, ScoreBound};
 
 use super::position::{NO_PIECE, Position};
 use super::search::to_int;
 use super::search::{NODES_LIMIT_OUTPUT, ROOT, Search};
 use super::types::{
-    MAX_PLY, VALUE_INFINITE, VALUE_MATE, VALUE_NONE, VALUE_ZERO, Value, is_loss, is_mate,
-    is_mate_or_mated, is_mated,
+    MAX_PLY, VALUE_INFINITE, VALUE_MATE, VALUE_NONE, VALUE_ZERO, Value, is_loss, is_mate_or_mated,
 };
 use super::worker::{MEAN_SQUARED_NONE, STACK_OFFSET, stable_sort_root_moves};
 
-/// What one search found, for the engine to answer with.
-pub struct SearchOutcome {
-    pub best_move: Move,
-    pub ponder_move: Move,
-    pub score: Value,
-    pub depth: i32,
-    pub sel_depth: i32,
-    pub pv: Vec<Move>,
-}
-
 impl Search<'_> {
-    /// The main thread's search of the root moves already in the worker:
-    /// iterates, then reports the result. With no root move, the root's
-    /// mate or stalemate.
-    pub fn start_searching(&mut self, pos: &mut Position) -> SearchOutcome {
-        self.tt.new_search();
-
-        if self.w.root_moves.is_empty() {
-            if let Some(sink) = self.sink {
-                sink.report(&InfoReport::NoLegalMove {
-                    in_check: pos.checkers().any(),
-                });
-            }
-            return SearchOutcome {
-                best_move: Move::NULL,
-                ponder_move: Move::NULL,
-                score: if pos.checkers().any() { -VALUE_MATE } else { 0 },
-                depth: 0,
-                sel_depth: 0,
-                pv: Vec::new(),
-            };
-        }
-
-        let mut uci_pv_sent = self.iterative_deepening(pos);
-        #[cfg(feature = "search-trace")]
-        if let Some(out) = self.w.trace.as_mut() {
-            use std::io::Write;
-            let _ = out.flush();
-        }
-
-        self.signals.stop.store(true, Ordering::Relaxed);
-
-        if let Some(manager) = self.w.manager.as_mut() {
-            manager.best_previous_score = self.w.root_moves[0].score;
-            manager.best_previous_average_score = self.w.root_moves[0].average_score;
-        }
-
-        if self.w.root_moves[0].pv.len() == 1 && self.extract_ponder_from_tt(pos) {
-            uci_pv_sent = false;
-        }
-
-        if !uci_pv_sent {
-            self.output_pv(pos, self.w.root_depth);
-        }
-
-        let rm = &self.w.root_moves[0];
-        SearchOutcome {
-            best_move: rm.pv[0],
-            ponder_move: rm.pv.get(1).copied().unwrap_or(Move::NULL),
-            score: rm.score,
-            depth: self.w.root_depth,
-            sel_depth: rm.sel_depth,
-            pv: rm.pv.clone(),
-        }
-    }
-
     /// Iterates the root search a ply deeper at a time until the depth
     /// limit or a stop; returns whether the last iteration's lines were
     /// printed.
@@ -96,6 +28,8 @@ impl Search<'_> {
         let mut last_best_move_depth = 0;
         let mut last_best_move_score = -VALUE_INFINITE;
 
+        let mut time_reduction = 1.0;
+        let mut tot_best_move_changes = 0.0;
         let mut iter_idx = 0;
 
         // The stack below the root holds sentinels; every frame knows its ply.
@@ -246,8 +180,11 @@ impl Search<'_> {
                 }
 
                 if multi_pv > 1 {
-                    // Without tablebases at the root the lines sort by score.
-                    stable_sort_root_moves(&mut self.w.root_moves[pv_first..=pv_idx]);
+                    if self.w.tb_config.root_in_tb {
+                        self.sort_tb_lines(pv_idx, multi_pv);
+                    } else {
+                        stable_sort_root_moves(&mut self.w.root_moves[pv_first..=pv_idx]);
+                    }
                 }
 
                 // Having sorted the PV lines searched so far, we update the GUI
@@ -325,10 +262,15 @@ impl Search<'_> {
                 continue;
             }
 
-            // The clock's decision whether to start another iteration hooks
-            // in here; it reads the effort, the last best move's depth and
-            // the averages kept above.
-            let _ = (total_effort, last_best_move_depth);
+            // Do we have time for the next iteration? Can we stop searching now?
+            self.check_iteration_time(
+                total_effort,
+                last_best_move_depth,
+                iter_idx,
+                multi_pv,
+                &mut time_reduction,
+                &mut tot_best_move_changes,
+            );
 
             if let Some(manager) = self.w.manager.as_mut() {
                 manager.iter_value[iter_idx] = self.w.root_moves[0].score;
@@ -341,7 +283,7 @@ impl Search<'_> {
         }
 
         if let Some(manager) = self.w.manager.as_mut() {
-            manager.previous_time_reduction = 1.0;
+            manager.previous_time_reduction = time_reduction;
         }
 
         uci_pv_sent
@@ -482,7 +424,7 @@ impl Search<'_> {
     }
 
     /// A ponder move for a one-move variation, from the table.
-    fn extract_ponder_from_tt(&mut self, pos: &mut Position) -> bool {
+    pub(super) fn extract_ponder_from_tt(&mut self, pos: &mut Position) -> bool {
         let first = self.w.root_moves[0].pv[0];
         let gives_check = pos.gives_check(first);
         pos.do_move(first, gives_check);
@@ -500,75 +442,6 @@ impl Search<'_> {
         pos.undo_move(first);
         self.w.root_moves[0].pv.len() > 1
     }
-
-    /// The `info` lines of the MultiPV lines at `depth`.
-    pub fn output_pv(&mut self, pos: &Position, depth: i32) {
-        let Some(sink) = self.sink else {
-            return;
-        };
-        let nodes = self.w.nodes();
-        let multi_pv = self.w.multi_pv.min(self.w.root_moves.len());
-        let tb_hits = self.w.tb_hits.load(Ordering::Relaxed);
-        let elapsed = self
-            .w
-            .manager
-            .as_ref()
-            .map_or(1, |manager| manager.tm.elapsed_time().max(1));
-        let hashfull = self.tt.hashfull(0);
-        let material = crate::search::score_material(pos.board());
-
-        for (i, rm) in self.w.root_moves.iter().take(multi_pv).enumerate() {
-            let use_previous_score = rm.score == -VALUE_INFINITE;
-
-            if depth == 1 && use_previous_score && i > 0 {
-                continue;
-            }
-
-            let d = if use_previous_score {
-                (depth - 1).max(1)
-            } else {
-                depth
-            };
-            let mut v = if use_previous_score {
-                rm.previous_score
-            } else {
-                rm.uci_score
-            };
-            if v == -VALUE_INFINITE {
-                v = VALUE_ZERO;
-            }
-
-            let bound = if use_previous_score {
-                ScoreBound::Exact
-            } else if rm.inexact_lower {
-                ScoreBound::Lower
-            } else if rm.inexact_upper {
-                ScoreBound::Upper
-            } else {
-                ScoreBound::Exact
-            };
-            let pv = if use_previous_score {
-                &rm.previous_pv
-            } else {
-                &rm.pv
-            };
-
-            sink.report(&InfoReport::Iteration(InfoRecord {
-                depth: crate::infra::to_usize(d),
-                seldepth: crate::infra::to_usize(rm.sel_depth),
-                multipv: i + 1,
-                score: display_score(v),
-                bound,
-                nodes,
-                hashfull: crate::infra::to_usize(hashfull),
-                tb_hits,
-                elapsed_ms: u128::try_from(elapsed).unwrap_or(1),
-                pv,
-                material,
-                show_wdl: false,
-            }));
-        }
-    }
 }
 
 /// `(new * w + old * (scale - w)) / scale` as the donor computes it, with
@@ -576,14 +449,4 @@ impl Search<'_> {
 /// floors it.
 pub(super) fn weighted_average(new: i64, old: i64, w: i64, scale: i64) -> i32 {
     to_int((new * w + old * (scale - w)).div_euclid(scale))
-}
-
-/// A score as Rarog's `info` line prints it: mates in Rarog's mate band,
-/// everything else as it stands.
-fn display_score(v: Value) -> i32 {
-    if is_mate(v) || is_mated(v) {
-        v
-    } else {
-        v.clamp(-(VALUE_MATE - MAX_PLY) + 1, VALUE_MATE - MAX_PLY - 1)
-    }
 }

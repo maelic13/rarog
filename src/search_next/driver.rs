@@ -1,55 +1,153 @@
-//! The engine's handle on the rebuilt search: one thread, the tables it
-//! owns, and the commands the engine sends it (`go`, `ucinewgame`, the
+//! The engine's handle on the rebuilt search: the threads, the tables they
+//! share, and the commands the engine sends them (`go`, `ucinewgame`, the
 //! options, `bench`'s searches and the diagnostic `nodes_at_depth`).
+//! Stockfish's `Engine` and `ThreadPool::start_thinking`.
 //!
 //! It answers with the shell's own result type, so the engine switches
 //! between the two searches in one place.
 
+use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use crate::board::{Board, Color};
+use crate::board::{Board, MoveList};
 use crate::search::options::{EngineOptions, HashRequest, SearchOptions, SyzygyPathRequest};
 use crate::search::{InfoSink, SearchEvent, SearchExit, SearchResult};
 
 use super::history::SharedHistories;
+use super::manager::OutputOptions;
+use super::output::shell_score;
 use super::position::Position;
 use super::search::Search;
+use super::tb::{TbOptions, rank_root_moves};
+use super::threads::{
+    Job, PoolCounters, SharedState, ThreadCounters, ThreadPool, ThreadState, next_power_of_two,
+};
 use super::timeman::{LimitsType, TimeOptions, now};
 use super::tt::TranspositionTable;
-use super::types::MAX_PLY;
-use super::worker::{RootMove, Signals, Worker};
+use super::types::{MAX_PLY, Value};
+use super::worker::{RootMove, Signals, TbConfig, Worker};
+
+/// The history a root position keeps room for beyond its game: a line
+/// never grows it during the search.
+const ROOT_HISTORY_RESERVE: usize = MAX_PLY as usize + 16;
 
 pub struct Searcher {
-    worker: Worker,
-    tt: TranspositionTable,
-    shared: SharedHistories,
-    signals: Signals,
+    /// The main thread's worker, searched on the engine's own thread.
+    main: Worker,
+    shared: Arc<SharedState>,
+    pool: ThreadPool,
     sink: Box<dyn InfoSink>,
     hash_mb: usize,
+    threads: usize,
+    large_pages: bool,
+    last_syzygy_path: String,
     /// The trace file now open, so an unchanged option keeps it.
     #[cfg(feature = "search-trace")]
     trace_path: String,
 }
 
+/// What every helper is given before a search: the root, the limits and
+/// the root moves as the tables ranked them.
+struct Setup {
+    board: Board,
+    limits: LimitsType,
+    root_moves: Vec<(crate::board::Move, i32, Value)>,
+    tb_config: TbConfig,
+    multi_pv: usize,
+    hce_scale: i32,
+}
+
+impl Setup {
+    /// Puts a worker in the state a search starts from
+    /// (`ThreadPool::start_thinking`'s per-thread job).
+    fn apply(&self, worker: &mut Worker) {
+        worker.limits.clone_from(&self.limits);
+        worker.nodes.store(0, Ordering::Relaxed);
+        worker.tb_hits.store(0, Ordering::Relaxed);
+        worker.best_move_changes.store(0, Ordering::Relaxed);
+        worker.nmp_min_ply = 0;
+        worker.root_depth = 0;
+        worker.root_moves.clear();
+        worker
+            .root_moves
+            .extend(self.root_moves.iter().map(|&(m, tb_rank, tb_score)| {
+                let mut rm = RootMove::new(m);
+                rm.tb_rank = tb_rank;
+                rm.tb_score = tb_score;
+                rm
+            }));
+        worker.tb_config = self.tb_config;
+        worker.multi_pv = self.multi_pv;
+        worker.hce_scale = self.hce_scale;
+        worker.reductions = super::worker::reductions_table();
+    }
+}
+
+/// A root position for a search: the board with room for the longest line.
+fn root_position(board: Board) -> Position {
+    let mut pos = Position::new(board);
+    pos.board_mut().reserve_history(ROOT_HISTORY_RESERVE);
+    pos
+}
+
+/// A helper's search: iterative deepening from the root it was given,
+/// until the main thread raises the stop.
+pub(super) fn helper_search(shared: Arc<SharedState>) -> Job {
+    Box::new(move |state: &mut ThreadState| {
+        let ThreadState { worker, pos } = state;
+        let Some(pos) = pos.as_mut() else {
+            return;
+        };
+        let mut never = || SearchEvent::None;
+        let mut search = Search::new(
+            &mut **worker,
+            &shared.tt,
+            &shared.histories,
+            &shared.signals,
+            &mut never,
+            None,
+        );
+        search.iterative_deepening(pos);
+    })
+}
+
+/// Milliseconds since `issued` on the search's clock: the `go` command's
+/// stamp, so the time the hand-over to the engine thread took is spent.
+fn start_time(issued: Option<std::time::Instant>) -> i64 {
+    let now = now();
+    issued.map_or(now, |issued| {
+        now - i64::try_from(issued.elapsed().as_millis()).unwrap_or(0)
+    })
+}
+
 impl Searcher {
     /// A searcher that writes its output to `sink`, with the default
-    /// table size.
+    /// table size and one thread.
     pub fn with_sink(sink: Box<dyn InfoSink>) -> Self {
-        let hash_mb = EngineOptions::default().hash_mb;
+        let defaults = EngineOptions::default();
         let mut tt = TranspositionTable::default();
+        let mut hash_mb = defaults.hash_mb;
         if tt.resize(hash_mb, 1).is_err() {
-            let _ = tt.resize(1, 1);
+            hash_mb = 1;
+            let _ = tt.resize(hash_mb, 1);
         }
         let mut searcher = Self {
-            worker: Worker::new(0, 0, 1, true),
-            tt,
-            shared: SharedHistories::new(1),
-            signals: Signals::default(),
+            main: Worker::new(0, 0, 1, true),
+            shared: Arc::new(SharedState {
+                tt,
+                histories: SharedHistories::new(1),
+                signals: Signals::default(),
+            }),
+            pool: ThreadPool::default(),
             sink,
             hash_mb,
+            threads: 1,
+            large_pages: defaults.large_pages,
+            last_syzygy_path: String::new(),
             #[cfg(feature = "search-trace")]
             trace_path: String::new(),
         };
+        searcher.register_counters();
         searcher.new_game();
         searcher
     }
@@ -58,34 +156,94 @@ impl Searcher {
         self.sink.line(&format!("info string {message}"));
     }
 
+    /// The shared state, which no helper holds between jobs.
+    fn shared_mut(&mut self) -> Option<&mut SharedState> {
+        self.pool.wait_for_search_finished();
+        Arc::get_mut(&mut self.shared)
+    }
+
+    /// Gives the main thread every thread's counters.
+    fn register_counters(&mut self) {
+        let mut counters = vec![ThreadCounters::of(&self.main)];
+        self.pool
+            .for_each_state(|state| counters.push(ThreadCounters::of(&state.worker)));
+        if let Some(manager) = self.main.manager.as_mut() {
+            manager.threads = PoolCounters::new(counters);
+        }
+    }
+
     pub fn configure(&mut self, options: &EngineOptions, hash: HashRequest) {
         self.configure_with(options, hash, SyzygyPathRequest::NotSent);
     }
 
-    /// Applies the options the search reads: the table's size and, in a
-    /// traced build, the trace file. Threads and tablebases are not yet
-    /// read: the search runs one thread without tables.
+    /// Applies the options the search reads: the threads, large pages, the
+    /// table's size, the tablebases and, in a traced build, the trace file.
     pub(crate) fn configure_with(
         &mut self,
         options: &EngineOptions,
         hash: HashRequest,
-        _syzygy_path: SyzygyPathRequest,
+        syzygy_path: SyzygyPathRequest,
     ) {
+        // The large-pages option decides each big table's backing when it
+        // is allocated, so a change allocates them all again, as a change
+        // of threads does.
+        let backing_changed = options.large_pages != self.large_pages;
+        if backing_changed {
+            crate::large_pages::set_enabled(options.large_pages);
+            self.large_pages = options.large_pages;
+        }
+        if backing_changed || options.threads.max(1) != self.threads {
+            self.set_threads(options.threads.max(1));
+        }
+
         if hash == HashRequest::Sent && options.hash_mb != self.hash_mb {
-            if self.tt.resize(options.hash_mb, 1).is_ok() {
-                self.hash_mb = options.hash_mb;
+            let threads = self.threads;
+            let wanted = options.hash_mb;
+            let in_use = self.hash_mb;
+            let resized = self.shared_mut().map(|state| {
+                if state.tt.resize(wanted, threads).is_ok() {
+                    true
+                } else {
+                    let _ = state.tt.resize(in_use, threads);
+                    false
+                }
+            });
+            if resized == Some(true) {
+                self.hash_mb = wanted;
             } else {
                 self.notice(format_args!(
-                    "Unable to allocate Hash value {}; keeping {} MiB.",
-                    options.hash_mb, self.hash_mb
+                    "Unable to allocate Hash value {wanted}; keeping {in_use} MiB."
                 ));
-                let _ = self.tt.resize(self.hash_mb, 1);
             }
         }
+
+        if syzygy_path == SyzygyPathRequest::Sent || options.syzygy.path != self.last_syzygy_path {
+            let old_path = crate::syzygy::current_path();
+            let largest = crate::syzygy::initialize(&options.syzygy.path);
+            self.last_syzygy_path.clone_from(&options.syzygy.path);
+            if old_path != options.syzygy.path && !options.syzygy.path.is_empty() {
+                if largest == 0 {
+                    self.notice(format_args!("SyzygyPath loaded no usable tablebases."));
+                } else {
+                    let (wdl, dtz) = crate::syzygy::tablebase_file_counts(&options.syzygy.path);
+                    self.notice(format_args!(
+                        "Found {wdl} WDL and {dtz} DTZ tablebase files (up to {largest}-man)."
+                    ));
+                }
+            }
+        }
+
+        if backing_changed {
+            self.notice(format_args!(
+                "Large pages: {}",
+                crate::large_pages::large_pages()
+            ));
+        }
+
         #[cfg(feature = "search-trace")]
         if options.trace_file != self.trace_path {
             self.trace_path.clone_from(&options.trace_file);
-            self.worker.trace = None;
+            self.main.trace = None;
             if !self.trace_path.is_empty() {
                 match std::fs::OpenOptions::new()
                     .create(true)
@@ -93,7 +251,7 @@ impl Searcher {
                     .open(&self.trace_path)
                 {
                     Ok(file) => {
-                        self.worker.trace = Some(std::io::BufWriter::with_capacity(1 << 20, file));
+                        self.main.trace = Some(std::io::BufWriter::with_capacity(1 << 20, file));
                     }
                     Err(err) => self.notice(format_args!("Cannot open TraceFile: {err}")),
                 }
@@ -101,147 +259,239 @@ impl Searcher {
         }
     }
 
-    pub(crate) fn clear_hash(&mut self) {
-        self.tt.clear(1);
+    /// `setoption name Threads`: every thread built again, the shared
+    /// histories sized for the new count rounded up to a power of two, the
+    /// table allocated again, and all of it cleared (`ThreadPool::set`,
+    /// `Engine::resize_threads`).
+    fn set_threads(&mut self, requested: usize) {
+        self.pool.set(0);
+        let mut threads = requested;
+        let helpers = self.pool.set(threads);
+        if helpers + 1 < threads {
+            self.notice(format_args!(
+                "Unable to create helper search thread {}; using {} search threads.",
+                helpers + 1,
+                helpers + 1
+            ));
+            threads = helpers + 1;
+            self.pool.set(threads);
+        }
+        self.threads = threads;
+
+        #[cfg(feature = "search-trace")]
+        let trace = self.main.trace.take();
+        self.main = Worker::new(0, 0, threads, true);
+        #[cfg(feature = "search-trace")]
+        {
+            self.main.trace = trace;
+        }
+
+        let hash_mb = self.hash_mb;
+        let resized = self.shared_mut().map(|state| {
+            state.histories = SharedHistories::new(next_power_of_two(threads));
+            state.tt.resize(hash_mb, threads).is_ok()
+        });
+        if resized != Some(true) {
+            self.notice(format_args!(
+                "Unable to allocate Hash value {hash_mb}; keeping 1 MiB."
+            ));
+            self.hash_mb = 1;
+            if let Some(state) = self.shared_mut() {
+                let _ = state.tt.resize(1, threads);
+            }
+        }
+
+        self.register_counters();
+        self.clear_threads();
     }
 
-    /// `ucinewgame`: the table, every history and the main thread's
-    /// memory of the last search, cleared.
-    pub fn new_game(&mut self) {
-        self.tt.clear(1);
-        self.worker.clear(&self.shared);
-        if let Some(manager) = self.worker.manager.as_mut() {
+    pub(crate) fn clear_hash(&mut self) {
+        self.shared.tt.clear(self.threads);
+    }
+
+    /// Every thread's histories cleared, each thread its own and its share
+    /// of the shared ones, in parallel; then the main thread's memory of
+    /// the last search (`ThreadPool::clear`).
+    fn clear_threads(&mut self) {
+        let shared = Arc::clone(&self.shared);
+        self.pool.run_on_helpers(|_| {
+            let shared = Arc::clone(&shared);
+            Box::new(move |state: &mut ThreadState| state.worker.clear(&shared.histories))
+        });
+        self.main.clear(&shared.histories);
+        drop(shared);
+        self.pool.wait_for_search_finished();
+        if let Some(manager) = self.main.manager.as_mut() {
             manager.clear();
         }
     }
 
-    pub fn hashfull(&self) -> usize {
-        crate::infra::to_usize(self.tt.hashfull(0))
+    /// `ucinewgame`: the table, every history and the main thread's memory
+    /// of the last search, cleared (`Engine::search_clear`).
+    pub fn new_game(&mut self) {
+        self.pool.wait_for_search_finished();
+        self.shared.tt.clear(self.threads);
+        self.clear_threads();
     }
 
-    /// One search of `root` to the options' limits; `poll` is asked every
-    /// few hundred nodes whether the engine wants it stopped.
-    pub fn search(
-        &mut self,
-        root: Board,
-        options: &SearchOptions,
-        emit_info: bool,
-        mut poll: impl FnMut() -> SearchEvent,
-    ) -> SearchResult {
-        let start = now();
-        let started = std::time::Instant::now();
-        let request = &options.limits;
-        let us = root.side_to_move();
+    pub fn hashfull(&self) -> usize {
+        crate::infra::to_usize(self.shared.tt.hashfull(0))
+    }
 
-        let mut limits = LimitsType {
-            start_time: start,
+    /// The search's limits from the shell's request.
+    fn limits(options: &SearchOptions) -> LimitsType {
+        let request = &options.limits;
+        let ms = |t: usize| i64::try_from(t).unwrap_or(i64::MAX);
+        LimitsType {
+            start_time: start_time(request.issued),
             depth: request
                 .depth
                 .map_or(0, |d| i32::try_from(d).unwrap_or(MAX_PLY)),
             mate: request.mate.map_or(0, |m| i32::try_from(m).unwrap_or(0)),
             nodes: request.nodes,
-            movetime: i64::try_from(request.move_time).unwrap_or(i64::MAX),
+            movetime: ms(request.move_time),
             movestogo: i32::try_from(request.movestogo).unwrap_or(0),
             infinite: i32::from(request.infinite),
             ponder_mode: request.ponder,
             searchmoves: request.search_moves.clone(),
+            time: [
+                request.white_time.map_or(0, ms),
+                request.black_time.map_or(0, ms),
+            ],
+            inc: [ms(request.white_increment), ms(request.black_increment)],
             ..LimitsType::default()
-        };
-        let clock = |t: Option<usize>| t.map_or(0, |t| i64::try_from(t).unwrap_or(i64::MAX));
-        limits.time = [clock(request.white_time), clock(request.black_time)];
-        limits.inc = [
-            i64::try_from(request.white_increment).unwrap_or(0),
-            i64::try_from(request.black_increment).unwrap_or(0),
-        ];
+        }
+    }
 
-        // Each go starts these afresh (`ThreadPool::start_thinking`).
-        self.signals.stop.store(false, Ordering::Relaxed);
-        self.signals.increase_depth.store(true, Ordering::Relaxed);
-        let worker = &mut self.worker;
-        worker.nodes.store(0, Ordering::Relaxed);
-        worker.tb_hits.store(0, Ordering::Relaxed);
-        worker.best_move_changes.store(0, Ordering::Relaxed);
-        worker.nmp_min_ply = 0;
-        worker.root_depth = 0;
-        worker.multi_pv = options.engine.multi_pv.max(1);
-        worker.hce_scale = super::params::P.hce_scale();
+    /// One search of `root` to the options' limits; `poll` is asked every
+    /// few hundred nodes for the engine's commands.
+    pub fn search(
+        &mut self,
+        root: Board,
+        options: &SearchOptions,
+        emit_info: bool,
+        poll: impl FnMut() -> SearchEvent,
+    ) -> SearchResult {
+        self.run(root, options, emit_info, poll).0
+    }
 
-        let mut pos = Position::new(root);
-        pos.board_mut().reserve_history(MAX_PLY as usize + 16);
-        let mut legal = crate::board::MoveList::new();
+    /// [`Self::search`], with the best move's score as the search found it.
+    fn run(
+        &mut self,
+        root: Board,
+        options: &SearchOptions,
+        emit_info: bool,
+        mut poll: impl FnMut() -> SearchEvent,
+    ) -> (SearchResult, Value) {
+        let started = std::time::Instant::now();
+        let limits = Self::limits(options);
+        let engine = &options.engine;
+        let tb_options = TbOptions::of(&engine.syzygy);
+        let shared = Arc::clone(&self.shared);
+
+        // `ThreadPool::start_thinking`.
+        shared.signals.stop.store(false, Ordering::Relaxed);
+        shared.signals.increase_depth.store(true, Ordering::Relaxed);
+
+        let mut pos = root_position(root.clone());
+        let mut legal = MoveList::new();
         pos.generate_all(&mut legal);
-        worker.root_moves.clear();
-        for &m in legal.iter() {
-            if limits.searchmoves.is_empty()
-                || limits
-                    .searchmoves
-                    .iter()
-                    .any(|requested| requested.names(m))
-            {
-                worker.root_moves.push(RootMove::new(m));
+        let mut root_moves: Vec<RootMove> = Vec::new();
+        for requested in &limits.searchmoves {
+            if let Some(&m) = legal.iter().find(|&&m| requested.names(m)) {
+                root_moves.push(RootMove::new(m));
             }
         }
-
-        if let Some(manager) = worker.manager.as_mut() {
-            manager.ponder.store(request.ponder, Ordering::Relaxed);
-            manager.stop_on_ponderhit = false;
-            manager.time_options = TimeOptions {
-                nodestime: 0,
-                move_overhead: options.engine.move_overhead as i64,
-                ponder: options.engine.ponder,
-            };
-            let game_ply = 2 * i32::from(pos.board().fullmove().saturating_sub(1))
-                + i32::from(us == Color::Black);
-            let time_options = manager.time_options;
-            manager.tm.init(
-                &mut limits,
-                us,
-                game_ply,
-                &time_options,
-                &mut manager.original_time_adjust,
-            );
+        if root_moves.is_empty() {
+            root_moves.extend(legal.iter().map(|&m| RootMove::new(m)));
         }
-        worker.limits = limits;
+        let tb_config = rank_root_moves(&tb_options, &mut pos, &mut root_moves, false, &|| false);
+
+        let setup = Arc::new(Setup {
+            board: root,
+            limits,
+            root_moves: root_moves
+                .iter()
+                .map(|rm| (rm.pv[0], rm.tb_rank, rm.tb_score))
+                .collect(),
+            tb_config,
+            multi_pv: engine.multi_pv.max(1),
+            hce_scale: super::params::P.hce_scale(),
+        });
+        self.pool.run_on_helpers(|_| {
+            let setup = Arc::clone(&setup);
+            Box::new(move |state: &mut ThreadState| {
+                setup.apply(&mut state.worker);
+                state.pos = Some(root_position(setup.board.clone()));
+            })
+        });
+        setup.apply(&mut self.main);
+        if let Some(manager) = self.main.manager.as_mut() {
+            manager.stop_on_ponderhit = false;
+            manager
+                .ponder
+                .store(setup.limits.ponder_mode, Ordering::Relaxed);
+            manager.time_options = TimeOptions {
+                nodestime: engine_nodestime(engine),
+                #[expect(
+                    clippy::cast_possible_truncation,
+                    reason = "Move Overhead lies in 0..=5000 ms; its fraction is dropped"
+                )]
+                move_overhead: engine.move_overhead as i64,
+                ponder: engine.ponder,
+            };
+            manager.output = OutputOptions {
+                show_wdl: engine.show_wdl,
+                tb: tb_options,
+            };
+        }
+        drop(setup);
+        self.pool.wait_for_search_finished();
 
         let mut exit = SearchExit::Stop;
         let mut ponderhit = false;
-        let mut stop_poll = || match poll() {
-            SearchEvent::None => false,
-            SearchEvent::Stop => true,
-            SearchEvent::Quit => {
-                exit = SearchExit::Quit;
-                true
+        let mut events = || {
+            let event = poll();
+            match event {
+                SearchEvent::Quit => exit = SearchExit::Quit,
+                SearchEvent::PonderHit => ponderhit = true,
+                SearchEvent::None | SearchEvent::Stop => {}
             }
-            SearchEvent::PonderHit => {
-                ponderhit = true;
-                false
-            }
+            event
         };
         let sink: Option<&dyn InfoSink> = emit_info.then_some(&*self.sink);
         let mut search = Search::new(
-            &mut self.worker,
-            &self.tt,
-            &self.shared,
-            &self.signals,
-            &mut stop_poll,
+            &mut self.main,
+            &shared.tt,
+            &shared.histories,
+            &shared.signals,
+            &mut events,
             sink,
         );
-        let outcome = search.start_searching(&mut pos);
+        let outcome = search.start_searching(&mut pos, &self.pool, &shared);
         drop(search);
+        drop(shared);
 
-        SearchResult {
-            bestmove: outcome.best_move,
-            pondermove: outcome.ponder_move,
-            score: outcome.score,
-            depth: crate::infra::to_usize(outcome.depth),
-            pv: outcome.pv,
-            seldepth: crate::infra::to_usize(outcome.sel_depth),
-            nodes: self.worker.nodes(),
-            tb_hits: self.worker.tb_hits.load(Ordering::Relaxed),
-            elapsed_ms: started.elapsed().as_millis(),
-            exit,
-            ponderhit,
-        }
+        let (nodes, tb_hits) = self.main.manager.as_ref().map_or((0, 0), |manager| {
+            (manager.threads.nodes_searched(), manager.threads.tb_hits())
+        });
+        let hce_scale = self.main.hce_scale;
+        (
+            SearchResult {
+                bestmove: outcome.best_move,
+                pondermove: outcome.ponder_move,
+                score: shell_score(outcome.score, hce_scale),
+                depth: crate::infra::to_usize(outcome.depth),
+                pv: outcome.pv,
+                seldepth: crate::infra::to_usize(outcome.sel_depth),
+                nodes,
+                tb_hits,
+                elapsed_ms: started.elapsed().as_millis(),
+                exit,
+                ponderhit,
+            },
+            outcome.score,
+        )
     }
 
     /// `nodes_at_depth <depth> <fen-file>`: each position searched to
@@ -272,7 +522,7 @@ impl Searcher {
                 }
             };
             #[cfg(feature = "search-trace")]
-            if let Some(out) = self.worker.trace.as_mut() {
+            if let Some(out) = self.main.trace.as_mut() {
                 use std::io::Write;
                 let _ = writeln!(out, "P {index} {fen}");
             }
@@ -282,17 +532,18 @@ impl Searcher {
             };
             options.engine = engine.clone();
             options.limits.depth = Some(depth);
-            let result = self.search(board, &options, false, || SearchEvent::None);
+            let (result, score) = self.run(board, &options, false, || SearchEvent::None);
             total += result.nodes;
-            crate::uci_println!(
-                "{index} {} {} {}",
-                result.nodes,
-                result.bestmove,
-                result.score
-            );
+            crate::uci_println!("{index} {} {} {}", result.nodes, result.bestmove, score);
             index += 1;
         }
         crate::uci_println!("nodes_at_depth positions {index} total {total} filtered 0");
         crate::infra::flush_stdout();
     }
+}
+
+/// `nodestime`: nodes per millisecond for nodes-as-time play, 0 for the
+/// clock.
+fn engine_nodestime(engine: &EngineOptions) -> i64 {
+    i64::try_from(engine.nodestime).unwrap_or(0)
 }

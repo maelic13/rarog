@@ -2,7 +2,8 @@
 //! owns, its root moves and counters, and the stack of plies; and the
 //! structures the search shares with the engine and the other threads.
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::board::Move;
 use crate::eval::Evaluator;
@@ -11,9 +12,11 @@ use super::history::{
     ButterflyHistory, CapturePieceToHistory, ContinuationCorrectionHistory, LowPlyHistory,
     PieceToHistory, SharedHistories, TTMoveHistory, UINT_16_HISTORY_SIZE, zeroed_table,
 };
+pub use super::manager::SearchManager;
 use super::params::P;
 use super::position::NO_PIECE;
-use super::timeman::{LimitsType, TimeManagement, TimeOptions};
+use super::threads::Counter;
+use super::timeman::LimitsType;
 use super::types::{Depth, MAX_MOVES, MAX_PLY, VALUE_INFINITE, VALUE_NONE, Value};
 
 /// Plies below the root the stack keeps: the continuation updates of the
@@ -235,49 +238,6 @@ impl Default for Signals {
     }
 }
 
-/// The main thread's state: the clock and what one search tells the next.
-pub struct SearchManager {
-    pub tm: TimeManagement,
-    pub time_options: TimeOptions,
-    pub original_time_adjust: f64,
-    pub calls_cnt: i32,
-    pub ponder: AtomicBool,
-    pub iter_value: [Value; 4],
-    pub previous_time_reduction: f64,
-    pub best_previous_score: Value,
-    pub best_previous_average_score: Value,
-    pub stop_on_ponderhit: bool,
-}
-
-impl Default for SearchManager {
-    fn default() -> Self {
-        Self {
-            tm: TimeManagement::default(),
-            time_options: TimeOptions::default(),
-            original_time_adjust: -1.0,
-            calls_cnt: 0,
-            ponder: AtomicBool::new(false),
-            iter_value: [0; 4],
-            previous_time_reduction: 0.85,
-            best_previous_score: VALUE_INFINITE,
-            best_previous_average_score: VALUE_INFINITE,
-            stop_on_ponderhit: false,
-        }
-    }
-}
-
-impl SearchManager {
-    /// The state a new game starts from (`ThreadPool::clear`).
-    pub fn clear(&mut self) {
-        self.calls_cnt = 0;
-        self.best_previous_score = VALUE_INFINITE;
-        self.best_previous_average_score = VALUE_INFINITE;
-        self.previous_time_reduction = 0.85;
-        self.original_time_adjust = -1.0;
-        self.tm.clear();
-    }
-}
-
 /// Tablebase settings of one search. Without tables every field is zero
 /// and the search never probes.
 #[derive(Copy, Clone, Debug, Default)]
@@ -301,9 +261,11 @@ pub struct Worker {
     pub limits: LimitsType,
     pub pv_idx: usize,
     pub pv_last: usize,
-    pub nodes: AtomicU64,
-    pub tb_hits: AtomicU64,
-    pub best_move_changes: AtomicU64,
+    /// The thread's counters, which the main thread adds up: read and
+    /// written through the pointer, no reference count touched per node.
+    pub nodes: Arc<Counter>,
+    pub tb_hits: Arc<Counter>,
+    pub best_move_changes: Arc<Counter>,
     pub sel_depth: i32,
     pub nmp_min_ply: i32,
     pub root_moves: Vec<RootMove>,
@@ -346,9 +308,9 @@ impl Worker {
             limits: LimitsType::default(),
             pv_idx: 0,
             pv_last: 0,
-            nodes: AtomicU64::new(0),
-            tb_hits: AtomicU64::new(0),
-            best_move_changes: AtomicU64::new(0),
+            nodes: Arc::default(),
+            tb_hits: Arc::default(),
+            best_move_changes: Arc::default(),
             sel_depth: 0,
             nmp_min_ply: 0,
             root_moves: Vec::new(),
