@@ -35,7 +35,7 @@ pub struct ExtMove {
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 enum Stage {
     Tt,
-    InitFirstStage,
+    InitFirst,
     GoodCapture,
     GoodQuiet,
     BadMoves,
@@ -133,7 +133,7 @@ impl<'h> MovePicker<'h> {
         let stage = if !ttm.is_null() && pos.legal(ttm) {
             Stage::Tt
         } else {
-            Stage::InitFirstStage
+            Stage::InitFirst
         };
         Self {
             tt_move: ttm,
@@ -163,7 +163,7 @@ impl<'h> MovePicker<'h> {
         let stage = if !ttm.is_null() && pos.capture_stage(ttm) && pos.legal(ttm) {
             Stage::Tt
         } else {
-            Stage::InitFirstStage
+            Stage::InitFirst
         };
         Self {
             tt_move: ttm,
@@ -217,8 +217,9 @@ impl<'h> MovePicker<'h> {
             None
         };
         let ch = &self.continuation_history;
-        let lph = if kind == GenType::Quiets && (self.ply as usize) < LOW_PLY_HISTORY_SIZE {
-            Some(&t.low_ply_history[self.ply as usize])
+        let ply = crate::infra::to_usize(self.ply);
+        let lph = if kind == GenType::Quiets && ply < LOW_PLY_HISTORY_SIZE {
+            Some(&t.low_ply_history[ply])
         } else {
             None
         };
@@ -299,10 +300,10 @@ impl<'h> MovePicker<'h> {
         loop {
             match self.stage {
                 Stage::Tt => {
-                    self.stage = Stage::InitFirstStage;
+                    self.stage = Stage::InitFirst;
                     return self.tt_move;
                 }
-                Stage::InitFirstStage => {
+                Stage::InitFirst => {
                     self.cur = 0;
                     self.end_bad_moves = 0;
                     self.end_cur = if self.first_stage == Stage::Evasion {

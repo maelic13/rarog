@@ -474,6 +474,13 @@ impl Searcher {
         }
     }
 
+    #[cfg_attr(
+        feature = "next-search",
+        expect(
+            dead_code,
+            reason = "the next-search engine clears the rebuilt search's table"
+        )
+    )]
     pub(crate) fn clear_hash(&mut self) {
         self.shared.tt.clear();
     }

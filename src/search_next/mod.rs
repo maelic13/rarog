@@ -2,14 +2,12 @@
 //! until it replaces it. Each module transliterates its donor file: same
 //! names in Rust case, same arguments, same arithmetic.
 
-// Only the `next-search` build calls these modules; without it, and in
-// tests, part of them is unused, which depends on the configuration.
-#![cfg_attr(
-    not(feature = "next-search"),
-    allow(
-        dead_code,
-        reason = "only the next-search build calls the rebuilt search"
-    )
+// Only the `next-search` build calls these modules, and even it reads only
+// the one-thread search: the clock, the thread pool and the tablebase layer
+// built on top read the rest. What is unused depends on the configuration.
+#![allow(
+    dead_code,
+    reason = "the clock, thread and tablebase layer that reads the rest is built on top"
 )]
 
 pub mod driver;
@@ -24,4 +22,8 @@ pub mod tt;
 pub mod types;
 pub mod worker;
 
+#[cfg(test)]
+mod tests;
+
+#[cfg(feature = "next-search")]
 pub use driver::Searcher;

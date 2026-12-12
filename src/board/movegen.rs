@@ -26,7 +26,7 @@ use crate::infra;
 // has a caller outside the tests (the donor legality test).
 #[cfg_attr(
     not(any(test, feature = "next-search")),
-    allow(dead_code, reason = "only the next-search build calls every generator")
+    expect(dead_code, reason = "only the next-search build calls every generator")
 )]
 pub(crate) mod sf_order;
 

@@ -4,8 +4,14 @@ use crate::search_next::worker::reductions_table;
 
 /// C++'s `int(i64(x) * u64(n) / 256)`, computed as the donor's machine does:
 /// unsigned 64-bit wrap-around, unsigned division, truncation to 32 bits.
+#[expect(
+    clippy::cast_sign_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    reason = "the C++ conversions under test"
+)]
 fn cpp_count_scaled(bonus: i32, n: u64) -> i32 {
-    let product = (bonus as i64 as u64).wrapping_mul(n);
+    let product = (i64::from(bonus) as u64).wrapping_mul(n);
     (product / 256) as u32 as i32
 }
 
@@ -14,7 +20,7 @@ fn count_scaled_bonus_floors_as_the_unsigned_arithmetic_does() {
     for bonus in [-3000, -1379, -257, -256, -255, -1, 0, 1, 255, 1379, 3000] {
         for n in 0..=64 {
             assert_eq!(
-                count_scaled_bonus(bonus, n as i64),
+                count_scaled_bonus(bonus, i64::try_from(n).unwrap()),
                 cpp_count_scaled(bonus, n),
                 "bonus {bonus} n {n}"
             );
@@ -26,6 +32,12 @@ fn count_scaled_bonus_floors_as_the_unsigned_arithmetic_does() {
 
 /// C++'s `Value((value * w + avg * (Scale - w)) / Scale)` with `w`, `Scale`
 /// unsigned 64-bit.
+#[expect(
+    clippy::cast_sign_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    reason = "the C++ conversions under test"
+)]
 fn cpp_weighted(new: i64, old: i64, w: u64, scale: u64) -> i32 {
     let sum = (new as u64)
         .wrapping_mul(w)
@@ -59,7 +71,7 @@ fn root_averages_floor_as_the_unsigned_arithmetic_does() {
         ] {
             for w in 12..=24 {
                 assert_eq!(
-                    weighted_average(new, old, w as i64, 32),
+                    weighted_average(new, old, i64::try_from(w).unwrap(), 32),
                     cpp_weighted(new, old, w, 32),
                     "new {new} old {old} w {w}"
                 );

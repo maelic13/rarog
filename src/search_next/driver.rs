@@ -19,6 +19,18 @@ use super::tt::TranspositionTable;
 use super::types::MAX_PLY;
 use super::worker::{RootMove, Signals, Worker};
 
+/// `Move Overhead` in whole milliseconds, as Stockfish's integer option
+/// holds it; the option is at most 5000.
+fn move_overhead_ms(ms: f64) -> i64 {
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "a value the option holds to 0..=5000, truncated as C++ converts it"
+    )]
+    {
+        ms as i64
+    }
+}
+
 pub struct Searcher {
     worker: Worker,
     tt: TranspositionTable,
@@ -188,7 +200,7 @@ impl Searcher {
             manager.stop_on_ponderhit = false;
             manager.time_options = TimeOptions {
                 nodestime: 0,
-                move_overhead: options.engine.move_overhead as i64,
+                move_overhead: move_overhead_ms(options.engine.move_overhead),
                 ponder: options.engine.ponder,
             };
             let game_ply = 2 * i32::from(pos.board().fullmove().saturating_sub(1))
@@ -219,16 +231,15 @@ impl Searcher {
             }
         };
         let sink: Option<&dyn InfoSink> = emit_info.then_some(&*self.sink);
-        let mut search = Search::new(
+        let outcome = Search::new(
             &mut self.worker,
             &self.tt,
             &self.shared,
             &self.signals,
             &mut stop_poll,
             sink,
-        );
-        let outcome = search.start_searching(&mut pos);
-        drop(search);
+        )
+        .start_searching(&mut pos);
 
         SearchResult {
             bestmove: outcome.best_move,
