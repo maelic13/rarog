@@ -33,16 +33,16 @@ pub(super) const ALIGN_LOG2: u32 = 6;
 
 /// The engine's hot path, which must be aligned whatever else is not.
 const HOT_FUNCTIONS: [&str; 10] = [
-    "negamax",
-    "quiescence",
-    "search_root",
-    "pick_next",
-    "make_move",
+    "search_node",
+    "qsearch_node",
+    "iterative_deepening",
+    "next_move",
+    "make_move_with_check",
     "unmake_move",
-    "is_legal",
-    "see_ge",
+    "legal",
+    "donor_see_ge",
     "evaluate",
-    "see",
+    "see_ge",
 ];
 
 /// Code sections a tier object may leave below the line: the odd cold
@@ -815,7 +815,7 @@ Sections [
 Sections [
   Section {
     Index: 7
-    Name: .text._RNvNtCs1_5rarog6search7negamax (512)
+    Name: .text._RNvNtCs1_5rarog6search11search_node (512)
     Type: SHT_PROGBITS (0x1)
     Flags [ (0x6)
       SHF_ALLOC (0x2)
@@ -863,7 +863,7 @@ Sections [
         assert_eq!((verdict.code, verdict.below), (2, 1));
         assert!(verdict.hot_below.is_empty());
         // The same section holding the search is refused.
-        let hot = "[ 8](sec  4)(fl 0x00)(ty  20)(scl   3) (nx 0) 0x00000000 _RNvNtCs1_5rarog6search7negamax\n";
+        let hot = "[ 8](sec  4)(fl 0x00)(ty  20)(scl   3) (nx 0) 0x00000000 _RNvNtCs1_5rarog6search11search_node\n";
         assert_eq!(judge_alignment(&coff, hot).hot_below.len(), 1);
         // ELF names a function's section after it.
         let elf = parse_sections(ELF_SECTIONS);

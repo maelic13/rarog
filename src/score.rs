@@ -7,10 +7,6 @@ use crate::infra;
 
 /// A mate on the board: a line that mates at ply `p` scores `MATE_SCORE - p`.
 pub const MATE_SCORE: i32 = 32_000;
-/// A window's open end, above every score a search returns.
-pub(crate) const INF_SCORE: i32 = 32_001;
-/// No score: an empty table slot, or an evaluation not taken.
-pub(crate) const VALUE_NONE: i32 = 32_002;
 
 /// The deepest ply a line reaches: from iteration 16 the
 /// line bound's eight times the depth passes a 128-ply cap, and long
@@ -43,22 +39,4 @@ pub(crate) const TB_VALUE: i32 = MATE_BOUND - 1;
 #[inline(always)]
 pub(crate) fn mate_in(ply: usize) -> i32 {
     MATE_SCORE - infra::to_i32(ply)
-}
-
-/// A score at or beyond the tablebase win band.
-#[inline(always)]
-pub(crate) const fn is_win(score: i32) -> bool {
-    score >= TB_WIN_SCORE
-}
-
-/// A score at or beyond the tablebase loss band.
-#[inline(always)]
-pub(crate) const fn is_loss(score: i32) -> bool {
-    score <= -TB_WIN_SCORE
-}
-
-/// A won or lost score: a mate or a tablebase result, either side.
-#[inline(always)]
-pub(crate) const fn is_decisive(score: i32) -> bool {
-    is_win(score) || is_loss(score)
 }

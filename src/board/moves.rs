@@ -79,12 +79,6 @@ impl<T: Copy, const N: usize> FixedList<T, N> {
         unsafe { slice::from_raw_parts(self.items.as_ptr().cast::<T>(), self.len) }
     }
 
-    #[inline(always)]
-    pub(crate) fn as_mut_slice(&mut self) -> &mut [T] {
-        // SAFETY: only the initialized prefix below `len` is exposed.
-        unsafe { slice::from_raw_parts_mut(self.items.as_mut_ptr().cast::<T>(), self.len) }
-    }
-
     /// Keep the items `keep` accepts, in their order, without allocating.
     pub fn retain(&mut self, mut keep: impl FnMut(T) -> bool) {
         let mut kept = 0;
@@ -264,8 +258,7 @@ impl Move {
     }
 
     /// A capture or any promotion: the board's own split of the moves, which
-    /// only tests read. The search reads the kernel's partition instead
-    /// (`is_quiet_move`), in which a rook, bishop or knight push is quiet.
+    /// only tests read. The search reads Stockfish's partition instead.
     #[inline(always)]
     pub fn is_noisy(self) -> bool {
         self.is_capture() || self.is_promo()

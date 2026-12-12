@@ -68,12 +68,6 @@ pub(super) fn probe(
     table[slot]
 }
 
-/// The specialised value function of the position's material, if it has
-/// one.
-pub(super) fn ending_of(board: &Board, p: &ClassicalParams) -> Option<Ending> {
-    value_function(&counts(board), p)
-}
-
 /// A material's own value function, or mating material against a bare king.
 fn value_function(counts: &Counts, p: &ClassicalParams) -> Option<Ending> {
     exact_ending(counts).or_else(|| {

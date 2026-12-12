@@ -2,8 +2,6 @@
 //! tablebase bands, with Stockfish's constants and helpers. The board's own
 //! types (`Color`, `Piece`, `Square`, `Move`) come from `crate::board`.
 
-use crate::board::Piece;
-
 /// A search value. Values the search produces stay in
 /// `(-VALUE_NONE, VALUE_NONE]`.
 pub type Value = i32;
@@ -145,13 +143,6 @@ pub const PIECE_VALUE: [Value; PIECE_NB] = [
     VALUE_ZERO,
     VALUE_ZERO,
 ];
-
-/// [`PIECE_VALUE`] for a piece of the board's type, whose colour does not
-/// change it.
-#[inline(always)]
-pub const fn piece_value(piece: Piece) -> Value {
-    PIECE_VALUE[piece as usize + 1]
-}
 
 // The depth stored with a transposition entry. A regular search stores its
 // depth; quiescence stores `DEPTH_QS`, below every regular depth; an entry

@@ -253,8 +253,7 @@ fn rule50_quiet_position_at_clock_100_is_a_draw() {
     let _g = serial();
     let r = search("7k/8/5K2/8/8/8/8/6Q1 b - - 100 1", Some(4), 0);
     // Stockfish scores a draw a unit either side of zero by the node count.
-    let spread = if cfg!(feature = "next-search") { 1 } else { 0 };
-    assert!(r.score.abs() <= spread, "{}", summary(&r));
+    assert!(r.score.abs() <= DRAW_SPREAD, "{}", summary(&r));
 }
 
 // --------------------------------------------- packaged FEN legality ----

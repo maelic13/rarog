@@ -301,13 +301,12 @@ fn no_mate_in_one_is_missed() {
     assert!(mates >= 5, "only {mates} positions offer a mate in one");
 }
 
-/// Of the 123 positions here where some move allows a mate in one and some
-/// does not, the search allows `Qg2#` after `Nxg4` in one
-/// (`5r2/2p2k1p/2p4r/3P4/4p1b1/1Q2NqPp/PP3P1K/R4R2 w`) at every depth to 7:
-/// once late-move pruning or futility fires, its picker skips every quiet
-/// left, the quiet mating check among them.
+/// Where some move allows a mate in one and some does not, the search plays
+/// one that does not: a picker that skips every quiet left once late-move
+/// pruning or futility fires must still find the quiet move that stops the
+/// mate (`5r2/2p2k1p/2p4r/3P4/4p1b1/1Q2NqPp/PP3P1K/R4R2 w`, `Qg2#` after
+/// `Nxg4`).
 #[test]
-#[ignore = "the kernel's quiet skip drops direct checks; keeping them is a form not yet tried on the kernel"]
 fn no_mate_in_one_is_allowed() {
     let mut avoidable = 0;
     for (position, result) in searched_tactics(3) {

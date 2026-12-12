@@ -1,10 +1,8 @@
-//! The engine's handle on the rebuilt search: the threads, the tables they
-//! share, and the commands the engine sends them (`go`, `ucinewgame`, the
-//! options, `bench`'s searches and the diagnostic `nodes_at_depth`).
-//! Stockfish's `Engine` and `ThreadPool::start_thinking`.
-//!
-//! It answers with the shell's own result type, so the engine switches
-//! between the two searches in one place.
+//! The engine's handle on the search: the threads, the tables they share,
+//! and the commands the engine sends them (`go`, `ucinewgame`, the options,
+//! `bench`'s searches and the diagnostic `nodes_at_depth`). Stockfish's
+//! `Engine` and `ThreadPool::start_thinking`, answering with the shell's own
+//! result type.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -405,7 +403,12 @@ impl Searcher {
         emit_info: bool,
         poll: impl FnMut() -> SearchEvent,
     ) -> SearchResult {
-        self.run(root, options, emit_info, poll).0
+        // The diagnostic counters cover one search, every thread's share:
+        // zeroed before the helpers start, dumped after they are joined.
+        crate::diag::reset();
+        let result = self.run(root, options, emit_info, poll).0;
+        crate::diag::dump();
+        result
     }
 
     /// [`Self::search`], with the best move's score as the search found it.
@@ -571,13 +574,7 @@ impl Searcher {
 }
 
 /// `nodestime`: nodes per millisecond for nodes-as-time play, 0 for the
-/// clock. Only the `next-search` build has the option.
-#[cfg(feature = "next-search")]
+/// clock.
 fn engine_nodestime(engine: &EngineOptions) -> i64 {
     i64::try_from(engine.nodestime).unwrap_or(0)
-}
-
-#[cfg(not(feature = "next-search"))]
-fn engine_nodestime(_engine: &EngineOptions) -> i64 {
-    0
 }

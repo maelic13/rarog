@@ -55,16 +55,10 @@ pub mod large_pages;
 pub(crate) mod physical_memory;
 pub mod score;
 pub mod search;
-mod search_next;
-/// The search the engine plays with: the rebuilt one in the `next-search`
-/// build, so a test of the engine's search reads the one the build ships.
-#[cfg(not(feature = "next-search"))]
+/// The search the engine plays with.
 pub use search::Searcher;
-#[cfg(feature = "next-search")]
-pub use search_next::Searcher;
 pub mod syzygy;
 pub mod tools;
-pub mod tt;
 pub mod uci;
 #[cfg(all(
     unix,

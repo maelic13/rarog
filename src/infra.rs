@@ -143,69 +143,10 @@ impl SmallInt for u8 {
     }
 }
 
-/// Narrows an `i32` to `i16`, saturating at the bounds.
-///
-/// Used in hot places (history updates, TT score and static-eval packing).
-/// Expressed with `try_from` so there is **no cast at all** — the saturation
-/// is explicit and the compiler still emits the same compare-and-select.
-#[inline(always)]
-pub(crate) fn saturating_i16(value: i32) -> i16 {
-    i16::try_from(value).unwrap_or(if value < 0 { i16::MIN } else { i16::MAX })
-}
-
-/// Narrows an `i32` to `i8`, saturating at `lo`/`i8::MAX`.
-///
-/// Used for TT depth packing, where `-1` is the meaningful floor.
-#[inline(always)]
-pub(crate) fn saturating_i8(value: i32, lo: i8) -> i8 {
-    i8::try_from(value)
-        .unwrap_or(if value < 0 { lo } else { i8::MAX })
-        .max(lo)
-}
-
 pub fn capitalize_first_letter(input: &str) -> String {
     let mut chars = input.chars();
     match chars.next() {
         Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
         None => String::new(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{saturating_i8, saturating_i16};
-
-    #[test]
-    fn saturating_i16_matches_clamp_then_truncate() {
-        // The clamp-then-truncate idiom, checked across the boundaries and beyond.
-        for v in [
-            0,
-            1,
-            -1,
-            i32::from(i16::MAX),
-            i32::from(i16::MIN),
-            i32::from(i16::MAX) + 1,
-            i32::from(i16::MIN) - 1,
-            i32::MAX,
-            i32::MIN,
-            100_000,
-            -100_000,
-        ] {
-            let expected = v.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16;
-            assert_eq!(saturating_i16(v), expected, "value {v}");
-        }
-    }
-
-    #[test]
-    fn saturating_i8_respects_floor_and_ceiling() {
-        assert_eq!(saturating_i8(5, -1), 5);
-        assert_eq!(saturating_i8(-1, -1), -1);
-        assert_eq!(
-            saturating_i8(-50, -1),
-            -1,
-            "below the floor saturates to it"
-        );
-        assert_eq!(saturating_i8(i32::MAX, -1), i8::MAX);
-        assert_eq!(saturating_i8(i32::from(i8::MAX), -1), i8::MAX);
     }
 }

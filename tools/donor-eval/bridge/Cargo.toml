@@ -27,8 +27,6 @@ clock0 = []
 # evaluations compared is printed at the end (../README.md, The port's
 # parity table).
 port-check = ["clock0"]
-# The kernel's rate probes, for diagnosis only (never in a read's binary).
-probes = ["rarog/probes"]
 
 [dependencies]
 rarog = { path = "../../..", features = ["donor-eval"] }

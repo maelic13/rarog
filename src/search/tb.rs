@@ -1,326 +1,535 @@
-//! The tablebase at the root and below it: the root ranking, the line a
-//! decided root extends, and the probes' scores and bounds.
+//! Tablebases in the search, through Rarog's Syzygy layer: Stockfish's
+//! ranking of the root moves (`rank_root_moves`, by DTZ and failing that
+//! by WDL), the WDL probe inside the tree, and the walk that extends a
+//! tablebase variation for display (`syzygy_extend_pv`).
 
-use super::*;
+use std::sync::atomic::Ordering;
 
-impl Searcher {
-    /// Before `bestmove`: when the reported line's displayed score is a
-    /// tablebase result, extend it through the tables, take the ponder move
-    /// from it and print it. Under a clock the line gets its share of the
-    /// box, and nothing when the clock is too short to risk a table read.
-    pub(super) fn finish_tb_line(
-        &mut self,
-        result: &mut SearchResult,
-        lines: usize,
-        emit_info: bool,
-    ) {
-        let Some(root) = self.td.tb_root_board.take() else {
-            return;
-        };
-        let Some(&first) = result.pv.first() else {
-            return;
-        };
-        let shown = self.displayed_score(Some(&first), result.score);
-        if !is_tb_band(shown) {
-            return;
-        }
-        let deadline = match self.cfg.limits.tb_extension(self.elapsed_ms()) {
-            TbExtension::Skip => return,
-            TbExtension::Unbounded => None,
-            TbExtension::Boxed(box_ms) => {
-                let per_line = box_ms / f64::from(u32::try_from(lines).unwrap_or(u32::MAX));
-                Some(Instant::now() + Duration::from_secs_f64(per_line / 1000.0))
-            }
-        };
-        let searched = result.pv.clone();
-        let (shown, ran_out) = self.extend_tb_line(&root, &mut result.pv, shown, deadline);
-        if result.pv.len() > 1 {
-            result.pondermove = result.pv[1];
-        }
-        if emit_info {
-            // Without a clock the last iteration already printed this line
-            // extended; under a clock it is printed once here.
-            if result.pv != searched && deadline.is_some() {
-                self.send_shown_info_line(
-                    result.depth.max(1),
-                    result.seldepth,
-                    shown,
-                    RootBound::Exact,
-                    &result.pv,
-                );
-            }
-            if ran_out {
-                self.notice(format_args!(
-                    "Syzygy based PV extension requires more time, increase Move Overhead as needed."
-                ));
-            }
-        }
-    }
+use crate::board::{Move, MoveList};
+use crate::search::options::SyzygyOptions;
+use crate::syzygy::{self, Wdl};
 
-    /// Extend `pv` through the tables. First keep the searched moves while
-    /// each keeps the best rank and no arbiter's draw or repetition appears;
-    /// then follow the tables to mate, wins ordered by distance and ties
-    /// broken toward the opponent's fewest replies (a capture reply counts a
-    /// hundred). Returns the score to show, 0 if the line ends in a draw, and
-    /// whether `deadline` cut it short.
-    pub(super) fn extend_tb_line(
-        &self,
-        root: &Board,
-        pv: &mut Vec<Move>,
-        shown: i32,
-        deadline: Option<Instant>,
-    ) -> (i32, bool) {
-        let out_of_time = || deadline.is_some_and(|deadline| Instant::now() >= deadline);
-        let Some(&first) = pv.first() else {
-            return (shown, false);
-        };
-        if out_of_time() {
-            return (shown, true);
-        }
-        let rule50 = self.shared.syzygy.fifty_move_rule;
-        let mut board = root.clone();
-        board.make_move(first);
-        let mut kept = 1;
-        while kept < pv.len() {
-            let Some(mv) = board.legal_move(pv[kept]) else {
-                break;
-            };
-            if let Some(ranking) = syzygy::rank_root_moves(
-                &board,
-                syzygy::RootRankOptions {
-                    use_rule50: rule50,
-                    rank_dtz: false,
-                    max_pieces: self.tb_probe_limit(),
-                },
-            ) {
-                let best = ranking.moves[0].rank;
-                if ranking
-                    .moves
-                    .iter()
-                    .find(|ranked| ranked.mv == mv)
-                    .map(|ranked| ranked.rank)
-                    != Some(best)
-                {
-                    break;
-                }
-                board.make_move(mv);
-                if board.is_arbiter_draw(rule50) || board.has_repeated_position() {
-                    board.unmake_move(mv);
-                    break;
-                }
-                kept += 1;
-                if out_of_time() {
-                    break;
-                }
-            } else {
-                // Outside the tables the searched move stands.
-                board.make_move(mv);
-                kept += 1;
-            }
-        }
-        pv.truncate(kept);
-        while pv.len() < 4 * MAX_PLY && !board.is_arbiter_draw(rule50) && !out_of_time() {
-            let Some(ranking) = syzygy::rank_root_moves(
-                &board,
-                syzygy::RootRankOptions {
-                    use_rule50: rule50,
-                    rank_dtz: true,
-                    max_pieces: self.tb_probe_limit(),
-                },
-            ) else {
-                break;
-            };
-            if !ranking.dtz {
-                break;
-            }
-            let best = ranking.moves[0].rank;
-            let mut chosen: Option<(i32, Move)> = None;
-            for ranked in ranking
-                .moves
-                .iter()
-                .take_while(|ranked| ranked.rank == best)
-            {
-                board.make_move(ranked.mv);
-                let replies: i32 = board
-                    .generate_legal_movelist()
-                    .iter()
-                    .map(|reply| if reply.is_capture() { 100 } else { 1 })
-                    .sum();
-                board.unmake_move(ranked.mv);
-                if chosen.is_none_or(|(fewest, _)| replies < fewest) {
-                    chosen = Some((replies, ranked.mv));
-                }
-            }
-            let Some((_, mv)) = chosen else {
-                break;
-            };
-            board.make_move(mv);
-            pv.push(mv);
-        }
-        let shown = if board.is_arbiter_draw(rule50) {
-            0
-        } else {
-            shown
-        };
-        (shown, out_of_time())
-    }
+use super::position::Position;
+use super::search::{NON_PV, Search};
+use super::timeman::LimitsType;
+use super::tt::TTWriter;
+use super::types::{
+    Bound, Depth, MAX_PLY, PAWN_VALUE, VALUE_DRAW, VALUE_INFINITE, VALUE_MATE, VALUE_NONE,
+    VALUE_TB, Value, is_mate, is_mated, value_to_tt,
+};
+use super::worker::{RootMove, TbConfig};
 
-    /// The root set the tables allow: every candidate of the best rank, in
-    /// the candidates' order, or `None` when the tables do not rank this root.
-    /// The whole group stays, so the search chooses among result-equal moves;
-    /// a move the tables prefer is not a forced move.
-    pub(super) fn syzygy_root_moves(
-        &mut self,
-        board: &Board,
-        candidates: &[Move],
-    ) -> Option<Vec<Move>> {
-        if !self.can_probe_syzygy_root(board)
-            || board.can_declare_draw()
-            || self.cfg.limits.nodes > 0
-        {
-            return None;
-        }
-        let ranking = syzygy::rank_root_moves(
-            board,
-            syzygy::RootRankOptions {
-                use_rule50: self.shared.syzygy.fifty_move_rule,
-                rank_dtz: false,
-                max_pieces: self.tb_probe_limit(),
-            },
-        )?;
-        self.record_tb_hit();
-        let rank_of = |mv: Move| {
-            ranking
-                .moves
-                .iter()
-                .find(|ranked| ranked.mv == mv)
-                .map(|ranked| ranked.rank)
-        };
-        let best_rank = candidates.iter().filter_map(|&mv| rank_of(mv)).max()?;
-        let root_moves: Vec<Move> = candidates
-            .iter()
-            .copied()
-            .filter(|&mv| rank_of(mv) == Some(best_rank))
-            .collect();
-        let use_rule50 = self.shared.syzygy.fifty_move_rule;
-        self.td.tb_root_scores.clear();
-        self.td
-            .tb_root_scores
-            .extend(ranking.moves.iter().map(|ranked| {
-                (
-                    ranked.mv,
-                    syzygy::display_score(ranked.rank, ranking.dtz, use_rule50),
-                )
-            }));
-        self.apply_tb_root(TbRootDecision {
-            ranked_from: candidates.len(),
-            search_probes_off: ranking.dtz || best_rank <= 0,
-        });
-        // DTZ has decided the result, and the search only chooses among
-        // result-equal moves, so it may not run past the soft budget: a won
-        // ending's fail-high cascade otherwise runs to the hard limit (30 s of
-        // a 60 s clock measured on a rook ending).
-        if ranking.dtz && self.cfg.limits.optimum_ms.is_finite() {
-            self.cfg.limits.maximum_ms = self.cfg.limits.optimum_ms;
-        }
-        Some(root_moves)
-    }
+/// The tablebase options the search reads.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TbOptions {
+    /// `Syzygy50MoveRule`.
+    pub use_rule50: bool,
+    /// `SyzygyProbeDepth`.
+    pub probe_depth: Depth,
+    /// `SyzygyProbeLimit`.
+    pub probe_limit: i32,
+}
 
-    /// Adopt the root's tablebase decision; every thread of the search calls
-    /// it with the main thread's decision after its own reset.
-    pub(super) fn apply_tb_root(&mut self, decision: TbRootDecision) {
-        self.shared.syzygy.root = decision;
-        if decision.search_probes_off {
-            self.shared.syzygy.largest = 0;
-        }
-    }
-
-    /// The tables' display score for a root move where it replaces the
-    /// search's: at a tablebase root, unless the search proved a mate.
-    pub(super) fn tb_root_score(&self, root_move: Option<&Move>, score: i32) -> Option<i32> {
-        if score.abs() >= MATE_BOUND {
-            return None;
-        }
-        root_move
-            .and_then(|mv| {
-                self.td
-                    .tb_root_scores
-                    .iter()
-                    .find(|(tb_move, _)| tb_move == mv)
-            })
-            .map(|&(_, display)| display)
-    }
-
-    fn syzygy_wdl_score(
-        &mut self,
-        board: &Board,
-        depth: i32,
-        ply: usize,
-        excluded: Move,
-    ) -> Option<i32> {
-        if ply == 0 || !excluded.is_null() || !self.can_probe_syzygy(board, depth) {
-            return None;
-        }
-        let probed = syzygy::probe_wdl(board, self.shared.syzygy.fifty_move_rule);
-        // The read may have been cold: the main thread checks the GUI and the
-        // clock at the next node, whatever it returned.
-        if self.td.thread_id == 0 {
-            self.td.poll_next_node = true;
-        }
-        let wdl = probed?;
-        self.record_tb_hit();
-        Some(self.score_from_syzygy_wdl(wdl, ply))
-    }
-
-    /// The in-search probe as a bound: a tablebase win is a lower bound and a
-    /// loss an upper bound, since the search may find a faster mate or a
-    /// slower loss than the tables' distance; a draw, cursed and blessed
-    /// results included under the rule-50 option, is exact.
-    pub(super) fn syzygy_wdl_bound(
-        &mut self,
-        board: &Board,
-        depth: i32,
-        ply: usize,
-        excluded: Move,
-    ) -> Option<(i32, crate::tt::Bound)> {
-        let score = self.syzygy_wdl_score(board, depth, ply, excluded)?;
-        let bound = match score.signum() {
-            1 => crate::tt::Bound::Lower,
-            -1 => crate::tt::Bound::Upper,
-            _ => crate::tt::Bound::Exact,
-        };
-        Some((score, bound))
-    }
-
-    /// Loaded table size capped by `SyzygyProbeLimit`: the cardinality the
-    /// root and PV extension may read, independent of `shared.syzygy.largest`,
-    /// which `apply_tb_root` zeroes to stop in-search probes at a DTZ root.
-    pub(super) fn tb_probe_limit(&self) -> usize {
-        syzygy::largest().min(self.shared.syzygy.probe_limit)
-    }
-
-    fn can_probe_syzygy(&self, board: &Board, depth: i32) -> bool {
-        let pieces = board.occupied_count() as usize;
-        self.shared.syzygy.largest > 0
-            && pieces <= self.shared.syzygy.largest
-            && (pieces < self.shared.syzygy.largest || depth >= self.shared.syzygy.probe_depth)
-            && board.castling().0 == 0
-    }
-
-    fn can_probe_syzygy_root(&self, board: &Board) -> bool {
-        let limit = self.tb_probe_limit();
-        limit > 0 && board.castling().0 == 0 && board.occupied_count() as usize <= limit
-    }
-
-    fn score_from_syzygy_wdl(&self, wdl: Wdl, ply: usize) -> i32 {
-        match wdl {
-            Wdl::Win => TB_VALUE - infra::to_i32(ply),
-            Wdl::CursedWin if !self.shared.syzygy.fifty_move_rule => TB_VALUE - infra::to_i32(ply),
-            Wdl::Loss => -TB_VALUE + infra::to_i32(ply),
-            Wdl::BlessedLoss if !self.shared.syzygy.fifty_move_rule => {
-                -TB_VALUE + infra::to_i32(ply)
-            }
-            Wdl::BlessedLoss | Wdl::Draw | Wdl::CursedWin => 0,
+impl TbOptions {
+    pub fn of(options: &SyzygyOptions) -> Self {
+        Self {
+            use_rule50: options.fifty_move_rule,
+            probe_depth: options.probe_depth,
+            probe_limit: i32::try_from(options.probe_limit).unwrap_or(i32::MAX),
         }
     }
 }
+
+/// Twice the largest DTZ the tables hold: the root ranking's scale.
+const MAX_DTZ: i32 = 1 << 18;
+
+/// A WDL result as Stockfish numbers it, from -2 (loss) to 2 (win).
+fn wdl_score(wdl: Wdl) -> i32 {
+    match wdl {
+        Wdl::Loss => -2,
+        Wdl::BlessedLoss => -1,
+        Wdl::Draw => 0,
+        Wdl::CursedWin => 1,
+        Wdl::Win => 2,
+    }
+}
+
+/// The value a root move's WDL shows: `WDL_to_value`.
+const WDL_TO_VALUE: [Value; 5] = [
+    -VALUE_MATE + MAX_PLY + 1,
+    VALUE_DRAW - 2,
+    VALUE_DRAW,
+    VALUE_DRAW + 2,
+    VALUE_MATE - MAX_PLY - 1,
+];
+
+fn piece_count(pos: &Position) -> i32 {
+    crate::infra::to_i32(pos.occupied().count())
+}
+
+fn can_castle(pos: &Position) -> bool {
+    pos.board().castling().0 != 0
+}
+
+/// Makes `m` on `pos` with its check status.
+fn do_move(pos: &mut Position, m: Move) {
+    let gives_check = pos.gives_check(m);
+    pos.do_move(m, gives_check);
+}
+
+/// Ranks the root moves by DTZ: Stockfish's `root_probe`. False when a
+/// probe fails or `time_abort` says so.
+fn root_probe(
+    pos: &mut Position,
+    root_moves: &mut [RootMove],
+    rule50: bool,
+    rank_dtz: bool,
+    time_abort: &dyn Fn() -> bool,
+) -> bool {
+    let Some(dtzs) = syzygy::root_move_dtz(pos.board()) else {
+        return false;
+    };
+
+    // Obtain 50-move counter for the root position
+    let cnt50 = pos.rule50_count();
+
+    // Check whether a position was repeated since the last zeroing move.
+    let rep = pos.board().has_repetition_since_zeroing();
+
+    let bound = if rule50 { MAX_DTZ / 2 - 100 } else { 1 };
+
+    // Probe and rank each move
+    for m in root_moves.iter_mut() {
+        let mv = m.pv[0];
+        let Some(&(_, table_dtz)) = dtzs.iter().find(|(probed, _)| *probed == mv) else {
+            return false;
+        };
+        do_move(pos, mv);
+
+        // A move into a draw by repetition or the 50-move rule has dtz zero;
+        // a zeroing move's distance is the table's.
+        let dtz = if pos.rule50_count() != 0
+            && ((rule50 && pos.is_draw(1)) || pos.board().donor_is_repetition(1))
+        {
+            0
+        } else {
+            table_dtz
+        };
+
+        pos.undo_move(mv);
+
+        if time_abort() {
+            return false;
+        }
+
+        // Better moves are ranked higher. Certain wins are ranked equally.
+        // Losing moves are ranked equally unless a 50-move draw is in sight.
+        let r = if dtz > 0 {
+            if dtz + cnt50 <= 99 && !rep {
+                MAX_DTZ - if rank_dtz { dtz } else { 0 }
+            } else {
+                MAX_DTZ / 2 - (dtz + cnt50)
+            }
+        } else if dtz < 0 {
+            if -dtz * 2 + cnt50 < 100 {
+                -MAX_DTZ - if rank_dtz { dtz } else { 0 }
+            } else {
+                -MAX_DTZ / 2 + (-dtz + cnt50)
+            }
+        } else {
+            0
+        };
+        m.tb_rank = r;
+
+        // Determine the score to be displayed for this move. Assign at least
+        // 1 cp to cursed wins and let it grow to 49 cp as the positions gets
+        // closer to a real win.
+        m.tb_score = if r >= bound {
+            VALUE_MATE - MAX_PLY - 1
+        } else if r > 0 {
+            (3.max(r - (MAX_DTZ / 2 - 200)) * PAWN_VALUE) / 200
+        } else if r == 0 {
+            VALUE_DRAW
+        } else if r > -bound {
+            ((-3).min(r + (MAX_DTZ / 2 - 200)) * PAWN_VALUE) / 200
+        } else {
+            -VALUE_MATE + MAX_PLY + 1
+        };
+    }
+
+    true
+}
+
+/// Ranks the root moves by WDL, when DTZ tables are missing: Stockfish's
+/// `root_probe_wdl`.
+fn root_probe_wdl(pos: &mut Position, root_moves: &mut [RootMove], rule50: bool) -> bool {
+    const WDL_TO_RANK: [i32; 5] = [-MAX_DTZ, -MAX_DTZ + 101, 0, MAX_DTZ - 101, MAX_DTZ];
+
+    for m in root_moves.iter_mut() {
+        let mv = m.pv[0];
+        do_move(pos, mv);
+        let wdl = if pos.is_draw(1) {
+            Some(0)
+        } else {
+            syzygy::probe_wdl(pos.board(), false).map(|w| -wdl_score(w))
+        };
+        pos.undo_move(mv);
+
+        let Some(mut wdl) = wdl else {
+            return false;
+        };
+
+        let slot = |wdl: i32| usize::try_from(wdl + 2).unwrap_or(2);
+        m.tb_rank = WDL_TO_RANK[slot(wdl)];
+
+        if !rule50 {
+            wdl = wdl.signum() * 2;
+        }
+        m.tb_score = WDL_TO_VALUE[slot(wdl)];
+    }
+
+    true
+}
+
+/// Stockfish's `Tablebases::rank_root_moves`: with the root in the tables,
+/// the root moves ranked best first, stably, and the in-search probes
+/// switched off when DTZ ranked them or the root is not won.
+pub fn rank_root_moves(
+    options: &TbOptions,
+    pos: &mut Position,
+    root_moves: &mut [RootMove],
+    rank_dtz: bool,
+    time_abort: &dyn Fn() -> bool,
+) -> TbConfig {
+    let mut config = TbConfig::default();
+
+    if root_moves.is_empty() {
+        return config;
+    }
+
+    config.root_in_tb = false;
+    config.use_rule50 = options.use_rule50;
+    config.probe_depth = options.probe_depth;
+    config.cardinality = options.probe_limit;
+
+    let mut dtz_available = true;
+
+    // Tables with fewer pieces than SyzygyProbeLimit are searched with
+    // probeDepth == DEPTH_ZERO
+    let max_cardinality = i32::try_from(syzygy::largest()).unwrap_or(0);
+    if config.cardinality > max_cardinality {
+        config.cardinality = max_cardinality;
+        config.probe_depth = 0;
+    }
+
+    if config.cardinality >= piece_count(pos) && !can_castle(pos) {
+        // Use DTZ to rank the moves if checkmate is the only zeroing move
+        let rank_dtz = rank_dtz || pos.board().dtz_is_dtm();
+
+        // Rank moves using DTZ tables, bail out if time_abort flags zeitnot
+        config.root_in_tb = root_probe(pos, root_moves, options.use_rule50, rank_dtz, time_abort);
+
+        if !config.root_in_tb && !time_abort() {
+            // DTZ tables are missing; try to rank moves using WDL tables
+            dtz_available = false;
+            config.root_in_tb = root_probe_wdl(pos, root_moves, options.use_rule50);
+        }
+    }
+
+    if config.root_in_tb {
+        // Sort moves according to TB rank
+        root_moves.sort_by_key(|m| std::cmp::Reverse(m.tb_rank));
+
+        // Probe during search only if DTZ is not available and we are winning
+        if dtz_available || root_moves[0].tb_score <= VALUE_DRAW {
+            config.cardinality = 0;
+        }
+    } else {
+        // Clean up if root_probe() and root_probe_wdl() have failed
+        for m in root_moves.iter_mut() {
+            m.tb_rank = 0;
+        }
+    }
+
+    config
+}
+
+/// What the in-search probe decided.
+pub enum TbProbe {
+    /// The node's value: the probe's result cuts.
+    Cutoff(Value),
+    /// The search goes on, its bounds perhaps narrowed.
+    Continue,
+}
+
+impl Search<'_> {
+    /// The MultiPV lines searched so far at a root in the tables: ordered
+    /// by the tables' rank, and among equal ranks by score. A proven mate
+    /// or mated-in score lifts or sinks its line's rank to the best or
+    /// worst of the lines, so mate scores stay in order.
+    pub(super) fn sort_tb_lines(&mut self, pv_idx: usize, multi_pv: usize) {
+        let root_moves = &mut self.w.root_moves;
+        if !root_moves[pv_idx].is_inexact() {
+            let searched = &root_moves[pv_idx];
+            // Stockfish asserts that a proven score agrees with the tables;
+            // a line a stop reached before its first move was scored still
+            // holds -VALUE_INFINITE, which proves nothing, so it is left out.
+            debug_assert!(
+                searched.score == -VALUE_INFINITE
+                    || !((searched.tb_rank >= 0 && is_mated(searched.score))
+                        || (searched.tb_rank <= 0 && is_mate(searched.score)))
+            );
+            if searched.tb_rank > 0 && is_mate(searched.score) {
+                root_moves[pv_idx].tb_rank = root_moves[pv_idx].tb_rank.max(root_moves[0].tb_rank);
+            } else if searched.tb_rank < 0 && is_mated(searched.score) {
+                for i in 0..multi_pv {
+                    root_moves[pv_idx].tb_rank =
+                        root_moves[pv_idx].tb_rank.min(root_moves[i].tb_rank);
+                }
+            }
+        }
+        root_moves[..=pv_idx].sort_by(|a, b| {
+            if a.tb_rank != b.tb_rank {
+                b.tb_rank.cmp(&a.tb_rank)
+            } else if a.sorts_before(b) {
+                std::cmp::Ordering::Less
+            } else if b.sorts_before(a) {
+                std::cmp::Ordering::Greater
+            } else {
+                std::cmp::Ordering::Equal
+            }
+        });
+    }
+
+    /// Step 7 of the search: the WDL probe of a node inside the tables.
+    /// A result that is exact or cuts is stored and returned; at a PV node
+    /// a win raises `best_value` and `alpha`, a loss lowers `max_value`.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the node's bounds, as the donor's step reads and writes them"
+    )]
+    pub(super) fn probe_tb<const NT: u8>(
+        &mut self,
+        pos: &Position,
+        ss: usize,
+        depth: Depth,
+        alpha: &mut Value,
+        beta: Value,
+        best_value: &mut Value,
+        max_value: &mut Value,
+        pos_key: u64,
+        tt_writer: &TTWriter<'_>,
+    ) -> TbProbe {
+        let config = self.w.tb_config;
+        let pieces_count = piece_count(pos);
+
+        if !(pieces_count <= config.cardinality
+            && (pieces_count < config.cardinality || depth >= config.probe_depth)
+            && pos.rule50_count() == 0
+            && !can_castle(pos))
+        {
+            return TbProbe::Continue;
+        }
+
+        let wdl = syzygy::probe_wdl(pos.board(), false);
+
+        // Force check of time on the next occasion
+        if let Some(manager) = self.w.manager.as_mut() {
+            manager.calls_cnt = 0;
+        }
+
+        let Some(wdl) = wdl else {
+            return TbProbe::Continue;
+        };
+        let wdl = wdl_score(wdl);
+
+        let hits = self.w.tb_hits.load(Ordering::Relaxed);
+        self.w.tb_hits.store(hits + 1, Ordering::Relaxed);
+
+        let draw_score = i32::from(config.use_rule50);
+        let ply = self.st[ss].ply;
+        let tb_value = VALUE_TB - ply;
+
+        // Use the range VALUE_TB to VALUE_TB_WIN_IN_MAX_PLY to score
+        let (value, b) = if wdl < -draw_score {
+            (-tb_value, Bound::Upper)
+        } else if wdl > draw_score {
+            (tb_value, Bound::Lower)
+        } else {
+            (VALUE_DRAW + 2 * wdl * draw_score, Bound::Exact)
+        };
+
+        if b == Bound::Exact
+            || (if b == Bound::Lower {
+                value >= beta
+            } else {
+                value <= *alpha
+            })
+        {
+            tt_writer.write(
+                pos_key,
+                value_to_tt(value, ply),
+                self.st[ss].tt_pv,
+                b,
+                (MAX_PLY - 1).min(depth + 6),
+                Move::NULL,
+                VALUE_NONE,
+                self.tt.generation(),
+            );
+            return TbProbe::Cutoff(value);
+        }
+
+        if NT != NON_PV {
+            if b == Bound::Lower {
+                *best_value = value;
+                *alpha = (*alpha).max(*best_value);
+            } else {
+                *max_value = value;
+            }
+        }
+        TbProbe::Continue
+    }
+}
+
+/// Keeps a tablebase score's variation for as long as the tables confirm
+/// it, then extends it to mate by the tables' best moves: Stockfish's
+/// `syzygy_extend_pv`, for display only. `v` becomes a draw if the walk
+/// ends in one. Bounded by `Move Overhead` when the clock runs. Returns
+/// whether the walk ran out of time.
+pub fn syzygy_extend_pv(
+    options: &TbOptions,
+    move_overhead: i64,
+    limits: &LimitsType,
+    root: &Position,
+    root_move: &mut RootMove,
+    v: &mut Value,
+    multi_pv: usize,
+) -> bool {
+    let t_start = std::time::Instant::now();
+    let rule50 = options.use_rule50;
+
+    // Do not use more than moveOverhead / 2 ms, if time management is active.
+    // Under 'nodestime' the pos.do_move() calls come for free.
+    let time_abort = || -> bool {
+        limits.npmsec == 0
+            && limits.use_time_management()
+            && 2.0
+                * f64::from(u32::try_from(multi_pv).unwrap_or(u32::MAX))
+                * t_start.elapsed().as_secs_f64()
+                * 1000.0
+                >= f64::from(i32::try_from(move_overhead).unwrap_or(i32::MAX))
+    };
+
+    if time_abort() {
+        return true;
+    }
+
+    // Walk the PV on a copy that is never undone.
+    let mut board = root.board().clone();
+    board.reserve_history(4 * MAX_PLY as usize);
+    let mut pos = Position::new(board);
+
+    // Step 0, do the rootMove, no correction allowed, as needed for MultiPV in TB
+    do_move(&mut pos, root_move.pv[0]);
+    let mut ply: usize = 1;
+
+    let legal_root_moves = |pos: &Position| -> Vec<RootMove> {
+        let mut list = MoveList::new();
+        pos.generate_all(&mut list);
+        list.iter().map(|&m| RootMove::new(m)).collect()
+    };
+
+    // Step 1, walk the PV to the last position in TB with correct decisive score
+    while ply < root_move.pv.len() {
+        let pv_move = root_move.pv[ply];
+
+        let mut legal_moves = legal_root_moves(&pos);
+        let config = rank_root_moves(options, &mut pos, &mut legal_moves, false, &time_abort);
+        let Some(rm) = legal_moves.iter().find(|m| m.pv[0] == pv_move) else {
+            break;
+        };
+
+        if legal_moves[0].tb_rank != rm.tb_rank {
+            break;
+        }
+
+        ply += 1;
+
+        do_move(&mut pos, pv_move);
+
+        // Do not allow for repetitions or drawing moves along the PV in TB regime
+        let ply_i = crate::infra::to_i32(ply);
+        if config.root_in_tb
+            && ((rule50 && pos.is_draw(ply_i)) || pos.board().donor_is_repetition(ply_i))
+        {
+            pos.undo_move(pv_move);
+            ply -= 1;
+            break;
+        }
+
+        // Full PV shown will thus be validated and end in TB. If we cannot
+        // validate the full PV in time, we do not show it.
+        if config.root_in_tb && time_abort() {
+            break;
+        }
+    }
+
+    // Resize the PV to the correct part
+    root_move.pv.truncate(ply);
+
+    // Step 2, now extend the PV to mate, as if the user explored
+    // syzygy-tables.info using top ranked moves (minimal DTZ), which gives
+    // optimal mates only for simple endgames e.g. KRvK.
+    while !(rule50 && pos.is_draw(0)) {
+        if time_abort() {
+            break;
+        }
+
+        let mut legal_moves = legal_root_moves(&pos);
+        for rm in &mut legal_moves {
+            let m = rm.pv[0];
+            do_move(&mut pos, m);
+            // Give a score of each move to break DTZ ties restricting
+            // opponent mobility, but not giving the opponent a capture.
+            let mut replies = MoveList::new();
+            pos.generate_all(&mut replies);
+            for &reply in replies.iter() {
+                rm.tb_rank -= if pos.capture(reply) { 100 } else { 1 };
+            }
+            pos.undo_move(m);
+        }
+
+        // Mate found
+        if legal_moves.is_empty() {
+            break;
+        }
+
+        // Sort moves according to their above assigned rank. This will
+        // break ties for moves with equal DTZ in rank_root_moves.
+        legal_moves.sort_by_key(|m| std::cmp::Reverse(m.tb_rank));
+
+        // The winning side tries to minimize DTZ, the losing side maximizes it
+        let config = rank_root_moves(options, &mut pos, &mut legal_moves, true, &time_abort);
+
+        // If DTZ is not available we might not find a mate, so we bail out
+        if !config.root_in_tb || config.cardinality > 0 {
+            break;
+        }
+
+        let pv_move = legal_moves[0].pv[0];
+        root_move.pv.push(pv_move);
+        do_move(&mut pos, pv_move);
+    }
+
+    // A draw by the 50-move rule reached on the board with a non-optimal
+    // counter is shown as such.
+    if pos.is_draw(0) {
+        *v = VALUE_DRAW;
+    }
+
+    // Inform if we couldn't get a full extension in time
+    time_abort()
+}
+
+#[cfg(test)]
+mod tests;

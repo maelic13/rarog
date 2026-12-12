@@ -22,13 +22,9 @@ use rarog::board::Board;
 /// site: `assert_no_line_containing` (where a longer window is stricter), and
 /// the two ponderhit budgets that must stay below the ~1 s a restarted
 /// `movetime` clock would take, since that is the bug they exist to detect.
-/// The `tbhits` of a search whose KQvK root the tables ranked: the old
-/// search counts the ranking as one hit, Stockfish each of the 21 root moves.
-const KQVK_ROOT_TB_HITS: &str = if cfg!(feature = "next-search") {
-    " tbhits 21 "
-} else {
-    " tbhits 1 "
-};
+/// The `tbhits` of a search whose KQvK root the tables ranked: Stockfish
+/// counts each of the 21 root moves.
+const KQVK_ROOT_TB_HITS: &str = " tbhits 21 ";
 
 fn wait(secs: u64) -> Duration {
     let scale = if cfg!(debug_assertions) { 8 } else { 1 };

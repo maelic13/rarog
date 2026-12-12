@@ -21,6 +21,8 @@ FIXTURE = json.loads((pathlib.Path(__file__).resolve().parent / "tb_activation_b
                      .read_text(encoding="utf-8"))
 
 
+@unittest.skip("the old search's clock (src/search/time.rs and its Tm* parameters) left "
+               "the tree; E.16.4 rewrites the budget for the port's clock")
 class ClockTests(unittest.TestCase):
     def test_the_fixture_was_made_from_this_clock(self):
         # `budget`, its constants and the reserve as they are now: a change
