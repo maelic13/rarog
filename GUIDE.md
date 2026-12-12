@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.15.0** (`R3`): The inventories, the oracle and the registrations.
+**Now: E.15.2** (`I2`): The port.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -56,12 +56,32 @@ EBF 2.324.
         - [x] **E.4.4.1** The parity port, beside the present evaluation — DONE 2026-12-04
         - [x] **E.4.4.2** The switch: the kernel on the port — DONE 2026-12-04
         - [x] **E.4.4.3** Its cost and its tree — DONE 2026-12-04
-        - [ ] **E.4.4.4** The paired run, the sweep and the tune — **RESEARCH / R2**
+        - [x] **E.4.4.4** The paired run, the sweep and the tune — CLOSED 2026-12-12
         - [ ] **E.4.4.5** The gate — **RESEARCH / V**
+- [ ] **E.15** The search rebuilt whole in Stockfish master's form — **R3**
+    - [x] **E.15.0** The inventories, the oracle and the registrations — DONE 2026-12-12
+    - [x] **E.15.1** The board: Stockfish's emission order and the search's queries — DONE 2026-12-12
+    - [ ] **E.15.2** The port — **READY_FOR_IMPLEMENTATION / I2**
+    - [x] **E.15.3** Parity — DONE 2026-12-12
+    - [ ] **E.15.4** The old kernel removed — **READY_FOR_IMPLEMENTATION / I1**
+    - [ ] **E.15.5** The evaluation's scale into the new search — **RESEARCH / R2**
+    - [ ] **E.15.7** The node's cost: a tree-neutral pass proved by the oracle — **READY_FOR_IMPLEMENTATION / I2**
+    - [ ] **E.15.6** The unfitted read — **RESEARCH / V**
+- [ ] **E.16** What the old search guaranteed, owed again on the port — **R2**
+    - [ ] **E.16.1** The guards and behaviours not carried: one decision each — **RESEARCH / R2**
+    - [ ] **E.16.2** The clock at the rated controls — **RESEARCH / V**
+    - [ ] **E.16.3** Threads — **RESEARCH / V**
+    - [ ] **E.16.4** Tablebases — **RESEARCH / V**
+    - [ ] **E.16.5** Reporting — **RESEARCH / V**
+    - [ ] **E.16.6** The decided-ending stall and the bench — **RESEARCH / R2**
+    - [ ] **E.16.7** The node beside Stockfish 16 HCE's and the oracle's — **RESEARCH / R2**
+- [ ] **E.17** The margin fit: the evaluation-coupled constants fitted to Rarog's evaluation — **R2**
+    - [ ] **E.17.1** The surface and the sweep — **RESEARCH / R2**
+    - [ ] **E.17.2** The tune and its gate — **RESEARCH / V**
 - [ ] **E.6** The port's evaluation at the donor's cost: the node read against Stockfish 16's, then behaviour-neutral passes — **R2**
     - [ ] **E.6.1** The read and the card — **RESEARCH / R2**
     - [ ] **E.6.2** The passes — **RESEARCH / I2**
-- [ ] **E.7** The kernel's own mechanisms priced on the clock, under the rebuilt evaluation — **RESEARCH / R3**
+- [x] **E.7** The kernel's own mechanisms priced on the clock, under the rebuilt evaluation — CLOSED 2026-12-12
 - [ ] **E.8** The evaluation's structure beside the port's: endgame knowledge where the port loses, and the donor's later terms — **RESEARCH / R2**
 - [ ] **E.9** The evaluation fitted: static cycles on the port's own games, relational forms, then its constants and family scales by games — **R3**
     - [ ] **E.9.1** The fitting method: an admissible objective — **RESEARCH / R3**
@@ -72,7 +92,7 @@ EBF 2.324.
         - [ ] **E.9.4.2** The forms behind a switch — **RESEARCH / I2**
         - [ ] **E.9.4.3** The screen, the fit and the gate — **RESEARCH / V**
     - [ ] **E.9.5** The evaluation's constants fitted by games: one SPSA over what a static fit cannot reach — **RESEARCH / R2**
-- [ ] **E.10** The closing fit: the whole kernel on the final evaluation, one run and one gate — **RESEARCH / R2**
+- [ ] **E.10** The closing fit: the port's whole constant table on the final evaluation and node, one run a block — **RESEARCH / R2**
 - [ ] **E.11** The hand-crafted gate: above Stockfish 16's hand-crafted evaluation and first in the field — **V**
     - [ ] **E.11.1** The last meter, and what it opens — **RESEARCH / V**
     - [ ] **E.11.2** The gate — **RESEARCH / V**
@@ -81,16 +101,8 @@ EBF 2.324.
     - [ ] **E.12.2** The four-engine target gate: at least 50% against Critter 1.6a, Houdini 3, Rybka 4.1 and Fritz 16 at 1T and 4T; the binding arm is 1T — **RESEARCH / V**
     - [ ] **E.12.3** Release cut: the version, the `[Unreleased]` changelog reviewed and dated, suites, the release PR squash-merged, the `v` tag pushed on instruction through E.3.1's workflow — **RESEARCH / M**
     - [ ] **E.12.4** The rating lists asked to test the release — **RESEARCH / M**
-- [ ] **E.13** The proved-mate stop: whether the kernel still needs it — **RESEARCH / R2**
-- [ ] **E.14** The order equal scores fall in: the generator's emission order as the picker's tie-break — **RESEARCH / R2**
-- [ ] **E.15** The search rebuilt whole in Stockfish master's form — **R3**
-    - [ ] **E.15.0** The inventories, the oracle and the registrations — **RESEARCH / R3**
-    - [ ] **E.15.1** The board: Stockfish's emission order and the search's queries — **RESEARCH / I2**
-    - [ ] **E.15.2** The port — **RESEARCH / I2**
-    - [ ] **E.15.3** Parity — **RESEARCH / V**
-    - [ ] **E.15.4** The old kernel removed — **RESEARCH / I1**
-    - [ ] **E.15.5** The evaluation's scale into the new search — **RESEARCH / R2**
-    - [ ] **E.15.6** The unfitted read, and Phase E re-planned — **RESEARCH / V**
+- [x] **E.13** The proved-mate stop: whether the kernel still needs it — CLOSED 2026-12-12
+- [x] **E.14** The order equal scores fall in: the generator's emission order as the picker's tie-break — CLOSED 2026-12-12
 
 ## Phase F — NNUE (own data only)
 
