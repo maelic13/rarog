@@ -3,7 +3,6 @@
 //! reads them.
 
 use crate::board::{Board, UciMove};
-use crate::search::params::SearchParams;
 
 pub(crate) const MAX_THREADS: usize = 1024;
 /// Most principal variations `MultiPV` can ask for.
@@ -41,33 +40,12 @@ pub struct EngineOptions {
     /// Back the big tables with large pages where Windows grants them.
     pub large_pages: bool,
     pub syzygy: SyzygyOptions,
-    pub search_params: SearchParams,
-    /// The search's node count past which a failed root window prints its
-    /// bound line, `BOUND_LINES_FROM_NODES` by default. No UCI option sets
-    /// it: a caller that wants every bound line, as a test, sets 0.
-    pub bound_lines_from_nodes: u64,
-    /// The compact kernel's seeds, which only a tuning build can set.
-    #[cfg(feature = "tune")]
-    pub(crate) compact_seeds: super::compact::rules::Seeds,
-    /// Where the rebuilt search writes its trace (`TraceFile`); empty for
-    /// none.
+    /// Where the search writes its trace (`TraceFile`); empty for none.
     #[cfg(feature = "search-trace")]
     pub trace_file: String,
-}
-
-#[cfg(feature = "tune")]
-impl EngineOptions {
-    /// The compact kernel's seeds as tuning options, the fitted values as
-    /// defaults.
-    pub(crate) fn compact_seed_option_lines() -> Vec<String> {
-        super::compact::tune::uci_option_strings()
-    }
-
-    /// Sets a compact kernel seed by its option name; false when the name is
-    /// no tunable seed.
-    pub(crate) fn set_compact_seed(&mut self, name: &str, value: &str) -> bool {
-        super::compact::tune::set_uci_option(&mut self.compact_seeds, name, value)
-    }
+    /// Nodes per millisecond the clock counts in place of time
+    /// (`nodestime`); 0 plays on the clock.
+    pub nodestime: u64,
 }
 
 impl Default for EngineOptions {
@@ -81,20 +59,12 @@ impl Default for EngineOptions {
             show_wdl: false,
             large_pages: true,
             syzygy: SyzygyOptions::default(),
-            search_params: SearchParams::default(),
-            bound_lines_from_nodes: BOUND_LINES_FROM_NODES,
-            #[cfg(feature = "tune")]
-            compact_seeds: super::compact::rules::Seeds::FITTED,
             #[cfg(feature = "search-trace")]
             trace_file: String::new(),
+            nodestime: 0,
         }
     }
 }
-
-/// The search's node count below which a failed root window prints no bound
-/// line: the kernel's narrow windows fail often by design, and
-/// in a short search a line for each buries the exact ones.
-pub(crate) const BOUND_LINES_FROM_NODES: u64 = 10_000_000;
 
 #[derive(Clone, Default)]
 pub struct SearchLimits {
@@ -106,12 +76,9 @@ pub struct SearchLimits {
     pub white_increment: usize,
     pub black_time: Option<usize>,
     pub black_increment: usize,
-    /// Fixed-depth limit from `go depth N`. `None` = no depth limit (the
-    /// search runs to the internal MAX_DEPTH ceiling).
+    /// Fixed-depth limit from `go depth N`. `None` = no depth limit.
     pub depth: Option<u32>,
-    /// `go mate N`: the search ends once a completed iteration on any thread
-    /// proves a mate within N moves, for either side, and otherwise runs until
-    /// stopped. It is no depth limit, so the pool's vote still chooses.
+    /// `go mate N`: the search ends once it proves a mate within N moves.
     pub mate: Option<u32>,
     pub movestogo: usize,
     pub nodes: u64,

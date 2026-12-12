@@ -16,12 +16,13 @@
 //! clean `draw`/`win` verdict, so they are covered by the unit tests in
 //! `src/eval/endgame/mod.rs` (`recogniser_tests`) rather than here.
 
+use rarog::Searcher;
 use rarog::board::{Board, Color, Move, Piece};
 use rarog::eval::Evaluator;
 use rarog::infra::THREAD_STACK_SIZE;
 use rarog::score::MATE_SCORE;
+use rarog::search::SearchEvent;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, Searcher};
 
 const ENDGAMES_EPD: &str = include_str!("endgames.epd");
 

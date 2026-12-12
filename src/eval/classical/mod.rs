@@ -145,14 +145,6 @@ impl ClassicalEvaluator {
         self.material.fill(MaterialEntry::EMPTY);
     }
 
-    /// The tables allocated again, empty; the old ones are released first.
-    pub fn reallocate(&mut self) {
-        self.pawns = Vec::new();
-        self.material = Vec::new();
-        self.pawns = vec![PawnEntry::EMPTY; pawns::TABLE_SIZE];
-        self.material = vec![MaterialEntry::EMPTY; material::TABLE_SIZE];
-    }
-
     /// Sets the lazy exit's threshold; whether it changed, and with it the
     /// values of some positions.
     pub fn set_lazy_threshold(&mut self, threshold: i32) -> bool {
@@ -236,15 +228,6 @@ impl ClassicalEvaluator {
             path: EvalPath::Full,
         }
     }
-}
-
-/// Whether a specialised value function returns exactly 0 for the
-/// position: two knights against a bare king, a drawn king and pawn, a
-/// stalemated bare king. That value is a draw by knowledge, not an
-/// estimate. The compiled-in weights decide it, as no weight moves a draw.
-pub(crate) fn is_draw_verdict(board: &Board) -> bool {
-    let p = &ClassicalParams::DEFAULT;
-    material::ending_of(board, p).is_some_and(|ending| endgame::value(ending, board, p) == 0)
 }
 
 /// The families of terms the tune build scales, as `family_scale` indexes

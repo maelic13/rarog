@@ -4,13 +4,9 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 /// The fewest nodes a search makes before it reads a stop already queued:
-/// the current search polls every 512 nodes; the rebuilt one, as Stockfish,
-/// checks at its first node after a new game, whose poll counter is zero.
-const NODES_BEFORE_FIRST_POLL: u64 = if cfg!(feature = "next-search") {
-    1
-} else {
-    512
-};
+/// the search, as Stockfish, checks at its first node after a new game,
+/// whose poll counter is zero.
+const NODES_BEFORE_FIRST_POLL: u64 = 1;
 
 fn engine_fixture() -> (Engine, EngineCommandQueue, Arc<EngineControl>) {
     let commands = EngineCommandQueue::default();

@@ -147,9 +147,9 @@ games until the end destroys attribution and lets losing structures hide.
    seam must preserve the exact accepted fingerprint when disabled.
 5. **Explain** — use the frozen suite at fixed depth/nodes to compare nodes,
    qnodes, move source, cutoff index, TT use, reductions and re-searches,
-   pruning, extensions and aspiration against the oracle; on the compact
-   kernel these are its rate probes (`--features probes`,
-   `tools/oracle-hybrids/tree_stats.py`). Counters explain a
+   pruning, extensions and aspiration against the oracle; on the port
+   these are its diagnostic trace (`--features search-trace`, `TraceFile`)
+   and `nodes_at_depth`, compared with the oracle's. Counters explain a
    candidate; they cannot accept it. For extension/depth-authority changes,
    pair average depth at fixed nodes with the tactical suite at both fixed
    depth and equal node cost. Register floors and the treatment of disagreement
@@ -195,7 +195,11 @@ reference and donor: search, threading, time management, the network
 runtime and trainer pipeline, and how the engine behaves. It is read by area.
 **Stockfish 19** (tag `sf_19`) is the reference for everything that is not the
 classical evaluation, and the latest development tree, named by its date,
-where a question needs it. **Stockfish 11** is the
+where a question needs it. By the maintainer's direction of 2026-12-12 the
+search, the move picker, the histories, the transposition table, the time
+management and the threads are ported from the development tree at
+`feb944e2` (2026-12-08), its constants as seeds, and proved by node parity
+against it (PLAN E.15). **Stockfish 11** is the
 reference for the classical evaluation (tag `sf_11`; the king-safety and
 threat fixtures, and the forms fitted from them, follow `9587eeeb` of
 2020-07-30: `analysis/engine_review_2026-11-01.md`, EVAL-4), or a later
@@ -643,8 +647,8 @@ engine's own rate, and neither is measured).
 instrument: the `ablate` feature, `Searcher::ablated`, `AblationMask` and
 the ten guards. The protocol below stays as the recipe. To bring it back,
 restore those from `a0ddbbf` (the head before the removal): `Cargo.toml`'s
-`ablate` feature, `ablated()` in `src/search/mod.rs`, `ablation_mask` in
-`src/search/params.rs` and the guards in `src/search/node.rs`. Their bits
+`ablate` feature, `ablated()` in that tree's `search/mod.rs`, `ablation_mask`
+in its `search/params.rs` and the guards in its `search/node.rs`. Their bits
 are the core's, not the list below: 0 razoring, 1 reverse futility, 2 null
 move, 3 ProbCut, 4 IIR and hindsight reductions, 5 move-loop pruning, 6
 singular extensions, 7 late-move reductions. The oracle's side was the tag

@@ -24,31 +24,17 @@ resolver = "3"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [features]
-# Exposes all SearchParams as UCI spin options for SPSA tuning via weather-factory.
-# Production builds must NOT use this feature — it pollutes the UCI option list shown
-# to GUIs. Only used when running tools/spsa_configs/ tuning workflows.
-# Build: cargo xtask build --arch pext --pgo (+ add --features tune to the xtask or
-# pass CARGO_ENCODED_RUSTFLAGS directly if needed).
+# Exposes every constant of the search's parameter table (src/search/params.rs)
+# as a UCI spin option, for tuning. Production builds must NOT use this feature:
+# it pollutes the UCI option list shown to GUIs.
 tune = []
 
 default = []
-# Rate probes for the search kernel: each rule's firings and askings printed
-# as `info string rates ...` before `bestmove`, for the tree statistics that
-# compare it with its donor. Instrument-only; it observes and changes nothing.
-probes = []
 # Search diagnostics: exact root, clock, endgame-family and board counters,
 # dumped as `info string diag ...` at search end.
 # Diagnostic-only — never in a shipped or SPRT binary. The feature may observe
 # but must not change nodes or best moves; production compiles it out entirely.
 diag = []
-
-# Pricing instrument: re-searches a sample of pruned and reduced moves at the
-# depth their rule denied and records whether they would have raised alpha
-# (analysis/pruning_pricing_card_2026-11-04.md). Instrument-only, never in a
-# shipped or SPRT binary, and never read together with `diag`, whose counters
-# would count the probes. With sampling on the main search's nodes are
-# unchanged; that equality is the instrument's isolation proof.
-pricing = []
 
 # The evaluation's weights changeable at run time, for offline fitting
 # (tools/texel-tuner, and the weights' sensitivity test). Never enabled in
@@ -60,13 +46,9 @@ texel = []
 # in a shipped build; without an installed evaluation nothing changes.
 donor-eval = []
 
-# The search rebuilt in Stockfish's form (src/search_next) in place of the
-# current one, while it grows beside it. Temporary: it goes when the old
-# search does.
-next-search = []
-# The rebuilt search's line trace (`TraceFile`) and the `nodes_at_depth`
+# The search's line trace (`TraceFile`) and the `nodes_at_depth`
 # diagnostic's trace lines, in the oracle's format. Instrument-only.
-search-trace = ["next-search"]
+search-trace = []
 
 # ─── Lint wall ───────────────────────────────────────────────────────────────
 # Clean, idiomatic Rust only — no new violations. This section makes that a

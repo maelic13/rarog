@@ -8,8 +8,6 @@ use std::str::FromStr;
 use crate::infra::to_i32;
 use crate::physical_memory;
 use crate::search::options::{EngineOptions, MAX_MULTI_PV, MAX_THREADS};
-#[cfg(feature = "tune")]
-use crate::search::params::SearchParams;
 
 /// What a `setoption` did.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -119,13 +117,6 @@ fn check(name: &'static str, default: bool, apply: fn(&mut EngineOptions, bool))
 
 /// Every option, in the order `uci` lists them.
 fn table() -> Vec<UciOption> {
-    #[cfg_attr(
-        not(any(windows, target_os = "linux", feature = "search-trace")),
-        expect(
-            unused_mut,
-            reason = "LargePages is pushed only on Windows and Linux, TraceFile only when traced"
-        )
-    )]
     let mut options = vec![
         spin(
             "Hash",
@@ -190,7 +181,11 @@ fn table() -> Vec<UciOption> {
     options.push(check("LargePages", true, |engine, on| {
         engine.large_pages = on;
     }));
-    // The rebuilt search's trace, in the oracle's line format.
+    // Stockfish's nodes-as-time clock.
+    options.push(spin("nodestime", 0, 0..=10_000, |engine, value, range| {
+        store(&mut engine.nodestime, clamped(value, range))
+    }));
+    // The search's trace, in the oracle's line format.
     #[cfg(feature = "search-trace")]
     options.push(UciOption {
         name: "TraceFile",
@@ -321,15 +316,12 @@ pub fn apply(engine: &mut EngineOptions, args: &[String]) -> OptionUpdate {
 }
 
 /// The tuning build's options: generated from the single `search_params!`
-/// declaration in params.rs, so the strings cannot drift from the defaults
-/// and clamps. A production build lists none, so a GUI's list stays short.
+/// declaration in the search's parameter table, so the strings cannot drift
+/// from the defaults and clamps. A production build lists none, so a GUI's
+/// list stays short.
 #[cfg(feature = "tune")]
 fn tune_option_lines() -> Vec<String> {
-    let mut lines = SearchParams::uci_option_strings();
-    lines.extend(EngineOptions::compact_seed_option_lines());
-    #[cfg(feature = "next-search")]
-    lines.extend(crate::search_next::params::Params::uci_option_strings());
-    lines
+    crate::search::params::Params::uci_option_strings()
 }
 
 #[cfg(not(feature = "tune"))]
@@ -340,14 +332,8 @@ fn tune_option_lines() -> Vec<String> {
 /// A name the table does not hold: a tuning option in the tuning build,
 /// otherwise unknown.
 #[cfg(feature = "tune")]
-fn apply_tunable(engine: &mut EngineOptions, name: &str, value: &str) -> OptionUpdate {
-    let lower = name.to_lowercase();
-    if engine.search_params.set_uci_option(&lower, value) || engine.set_compact_seed(&lower, value)
-    {
-        return OptionUpdate::Applied;
-    }
-    #[cfg(feature = "next-search")]
-    if crate::search_next::params::P.set_uci_option(name, value) {
+fn apply_tunable(_engine: &mut EngineOptions, name: &str, value: &str) -> OptionUpdate {
+    if crate::search::params::P.set_uci_option(name, value) {
         return OptionUpdate::Applied;
     }
     OptionUpdate::Unknown {

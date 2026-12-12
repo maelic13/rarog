@@ -137,7 +137,6 @@ impl UciProtocol {
                 }
             },
             "bench" => self.bench(args),
-            #[cfg(feature = "next-search")]
             "nodes_at_depth" => self.nodes_at_depth(args),
             "wac" => self.wac(args),
             #[cfg(feature = "tune")]
@@ -267,9 +266,8 @@ impl UciProtocol {
         });
     }
 
-    /// `nodes_at_depth <depth> <fen-file>`: the rebuilt search's node
-    /// counts, position by position, in the oracle's format.
-    #[cfg(feature = "next-search")]
+    /// `nodes_at_depth <depth> <fen-file>`: the search's node counts,
+    /// position by position, in the oracle's format.
     fn nodes_at_depth(&mut self, args: &[String]) {
         let depth = args.first().and_then(|d| d.parse::<u32>().ok());
         let (Some(depth), Some(path)) = (depth, args.get(1)) else {

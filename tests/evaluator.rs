@@ -17,7 +17,7 @@ fn evaluator_scores_material_from_side_to_move_perspective() {
 
 /// The search stores the raw eval in a table keyed without the halfmove
 /// clock, so the evaluator must not read the clock; the search applies the
-/// rule-50 damping itself (`search/compact/mod.rs`).
+/// rule-50 damping itself.
 #[test]
 fn evaluator_raw_eval_does_not_depend_on_the_halfmove_clock() {
     let mut evaluator = Evaluator::default();
@@ -25,21 +25,6 @@ fn evaluator_raw_eval_does_not_depend_on_the_halfmove_clock() {
     let stale = Board::from_fen("4k3/8/8/8/8/8/8/Q3K3 w - - 90 46").expect("valid FEN");
 
     assert_eq!(evaluator.evaluate(&stale), evaluator.evaluate(&fresh));
-}
-
-/// A fresh evaluator must already hold the engine's default lazy margin. A
-/// mismatch makes the first search after process start clear the transposition
-/// table on its clock, and makes `texel` fits, which never set the margin,
-/// describe a function the engine does not play.
-#[test]
-fn fresh_evaluator_holds_the_default_lazy_margin() {
-    let mut evaluator = Evaluator::default();
-    let default = rarog::search::params::SearchParams::default().lazy_margin;
-
-    assert!(
-        !evaluator.set_lazy_margin(default),
-        "the evaluator's seed differs from the LazyMargin default {default}"
-    );
 }
 
 #[test]

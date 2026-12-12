@@ -9,12 +9,13 @@
 
 use std::sync::{Mutex, MutexGuard};
 
+use rarog::Searcher;
 use rarog::board::{Board, CastlingRights, Color, Move, Piece, Square, UciMove};
 use rarog::eval::Evaluator;
 use rarog::score::MATE_SCORE;
 use rarog::search::DRAW_SPREAD;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, SearchResult, Searcher};
+use rarog::search::{SearchEvent, SearchResult};
 use rarog::syzygy::{self, Wdl};
 use rarog::tools::bench::BENCH_FENS;
 use rarog::tools::wac::wac_positions;
@@ -251,7 +252,8 @@ fn rule50_mate_in_one_at_clock_99() {
 fn rule50_quiet_position_at_clock_100_is_a_draw() {
     let _g = serial();
     let r = search("7k/8/5K2/8/8/8/8/6Q1 b - - 100 1", Some(4), 0);
-    assert_eq!(r.score, 0, "{}", summary(&r));
+    // Stockfish scores a draw a unit either side of zero by the node count.
+    assert!(r.score.abs() <= DRAW_SPREAD, "{}", summary(&r));
 }
 
 // --------------------------------------------- packaged FEN legality ----

@@ -600,28 +600,6 @@ impl Board {
         super::movegen::generate_quiets_pinned_into(self, pinned, None, moves);
     }
 
-    /// [`Board::generate_legal_captures_pinned_into`] for a caller that holds
-    /// this node's [`Board::threats`], with the legal non-capturing queen
-    /// promotions after the captures: its `all` decides every king move.
-    pub(crate) fn generate_legal_noisy_staged_into(
-        &mut self,
-        threats: &Threats,
-        moves: &mut MoveList,
-    ) -> Bitboard {
-        super::movegen::generate_noisy_pinned_into(self, Some(threats.all), moves)
-    }
-
-    /// [`Board::generate_legal_quiets_pinned_into`] for a caller that holds
-    /// this node's [`Board::threats`]: its `all` decides every king move.
-    pub(crate) fn generate_legal_quiets_staged_into(
-        &self,
-        pinned: Bitboard,
-        threats: &Threats,
-        moves: &mut MoveList,
-    ) {
-        super::movegen::generate_quiets_pinned_into(self, pinned, Some(threats.all), moves);
-    }
-
     pub fn perft(&mut self, depth: u32) -> u64 {
         super::movegen::perft(self, depth)
     }

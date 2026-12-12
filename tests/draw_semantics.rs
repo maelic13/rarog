@@ -4,11 +4,12 @@
 //! lies inside the search or two anywhere since the last irreversible or
 //! null move; the arbiter's threefold stays the rule's own.
 
+use rarog::Searcher;
 use rarog::board::{Board, GameResult, Move};
 use rarog::score::MATE_SCORE;
 use rarog::search::DRAW_SPREAD;
+use rarog::search::SearchEvent;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, Searcher};
 
 /// Find the legal move with the given UCI string.
 fn mv(board: &Board, uci: &str) -> Move {

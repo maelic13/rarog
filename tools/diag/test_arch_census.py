@@ -146,7 +146,7 @@ class TreeTests(unittest.TestCase):
 
 class ReviewTests(unittest.TestCase):
     def test_compare_reads_only_the_recorded_keys(self):
-        got = {"feature_lines": {"tune": 1, "probes": 9}, "n": 2}
+        got = {"feature_lines": {"tune": 1, "search-trace": 9}, "n": 2}
         self.assertEqual(MODULE.compare(got, {"feature_lines": {"tune": 1}, "n": 2}), [])
         self.assertEqual(len(MODULE.compare(got, {"n": 3})), 1)
 

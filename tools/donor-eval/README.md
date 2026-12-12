@@ -87,7 +87,6 @@ In Git Bash with MSYS2's MinGW64 `g++` installed:
 then copy `<out dir>/sf11_eval.dll` beside
 `tools/donor-eval/bridge/target/release/rarog-donor.exe`. The DLL is
 statically linked and imports only `KERNEL32.dll` and `msvcrt.dll`.
-`--features probes` adds the kernel's rate probes, for diagnosis only.
 The bridge's `bench 11` is its fingerprint (`bench 13` runs for minutes
 on `sf_16`; RAR-O13 says why).
 

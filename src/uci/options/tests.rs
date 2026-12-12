@@ -23,6 +23,7 @@ fn the_table_advertises_the_engine_s_option_list() {
     if cfg!(any(windows, target_os = "linux")) {
         expected.push("option name LargePages type check default true");
     }
+    expected.push("option name nodestime type spin default 0 min 0 max 10000");
     let advertised: Vec<String> = table().iter().map(UciOption::advertised).collect();
     assert_eq!(advertised, expected);
 }

@@ -22,9 +22,10 @@
 //! 12, so none claims a property (one legal move, a blocked draw, being in
 //! check) that the position lacks.
 
+use rarog::Searcher;
 use rarog::board::{Board, Move};
+use rarog::search::SearchEvent;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, Searcher};
 
 fn search(fen: &str, depth: u32) -> (Move, i32) {
     let board = Board::from_fen(fen).expect("valid FEN");

@@ -531,19 +531,6 @@ fn time_generation(set: &str, boards: &[Board]) {
             }
         }
     });
-    let mut scratch = quiet.clone();
-    timed(
-        "  old captures + queen pushes (noisy stage)",
-        quiet_units,
-        &mut || {
-            for _ in 0..ROUNDS {
-                for board in &mut scratch {
-                    super::super::generate_noisy_pinned_into(black_box(board), None, &mut list);
-                    black_box(list.len());
-                }
-            }
-        },
-    );
     timed("  new captures", quiet_units, &mut || {
         for _ in 0..ROUNDS {
             for board in &quiet {

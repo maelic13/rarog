@@ -6,9 +6,10 @@
 
 use std::sync::{Arc, Mutex};
 
+use rarog::Searcher;
 use rarog::board::Board;
 use rarog::search::options::SearchOptions;
-use rarog::search::{InfoReport, InfoSink, SearchEvent, Searcher};
+use rarog::search::{InfoReport, InfoSink, SearchEvent};
 use rarog::syzygy::{self, Wdl};
 
 struct Recorder(Arc<Mutex<Vec<String>>>);
@@ -91,12 +92,15 @@ fn a_won_tablebase_root_reports_its_best_ranked_group() {
         .collect();
     let (firsts, raw, bestmove) = search(&path, fen, 40);
     assert!(!firsts.is_empty(), "{raw:#?}");
+    // Stockfish keeps every root move and orders the lines by the tables'
+    // rank: every winning move before any other.
+    assert_eq!(firsts.len(), board.generate_legal_moves().len(), "{raw:#?}");
     assert!(
-        firsts.len() < winning.len(),
-        "DTZ ranking must keep fewer than the {} winning moves: {firsts:?}",
-        winning.len()
+        firsts[..winning.len()]
+            .iter()
+            .all(|mv| winning.contains(mv)),
+        "{firsts:?}"
     );
-    assert!(firsts.iter().all(|mv| winning.contains(mv)), "{firsts:?}");
     assert!(firsts.contains(&bestmove), "{raw:#?}");
     assert!(
         raw.iter().any(|line| !line.contains(" tbhits 0 ")),
@@ -134,9 +138,10 @@ fn a_drawn_tablebase_root_reports_only_the_drawing_moves() {
     );
 
     let (firsts, raw, bestmove) = search(&path, fen, legal.len() + 5);
-    // The deepest report lists each drawing move once and nothing else.
-    let report = &firsts;
-    let mut sorted_report = report.clone();
+    // The deepest report lists every move once, the drawing ones first.
+    assert_eq!(firsts.len(), legal.len(), "{raw:#?}");
+    let report = &firsts[..drawing.len()];
+    let mut sorted_report = report.to_vec();
     sorted_report.sort();
     let mut sorted_drawing = drawing.clone();
     sorted_drawing.sort();
