@@ -434,23 +434,16 @@ impl Search<'_> {
             i64::try_from(SCALE).unwrap_or(0),
         );
 
-        // The donor computes these sums unsigned: a negative sum wraps and
-        // the unsigned division floors it.
         rm.average_score = if rm.average_score == -VALUE_INFINITE {
             value
         } else {
-            to_int(
-                (i64::from(value) * w + i64::from(rm.average_score) * (scale - w))
-                    .div_euclid(scale),
-            )
+            weighted_average(i64::from(value), i64::from(rm.average_score), w, scale)
         };
 
         rm.mean_squared_score = if rm.mean_squared_score == MEAN_SQUARED_NONE {
             value * value.abs()
         } else {
-            to_int(
-                (v2 * w_mss + i64::from(rm.mean_squared_score) * (scale - w_mss)).div_euclid(scale),
-            )
+            weighted_average(v2, i64::from(rm.mean_squared_score), w_mss, scale)
         };
 
         // PV move or new best move?
@@ -576,6 +569,13 @@ impl Search<'_> {
             }));
         }
     }
+}
+
+/// `(new * w + old * (scale - w)) / scale` as the donor computes it, with
+/// an unsigned weight: a negative sum wraps, and the unsigned division
+/// floors it.
+pub(super) fn weighted_average(new: i64, old: i64, w: i64, scale: i64) -> i32 {
+    to_int((new * w + old * (scale - w)).div_euclid(scale))
 }
 
 /// A score as Rarog's `info` line prints it: mates in Rarog's mate band,

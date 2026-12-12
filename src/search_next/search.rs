@@ -695,7 +695,7 @@ impl<'a> Search<'a> {
 
             // Step 9. Futility pruning: child node
             if !self.st[ss].tt_pv
-                && depth < if self.w.seek_mate { 6 } else { 19 }
+                && depth < (if self.w.seek_mate { 6 } else { 19 })
                 && eval >= beta
                 && (tt_data.mv.is_null() || tt_capture)
                 && !is_loss(beta)
@@ -1401,7 +1401,7 @@ impl<'a> Search<'a> {
         {
             let bonus = ((best_value - self.st[ss].static_eval)
                 * depth
-                * if best_move.is_null() { 19 } else { 12 }
+                * (if best_move.is_null() { 19 } else { 12 })
                 / 128)
                 .clamp(-CORRECTION_HISTORY_LIMIT / 4, CORRECTION_HISTORY_LIMIT / 4);
             self.update_correction_history(pos, ss, 1057 * bonus / 1024);
@@ -1722,7 +1722,7 @@ impl<'a> Search<'a> {
         // C++ multiplies by an unsigned count: a negative bonus wraps, and the
         // unsigned division floors it.
         let searched = i64::try_from(quiets_searched.len + captures_searched.len).unwrap_or(0);
-        bonus += to_int((i64::from(bonus) * searched).div_euclid(256));
+        bonus += count_scaled_bonus(bonus, searched);
 
         if !pos.capture_stage(best_move) {
             self.update_quiet_histories(pos, ss, best_move, bonus * 903 / 1024);
@@ -1804,8 +1804,15 @@ impl<'a> Search<'a> {
         self.update_continuation_histories(ss, pc, to, bonus * 795 / 1024);
 
         self.shared.pawn_entry(pos.pawn_key())[pc][to]
-            .update(bonus * if bonus > -5 { 1056 } else { 423 } / 1024);
+            .update(bonus * (if bonus > -5 { 1056 } else { 423 }) / 1024);
     }
+}
+
+/// `int(bonus * u64(n) / 256)`: the donor multiplies by an unsigned count,
+/// so a negative bonus wraps and the unsigned division floors it.
+#[inline(always)]
+pub(super) fn count_scaled_bonus(bonus: i32, n: i64) -> i32 {
+    to_int((i64::from(bonus) * n).div_euclid(256))
 }
 
 /// The transposition move as this position's own move when it is legal
@@ -1833,6 +1840,9 @@ pub fn scale_evaluation(nnue: Value, pos: &Position) -> Value {
 }
 
 /// A move as the trace writes it: UCI, `0000` for none.
+#[cfg(test)]
+mod tests;
+
 #[cfg(feature = "search-trace")]
 pub fn trace_move(m: Move) -> String {
     if is_ok(m) {
