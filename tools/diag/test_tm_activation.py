@@ -6,7 +6,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import tm_activation  # noqa: E402
+try:
+    import tm_activation  # noqa: E402
+except SystemExit as gone:
+    # The tool reads the old search's clock parameters and `info string tm`
+    # lines, which left the tree; it is rewritten or retired at H.3.
+    raise unittest.SkipTest(f"tm_activation reads the old search's clock: {gone}") from None
 
 
 def line(pv, share, trend, bms, pvstab, nodes, eval_held=1, evalstab=1.2248):

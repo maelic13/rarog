@@ -84,7 +84,10 @@ the executable, also while the profile bench runs.
 
 ## Tree statistics
 
-`tree_stats.py` reads the rule rates a `probes` build prints:
+`tree_stats.py` reads the rule rates a `probes` build of the compact kernel
+printed. The kernel and its `probes` feature left the tree at E.15.4; the
+tool stays for the records that cite it (RAR-O13, RAR-P75, RAR-E76), and an
+archived kernel binary still runs under it:
 
     python tools/oracle-hybrids/tree_stats.py positions <match.pgn> <positions.jsonl> [count] [seed]
     python tools/oracle-hybrids/tree_stats.py run <engine.exe> <positions.jsonl> <out.jsonl> [KEY=VALUE ...]

@@ -11,7 +11,8 @@ What it counts, all on `src/` unless stated:
     tuner or `main.rs` (`test_only`), or production `src/` (`used`);
   - the `use` graph between top-level modules and its mutual pairs;
   - feature sites: the lines naming `feature = "tune"`, `"diag"`, `"texel"`
-    (and `"probes"`, which the review's tree did not have),
+    (and `"search-trace"`, the search's trace, which the review's tree did
+    not have),
     and the non-test lines each feature's instrumentation occupies;
   - functions over 150 lines outside test code;
   - retired roadmap numbers in comments;
@@ -58,7 +59,7 @@ REVIEW = {  # the review's headline numbers at a3dd950
     "mutual_pairs": [["eval", "tt"], ["search", "search_options"]],
 }
 GROUPS = {"src": "src", "tests": "tests", "benches": "benches", "xtask": "xtask/src", "tuner": "tools/texel-tuner/src"}
-FEATURES = ("tune", "diag", "texel", "probes")  # probes: the compact kernel's rate probes, after the review
+FEATURES = ("tune", "diag", "texel", "search-trace")  # search-trace: after the review
 
 
 # --- the masked-source parser ---------------------------------------------
