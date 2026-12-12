@@ -9,7 +9,7 @@
 //! donor's view of one, so every table index and every comparison the donor
 //! makes on a move is made on the same identity.
 
-use crate::board::{Bitboard, Board, Color, Move, Piece, Square};
+use crate::board::{Bitboard, Board, Color, Move, MoveList, Piece, Square};
 
 use super::types::{PIECE_VALUE, Value};
 
@@ -279,8 +279,7 @@ impl Position {
     }
 }
 
-// The board's Stockfish services. Until the board provides each with the
-// donor's exact semantics, the nearest existing query stands in.
+// The board's Stockfish services.
 impl Position {
     #[inline(always)]
     pub fn gives_check(&self, m: Move) -> bool {
@@ -289,22 +288,20 @@ impl Position {
 
     #[inline(always)]
     pub fn see_ge(&self, m: Move, threshold: Value) -> bool {
-        self.board.see_ge(m, threshold)
+        self.board.donor_see_ge(m, threshold)
     }
 
     /// Whether `m` is a legal move here, by Stockfish's identity of a move.
     #[inline(always)]
     pub fn legal(&self, m: Move) -> bool {
-        self.tt_move(m).is_some()
+        self.board.legal(m)
     }
 
     /// The legal move here with the identity of `m`, a move read from the
     /// transposition table, possibly another position's.
     #[inline(always)]
     pub fn tt_move(&self, m: Move) -> Option<Move> {
-        self.board
-            .legal_move(m)
-            .filter(|legal| legal.is_en_passant() == m.is_en_passant())
+        self.board.legal_canonical(m)
     }
 
     /// The squares the side not to move attacks with pieces of type `pt`
@@ -323,30 +320,28 @@ impl Position {
     /// would give check.
     #[inline(always)]
     pub fn check_squares(&self, pt: SfPieceType) -> Bitboard {
-        self.board
-            .check_info()
-            .direct_check_squares(board_piece(pt))
+        self.board.check_squares(board_piece(pt))
     }
 
     /// The piece the last move took, `NO_PIECE` after a quiet or null move.
     #[inline(always)]
     pub fn captured_piece(&self) -> SfPiece {
-        NO_PIECE
+        self.board.donor_captured_piece().index()
     }
 
     #[inline(always)]
     pub fn is_draw(&self, ply: i32) -> bool {
-        self.board.is_draw_at(crate::infra::to_usize(ply))
+        self.board.is_draw(ply)
     }
 
     #[inline(always)]
     pub fn upcoming_repetition(&self, ply: i32) -> bool {
-        self.board.upcoming_repetition(crate::infra::to_usize(ply))
+        self.board.donor_upcoming_repetition(ply)
     }
 
     #[inline(always)]
     pub fn rep_window(&self) -> i32 {
-        0
+        self.board.rep_window()
     }
 
     #[inline(always)]
@@ -361,16 +356,17 @@ impl Position {
 
     #[inline(always)]
     pub fn do_null_move(&mut self) {
-        self.board.make_null_move();
+        self.board.do_null_move();
     }
 
     #[inline(always)]
     pub fn undo_null_move(&mut self) {
-        self.board.unmake_null_move();
+        self.board.undo_null_move();
     }
 
     /// Appends the legal captures and queen promotions.
-    pub fn generate_captures(&self, moves: &mut crate::board::MoveList) {
+    #[inline(always)]
+    pub fn generate_captures(&self, moves: &mut MoveList) {
         for m in self.board.generate_legal_movelist().iter() {
             if self.capture_stage(*m) {
                 moves.push(*m);
@@ -379,7 +375,8 @@ impl Position {
     }
 
     /// Appends the legal moves the capture stage leaves.
-    pub fn generate_quiets(&self, moves: &mut crate::board::MoveList) {
+    #[inline(always)]
+    pub fn generate_quiets(&self, moves: &mut MoveList) {
         for m in self.board.generate_legal_movelist().iter() {
             if !self.capture_stage(*m) {
                 moves.push(*m);
@@ -388,16 +385,22 @@ impl Position {
     }
 
     /// Appends the legal moves out of check.
-    pub fn generate_evasions(&self, moves: &mut crate::board::MoveList) {
+    #[inline(always)]
+    pub fn generate_evasions(&self, moves: &mut MoveList) {
         for m in self.board.generate_legal_movelist().iter() {
-            moves.push(*m);
+            if true {
+                moves.push(*m);
+            }
         }
     }
 
     /// Appends every legal move.
-    pub fn generate_all(&self, moves: &mut crate::board::MoveList) {
+    #[inline(always)]
+    pub fn generate_all(&self, moves: &mut MoveList) {
         for m in self.board.generate_legal_movelist().iter() {
-            moves.push(*m);
+            if true {
+                moves.push(*m);
+            }
         }
     }
 }
@@ -405,7 +408,7 @@ impl Position {
 impl Position {
     /// Whether the side to move has a legal move.
     pub fn has_legal_move(&self) -> bool {
-        let mut moves = crate::board::MoveList::new();
+        let mut moves = MoveList::new();
         self.generate_all(&mut moves);
         !moves.is_empty()
     }
