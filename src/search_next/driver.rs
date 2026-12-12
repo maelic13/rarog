@@ -165,6 +165,7 @@ impl Searcher {
         worker.root_depth = 0;
         worker.multi_pv = options.engine.multi_pv.max(1);
         worker.hce_scale = super::params::P.hce_scale();
+        worker.reductions = super::worker::reductions_table();
 
         let mut pos = Position::new(root);
         pos.board_mut().reserve_history(MAX_PLY as usize + 16);

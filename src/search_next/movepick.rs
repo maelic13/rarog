@@ -19,6 +19,7 @@ use super::history::{
     ButterflyHistory, CapturePieceToHistory, LOW_PLY_HISTORY_SIZE, LowPlyHistory, PieceToHistory,
     SharedHistories,
 };
+use super::params::P;
 use super::position::{
     ALL_PIECES, BISHOP, KING, KNIGHT, PAWN, Position, QUEEN, ROOK, sf_raw, sf_to, type_of,
 };
@@ -233,14 +234,15 @@ impl<'h> MovePicker<'h> {
             let value = match kind {
                 GenType::Captures => {
                     let (a, b, c, d) = capture_index(pos, m, threats);
-                    t.capture_history[a][b][c][d].get() + 7 * PIECE_VALUE[captured_piece]
+                    t.capture_history[a][b][c][d].get()
+                        + P.mp_capture_mvv() * PIECE_VALUE[captured_piece]
                 }
                 GenType::Quiets => {
                     let raw = sf_raw(m);
                     let toi = to.index();
-                    let mut value = 2 * main_hist[raw].get();
+                    let mut value = P.mp_main_hist() * main_hist[raw].get();
                     if let Some(pawn_hist) = pawn_hist {
-                        value += 2 * pawn_hist[pc][toi].get();
+                        value += P.mp_pawn_hist() * pawn_hist[pc][toi].get();
                     }
                     value += ch[0][pc][toi].get();
                     value += ch[1][pc][toi].get();
@@ -248,17 +250,17 @@ impl<'h> MovePicker<'h> {
                     value += ch[3][pc][toi].get();
                     value += ch[5][pc][toi].get();
 
-                    let v = 20
+                    let v = P.mp_threat()
                         * (i32::from(threat_by_lesser[pt].contains(from))
                             - i32::from(threat_by_lesser[pt].contains(to)));
                     value += PIECE_VALUE[pt] * v;
 
                     if let Some(lph) = lph {
-                        value += 8 * lph[raw].get() / (1 + self.ply);
+                        value += P.mp_low_ply() * lph[raw].get() / (1 + self.ply);
                     }
 
-                    if pos.check_squares(pt).contains(to) && pos.see_ge(m, -75) {
-                        value += 16384;
+                    if pos.check_squares(pt).contains(to) && pos.see_ge(m, P.mp_check_see()) {
+                        value += P.mp_check_bonus();
                     }
                     value
                 }
@@ -293,7 +295,7 @@ impl<'h> MovePicker<'h> {
 
     /// The next move, or `Move::NULL` when none is left.
     pub fn next_move(&mut self, pos: &Position, t: &PickerTables<'_>) -> Move {
-        const GOOD_QUIET_THRESHOLD: i32 = -14000;
+        let good_quiet_threshold = P.mp_good_quiet_threshold();
         loop {
             match self.stage {
                 Stage::Tt => {
@@ -314,7 +316,7 @@ impl<'h> MovePicker<'h> {
                 Stage::GoodCapture => {
                     let m = self.select(|mp| {
                         let e = mp.moves[mp.cur];
-                        if pos.see_ge(e.mv, -e.value / 18) {
+                        if pos.see_ge(e.mv, -e.value / P.mp_good_capture_see_div()) {
                             return true;
                         }
                         mp.moves[mp.end_bad_moves] = e;
@@ -332,7 +334,7 @@ impl<'h> MovePicker<'h> {
                         self.end_cur = self.generate_and_score(GenType::Quiets, pos, t);
                         partial_insertion_sort(
                             &mut self.moves[self.cur..self.end_cur],
-                            -3560 * self.depth,
+                            P.mp_quiet_sort_limit() * self.depth,
                         );
                         self.stage = Stage::GoodQuiet;
                     }
@@ -340,7 +342,7 @@ impl<'h> MovePicker<'h> {
                 Stage::GoodQuiet => {
                     let m = self.select(|mp| {
                         let e = mp.moves[mp.cur];
-                        if e.value > GOOD_QUIET_THRESHOLD {
+                        if e.value > good_quiet_threshold {
                             return true;
                         }
                         mp.moves[mp.end_bad_moves] = e;
