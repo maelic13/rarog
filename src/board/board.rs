@@ -26,6 +26,10 @@ use super::zobrist::ZOBRIST;
 /// public counter is defined identically in debug and release.
 const MAX_FULLMOVE: u16 = u16::MAX;
 
+pub use donor::{
+    DONOR_PIECE_VALUES, DonorMoveType, DonorPiece, DonorState, adjust_key50, make_key,
+};
+
 /// Material scale used by static exchange evaluation.
 ///
 /// This is a value object so benchmarks and later fitting can exercise the
@@ -846,6 +850,7 @@ impl fmt::Display for Board {
 }
 
 mod checks;
+mod donor;
 mod draw;
 mod fen;
 mod make;
@@ -856,3 +861,6 @@ mod tests;
 
 #[cfg(test)]
 mod repetition_tests;
+
+#[cfg(test)]
+mod donor_tests;

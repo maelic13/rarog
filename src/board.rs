@@ -25,8 +25,8 @@ pub use attacks::ATTACKS;
 pub use bitboard::Bitboard;
 pub(crate) use board::CheckInfo;
 pub use board::{
-    Board, CROSS_ENGINE_SEE_VALUES, GameResult, PRODUCTION_SEE_VALUES, STARTING_FEN, SeeValues,
-    Threats,
+    Board, CROSS_ENGINE_SEE_VALUES, DONOR_PIECE_VALUES, DonorMoveType, DonorPiece, DonorState,
+    GameResult, PRODUCTION_SEE_VALUES, STARTING_FEN, SeeValues, Threats, adjust_key50, make_key,
 };
 pub use moves::{FixedList, Move, MoveList, UciMove};
 pub use piece::{CastlingRights, Color, Piece};
