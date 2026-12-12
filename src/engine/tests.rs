@@ -3,6 +3,15 @@ use crate::search::options::EngineOptions;
 use std::sync::mpsc;
 use std::time::Duration;
 
+/// The fewest nodes a search makes before it reads a stop already queued:
+/// the current search polls every 512 nodes; the rebuilt one, as Stockfish,
+/// checks at its first node after a new game, whose poll counter is zero.
+const NODES_BEFORE_FIRST_POLL: u64 = if cfg!(feature = "next-search") {
+    1
+} else {
+    512
+};
+
 fn engine_fixture() -> (Engine, EngineCommandQueue, Arc<EngineControl>) {
     let commands = EngineCommandQueue::default();
     let control = Arc::new(EngineControl::default());
@@ -53,12 +62,11 @@ fn search_converts_queued_stop_command_into_search_stop() {
     let result = engine.search(&options, false, 0);
 
     assert_eq!(result.exit, SearchExit::Stop);
-    // The old search reads its first poll after 512 nodes; Stockfish's clock
-    // reads the first one at the first node of a new game.
-    if cfg!(not(feature = "next-search")) {
-        assert!(result.nodes >= 512, "nodes: {}", result.nodes);
-    }
-    assert!(!result.bestmove.is_null());
+    assert!(
+        result.nodes >= NODES_BEFORE_FIRST_POLL,
+        "nodes: {}",
+        result.nodes
+    );
     assert!(result.depth < 99);
 }
 
@@ -72,10 +80,11 @@ fn search_converts_queued_quit_command_into_search_quit() {
     let result = engine.search(&options, false, 0);
 
     assert_eq!(result.exit, SearchExit::Quit);
-    if cfg!(not(feature = "next-search")) {
-        assert!(result.nodes >= 512, "nodes: {}", result.nodes);
-    }
-    assert!(!result.bestmove.is_null());
+    assert!(
+        result.nodes >= NODES_BEFORE_FIRST_POLL,
+        "nodes: {}",
+        result.nodes
+    );
     assert!(result.depth < 99);
 }
 

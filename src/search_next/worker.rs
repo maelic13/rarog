@@ -163,7 +163,8 @@ impl RootMove {
         // Room for the longest variation, so the root never reallocates.
         let mut pv = Vec::with_capacity(MAX_PLY as usize + 2);
         pv.push(m);
-        let previous_pv = pv.clone();
+        let mut previous_pv = Vec::with_capacity(MAX_PLY as usize + 2);
+        previous_pv.push(m);
         Self {
             effort: 0,
             score: -VALUE_INFINITE,
