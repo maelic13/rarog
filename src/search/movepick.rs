@@ -13,7 +13,7 @@
 //! keeps a permutation of the generation order, so the generator's order is
 //! part of the picker's contract.
 
-use crate::board::{Bitboard, Move, MoveList};
+use crate::board::{Bitboard, FixedList, Move, MoveList};
 
 use super::history::{
     ButterflyHistory, CapturePieceToHistory, LOW_PLY_HISTORY_SIZE, LowPlyHistory, PieceToHistory,
@@ -89,36 +89,88 @@ pub struct MovePicker<'h> {
     skip_quiets: bool,
     /// The continuation histories of the six plies before, nearest first.
     continuation_history: [&'h PieceToHistory; 6],
-    moves: [ExtMove; MAX_MOVES],
+    /// The generated moves; nothing is written before generation, so a
+    /// picker costs no clearing of its buffer.
+    moves: FixedList<ExtMove, MAX_MOVES>,
+}
+
+/// Indexed access to a run of scored moves: a slice, or a window of the
+/// picker's buffer.
+trait Slots {
+    fn get(&self, i: usize) -> ExtMove;
+    fn set(&mut self, i: usize, e: ExtMove);
+}
+
+#[cfg(test)]
+impl Slots for [ExtMove] {
+    #[inline(always)]
+    fn get(&self, i: usize) -> ExtMove {
+        self[i]
+    }
+
+    #[inline(always)]
+    fn set(&mut self, i: usize, e: ExtMove) {
+        self[i] = e;
+    }
+}
+
+/// The picker's moves from `start` on.
+struct Window<'a> {
+    moves: &'a mut FixedList<ExtMove, MAX_MOVES>,
+    start: usize,
+}
+
+impl Slots for Window<'_> {
+    #[inline(always)]
+    fn get(&self, i: usize) -> ExtMove {
+        self.moves.as_slice()[self.start + i]
+    }
+
+    #[inline(always)]
+    fn set(&mut self, i: usize, e: ExtMove) {
+        self.moves.set(self.start + i, e);
+    }
 }
 
 /// Sorts the moves of at least `limit` to the front, best first, equal
 /// values in the order met; the others keep a permutation of their order.
+#[cfg(test)]
 pub fn partial_insertion_sort(moves: &mut [ExtMove], limit: i32) {
-    if moves.len() <= 1 {
+    let len = moves.len();
+    sort_slots(moves, len, limit);
+}
+
+/// Sorts the first `len` moves of `moves` with at least `limit` to the
+/// front, best first, equal values in the order met; the others keep a
+/// permutation of their order.
+#[inline(always)]
+fn sort_slots<S: Slots + ?Sized>(moves: &mut S, len: usize, limit: i32) {
+    if len <= 1 {
         return;
     }
     let mut sorted_end = 0;
-    for p in 0..moves.len() {
-        if moves[p].value >= limit {
-            let tmp = moves[p];
-            moves[p] = moves[sorted_end];
+    for p in 0..len {
+        let tmp = moves.get(p);
+        if tmp.value >= limit {
+            moves.set(p, moves.get(sorted_end));
             let mut q = sorted_end;
             sorted_end += 1;
-            while q != 0 && moves[q - 1].value < tmp.value {
-                moves[q] = moves[q - 1];
+            while q != 0 && moves.get(q - 1).value < tmp.value {
+                moves.set(q, moves.get(q - 1));
                 q -= 1;
             }
-            moves[q] = tmp;
+            moves.set(q, tmp);
         }
     }
 }
 
 impl<'h> MovePicker<'h> {
-    /// The picker of the main search (`depth > 0`) and of quiescence.
+    /// The picker of the main search (`depth > 0`) and of quiescence;
+    /// `tt_legal` says whether `ttm` is legal here.
     pub fn new(
         pos: &Position,
         ttm: Move,
+        tt_legal: bool,
         depth: Depth,
         continuation_history: [&'h PieceToHistory; 6],
         ply: i32,
@@ -130,7 +182,7 @@ impl<'h> MovePicker<'h> {
         } else {
             Stage::QSearch
         };
-        let stage = if !ttm.is_null() && pos.legal(ttm) {
+        let stage = if !ttm.is_null() && tt_legal {
             Stage::Tt
         } else {
             Stage::InitFirst
@@ -148,19 +200,21 @@ impl<'h> MovePicker<'h> {
             ply,
             skip_quiets: false,
             continuation_history,
-            moves: [ExtMove::default(); MAX_MOVES],
+            moves: FixedList::new(),
         }
     }
 
-    /// The ProbCut picker: captures whose exchange is at least `threshold`.
+    /// The ProbCut picker: captures whose exchange is at least `threshold`;
+    /// `tt_legal` says whether `ttm` is legal here.
     pub fn new_probcut(
         pos: &Position,
         ttm: Move,
+        tt_legal: bool,
         threshold: i32,
         continuation_history: [&'h PieceToHistory; 6],
     ) -> Self {
         debug_assert!(pos.checkers().is_empty());
-        let stage = if !ttm.is_null() && pos.capture_stage(ttm) && pos.legal(ttm) {
+        let stage = if !ttm.is_null() && pos.capture_stage(ttm) && tt_legal {
             Stage::Tt
         } else {
             Stage::InitFirst
@@ -178,11 +232,12 @@ impl<'h> MovePicker<'h> {
             ply: 0,
             skip_quiets: false,
             continuation_history,
-            moves: [ExtMove::default(); MAX_MOVES],
+            moves: FixedList::new(),
         }
     }
 
-    /// Generates one list at `self.cur`, scores it, and returns its end.
+    /// Generates one list at `self.cur`, over the moves from there on,
+    /// scores it, and returns its end.
     fn generate_and_score(&mut self, kind: GenType, pos: &Position, t: &PickerTables<'_>) -> usize {
         let us = pos.side_to_move();
 
@@ -224,7 +279,7 @@ impl<'h> MovePicker<'h> {
             None
         };
 
-        let mut it = self.cur;
+        self.moves.truncate(self.cur);
         for &m in ml.iter() {
             let from = m.from_sq();
             let to = sf_to(m);
@@ -273,10 +328,9 @@ impl<'h> MovePicker<'h> {
                     }
                 }
             };
-            self.moves[it] = ExtMove { mv: m, value };
-            it += 1;
+            self.moves.push(ExtMove { mv: m, value });
         }
-        it
+        self.moves.len()
     }
 
     /// The next move of `[cur, end_cur)` other than the transposition move
@@ -284,8 +338,8 @@ impl<'h> MovePicker<'h> {
     #[inline(always)]
     fn select(&mut self, mut filter: impl FnMut(&mut Self) -> bool) -> Move {
         while self.cur < self.end_cur {
-            if self.moves[self.cur].mv != self.tt_move && filter(self) {
-                let m = self.moves[self.cur].mv;
+            if self.moves.as_slice()[self.cur].mv != self.tt_move && filter(self) {
+                let m = self.moves.as_slice()[self.cur].mv;
                 self.cur += 1;
                 return m;
             }
@@ -311,16 +365,16 @@ impl<'h> MovePicker<'h> {
                     } else {
                         self.generate_and_score(GenType::Captures, pos, t)
                     };
-                    partial_insertion_sort(&mut self.moves[self.cur..self.end_cur], i32::MIN);
+                    self.sort_from_cur(i32::MIN);
                     self.stage = self.first_stage;
                 }
                 Stage::GoodCapture => {
                     let m = self.select(|mp| {
-                        let e = mp.moves[mp.cur];
+                        let e = mp.moves.as_slice()[mp.cur];
                         if pos.see_ge(e.mv, -e.value / P.mp_good_capture_see_div()) {
                             return true;
                         }
-                        mp.moves[mp.end_bad_moves] = e;
+                        mp.moves.set(mp.end_bad_moves, e);
                         mp.end_bad_moves += 1;
                         false
                     });
@@ -333,20 +387,17 @@ impl<'h> MovePicker<'h> {
                     } else {
                         self.cur = self.end_bad_moves;
                         self.end_cur = self.generate_and_score(GenType::Quiets, pos, t);
-                        partial_insertion_sort(
-                            &mut self.moves[self.cur..self.end_cur],
-                            P.mp_quiet_sort_limit() * self.depth,
-                        );
+                        self.sort_from_cur(P.mp_quiet_sort_limit() * self.depth);
                         self.stage = Stage::GoodQuiet;
                     }
                 }
                 Stage::GoodQuiet => {
                     let m = self.select(|mp| {
-                        let e = mp.moves[mp.cur];
+                        let e = mp.moves.as_slice()[mp.cur];
                         if e.value > good_quiet_threshold {
                             return true;
                         }
-                        mp.moves[mp.end_bad_moves] = e;
+                        mp.moves.set(mp.end_bad_moves, e);
                         mp.end_bad_moves += 1;
                         false
                     });
@@ -360,10 +411,20 @@ impl<'h> MovePicker<'h> {
                 }
                 Stage::ProbCut => {
                     let threshold = self.threshold;
-                    return self.select(|mp| pos.see_ge(mp.moves[mp.cur].mv, threshold));
+                    return self.select(|mp| pos.see_ge(mp.moves.as_slice()[mp.cur].mv, threshold));
                 }
             }
         }
+    }
+
+    /// Sorts `[cur, end_cur)` by [`sort_slots`].
+    fn sort_from_cur(&mut self, limit: i32) {
+        let len = self.end_cur - self.cur;
+        let mut window = Window {
+            moves: &mut self.moves,
+            start: self.cur,
+        };
+        sort_slots(&mut window, len, limit);
     }
 
     /// Points the picker at the moves set aside: bad captures, then bad

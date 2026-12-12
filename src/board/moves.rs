@@ -57,6 +57,20 @@ impl<T: Copy, const N: usize> FixedList<T, N> {
         self.len = 0;
     }
 
+    /// Keep only the first `len` items (all of them if there are fewer);
+    /// like [`Self::clear`], it touches no element.
+    #[inline(always)]
+    pub fn truncate(&mut self, len: usize) {
+        self.len = self.len.min(len);
+    }
+
+    /// Overwrite the item at `index`, which must be below `len`.
+    #[inline(always)]
+    pub fn set(&mut self, index: usize, item: T) {
+        assert!(index < self.len, "FixedList::set past the end");
+        self.items[index].write(item);
+    }
+
     #[inline(always)]
     pub const fn len(&self) -> usize {
         self.len

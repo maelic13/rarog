@@ -340,6 +340,26 @@ impl Board {
         self.hash
     }
 
+    /// The key the position will have after `mv`, exact for a plain move or
+    /// capture that changes no castling right and sets no en-passant square,
+    /// and only a guess otherwise. A hint for prefetching, nothing else.
+    #[inline(always)]
+    pub(crate) fn key_after_hint(&self, mv: Move) -> u64 {
+        let zob = &ZOBRIST;
+        let us = self.side_to_move;
+        let (from, to) = (mv.from_sq(), mv.to_sq());
+        let piece = self.occupant_type(from);
+        let mut key =
+            self.hash ^ zob.side() ^ zob.piece(us, piece, from) ^ zob.piece(us, piece, to);
+        if self.ep_sq != 255 {
+            key ^= zob.ep(Square(self.ep_sq).file());
+        }
+        if mv.flags() == CAPTURE {
+            key ^= zob.piece(!us, self.occupant_type(to), to);
+        }
+        key
+    }
+
     #[inline(always)]
     pub fn occupied_count(&self) -> u32 {
         self.all_occ.count()

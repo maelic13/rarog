@@ -398,9 +398,47 @@ impl TranspositionTable {
         &self.table[mul_hi64(key, self.table.len())]
     }
 
+    /// Asks the cache for the cluster `key` maps to, so a probe that follows
+    /// finds it loaded.
+    #[inline(always)]
+    pub fn prefetch(&self, key: u64) {
+        prefetch(self.get_cluster(key));
+    }
+
     /// The number of clusters.
     pub fn cluster_count(&self) -> usize {
         self.table.len()
+    }
+}
+
+/// Brings the cache line holding `value` towards the core, without waiting
+/// for it.
+#[inline(always)]
+pub fn prefetch<T>(value: &T) {
+    let ptr: *const T = value;
+    // SAFETY: `_mm_prefetch` is a cache hint that never dereferences its
+    // pointer, so it is sound for any address; it is `unsafe` only as a
+    // `std::arch` intrinsic, and SSE is baseline on every x86_64 target.
+    #[cfg(target_arch = "x86_64")]
+    unsafe {
+        core::arch::x86_64::_mm_prefetch(ptr.cast::<i8>(), core::arch::x86_64::_MM_HINT_T0);
+    }
+
+    // SAFETY: `prfm` is an architectural cache hint: it reads no memory as a
+    // Rust access, writes none, and touches neither flags nor stack. The two
+    // arms are `cfg`-exclusive, so a target compiles one unsafe block here.
+    #[cfg(target_arch = "aarch64")]
+    unsafe {
+        core::arch::asm!(
+            "prfm pldl1keep, [{address}]",
+            address = in(reg) ptr,
+            options(readonly, nostack, preserves_flags)
+        );
+    }
+
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
+    {
+        let _ = ptr;
     }
 }
 

@@ -130,7 +130,8 @@ fn node(
     };
     let tt = tt_move(pos);
     let in_check = pos.checkers().any();
-    let mut picker = MovePicker::new(pos, tt, depth, [sentinel; 6], ply);
+    let tt_legal = !tt.is_null() && pos.legal(tt);
+    let mut picker = MovePicker::new(pos, tt, tt_legal, depth, [sentinel; 6], ply);
     let mut first = true;
     let mut quiet_seen = false;
     let mut seen = Vec::new();
