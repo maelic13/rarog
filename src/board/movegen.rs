@@ -22,6 +22,13 @@ use super::square::{Rank, Square};
 ///   4. No check: generate all moves for each piece, respecting pins.
 use crate::infra;
 
+// The search being rebuilt is the first caller outside the tests.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "no caller outside the tests yet")
+)]
+pub(crate) mod sf_order;
+
 // -----------------------------------------------------------------------
 // Public API
 // -----------------------------------------------------------------------
