@@ -78,6 +78,38 @@ leaf continues here, this is the mapping; everything else is history.
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-12 — E.15 done: the search rebuilt whole as a port of
+  Stockfish's development tree (maintainer direction of that day).**
+  On `search-rebuild`, cut from `e4-rebuild` with `board-speed` merged
+  (`3e7e777`, its fingerprint 4,391,755 reproduced). The search, the
+  move picker, the histories and correction histories, the
+  transposition table, the time management and Lazy SMP are
+  Stockfish's at `feb944e2`, written from an inventory of that tree
+  with its constants as seeds in one table (`src/search/params.rs`);
+  Rarog keeps its board, the port of `sf_11`'s evaluation, its UCI
+  shell and its Syzygy layer. The board emits moves in Stockfish's
+  order, its lists equal to Stockfish's on 116,447 positions, and
+  answers Stockfish's position queries, equal on 42,959 states. An
+  oracle outside the tree, Stockfish at `feb944e2` reading Rarog's
+  evaluation and keys, gave the port one tree to equal: at one thread
+  the port's node counts, best moves and scores equal it on the 200
+  game positions at depth 12 and the 40 bench positions at depth 13,
+  checked again after the old kernel's removal and after the speed
+  pass. The compact kernel, its table and its three features left the
+  tree (`6e6f1a1`); the fingerprint is 2,875,125 / EBF 2.265. The
+  evaluation's conversion into the search stays 684/1024 (RAR-O15:
+  flat from 861 to 1448 of 1024, about 60 Elo lost at half and at
+  twice). A tree-neutral pass made `bench 13` 19.6% faster on plain
+  builds (`2eba1da`). Unfitted, the port reads −50.7 ± 9.1 Elo against
+  the pre-rebuild head at `3+0.03` and −33.5 ± 11.3 at `10+0.1`, with
+  no time loss or fault in 3,000 games (RAR-M96; predicted −85
+  [−140, −30] and −70 [−130, −15]). The read accepts nothing: by the
+  maintainer's decision the rebuild is the line, with one fit of the
+  evaluation-coupled margins (E.17) after what the old search
+  guaranteed is checked on the port (E.16). Phase E was re-planned
+  around it the same day: E.4.4.4, E.7, E.13 and E.14 closed, E.16
+  and E.17 added (the number map above).
+
 - **2026-12-04 — Phase E re-planned for the maintainer's goal of that
   day: first among hand-crafted engines in the world, measured.**
   Research and planning only, no engine change and no game

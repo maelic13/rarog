@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.15.2** (`I2`): The port.
+**Now: E.16.1** (`R2`): The guards and behaviours not carried: one decision each.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -58,15 +58,15 @@ EBF 2.324.
         - [x] **E.4.4.3** Its cost and its tree — DONE 2026-12-04
         - [x] **E.4.4.4** The paired run, the sweep and the tune — CLOSED 2026-12-12
         - [ ] **E.4.4.5** The gate — **RESEARCH / V**
-- [ ] **E.15** The search rebuilt whole in Stockfish master's form — **R3**
+- [x] **E.15** The search rebuilt whole in Stockfish master's form — DONE 2026-12-12
     - [x] **E.15.0** The inventories, the oracle and the registrations — DONE 2026-12-12
     - [x] **E.15.1** The board: Stockfish's emission order and the search's queries — DONE 2026-12-12
-    - [ ] **E.15.2** The port — **READY_FOR_IMPLEMENTATION / I2**
+    - [x] **E.15.2** The port — DONE 2026-12-12
     - [x] **E.15.3** Parity — DONE 2026-12-12
-    - [ ] **E.15.4** The old kernel removed — **READY_FOR_IMPLEMENTATION / I1**
-    - [ ] **E.15.5** The evaluation's scale into the new search — **RESEARCH / R2**
-    - [ ] **E.15.7** The node's cost: a tree-neutral pass proved by the oracle — **READY_FOR_IMPLEMENTATION / I2**
-    - [ ] **E.15.6** The unfitted read — **RESEARCH / V**
+    - [x] **E.15.4** The old kernel removed — DONE 2026-12-12
+    - [x] **E.15.5** The evaluation's scale into the new search — DONE 2026-12-12
+    - [x] **E.15.7** The node's cost: a tree-neutral pass proved by the oracle — DONE 2026-12-12
+    - [x] **E.15.6** The unfitted read — DONE 2026-12-12
 - [ ] **E.16** What the old search guaranteed, owed again on the port — **R2**
     - [ ] **E.16.1** The guards and behaviours not carried: one decision each — **RESEARCH / R2**
     - [ ] **E.16.2** The clock at the rated controls — **RESEARCH / V**
