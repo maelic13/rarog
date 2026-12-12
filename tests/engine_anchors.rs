@@ -192,6 +192,10 @@ fn bestmove_of(line: &str) -> String {
 /// maximum. Basilisk: 30000+300, under 8 s (its optimum 2.3 s, maximum 15.7 s),
 /// and neither of the two losing-the-win moves.
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn won_ending_does_not_sink_the_clock() {
     if cfg!(debug_assertions) {
         return; // unoptimised builds are too slow for a clock test
@@ -286,6 +290,10 @@ fn immediate_ponderhit_with_pending_hash(go: &str) {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn immediate_ponderhit_with_clock() {
     immediate_ponderhit_with_pending_hash("go ponder wtime 1000 btime 1000 winc 0 binc 0");
 }
@@ -479,11 +487,19 @@ fn last_line_names_bestmove_at(threads: usize) {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn threaded_last_line_names_bestmove() {
     last_line_names_bestmove_at(8);
 }
 
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn single_thread_last_line_names_bestmove() {
     last_line_names_bestmove_at(1);
 }

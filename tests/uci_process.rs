@@ -281,6 +281,10 @@ fn completed_ponder_search_waits_for_stop_before_bestmove() {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn ponderhit_after_spent_movetime_does_not_restart_search_clock() {
     let mut session = UciSession::ready();
     session.send("position startpos moves e2e4");
@@ -296,6 +300,10 @@ fn ponderhit_after_spent_movetime_does_not_restart_search_clock() {
 /// A zero, negative or unreadable own clock is a clock with no time left,
 /// not an absent one: each moves at once instead of searching until `stop`.
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn a_zero_negative_or_unreadable_clock_moves_at_once() {
     let mut session = UciSession::ready();
     for go in [
@@ -468,6 +476,10 @@ fn a_one_move_searchmoves_searches_to_its_depth() {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn movetime_100_completes_at_least_one_depth() {
     let mut session = UciSession::ready();
     session.send("position startpos");
@@ -489,6 +501,10 @@ fn movetime_100_completes_at_least_one_depth() {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn long_endgame_search_does_not_overflow_engine_thread_stack() {
     let mut session = UciSession::ready();
     session.send("position fen 8/2Pq4/5K2/7k/8/6Q1/8/8 b - - 0 80");
@@ -553,6 +569,10 @@ fn threaded_infinite_search_stops_cleanly() {
 }
 
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn threaded_ponderhit_after_spent_movetime_does_not_restart_search_clock() {
     let mut session = UciSession::ready();
     session.send("setoption name Threads value 4");
@@ -635,21 +655,37 @@ fn assert_ponder_race_answers(threads: usize, release: &str, budget: Duration) {
 const PONDERHIT_RACE_BUDGET: Duration = Duration::from_secs(12);
 
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn ponderhit_written_with_go_ponder_starts_the_clock() {
     assert_ponder_race_answers(1, "ponderhit", PONDERHIT_RACE_BUDGET);
 }
 
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn threaded_ponderhit_written_with_go_ponder_starts_the_clock() {
     assert_ponder_race_answers(4, "ponderhit", PONDERHIT_RACE_BUDGET);
 }
 
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn stop_written_with_go_ponder_still_answers_the_go() {
     assert_ponder_race_answers(1, "stop", wait(2));
 }
 
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn threaded_stop_written_with_go_ponder_still_answers_the_go() {
     assert_ponder_race_answers(4, "stop", wait(2));
 }
@@ -827,6 +863,10 @@ fn a_triple_check_fen_is_a_critical_exit_before_any_search() {
 /// The `<empty>` placeholder a GUI echoes back means no path, so the engine
 /// says nothing about tablebases; a genuine path that holds none still does.
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search does not load tablebases yet"
+)]
 fn the_empty_syzygy_path_placeholder_says_nothing() {
     let mut session = UciSession::ready();
     session.send("setoption name SyzygyPath value <empty>");
@@ -1041,6 +1081,10 @@ fn last_pv_and_bestmove(lines: &[String]) -> (String, String) {
 /// disagreement was most frequent. The decision itself is pinned
 /// deterministically by `only_a_helpers_line_is_reported_after_the_vote`.
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search has no clock or pondering yet"
+)]
 fn threaded_bestmove_is_the_move_the_last_info_line_reports() {
     let mut session = UciSession::ready();
     session.send("setoption name Threads value 8");
@@ -1183,6 +1227,10 @@ fn assert_uci_pv_lines_are_legal(root_fen: &str, lines: &[String]) {
 /// the same path once tablebase files exist loads them, while an unrelated
 /// option (`Hash`) does not re-probe or repeat the notice.
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search does not load tablebases yet"
+)]
 fn empty_syzygy_path_is_not_cached_and_reloads_when_files_appear() {
     let dir = std::env::temp_dir().join(format!("rarog-a4-syzygy-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -1242,6 +1290,10 @@ fn empty_syzygy_path_is_not_cached_and_reloads_when_files_appear() {
 /// PROTO-24: Windows must open `SyzygyPath` directories containing non-ASCII
 /// characters that cannot round-trip through the process ANSI code page.
 #[test]
+#[cfg_attr(
+    feature = "next-search",
+    ignore = "the rebuilt search does not load tablebases yet"
+)]
 fn non_ascii_syzygy_path_loads_tablebases() {
     let dir = std::env::temp_dir().join(format!(
         "rarog-syzygy-\u{017e}lu\u{0165}ou\u{010d}k\u{00fd}-\u{68cb}-{}",
