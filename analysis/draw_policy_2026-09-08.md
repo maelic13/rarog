@@ -147,3 +147,24 @@ Engine source untouched; `bench 13` holds at **7,601,220 / EBF 2.474**. Debug
 **282** / release **283** tests pass, `cargo fmt --check` and Clippy
 `--all-features --all-targets` clean with zero warnings. No games, no Elo claim,
 no playing change proposed.
+
+## On the ported search, 2026-12-12 (PLAN E.16.1)
+
+The search is Stockfish's since E.15, and its draw rules are read here against
+the four policies. The text above stays as the record of its day.
+
+1. *The fifty-move clock:* kept. `Board::is_draw` draws at a hundred plies
+   unless the side to move is mated. A draw inside the main search scores 1
+   either side of 0.
+2. *Null moves:* changed, to Stockfish's form. A null move leaves the halfmove
+   clock as it is, and the repetition scan stops at it, so the false
+   repetitions this policy accepted cannot occur.
+3. *Repetition:* kept. One earlier occurrence inside the search draws, or two
+   anywhere since the last irreversible or null move.
+4. *The three identities:* repetition still compares the raw key, which
+   ignores the clock. The transposition table's key now varies with the clock
+   in steps of eight plies from fourteen on, and its stored evaluation carries
+   the clock's damping (`analysis/e161_guards_2026-12-12.md` §6).
+
+One rule is Rarog's own: material neither side can mate with is a draw at every
+node below the root (`Board::is_dead_material`, RAR-R44).

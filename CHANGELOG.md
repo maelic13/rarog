@@ -11,10 +11,19 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
 
 ## [Unreleased]
 
+### Added
+
+- **`nodestime` option.** Set above 0, the engine spends that many nodes for
+  each millisecond on its clock instead of reading the time, so a test game
+  plays the same on any machine.
+
 ### Changed
 
 - **A new search.** The search has been rebuilt on Stockfish's design, and
   its time management and multi-threaded search with it.
+- **The last line of a stopped search.** A search stopped in the middle of a
+  depth now always ends with a line for the move it plays. Its score may be
+  marked as a lower or upper bound.
 
 ## [2.8.0] - 2026-12-04
 
