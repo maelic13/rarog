@@ -5,7 +5,7 @@
 
 use std::sync::atomic::Ordering;
 
-use crate::board::{Color, Move};
+use crate::board::{Color, FixedList, Move};
 use crate::search::InfoSink;
 
 use super::history::{
@@ -33,29 +33,8 @@ pub const ROOT: u8 = 2;
 /// The most moves of each kind a node remembers for its statistics.
 const SEARCHEDLIST_CAPACITY: usize = 32;
 
-/// A short list of moves on the stack.
-struct SearchedList {
-    moves: [Move; SEARCHEDLIST_CAPACITY],
-    len: usize,
-}
-
-impl SearchedList {
-    fn new() -> Self {
-        Self {
-            moves: [Move::NULL; SEARCHEDLIST_CAPACITY],
-            len: 0,
-        }
-    }
-
-    fn push(&mut self, m: Move) {
-        self.moves[self.len] = m;
-        self.len += 1;
-    }
-
-    fn as_slice(&self) -> &[Move] {
-        &self.moves[..self.len]
-    }
-}
+/// A short list of moves on the stack, nothing written until pushed.
+type SearchedList = FixedList<Move, SEARCHEDLIST_CAPACITY>;
 
 /// The search's per-move node budget for output: beyond it the root
 /// reports fail-high and fail-low lines and the move being searched.
@@ -1803,7 +1782,7 @@ impl<'a> Search<'a> {
 
         // C++ multiplies by an unsigned count: a negative bonus wraps, and the
         // unsigned division floors it.
-        let searched = i64::try_from(quiets_searched.len + captures_searched.len).unwrap_or(0);
+        let searched = i64::try_from(quiets_searched.len() + captures_searched.len()).unwrap_or(0);
         bonus += count_scaled_bonus(bonus, searched);
 
         if !pos.capture_stage(best_move) {

@@ -57,6 +57,13 @@ impl<T: Copy, const N: usize> FixedList<T, N> {
         self.len = 0;
     }
 
+    /// Keep only the first `len` items (all of them if there are fewer);
+    /// like [`Self::clear`], it touches no element.
+    #[inline(always)]
+    pub fn truncate(&mut self, len: usize) {
+        self.len = self.len.min(len);
+    }
+
     #[inline(always)]
     pub const fn len(&self) -> usize {
         self.len

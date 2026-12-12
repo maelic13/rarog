@@ -13,7 +13,7 @@
 //! keeps a permutation of the generation order, so the generator's order is
 //! part of the picker's contract.
 
-use crate::board::{Bitboard, Move, MoveList};
+use crate::board::{Bitboard, FixedList, Move, MoveList};
 
 use super::history::{
     ButterflyHistory, CapturePieceToHistory, LOW_PLY_HISTORY_SIZE, LowPlyHistory, PieceToHistory,
@@ -89,7 +89,9 @@ pub struct MovePicker<'h> {
     skip_quiets: bool,
     /// The continuation histories of the six plies before, nearest first.
     continuation_history: [&'h PieceToHistory; 6],
-    moves: [ExtMove; MAX_MOVES],
+    /// The generated moves; nothing is written before generation, so a
+    /// picker costs no clearing of its buffer.
+    moves: FixedList<ExtMove, MAX_MOVES>,
 }
 
 /// Sorts the moves of at least `limit` to the front, best first, equal
@@ -148,7 +150,7 @@ impl<'h> MovePicker<'h> {
             ply,
             skip_quiets: false,
             continuation_history,
-            moves: [ExtMove::default(); MAX_MOVES],
+            moves: FixedList::new(),
         }
     }
 
@@ -178,11 +180,12 @@ impl<'h> MovePicker<'h> {
             ply: 0,
             skip_quiets: false,
             continuation_history,
-            moves: [ExtMove::default(); MAX_MOVES],
+            moves: FixedList::new(),
         }
     }
 
-    /// Generates one list at `self.cur`, scores it, and returns its end.
+    /// Generates one list at `self.cur`, over the moves from there on,
+    /// scores it, and returns its end.
     fn generate_and_score(&mut self, kind: GenType, pos: &Position, t: &PickerTables<'_>) -> usize {
         let us = pos.side_to_move();
 
@@ -224,7 +227,7 @@ impl<'h> MovePicker<'h> {
             None
         };
 
-        let mut it = self.cur;
+        self.moves.truncate(self.cur);
         for &m in ml.iter() {
             let from = m.from_sq();
             let to = sf_to(m);
@@ -273,10 +276,9 @@ impl<'h> MovePicker<'h> {
                     }
                 }
             };
-            self.moves[it] = ExtMove { mv: m, value };
-            it += 1;
+            self.moves.push(ExtMove { mv: m, value });
         }
-        it
+        self.moves.len()
     }
 
     /// The next move of `[cur, end_cur)` other than the transposition move
@@ -284,8 +286,8 @@ impl<'h> MovePicker<'h> {
     #[inline(always)]
     fn select(&mut self, mut filter: impl FnMut(&mut Self) -> bool) -> Move {
         while self.cur < self.end_cur {
-            if self.moves[self.cur].mv != self.tt_move && filter(self) {
-                let m = self.moves[self.cur].mv;
+            if self.moves.as_slice()[self.cur].mv != self.tt_move && filter(self) {
+                let m = self.moves.as_slice()[self.cur].mv;
                 self.cur += 1;
                 return m;
             }
@@ -311,16 +313,19 @@ impl<'h> MovePicker<'h> {
                     } else {
                         self.generate_and_score(GenType::Captures, pos, t)
                     };
-                    partial_insertion_sort(&mut self.moves[self.cur..self.end_cur], i32::MIN);
+                    partial_insertion_sort(
+                        &mut self.moves.as_mut_slice()[self.cur..self.end_cur],
+                        i32::MIN,
+                    );
                     self.stage = self.first_stage;
                 }
                 Stage::GoodCapture => {
                     let m = self.select(|mp| {
-                        let e = mp.moves[mp.cur];
+                        let e = mp.moves.as_slice()[mp.cur];
                         if pos.see_ge(e.mv, -e.value / P.mp_good_capture_see_div()) {
                             return true;
                         }
-                        mp.moves[mp.end_bad_moves] = e;
+                        mp.moves.as_mut_slice()[mp.end_bad_moves] = e;
                         mp.end_bad_moves += 1;
                         false
                     });
@@ -334,7 +339,7 @@ impl<'h> MovePicker<'h> {
                         self.cur = self.end_bad_moves;
                         self.end_cur = self.generate_and_score(GenType::Quiets, pos, t);
                         partial_insertion_sort(
-                            &mut self.moves[self.cur..self.end_cur],
+                            &mut self.moves.as_mut_slice()[self.cur..self.end_cur],
                             P.mp_quiet_sort_limit() * self.depth,
                         );
                         self.stage = Stage::GoodQuiet;
@@ -342,11 +347,11 @@ impl<'h> MovePicker<'h> {
                 }
                 Stage::GoodQuiet => {
                     let m = self.select(|mp| {
-                        let e = mp.moves[mp.cur];
+                        let e = mp.moves.as_slice()[mp.cur];
                         if e.value > good_quiet_threshold {
                             return true;
                         }
-                        mp.moves[mp.end_bad_moves] = e;
+                        mp.moves.as_mut_slice()[mp.end_bad_moves] = e;
                         mp.end_bad_moves += 1;
                         false
                     });
@@ -360,7 +365,7 @@ impl<'h> MovePicker<'h> {
                 }
                 Stage::ProbCut => {
                     let threshold = self.threshold;
-                    return self.select(|mp| pos.see_ge(mp.moves[mp.cur].mv, threshold));
+                    return self.select(|mp| pos.see_ge(mp.moves.as_slice()[mp.cur].mv, threshold));
                 }
             }
         }
