@@ -22,6 +22,14 @@ use rarog::board::Board;
 /// site: `assert_no_line_containing` (where a longer window is stricter), and
 /// the two ponderhit budgets that must stay below the ~1 s a restarted
 /// `movetime` clock would take, since that is the bug they exist to detect.
+/// The `tbhits` of a search whose KQvK root the tables ranked: the old
+/// search counts the ranking as one hit, Stockfish each of the 21 root moves.
+const KQVK_ROOT_TB_HITS: &str = if cfg!(feature = "next-search") {
+    " tbhits 21 "
+} else {
+    " tbhits 1 "
+};
+
 fn wait(secs: u64) -> Duration {
     let scale = if cfg!(debug_assertions) { 8 } else { 1 };
     Duration::from_secs(secs * scale)
@@ -1231,7 +1239,7 @@ fn empty_syzygy_path_is_not_cached_and_reloads_when_files_appear() {
     assert!(
         search
             .iter()
-            .any(|line| line.contains(" score cp 20000 ") && line.contains(" tbhits 1 ")),
+            .any(|line| line.contains(" score cp 20000 ") && line.contains(KQVK_ROOT_TB_HITS)),
         "reloaded tables must rank the KQvK root: {search:?}"
     );
 
@@ -1272,7 +1280,7 @@ fn non_ascii_syzygy_path_loads_tablebases() {
     assert!(
         search
             .iter()
-            .any(|line| line.contains(" score cp 20000 ") && line.contains(" tbhits 1 ")),
+            .any(|line| line.contains(" score cp 20000 ") && line.contains(KQVK_ROOT_TB_HITS)),
         "non-ASCII tables must rank the KQvK root: {search:?}"
     );
 

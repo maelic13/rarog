@@ -17,7 +17,9 @@ use super::search::Search;
 use super::tb::TbOptions;
 use super::threads::{Candidate, PoolCounters, SharedState, ThreadPool, get_best_thread};
 use super::timeman::{TimeManagement, TimeOptions};
-use super::types::{Depth, VALUE_DRAW, VALUE_INFINITE, VALUE_MATE, Value, mate_in, mated_in};
+use super::types::{
+    Depth, VALUE_DRAW, VALUE_INFINITE, VALUE_MATE, VALUE_ZERO, Value, mate_in, mated_in,
+};
 
 /// The main thread's state: the clock and what one search tells the next.
 pub struct SearchManager {
@@ -397,7 +399,15 @@ impl Search<'_> {
         SearchOutcome {
             best_move: rm.pv[0],
             ponder_move: rm.pv.get(1).copied().unwrap_or(Move::NULL),
-            score: rm.score,
+            // As the last line shows it: a move the stopped iteration did
+            // not score keeps its last score, and a move never scored 0.
+            score: if rm.score != -VALUE_INFINITE {
+                rm.score
+            } else if rm.previous_score != -VALUE_INFINITE {
+                rm.previous_score
+            } else {
+                VALUE_ZERO
+            },
             depth,
             sel_depth: rm.sel_depth,
             pv: rm.pv.clone(),

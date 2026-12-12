@@ -94,6 +94,20 @@ impl Setup {
     }
 }
 
+/// Discards every line: a searcher made without a sink.
+struct SilentSink;
+
+impl InfoSink for SilentSink {
+    fn line(&self, _line: &str) {}
+    fn report(&self, _report: &crate::search::InfoReport<'_>) {}
+}
+
+impl Default for Searcher {
+    fn default() -> Self {
+        Self::with_sink(Box::new(SilentSink))
+    }
+}
+
 /// A root position for a search: the board with room for the longest line.
 fn root_position(board: Board) -> Position {
     let mut pos = Position::new(board);

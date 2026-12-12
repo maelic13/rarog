@@ -8,10 +8,11 @@
 //! not move lists or scores a fit can move.
 #![cfg(not(feature = "texel"))]
 
+use rarog::Searcher;
 use rarog::board::{Board, Color, Move};
 use rarog::score::MATE_SCORE;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, SearchResult, Searcher};
+use rarog::search::{SearchEvent, SearchResult};
 use rarog::tools::wac::wac_positions;
 
 fn board(fen: &str) -> Board {

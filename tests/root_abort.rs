@@ -18,10 +18,11 @@
 //! case is actually hit: a fixed budget lands at an arbitrary point in the move
 //! list, so sweeping budgets samples many different interruption points.
 
+use rarog::Searcher;
 use rarog::board::Board;
 use rarog::score::MATE_SCORE;
+use rarog::search::SearchEvent;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, Searcher};
 
 /// Positions with enough branching that a small node budget lands mid-iteration.
 const POSITIONS: [&str; 4] = [

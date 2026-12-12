@@ -11,9 +11,10 @@
 //! This file holds a single test on purpose: the counter is process-wide, so a
 //! second test running in parallel would count into the same window.
 
+use rarog::Searcher;
 use rarog::board::Board;
+use rarog::search::SearchEvent;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, Searcher};
 use rarog::tools::bench::BENCH_FENS;
 
 #[path = "common/counting.rs"]

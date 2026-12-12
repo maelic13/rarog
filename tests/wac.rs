@@ -21,9 +21,10 @@
 //! hit equals a cold recompute).
 #![cfg(not(feature = "texel"))]
 
+use rarog::Searcher;
 use rarog::board::Board;
+use rarog::search::SearchEvent;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, Searcher};
 use rarog::tools::wac::{move_matches_any, wac_positions};
 
 /// Nodes a position: a budget, not a depth, so the count reads tactics per

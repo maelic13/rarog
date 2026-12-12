@@ -1,7 +1,8 @@
+use rarog::Searcher;
 use rarog::board::{Board, Move};
 use rarog::score::MATE_SCORE;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, SearchResult, Searcher};
+use rarog::search::{SearchEvent, SearchResult};
 
 #[test]
 fn search_finds_fools_mate_in_one() {

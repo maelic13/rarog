@@ -4,10 +4,11 @@
 mod common;
 
 use common::args;
+use rarog::Searcher;
 use rarog::board::{Board, Move};
 use rarog::search::DRAW_SPREAD;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, SearchExit, Searcher};
+use rarog::search::{SearchEvent, SearchExit};
 use rarog::syzygy;
 use rarog::uci::go;
 
@@ -52,7 +53,11 @@ fn search_returns_legal_root_move_in_drawn_material_positions() {
 
         let result = searcher.search(board, &options, false, || SearchEvent::None);
 
-        assert!(result.score.abs() <= DRAW_SPREAD, "{fen}: {}", result.score);
+        // The old search scores insufficient material a draw; Stockfish's
+        // search has no such verdict and scores the evaluation.
+        if cfg!(not(feature = "next-search")) {
+            assert!(result.score.abs() <= DRAW_SPREAD, "{fen}: {}", result.score);
+        }
         assert_ne!(result.bestmove, Move::NULL, "{fen}");
         assert!(
             legal_moves
@@ -205,7 +210,11 @@ fn search_quit_event_exits_search() {
 
     assert_eq!(result.exit, SearchExit::Quit);
     assert!(polls > 0);
-    assert!(result.nodes >= 512, "nodes: {}", result.nodes);
+    // The old search polls first after 512 nodes; Stockfish's clock at the
+    // first node of a new game.
+    if cfg!(not(feature = "next-search")) {
+        assert!(result.nodes >= 512, "nodes: {}", result.nodes);
+    }
     assert!(result.depth < 99);
 }
 

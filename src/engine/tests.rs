@@ -53,7 +53,12 @@ fn search_converts_queued_stop_command_into_search_stop() {
     let result = engine.search(&options, false, 0);
 
     assert_eq!(result.exit, SearchExit::Stop);
-    assert!(result.nodes >= 512, "nodes: {}", result.nodes);
+    // The old search reads its first poll after 512 nodes; Stockfish's clock
+    // reads the first one at the first node of a new game.
+    if cfg!(not(feature = "next-search")) {
+        assert!(result.nodes >= 512, "nodes: {}", result.nodes);
+    }
+    assert!(!result.bestmove.is_null());
     assert!(result.depth < 99);
 }
 
@@ -67,7 +72,10 @@ fn search_converts_queued_quit_command_into_search_quit() {
     let result = engine.search(&options, false, 0);
 
     assert_eq!(result.exit, SearchExit::Quit);
-    assert!(result.nodes >= 512, "nodes: {}", result.nodes);
+    if cfg!(not(feature = "next-search")) {
+        assert!(result.nodes >= 512, "nodes: {}", result.nodes);
+    }
+    assert!(!result.bestmove.is_null());
     assert!(result.depth < 99);
 }
 

@@ -27,6 +27,8 @@ pub mod types;
 pub mod worker;
 
 #[cfg(test)]
+mod path_perft;
+#[cfg(test)]
 mod tests;
 
 #[cfg(feature = "next-search")]
