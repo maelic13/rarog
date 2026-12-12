@@ -250,6 +250,9 @@ impl<'a> Search<'a> {
         capture: bool,
         ss: usize,
     ) {
+        // The child's table entry loads while the move is made.
+        self.tt.prefetch(pos.prefetch_key(m));
+
         let pc = pos.moved_piece(m);
         let to = sf_to(m).index();
 
@@ -261,6 +264,8 @@ impl<'a> Search<'a> {
         self.w.nodes.store(nodes + 1, Ordering::Relaxed);
 
         pos.do_move(m, gives_check);
+        // The hint is a guess for castling, en passant and promotions.
+        self.tt.prefetch(pos.key());
 
         let in_check = usize::from(self.st[ss].in_check);
         let shared = self.shared;

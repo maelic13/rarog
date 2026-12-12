@@ -131,6 +131,17 @@ const fn make_key(seed: u64) -> u64 {
         .wrapping_add(1_442_695_040_888_963_407)
 }
 
+/// The table's key: `key`, varied by the fifty-move counter `r50` in steps of
+/// eight plies from fourteen on.
+#[inline(always)]
+fn adjust_key50(key: u64, r50: u8) -> u64 {
+    if r50 < 14 {
+        key
+    } else {
+        key ^ (make_key(u64::from((r50 - 14) / 8)) << 1)
+    }
+}
+
 /// The search's position: a board with Stockfish's queries.
 #[derive(Clone)]
 #[repr(transparent)]
@@ -213,13 +224,21 @@ impl Position {
     /// by the fifty-move counter in steps of eight plies from fourteen on.
     #[inline(always)]
     pub fn key(&self) -> u64 {
-        let k = self.raw_key();
-        let r50 = self.board.halfmove_clock();
-        if r50 < 14 {
-            k
+        adjust_key50(self.raw_key(), self.board.halfmove_clock())
+    }
+
+    /// The table key the position will have after `m`: exact for a plain
+    /// move or capture, a guess for the rest. A cache hint, nothing else.
+    #[inline(always)]
+    pub fn prefetch_key(&self, m: Move) -> u64 {
+        let board = &self.board;
+        let resets = board.capture(m) || board.moving_piece(m) == Piece::Pawn;
+        let r50 = if resets {
+            0
         } else {
-            k ^ (make_key(u64::from((r50 - 14) / 8)) << 1)
-        }
+            board.halfmove_clock().saturating_add(1)
+        };
+        adjust_key50(board.key_after_hint(m), r50)
     }
 
     /// The pawn structure's key, varied by the side to move.
