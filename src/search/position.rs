@@ -464,6 +464,12 @@ impl Position {
         self.board.is_draw(ply)
     }
 
+    /// Material neither side can mate with, whatever the moves.
+    #[inline(always)]
+    pub fn is_dead_material(&self) -> bool {
+        self.board.is_dead_material()
+    }
+
     #[inline(always)]
     pub fn upcoming_repetition(&self, ply: i32) -> bool {
         self.board.donor_upcoming_repetition(ply)

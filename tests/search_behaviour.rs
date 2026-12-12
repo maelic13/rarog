@@ -1,5 +1,5 @@
 //! Search behaviour through the public API: root edge cases, `searchmoves`,
-//! node limits, quit and ponderhit, disabled tablebases.
+//! node limits, bound lines, quit and ponderhit, disabled tablebases.
 
 mod common;
 
@@ -8,9 +8,11 @@ use rarog::Searcher;
 use rarog::board::{Board, Move};
 use rarog::search::DRAW_SPREAD;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, SearchExit};
+use rarog::search::{InfoReport, InfoSink, ScoreBound, SearchEvent, SearchExit};
 use rarog::syzygy;
+use rarog::tools::bench::BENCH_FENS;
 use rarog::uci::go;
+use std::sync::{Arc, Mutex};
 
 #[test]
 fn syzygy_disabled_path_leaves_tablebase_probes_unavailable() {
@@ -38,21 +40,25 @@ fn search_returns_null_move_for_stalemate() {
     assert_eq!(result.exit, SearchExit::Stop);
 }
 
+/// Material that cannot mate is a draw at every node below the root, so
+/// neither the evaluation nor the correction moves the score.
 #[test]
 fn search_returns_legal_root_move_in_drawn_material_positions() {
     for fen in [
         "8/8/8/8/8/8/4K3/6k1 w - - 0 1",
         "7k/8/8/8/8/8/4KN2/8 w - - 0 1",
         "7k/8/8/8/8/8/4KB2/8 w - - 0 1",
+        "8/4n3/4k3/8/8/4K3/4B3/8 w - - 0 1",
     ] {
         let board = Board::from_fen(fen).expect("valid draw FEN");
         let legal_moves = board.generate_legal_movelist();
         let mut searcher = Searcher::default();
         let mut options = SearchOptions::default();
-        options.limits.depth = Some(1);
+        options.limits.depth = Some(6);
 
         let result = searcher.search(board, &options, false, || SearchEvent::None);
 
+        assert!(result.score.abs() <= DRAW_SPREAD, "{fen}: {}", result.score);
         assert_ne!(result.bestmove, Move::NULL, "{fen}");
         assert!(
             legal_moves
@@ -231,4 +237,53 @@ fn search_result_records_ponderhit_conversion() {
     assert!(polls > 0);
     assert!(result.nodes >= 4_096, "nodes: {}", result.nodes);
     assert!(result.depth < 99);
+}
+
+/// Each line's bound and first move, in the order printed.
+struct LineRecorder(Arc<Mutex<Vec<(ScoreBound, Move)>>>);
+
+impl InfoSink for LineRecorder {
+    fn line(&self, _line: &str) {}
+    fn report(&self, report: &InfoReport<'_>) {
+        if let InfoReport::Iteration(record) = report {
+            let first = *record.pv.first().expect("a line names a move");
+            self.0
+                .lock()
+                .expect("the recorder's lock")
+                .push((record.bound, first));
+        }
+    }
+}
+
+/// A window that fails prints no line before ten million nodes. A shorter
+/// search shows a bound only as its last line, when the stop came inside an
+/// iteration, and that line names the move played.
+#[test]
+fn a_short_search_shows_a_bound_only_on_the_line_of_the_move_played() {
+    let mut stopped_on_a_bound = 0;
+    for fen in BENCH_FENS {
+        for (depth, nodes) in [(Some(9), 0), (None, 20_000), (None, 35_000)] {
+            let lines = Arc::new(Mutex::new(Vec::new()));
+            let mut searcher = Searcher::with_sink(Box::new(LineRecorder(Arc::clone(&lines))));
+            let board = Board::from_fen(fen).expect("valid bench FEN");
+            let mut options = SearchOptions::default();
+            options.limits.depth = depth;
+            options.limits.nodes = nodes;
+
+            let result = searcher.search(board, &options, true, || SearchEvent::None);
+
+            let lines = lines.lock().expect("the recorder's lock");
+            let (last, earlier) = lines.split_last().expect("a search prints a line");
+            assert!(
+                earlier.iter().all(|&(bound, _)| bound == ScoreBound::Exact),
+                "{fen}: a bound line before the last: {lines:?}"
+            );
+            assert_eq!(last.1, result.bestmove, "{fen}: {lines:?}");
+            if last.0 != ScoreBound::Exact {
+                assert!(depth.is_none(), "{fen}: a finished search ends on a bound");
+                stopped_on_a_bound += 1;
+            }
+        }
+    }
+    assert!(stopped_on_a_bound > 0, "no search stopped on a bound");
 }

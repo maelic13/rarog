@@ -1,7 +1,8 @@
 //! The search's trees, pinned: node counts, best moves and scores
-//! from Stockfish feb944e2 run as the oracle on Rarog's evaluation and keys
-//! (`nodes_at_depth 9` and a sequential run, Hash 16). A change that alters
-//! any one-thread tree fails here.
+//! from Stockfish feb944e2 run as the oracle on Rarog's evaluation and keys,
+//! with the draw by dead material that Rarog adds (`nodes_at_depth 9` and a
+//! sequential run, Hash 16). A change that alters any one-thread tree fails
+//! here.
 
 use crate::board::Board;
 use crate::search::options::{EngineOptions, HashRequest, SearchOptions};
@@ -19,7 +20,7 @@ impl InfoSink for Silent {
 /// The position, the oracle's nodes, best move and score from cleared
 /// tables, then its nodes and best move when the positions follow one
 /// another after a single `ucinewgame`.
-const PINNED: [(&str, u64, &str, i32, u64, &str); 8] = [
+const PINNED: [(&str, u64, &str, i32, u64, &str); 9] = [
     (
         "rnbq1rk1/ppp2ppp/5n2/3p4/3Pp3/1Pb1P3/P1PN1PPP/1RBQKBNR w K - 0 1",
         10975,
@@ -83,6 +84,15 @@ const PINNED: [(&str, u64, &str, i32, u64, &str); 8] = [
         31999,
         366,
         "h5g6",
+    ),
+    // Its exchanges reach dead material: 6,038 nodes without that draw.
+    (
+        "8/8/3kP3/5Kp1/8/6P1/6rp/7R w - - 1 60",
+        5874,
+        "f5g5",
+        -29,
+        5398,
+        "f5g5",
     ),
 ];
 

@@ -458,8 +458,11 @@ impl<'a> Search<'a> {
         }
 
         if !root_node {
-            // Step 2. Check for aborted search or immediate draw
-            if self.stopped() || pos.is_draw(ply) || ply >= MAX_PLY {
+            // Step 2. Check for aborted search or immediate draw. Dead
+            // material is Rarog's addition, here and in quiescence:
+            // Stockfish leaves it to the evaluation, and Rarog's reads the
+            // tempo there, with the correction on top.
+            if self.stopped() || pos.is_draw(ply) || pos.is_dead_material() || ply >= MAX_PLY {
                 return if ply >= MAX_PLY && !in_check {
                     self.evaluate(pos)
                 } else {
@@ -1523,7 +1526,7 @@ impl<'a> Search<'a> {
         }
 
         // Step 2. Check for an immediate draw or maximum ply reached
-        if pos.is_draw(ply) || ply >= MAX_PLY {
+        if pos.is_draw(ply) || pos.is_dead_material() || ply >= MAX_PLY {
             return if ply >= MAX_PLY && !in_check {
                 self.evaluate(pos)
             } else {
