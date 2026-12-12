@@ -114,3 +114,7 @@ ff65589	Basilisk commit: the evaluation refitted on its own games (RAR-M93)
 22bfa15	Basilisk development snapshot for the cross-engine review
 e564c17	Manta development snapshot for the cross-engine review
 feb944e2	Stockfish development commit of 2026-12-08, the tree E.15 ports the search from
+39a1586a440b551a	Result checksum of the 28,170 queries in the native board replay (analysis/board_search_comparison_2026-12-11.md)
+a7ea5f6d3a1d9d8e	Position and move digest of the portable board replay, 697,710 events (analysis/board_search_comparison_2026-12-11.md)
+976dbf3516d91626	Full and pawn key fingerprint over the 527,174 portable transitions (analysis/board_search_comparison_2026-12-11.md)
+797368b0	Identifier the board comparison gives its Clippy-clean candidate; not a commit in this repository (analysis/board_search_comparison_2026-12-11.md)
