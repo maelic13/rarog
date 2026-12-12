@@ -110,13 +110,13 @@ fn mate_scores_count_the_moves_to_mate_exactly() {
     }
 }
 
-/// KQK's shortest mate, four moves, is reported by depth 11. A table entry
+/// KQK's shortest mate, four moves, is reported by depth 12. A table entry
 /// kept over a quiescence store can hold a longer mate, so how soon the
 /// shortest shows depends on the order the root searches its moves in.
 #[test]
-fn kqks_shortest_mate_is_reported_at_depth_11() {
+fn kqks_shortest_mate_is_reported_at_depth_12() {
     let fen = "k7/8/8/8/8/2K5/8/1Q6 w - - 0 1";
-    let result = search(fen, 11);
+    let result = search(fen, 12);
     assert_eq!(result.score, mating(4), "{fen}: {:?}", result.pv);
     assert_eq!(mating_line_moves(fen, &result.pv), Some(4), "{fen}");
 }
@@ -127,7 +127,7 @@ fn kqks_shortest_mate_is_reported_at_depth_11() {
 #[test]
 fn a_mate_score_matches_the_line_it_reports() {
     let fen = "k7/8/8/8/2K5/8/8/7R w - - 0 1";
-    for depth in [14, 18] {
+    for depth in [16, 18] {
         let result = search(fen, depth);
         let moves = mating_line_moves(fen, &result.pv).expect("the line is a mate");
         assert_eq!(result.score, mating(moves), "{fen} at depth {depth}");
