@@ -1870,9 +1870,9 @@ fn kill_child(child: &mut Child) {
     let _ = child.wait();
 }
 
-/// The search kernel's functions, as their mangled names spell them: every
+/// The search's node functions, as their mangled names spell them: every
 /// instantiation of each must have run in the training bench.
-const KERNEL_FUNCTIONS: [&str; 2] = ["Searcher15compact_negamax", "Searcher18compact_quiescence"];
+const KERNEL_FUNCTIONS: [&str; 2] = ["6Search11search_node", "6Search12qsearch_node"];
 
 /// Fail when a copy of the search kernel has a profile that never ran.
 ///
@@ -2293,22 +2293,23 @@ fn sanitize(value: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    /// An excerpt of a real `llvm-profdata show --all-functions --counts`
-    /// dump: two kernel copies trained, one not, and an unrelated record.
+    /// An excerpt in the form of an `llvm-profdata show --all-functions
+    /// --counts` dump: two node-function copies trained, one not, and an
+    /// unrelated record whose name shares a prefix.
     const PROFILE_DUMP: &str = "Counters:
-  rarog.cgu.0;_RINvMNtNtNtCs4_5rarog6search7compact4nodeNtB7_8Searcher15compact_negamaxNtNtB7_4node5NonPvE:
+  rarog.cgu.0;_RINvMs_NtNtCs4_5rarog6search6searchNtB4_6Search11search_nodeKh2_EB8_:
     Hash: 0x033f7e9ac0d80e85
     Counters: 496
     Block counts: [12443005, 7727191, 400818, 0]
-  rarog.cgu.0;_RNvMs3_NtCs4_5rarog6searchNtB5_8Searcher19send_full_info_line:
+  rarog.cgu.0;_RNvMNtNtCs4_5rarog6search6driverNtB2_8Searcher6search:
     Hash: 0x08c2aba3344fef37
     Counters: 6
     Block counts: [0, 0, 0]
-  rarog.cgu.0;_RINvMNtNtNtCs4_5rarog6search7compact4nodeNtB7_8Searcher15compact_negamaxNtNtB7_4node2PvE:
+  rarog.cgu.0;_RINvMs_NtNtCs4_5rarog6search6searchNtB4_6Search11search_nodeKh1_EB8_:
     Hash: 0x0e9dd448b466f90b
     Counters: 342
     Block counts: [0, 0, 10022]
-  rarog.cgu.0;_RINvMNtNtNtCs4_5rarog6search7compact10quiescenceNtB7_8Searcher18compact_quiescenceNtNtB7_4node5NonPvE:
+  rarog.cgu.0;_RINvMs_NtNtCs4_5rarog6search6searchNtB4_6Search12qsearch_nodeKb0_EB8_:
     Hash: 0x0bcf9b0838dc3c7a
     Counters: 203
     Block counts: [5, 3]
@@ -2320,15 +2321,11 @@ Instrumentation level: IR
         let records = super::kernel_entry_counts(PROFILE_DUMP, super::KERNEL_FUNCTIONS);
         let counts: Vec<u64> = records.iter().map(|(_, entries)| *entries).collect();
         assert_eq!(counts, [12_443_005, 0, 5], "{records:?}");
-        assert!(
-            records[1]
-                .0
-                .contains("Searcher15compact_negamaxNtNtB7_4node2Pv")
-        );
+        assert!(records[1].0.contains("6Search11search_nodeKh1_"));
         assert!(
             records
                 .iter()
-                .all(|(name, _)| !name.contains("send_full_info_line"))
+                .all(|(name, _)| !name.contains("8Searcher6search"))
         );
     }
 
@@ -2337,7 +2334,7 @@ Instrumentation level: IR
         let verdict = super::kernel_verdict(PROFILE_DUMP, super::KERNEL_FUNCTIONS)
             .expect_err("a copy never ran");
         assert!(
-            verdict.starts_with("1 of 2 `Searcher15compact_negamax` copies never ran"),
+            verdict.starts_with("1 of 2 `6Search11search_node` copies never ran"),
             "{verdict}"
         );
         let trained =
@@ -2345,7 +2342,7 @@ Instrumentation level: IR
         let lines =
             super::kernel_verdict(&trained, super::KERNEL_FUNCTIONS).expect("every copy ran");
         assert_eq!(lines.len(), 2, "{lines:?}");
-        let missing = PROFILE_DUMP.replace("Searcher18compact_quiescence", "Searcher10other_name");
+        let missing = PROFILE_DUMP.replace("6Search12qsearch_node", "6Search10other_name");
         assert!(
             super::kernel_verdict(
                 &missing.replace("[0, 0, 10022]", "[1]"),
