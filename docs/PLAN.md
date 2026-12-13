@@ -336,7 +336,7 @@ linked analyses; this table is the index.
 | Board footprint assertions (`Board <= 264`, `UnmakeInfo <= 24` bytes) | `src/board/board.rs` const assertions |
 | Caller-owned move-list delivery; no 520-byte return copy | `analysis/movelist_delivery_2026-09-09.md` |
 | The classical evaluation changes only by a registered unit: frozen 2026-10-22 at engine source `9fb525e`, and since the maintainer's decision of 2026-11-24 rebuilt in `sf_11`'s form by Phase E (E.4.4), which lands through its gate; then Phase F's network | C.11 in `local/docs/archive/PLAN-closed-2026-10-22.md`; RAR-E73; E.4.4 |
-| The evaluator does not read the halfmove clock: the transposition table stores a raw evaluation and is keyed without it, and the kernel's wrapper damps by the clock | `tests/evaluator.rs` (`evaluator_raw_eval_does_not_depend_on_the_halfmove_clock`), the compact kernel's `a_stored_raw_eval_serves_any_halfmove_clock`, gone with it (E.16.1, item 6); RAR-E76. **On the port only the first clause holds** (2026-12-12): the search stores the damped value and varies the table's key with the clock; the restatement `analysis/e161_guards_2026-12-12.md` recommends waits for the maintainer (*Holds*) |
+| The evaluator does not read the halfmove clock; the search damps its value by the clock, stores the damped value in the transposition table and varies the table's key with the clock (one step to thirteen plies, then one every eight), so a served evaluation differs from a fresh one by at most 13/189, about 7%, of the undamped value; the repetition key ignores the clock (restated 2026-12-13, maintainer decision; until the port the table stored the raw value under a key without the clock) | `tests/evaluator.rs` (`evaluator_raw_eval_does_not_depend_on_the_halfmove_clock`), `tests/draw_semantics.rs` (`the_halfmove_clock_is_not_part_of_the_position_identity`); RAR-E76; `analysis/e161_guards_2026-12-12.md` §6 |
 | Per-node search code does not allocate | `tests/allocation_guard.rs`: whole searches at two depths, 1T and 4T, and the rule-50 boundary's mate test counted directly |
 | Diagnostic counter units and sampling | `analysis/phase4_counter_spec.md` |
 | Measurement layers for endgame work | `analysis/endgame_measurement_layers.md` |
@@ -433,7 +433,6 @@ left the register.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E.16.1 | RESEARCH | R2 | E.15 done 2026-12-12: the search is a port of Stockfish's development tree at `feb944e2`, at one-thread parity with the oracle, the compact kernel removed; unfitted it reads −50.7 ± 9.1 Elo against the pre-rebuild head at `3+0.03` (RAR-M96). E.16 added 2026-12-12: what the old search guaranteed, owed on the port; its cheap checks precede E.17. **Worked 2026-12-12 and held on the maintainer's two answers** (items 5 and 6, *Holds*): one rule restored, dead material as a draw (RAR-R44); the rest kept out or held under E.16.2 to E.16.5 by name (`analysis/e161_guards_2026-12-12.md`). It closes on the answers; E.16.2 does not wait for them |
 | E.16.2 | RESEARCH | V | The clock at the rated controls: time losses, floor and result at `3+0.03`, `10+0.1`, `40/10` and `40/1`; the rec1 to rec3 probe and the won-ending test. RAR-M96's 3,000 games at the first two controls had no time loss, and their floor is above the old clock's (E.16.1's replay). Held here from E.16.1: the reserve and the first iteration on the cyclic controls, the fail-high stop |
 | E.16.3 | RESEARCH | V | Threads: RAR-M83's four-thread read with its placement rule, `go depth` at four threads on bench position 15 (D.19), the PGO profile's coverage, large pages. Held here from E.16.1: the 30 ms reserve at several threads, which no one-thread match reads |
 | E.16.4 | RESEARCH | V | Tablebases: the activation read's tool rewritten and the read run, D.9.3's explosion read again, D.9's triggers. Held here from E.16.1: the tablebase box, which no match without tables reads |
@@ -510,8 +509,6 @@ left the register.
 | The re-planned order of Phase E (`analysis/e_replan_2026-12-04.md`) was approved by the maintainer on 2026-12-04, and the four-thread and longer-control reads bind E.11.2 by the same decision. Decided the same day as well: inside this phase a flagged evaluation unit that passes gate 1 lands on it and carries its margins to E.10, a unit that fails gate 1 keeping its block (PROCESS, *Evaluation change under a fitted search*, step 4); and, by a later decision of the same day, the evaluation keeps its one conversion from evaluation units into search units and the fits make its constants Rarog's own, so E.9.2's recalculation is dropped. And the margin block is E.4.4.4's one tune, the family scales at E.9.5. **One thing is left open on purpose:** the longer control E.11.2 binds. The maintainer decides it when the phase reaches E.11.1 and asked to be reminded then; the agent's proposal is `40+0.4`. *Since 2026-12-12:* the margin block named here is void until E.17.1 restates it (above); the evaluation's one tune before the gate is E.17's, and a flagged unit passing gate 1 still carries its margins to E.10 | The agent that reaches E.11.1 asks the maintainer for the control before anything of that step is registered | E.11.1's registration |
 | Later phases' text written for the compact kernel (2026-12-12): F.4.1 (the margin block on the kernel's seeds), F.6 (the kernel's wrapper, its whole-unit seeds, the carry of D.9.3, D.19 and RAR-P75's tail), G.1 (the thread spreads), G.3 (the depth thresholds D.7.11 held), H.2 to H.5 (leads read on a Reckless-shaped search, the old clock's constants, the eager threat maps, sharing already Stockfish's form), and section 2's rules 8 (the ablation sweep) and 10 (the deficit meters against the oracle hybrids and Reckless's search) | Rewritten when each is reached, on the port as it then stands; not now | Each step's opening |
 | Disclosure of the port (2026-12-12): the search, the picker, the histories, the transposition table, the time management and the threads are a port of Stockfish's development tree at `feb944e2`, with its constants as seeds; README's acknowledgements, which credit Reckless for ideas in the search and the time management, and D.11's disclosure do not say so yet | Both restated, with `sf_11`'s evaluation (E.4.4), in the release's documents | The phase's release (E.12.3) |
-| Maintainer decisions an exact port does not follow (2026-12-12, restated by E.16.1 the same day, `analysis/e161_guards_2026-12-12.md` §5): the main thread answers under MultiPV (D.5.3.1; its other half, helpers searching every line, the port already does), the vote for the move weighted by depth (D.5.3.3), and the strict majority that stopped the clock (D.14, RAR-R04), a different vote. On 200 searches at four threads the two weights pick different moves once. **The agent recommends Stockfish's form of all three** | The maintainer answers; a no names which rule returns | E.16.1's close |
-| The halfmove-clock contract on the port (2026-12-12, E.16.1, `analysis/e161_guards_2026-12-12.md` §6): the evaluator does not read the clock, but the search stores the damped value under a key that varies with the clock, so 7.2% of the evaluations the table serves on the 200 game positions differ from a fresh one, by at most 7% of their value. **The agent recommends restating the contract** and keeping Stockfish's wrapper | The maintainer answers; on a yes the contract's row and the two comments that state it (`tests/evaluator.rs`, `src/eval/mod.rs`) change | E.16.1's close; E.17.1's surface, which holds the wrapper's constants |
 
 Follow the earliest unblocked leaf in the register's order, which the board's Now shows.
 
@@ -543,8 +540,8 @@ custom allocator to the next big table). This re-ordering landed with 2.8.0 (PR 
 decisions of that day; Phase E's *The order*): E.15, E.16 and E.17, then E.4.4.5, the gate
 of the rebuilt engine, then E.6, E.8, E.9, E.10, E.11 and E.12. E.4.4.4, E.7, E.13 and E.14
 closed. E.15 was done the same day: the port at one-thread parity with the oracle, the old
-kernel removed, unfitted −50.7 ± 9.1 against the pre-rebuild head (RAR-M96). E.16.1 was worked the same day and waits for the maintainer's two answers (*Holds*);
-E.16.2 is the next step to run.
+kernel removed, unfitted −50.7 ± 9.1 against the pre-rebuild head (RAR-M96). E.16.1 was worked the same day and closed on 2026-12-13
+on the maintainer's two answers; E.16.2 is next.
 
 ## Phase E — The classical line: the evaluation rebuilt, then first among hand-crafted engines
 
@@ -1942,7 +1939,7 @@ numbers' place.
   changes the trees the fit reads; its long reads (four threads, the
   cyclic controls) do not block E.17 and run when the host is free. No
   band: correctness and reads.
-    - **E.16.1 The guards and behaviours not carried: one decision each — `R2`.**
+    - **E.16.1 The guards and behaviours not carried: one decision each — `R2`, DONE 2026-12-13.**
       Stockfish's behaviour stands wherever the port is exact. Each Rarog
       rule Stockfish lacks is listed with its origin, the evidence it was
       built on and the cheapest check on the port, and decided: kept out,
@@ -1963,8 +1960,12 @@ numbers' place.
         controls, the fail-high stop and the won ending under E.16.2; the
         four-thread reserve under E.16.3; the tablebase box under E.16.4;
         item 8 under E.16.5.
-      - *The maintainer's:* items 5 and 6, each with a recommendation
-        (*Holds*). The leaf is ticked when both are answered.
+      - *Decided by the maintainer 2026-12-13,* as recommended: item 5,
+        Stockfish's form of MultiPV's answer, of the vote for the move and
+        of the stop, which replaces D.5.3.1's answer by the main thread and
+        D.5.3.3's weight; item 6, the halfmove-clock contract restated to
+        the port's form (section 2, *Standing contracts*) and the wrapper
+        kept as Stockfish has it.
       - *The list corrected:* the port's helpers already search every
         MultiPV line (item 5); the old engine and the port have the same
         probe-depth rule, and only the old tree's reach made the test
@@ -2174,9 +2175,10 @@ numbers' place.
       and outside it: the conversion at E.15.5's value, the fit's gauge
       (multiplying the evaluation divides these constants, so the two are
       never tuned together), Stockfish's own constants marked not to be
-      tuned, and the time manager's, which are E.10's. Outside the census
-      and decided with E.16.1's item 6: Stockfish's evaluation wrapper's
-      constants, and the thread vote's offset. `LazyMargin`, the
+      tuned, and the time manager's, which are E.10's. Outside the census:
+      Stockfish's evaluation wrapper's constants, kept in Stockfish's form
+      by E.16.1's item 6, whose place on the surface this card decides, and
+      the thread vote's offset, which no one-thread run reads. `LazyMargin`, the
       evaluation's lazy threshold the old search set, is not on it: the
       port's search sets no lazy threshold (E.16.1, item 10). Then PLAN
       rule 4's activation

@@ -78,6 +78,19 @@ leaf continues here, this is the mapping; everything else is history.
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-13 — E.16.1 done: one decision on each guard the port does
+  not carry.** Ten items, worked 2026-12-12 without a game
+  (`analysis/e161_guards_2026-12-12.md`). One rule returned: material
+  neither side can mate with is a draw below the root (`55b628b`,
+  RAR-R44), the port's one departure from Stockfish, given to the oracle
+  too; the fingerprint is 2,817,446 / EBF 2.264. The draw verdict's
+  guard, the bound line, the old clock's guards that RAR-M96's games
+  could judge and the options Rarog has no use for stayed out. The rest
+  of the clock's guards, the tablebase box and the display are held by
+  name under E.16.2 to E.16.5. The maintainer decided two items:
+  Stockfish's form of MultiPV's answer and of both thread votes stands,
+  and the halfmove-clock contract is restated to the port's form.
+
 - **2026-12-12 — E.15 done: the search rebuilt whole as a port of
   Stockfish's development tree (maintainer direction of that day).**
   On `search-rebuild`, cut from `e4-rebuild` with `board-speed` merged
