@@ -15,18 +15,24 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   board (2026-12-12); its two owed checks passed.
 - **Research question:** two agents rebuilt the board from `e4-rebuild` at
   `70bd065`: Codex tuned the existing board (`board-performance`), Gemini
-  wrote a new one (`board-v2`, `ec758f4`). Which is fastest in the engine,
+  wrote a new one (`board-v2`, ec758f4). Which is fastest in the engine,
   by how much, and does a combination beat both?
 - **The arms, every one at `bench 13` 4,391,755 / EBF 2.341:**
 
   | Arm | Revision | What it is |
   |---|---|---|
   | base | `70bd065` (`e4-rebuild`) | the board of the day |
-  | base+rows | `f9b2fec` (`board-base-rows`, local) | the base with Codex's prepared quiet-history rows (`976b062`), the one change in either branch that is not board code; attribution only |
-  | Codex | `b6e8228` (`board-performance`, engine source `a667bb6`) | as delivered; its rows included |
-  | Gemini | `702e57d` (`board-v2-engine`, local) | `ec758f4` repaired and used: the null-move gate's capture test (`5da7d79`), the exchange test's king recapture after a discovered check (`41e7e4e`), the search's generation order (`a70e0b5`), both kings' blockers and the check squares cached on the board and read by the evaluation and the search (`51ecaad`), the type bitboards read for both colours (`6cc0c3b`), Codex's rows (`e25548c`) and the diagnostic counter (`702e57d`) |
-  | combined | `db12e61` (`board-combined`, local) | Gemini with Codex's packed slider writes (`a667bb6`'s dense emission) |
+  | base+rows | f9b2fec (`board-base-rows`, local) | the base with Codex's prepared quiet-history rows (976b062), the one change in either branch that is not board code; attribution only |
+  | Codex | b6e8228 (`board-performance`, engine source a667bb6) | as delivered; its rows included |
+  | Gemini | 702e57d (`board-v2-engine`, local) | ec758f4 repaired and used: the null-move gate's capture test (5da7d79), the exchange test's king recapture after a discovered check (41e7e4e), the search's generation order (a70e0b5), both kings' blockers and the check squares cached on the board and read by the evaluation and the search (51ecaad), the type bitboards read for both colours (6cc0c3b), Codex's rows (e25548c) and the diagnostic counter (702e57d) |
+  | combined | db12e61 (`board-combined`, local) | Gemini with Codex's packed slider writes (a667bb6's dense emission) |
 
+- **Where the arms are (added 2026-12-13):** their branches were deleted
+  that day. The commits above written without code marks are on no branch;
+  `local/refs/boards-2026-12-11.bundle` holds all of them on `master` at
+  `23b60bc` (SHA-256 prefix `c244058c68c5…`; a restore into an empty
+  repository gave every branch's tree back). The kept board, Codex's, is in
+  `search-rebuild` through `3b7b58f`.
 - **Equivalence, before the read:** Gemini's board as delivered searched a
   different tree (`bench 13` 242,470,572). With both engines' lists sorted
   into one canonical order, the delivered board read 811,380 nodes at
@@ -142,11 +148,11 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   combination is not kept. Tablebase play and the non-PEXT tiers are
   read before the kept board merges.
 - **Maintainer decision 2026-12-12:** Codex's board is kept
-  (`board-performance`, `b6e8228`), on the tie, the size of the change
+  (`board-performance`, b6e8228), on the tie, the size of the change
   (868 lines added to `src/` against 3,650) and its `unsafe` (two
   blocks added against twelve).
 - **The two checks owed before it merges, read 2026-12-12 on
-  `b6e8228` against `70bd065`:**
+  b6e8228 against `70bd065`:**
   1. *Tablebases.* With `RAROG_SYZYGY_PATH` at the 3-6-man set, the
      tablebase tests (`multipv_syzygy`, `syzygy_fixture`, `kpk_syzygy`
      and `behaviour_anchors` with its ignored tests included) give the
@@ -157,7 +163,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
      (Manta's corpus), each in a fresh process at `go nodes 400000`,
      print identical search output on both pools' first builds, every
      `info` line and the best move; 105 of them hit the tables.
-  2. *The tiers without PEXT.* Plain builds of `b6e8228` on `avx2`,
+  2. *The tiers without PEXT.* Plain builds of b6e8228 on `avx2`,
      `sse42` and `base` each reproduce 4,391,755 / EBF 2.341; the
      default test build (the magic backend) passes all 544 tests. The
      `avx2` tier read for speed, four PGO builds an arm: **+2.26%**

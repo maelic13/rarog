@@ -7,7 +7,9 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   The reads run on the maintainer's idle host. Zero games.
 - **Kind:** performance qualification of a behaviour-neutral board change.
   Evidence layer: nodes a second on `bench 13`; none is Elo.
-- Disposition: open
+- Disposition: withdrawn — closed unread by the maintainer 2026-12-13, before
+  any pool was built: the board is rebuilt from nothing on `search-rebuild`
+  (PLAN E.15.8), so Codex's board does not go to `master` alone.
 - **Why:** three boards were rebuilt from `e4-rebuild` at `70bd065` and
   read against it in RAR-P78 (recorded on `e4-rebuild`): Codex's
   `board-performance` read +3.34% and Gemini's rebuilt board +3.21%,
@@ -16,12 +18,12 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   blocks. The maintainer asked for it on `master` in its own pull
   request rather than with Phase E's work.
 - **The change:** `board-speed`, Codex's thirty commits
-  (`70bd065..b6e8228`, nine of them engine code) carried onto `master`
+  (from `70bd065` to b6e8228, nine of them engine code) carried onto `master`
   at `23b60bc` in their order. One conflict: `master` keeps no
   piece-square sum on the board (E.4.4.3 added it on `e4-rebuild`), so
   the fused capture's four piece-square lines are dropped and its key
   flag is `master`'s `UNMAKE_RECOMPUTES_KEYS`; nothing else differs
-  from `b6e8228`'s engine source. `bench 13` reads **3,694,298 / EBF
+  from b6e8228's engine source. `bench 13` reads **3,694,298 / EBF
   2.324**, `master`'s fingerprint, in a plain PEXT build.
 - **Qualification before the read:** the suites in every configuration
   and the lints, the tablebase tests with the 3-6-man set and the
@@ -39,4 +41,5 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Decision rule, frozen:** PROCESS's speed rule on the `pext` read;
   the `avx2` read must not fail the no-regression rule (−0.5%). Both
   passing, the change is handed to the maintainer as a pull request.
-- Result: (appended after the reads)
+- Result: none. Nothing was built or read. The branch is deleted; its tip
+  `3b7b58f` is in `search-rebuild`, and b6e8228 is in RAR-P78's bundle.

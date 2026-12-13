@@ -1,5 +1,8 @@
 # Rarog board performance
 
+*Added 2026-12-13:* the commits this packet names without code marks left the
+repository with their branch. RAR-P78 says which bundle holds them.
+
 ## First measurement pass
 
 The baseline is `70bd0653eac2de717a6249e2e9117742519879a2` on `e4-rebuild`.
@@ -187,7 +190,7 @@ across the recorded search's mix of calls.
 ### Contender repeat
 
 The depth-eight comparisons use the original board as the reference. The
-depth-nine comparisons test additions to the accepted board in `c2837ee`.
+depth-nine comparisons test additions to the accepted board in c2837ee.
 All rows replay the full mix of timed board calls and passed exact preflight.
 
 | Candidate | Reference | Median time change | Pair range | Faster pairs |
@@ -198,7 +201,7 @@ All rows replay the full mix of timed board calls and passed exact preflight.
 | Fused double-pawn push | Accepted, depth nine | +1.09% | −9.65% to +7.28% | 2/6 |
 | SEE leapers first | Accepted, depth nine | +0.67% | −0.86% to +4.23% | 1/6 |
 
-Retain `c2837ee`. Captures accounted for 38.5% of real makes in the
+Retain c2837ee. Captures accounted for 38.5% of real makes in the
 depth-eight trace. Double pushes accounted for 2.2% and the extra fast
 path gave inconsistent results. Both SEE changes cost time across the
 recorded mix. All 40 `bench 13` positions independently matched in

@@ -1,8 +1,11 @@
 # Rarog overnight board and search comparison
 
+*Added 2026-12-13:* the commits this packet names without code marks left the
+repository with their branch. RAR-P78 says which bundle holds them.
+
 ## Result
 
-- The optimized board and picker at `a667bb6` gained **13.43% Plain**
+- The optimized board and picker at a667bb6 gained **13.43% Plain**
   and **2.74% PGO** search throughput over the original Rarog, at the
   same search results across all 200 held-out positions. The first
   rewrite's throughput remained within the paired variation.
@@ -20,8 +23,8 @@
 
 ## Measurement plan
 
-Compare original Rarog `70bd065`, the first rewrite snapshot `7073059`
-(following `c2837ee`), and the final board `a667bb6` with Manta, Basilisk
+Compare original Rarog `70bd065`, the first rewrite snapshot 7073059
+(following c2837ee), and the final board a667bb6 with Manta, Basilisk
 and the official Stockfish 11 and 16 tags.
 Stockfish 16 runs its classical evaluator. Keep the primary board comparison
 on the shared 512-position Manta and Basilisk corpus. Require the exact unit
@@ -787,7 +790,7 @@ already inlines the older scorer. The matched PGO picker code is also
 larger, about 16,070 bytes versus 13,872. Overall elapsed time can still
 depend on the other instructions, zero-row loads and code layout.
 
-## Held-out whole-engine results at `8773248`
+## Held-out whole-engine results at 8773248
 
 The selected source was `87732488`. All 76 blocks passed on CPU 18,
 and 54 rejected attempts were retried. All accepted blocks also
@@ -847,7 +850,7 @@ records, and PGO independently trains each version on those records.
 On CPU 14 the prepared rows reduced elapsed time by 10.51% without
 PGO (−12.82% to −7.26%) and 0.95% under PGO (−1.18% to −0.12%).
 The four A/A pairs in each flavor had medians −0.14% and +0.39%.
-This isolates the scoring change on the packed-pin board `8773248` and
+This isolates the scoring change on the packed-pin board 8773248 and
 is consistent with PGO already inlining the original scorer.
 
 The main-search SEE experiment used the already prepared threat map
@@ -931,9 +934,9 @@ table source. The corrected code builds the same rook table in five
 const chunks, reads it as one flat array and produces identical
 215,296 bishop and rook payload bytes. The exact compiled release
 data passed the exhaustive pin oracle and strict PEXT Clippy with
-zero warnings. The final combined source is `a667bb6`.
+zero warnings. The final combined source is a667bb6.
 
-## Final aligned board results at `a667bb6`
+## Final aligned board results at a667bb6
 
 The paired campaign selected CPU 16 and sibling 17 using idle loads
 alone. Full, tactical and staged generation use all 512 roots. The
@@ -1046,7 +1049,7 @@ engine's own search and evaluator.
 
 ## Code and benchmark verification
 
-At `a667bb6`, formatting and strict Clippy passed for Magic and PEXT.
+At a667bb6, formatting and strict Clippy passed for Magic and PEXT.
 Each release backend passed 48 board tests and two differential
 tests. Debug runs checked pin detection, the exhaustive PEXT x-ray
 oracle and dense emission order and tail handling. Rarog's common
@@ -1097,7 +1100,7 @@ rate exposes how much work reaches a child search. Both describe the
 trees produced under Manta's native budget. The counts apply to the
 pinned Manta revision on this workload.
 
-## Held-out whole-engine results at `a667bb6`
+## Held-out whole-engine results at a667bb6
 
 The final search matrix ran on CPU 14 and sibling 15. CPU 16's
 first nine qualified blocks are preserved separately. A load-only
@@ -1201,7 +1204,7 @@ check with clean independently trained search executables.
 The Clippy-clean candidate `797368b0` also passed release board and
 differential tests on Magic and PEXT. The separate search comparison
 uses the same 200 FENs and UCI configuration as the engine matrix.
-It ran on CPU 18, with four exact pairs and one identical `a667bb6`
+It ran on CPU 18, with four exact pairs and one identical a667bb6
 control per flavor. All ten blocks qualify under both the local
 and package guard. Scores, depth, best moves and PVs match on every
 position. An independent completion diagnostic matched all 200
@@ -1210,12 +1213,12 @@ actual move counts for both flavors. Plain NPS decreases 1.23%
 changes +0.23% (−0.67% to +3.08%). The A/A reads change −1.08%
 and +0.03% respectively. The isolated quiet and replay gains did
 not carry into a consistent whole-engine gain. The branch retains
-`a667bb6` and its smaller quiet generation path.
+a667bb6 and its smaller quiet generation path.
 
 One final paired check compared the official Plain and independently
-trained PGO executables at `8773248` and `a667bb6` on the same core.
+trained PGO executables at 8773248 and a667bb6 on the same core.
 All 40 depth-13 bench records matched in both flavors. Across four
-pairs each, `a667bb6` changed elapsed by −0.32% in Plain (−1.00% to
+pairs each, a667bb6 changed elapsed by −0.32% in Plain (−1.00% to
 +0.21%) and −0.03% in PGO (−1.07% to +1.56%). The A/A medians were
 +0.72% and +0.03%. The dense-emission refinement earns its place
 through the full-generation and perft improvements, with depth-13
