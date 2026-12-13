@@ -15,9 +15,9 @@ fn evaluator_scores_material_from_side_to_move_perspective() {
     assert!(evaluator.evaluate(&black_to_move) < -queen + 100);
 }
 
-/// The search stores the raw eval in a table keyed without the halfmove
-/// clock, so the evaluator must not read the clock; the search applies the
-/// rule-50 damping itself.
+/// The evaluator must not read the halfmove clock. The search damps the value
+/// by the clock and stores it damped, under a key that changes only every few
+/// plies of the clock, so a clock read here as well would be served stale.
 #[test]
 fn evaluator_raw_eval_does_not_depend_on_the_halfmove_clock() {
     let mut evaluator = Evaluator::default();

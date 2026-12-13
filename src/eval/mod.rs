@@ -80,9 +80,8 @@ impl Evaluator {
     }
 
     /// The raw evaluation from the side to move, in search units. The
-    /// halfmove clock is not read: the search stores this value in its
-    /// transposition table, keyed without the clock, and damps by the clock
-    /// itself.
+    /// halfmove clock is not read: the search damps this value by the clock
+    /// itself, and stores it damped under a key that varies with the clock.
     pub fn evaluate(&mut self, board: &Board) -> i32 {
         #[cfg(feature = "donor-eval")]
         if let Some(donor) = self.donor {
