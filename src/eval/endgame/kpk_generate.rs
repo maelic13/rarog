@@ -1,5 +1,5 @@
 //! The KPK bitbase's generator, which `build.rs` runs: the standard iterative
-//! (retrograde) classification used by Stockfish, over every position with
+//! (retrograde) classification, over every position with
 //! the pawn White's. `kpk.rs` reads the bits it writes.
 
 // Result flags, OR-combined while classifying successors.

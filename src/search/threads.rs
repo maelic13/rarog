@@ -1,8 +1,6 @@
-//! The search threads, Stockfish's `ThreadPool` and `Thread`: the engine's
-//! own thread runs the main search, and each helper is an OS thread that
-//! owns its worker and root position and runs the jobs the pool hands it,
-//! one at a time, as Stockfish's `idle_loop` does. Between jobs the pool
-//! may read a helper's state; during one, only the helper touches it.
+//! The search threads: the engine's own thread runs the main search, and each
+//! helper is an OS thread that owns its worker and root position and runs the
+//! jobs the pool hands it, one at a time. Between jobs the pool may read a helper's state; during one, only the helper touches it.
 
 use std::any::Any;
 use std::ops::Deref;
@@ -55,8 +53,8 @@ impl ThreadCounters {
     }
 }
 
-/// Every thread's counters, the main thread's first: what Stockfish's
-/// `ThreadPool::nodes_searched` and `tb_hits` add up.
+/// Every thread's counters, the main thread's first, which the pool's totals
+/// add up.
 #[derive(Clone, Debug, Default)]
 pub struct PoolCounters {
     threads: Vec<ThreadCounters>,
@@ -104,7 +102,7 @@ pub struct SharedState {
     pub signals: Signals,
 }
 
-/// `next_power_of_two(count)` as Stockfish defines it: 1 for 0 and 1.
+/// The least power of two not below `count`: 1 for 0 and 1.
 pub fn next_power_of_two(count: usize) -> usize {
     count.max(1).next_power_of_two()
 }
@@ -118,8 +116,8 @@ pub struct ThreadState {
 /// A job a helper runs on its own state.
 pub type Job = Box<dyn FnOnce(&mut ThreadState) + Send>;
 
-/// The hand-over between the pool and one helper: Stockfish's `mutex`,
-/// `cv`, `searching`, `exit` and `jobFunc`.
+/// The hand-over between the pool and one helper: the job, whether one is
+/// running, and the order to leave.
 #[derive(Default)]
 struct Control {
     job: Option<Job>,
@@ -335,7 +333,7 @@ impl Candidate {
     }
 }
 
-/// Stockfish's `get_best_thread`: each thread votes for its best move with
+/// The thread whose move is played: each thread votes for its best move with
 /// its score above the lowest one plus 14; the thread whose move has the
 /// most votes answers, the longer variation breaking a tie, except that a
 /// proven result beats any vote and among proven results the shortest mate

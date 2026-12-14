@@ -100,8 +100,8 @@ fn the_rates_sum_to_a_thousand_mirror_and_decide_mates() {
     }
 }
 
-/// `wdl` follows the score and its bound, as Stockfish prints it, and only
-/// when asked for.
+/// `wdl` follows the score and its bound, where GUIs look for it, and only when
+/// asked for.
 #[test]
 fn the_rates_follow_the_score_only_when_shown() {
     let pv = [crate::board::Move::new(

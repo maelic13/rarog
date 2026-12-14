@@ -88,9 +88,8 @@ pub struct SearchLimits {
     /// The instant the `go` command was parsed on the UCI thread.
     ///
     /// The harness charges the clock from the moment it writes `go`, so the
-    /// search budget starts there too, as Stockfish's `limits.startTime`
-    /// does. Stamping on the engine thread
-    /// instead would take any hand-off latency under a loaded host straight
+    /// search budget starts there too. Stamping on the engine thread instead
+    /// would take any hand-off latency under a loaded host straight
     /// off the harness margin. `None` (tests, bench) means the search stamps
     /// its own start.
     pub(crate) issued: Option<std::time::Instant>,

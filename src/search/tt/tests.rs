@@ -18,7 +18,7 @@ fn mv(raw: u16) -> Move {
 }
 
 #[test]
-fn entries_and_clusters_have_the_donors_sizes() {
+fn entries_and_clusters_have_their_sizes() {
     assert_eq!(size_of::<TTEntry>(), 8);
     assert_eq!(size_of::<Cluster>(), 32);
     assert_eq!(std::mem::align_of::<Cluster>(), 32);
@@ -31,7 +31,7 @@ fn entries_and_clusters_have_the_donors_sizes() {
     }
 }
 
-/// Stockfish's portable `mul_hi64`, from 32-bit halves.
+/// The high half of a 128-bit product, from 32-bit halves.
 fn mul_hi64_halves(a: u64, b: u64) -> u64 {
     let (a_lo, a_hi) = (a & 0xFFFF_FFFF, a >> 32);
     let (b_lo, b_hi) = (b & 0xFFFF_FFFF, b >> 32);

@@ -48,12 +48,12 @@ fn no_root_moves_give_the_default_config() {
     assert!(!config.root_in_tb);
     assert!(
         !config.use_rule50,
-        "Stockfish's Config defaults it to false"
+        "a root the tables do not hold leaves the rule at its default, off"
     );
 }
 
 #[test]
-fn the_wdl_values_are_stockfishs() {
+fn the_wdl_results_have_their_values() {
     assert_eq!(WDL_TO_VALUE[4], VALUE_TB);
     assert_eq!(WDL_TO_VALUE[0], -VALUE_TB);
     assert_eq!(WDL_TO_VALUE[1..4], [-2, 0, 2]);

@@ -1,6 +1,5 @@
 //! The search's scalar vocabulary: values, depths, bounds and the mate and
-//! tablebase bands, with Stockfish's constants and helpers. The board's own
-//! types (`Color`, `Piece`, `Square`, `Move`) come from `crate::board`.
+//! tablebase bands. The board's own types (`Color`, `Piece`, `Square`, `Move`) come from `crate::board`.
 
 /// A search value. Values the search produces stay in
 /// `(-VALUE_NONE, VALUE_NONE]`.
@@ -12,8 +11,8 @@ pub type Depth = i32;
 pub const MAX_MOVES: usize = 256;
 pub const MAX_PLY: i32 = 246;
 
-// The sizes of Stockfish's index spaces, which the history tables keep: a
-// piece is `colour * 8 + type` with the types numbered from 1 (pawn) to 6
+// The sizes of the history tables' index spaces: a piece is its code on the
+// board, `colour * 8 + type` with the types numbered from 1 (pawn) to 6
 // (king), so sixteen pieces and eight types.
 pub const COLOR_NB: usize = 2;
 pub const PIECE_TYPE_NB: usize = 8;
@@ -43,8 +42,8 @@ impl Bound {
         }
     }
 
-    /// Whether this bound shares a bit with `other`: Stockfish's
-    /// `bound & BOUND_LOWER` read as a truth value.
+    /// Whether this bound shares a bit with `other`: an exact score is a lower
+    /// and an upper bound both.
     #[inline(always)]
     pub const fn includes(self, other: Self) -> bool {
         (self as u8) & (other as u8) != 0
@@ -123,8 +122,7 @@ pub const BISHOP_VALUE: Value = 825;
 pub const ROOK_VALUE: Value = 1276;
 pub const QUEEN_VALUE: Value = 2538;
 
-/// Stockfish's piece-indexed values (see [`PIECE_NB`]); kings are worth
-/// nothing.
+/// A man's value by its code (see [`PIECE_NB`]); kings are worth nothing.
 pub const PIECE_VALUE: [Value; PIECE_NB] = [
     VALUE_ZERO,
     PAWN_VALUE,

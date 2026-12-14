@@ -2,15 +2,15 @@ use super::*;
 use crate::search::iterate::weighted_average;
 use crate::search::worker::reductions_table;
 
-/// C++'s `int(i64(x) * u64(n) / 256)`, computed as the donor's machine does:
-/// unsigned 64-bit wrap-around, unsigned division, truncation to 32 bits.
+/// The same scaling in unsigned 64-bit arithmetic: the product wraps, the
+/// division is unsigned, and 32 bits are kept.
 #[expect(
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    reason = "the C++ conversions under test"
+    reason = "the unsigned arithmetic under test"
 )]
-fn cpp_count_scaled(bonus: i32, n: u64) -> i32 {
+fn unsigned_count_scaled(bonus: i32, n: u64) -> i32 {
     let product = (i64::from(bonus) as u64).wrapping_mul(n);
     (product / 256) as u32 as i32
 }
@@ -21,24 +21,23 @@ fn count_scaled_bonus_floors_as_the_unsigned_arithmetic_does() {
         for n in 0..=64 {
             assert_eq!(
                 count_scaled_bonus(bonus, i64::try_from(n).unwrap()),
-                cpp_count_scaled(bonus, n),
+                unsigned_count_scaled(bonus, n),
                 "bonus {bonus} n {n}"
             );
         }
     }
-    // Truncation toward zero would give -1 here; the donor gives -2.
+    // Truncation toward zero would give -1 here.
     assert_eq!(count_scaled_bonus(-300, 1), -2);
 }
 
-/// C++'s `Value((value * w + avg * (Scale - w)) / Scale)` with `w`, `Scale`
-/// unsigned 64-bit.
+/// `(value * w + avg * (scale - w)) / scale` in unsigned 64-bit arithmetic.
 #[expect(
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
-    reason = "the C++ conversions under test"
+    reason = "the unsigned arithmetic under test"
 )]
-fn cpp_weighted(new: i64, old: i64, w: u64, scale: u64) -> i32 {
+fn unsigned_weighted(new: i64, old: i64, w: u64, scale: u64) -> i32 {
     let sum = (new as u64)
         .wrapping_mul(w)
         .wrapping_add((old as u64).wrapping_mul(scale - w));
@@ -72,7 +71,7 @@ fn root_averages_floor_as_the_unsigned_arithmetic_does() {
             for w in 12..=24 {
                 assert_eq!(
                     weighted_average(new, old, i64::try_from(w).unwrap(), 32),
-                    cpp_weighted(new, old, w, 32),
+                    unsigned_weighted(new, old, w, 32),
                     "new {new} old {old} w {w}"
                 );
             }
@@ -81,9 +80,9 @@ fn root_averages_floor_as_the_unsigned_arithmetic_does() {
 }
 
 #[test]
-fn the_reduction_table_is_the_donors() {
-    // Stockfish's `int(2872 / 128.0 * std::log(i))` for the first entries
-    // and the last, computed independently.
+fn the_reduction_table_is_its_formula() {
+    // `2872 / 128.0 * ln(i)` truncated, for the first entries and the last,
+    // computed independently.
     let table = reductions_table();
     assert_eq!(
         &table[..12],

@@ -1,9 +1,9 @@
 //! Time management: how long the current move may think, from the clock,
 //! the increment, the moves to the next time control and the game ply.
 //!
-//! The arithmetic is the donor's operation for operation: integer
-//! milliseconds where it uses integers, `f64` where it uses `double`, and a
-//! float-to-integer conversion that truncates toward zero, as C++'s does.
+//! The order of the operations fixes the rounding, and with it the limits:
+//! integer milliseconds, `f64` for the factors, and conversions back that
+//! truncate toward zero.
 
 use std::sync::OnceLock;
 use std::time::Instant;
@@ -140,7 +140,7 @@ impl TimeManagement {
     /// negative value is set from the first sudden-death clock of the game.
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "C++'s double-to-integer conversions, which truncate toward zero as `as` does"
+        reason = "milliseconds, truncated toward zero as `as` does"
     )]
     pub fn init(
         &mut self,

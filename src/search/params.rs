@@ -9,8 +9,7 @@
 //! A parameter is stored as an integer. One declared with a divisor reads as
 //! `f64::from(value) / divisor`: the quotient of two exactly representable
 //! numbers is correctly rounded, so `3272 / 10000.0` is the same `f64` as the
-//! literal `0.3272`, and the default reproduces the donor's constant bit for
-//! bit.
+//! literal `0.3272`.
 
 #[cfg(feature = "tune")]
 use std::sync::atomic::{AtomicI32, Ordering};
@@ -135,8 +134,8 @@ pub static P: Params = Params::defaults();
 
 search_params! {
     // ── The evaluation ──────────────────────────────────────────────────────
-    /// Rarog's evaluation is multiplied by this over 1024 before Stockfish's
-    /// own scaling, in place of the network's output.
+    /// The evaluator's value is multiplied by this over 1024 before it is
+    /// scaled by the material and the fifty-move counter.
     hce_scale = 1024, "HceScale", 1..=65536;
     // ── The evaluation's scaling ──────────────────────────────────────────────
     /// A pawn's weight in the material the evaluation grows with.

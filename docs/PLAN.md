@@ -1358,7 +1358,7 @@ E.16.2 (done 2026-12-14); no number changed.
           The contract tests pass unchanged (`tests/eval_cache.rs`,
           `tests/eval_invariants.rs`, the clock tests, the allocation
           guard), E.4.4.1's parity instruments stay green on the
-          switched engine, and the `donor-eval` hook stays, so the
+          switched engine, and the `foreign-eval` hook stays, so the
           bridge remains the reference. No value moves and nothing is
           released: the unit lands only through E.4.4.5.
           *Done 2026-12-04* on `e4-rebuild`, each a commit of its kind:
@@ -2539,7 +2539,7 @@ E.16.2 (done 2026-12-14); no number changed.
   decided-ending tail (RAR-P75) and item 2's conversion rates were the
   compact kernel's. The bound and the tail are read on E.4.4.5's games of
   the rebuilt engine (the tail first at E.16.6); the bridge read needs the
-  `donor-eval` hook re-added in the port's search or moved to the oracle
+  `foreign-eval` hook re-added in the port's search or moved to the oracle
   (E.15.4); item 4 starts from E.16.1's decision that a draw verdict
   keeps its correction (RAR-R44), whose retry trigger is a later
   evaluation with more exact verdicts;

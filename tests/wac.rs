@@ -35,7 +35,7 @@ const TEST_NODES: u64 = 50_000;
 /// regression has likely landed; above it the band is stale, and both bounds
 /// move to the new count, in the commit that moved it. Calibrated on the
 /// compact kernel with quiescence's stalemate rule at 218/300 on Rarog's own
-/// evaluation and 196/300 on Stockfish 11's classical one (2026-12-04): the
+/// evaluation before E.4.4 and 196/300 on the present one (2026-12-04): the
 /// band holds both, from 8% under the lower to 8% over the higher, while the
 /// engine moves from one to the other.
 const CALIBRATED: usize = 196;

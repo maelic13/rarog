@@ -86,8 +86,7 @@ pub mod counters {
 /// diag`, so the production fingerprint is untouched -- which is this feature's
 /// own acceptance gate.
 ///
-/// The table is the 20 families of the final pre-NNUE Stockfish dispatcher, in
-/// the order the dispatcher tries them. `counts` is (pawns, knights, bishops, rooks,
+/// The table is 20 endgame families, in the order they are tried. `counts` is (pawns, knights, bishops, rooks,
 /// queens) per side; each family is tried in both orientations, so a Black
 /// strong side counts the same as a White one.
 #[cfg(feature = "diag")]

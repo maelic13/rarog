@@ -454,7 +454,7 @@ fn main() {
         .unwrap_or(1u32)
         .max(1);
     REPEAT.set(repeat).expect("set once");
-    assert!(rarog::eval::install_donor(donor_eval), "installed once");
+    assert!(rarog::eval::install_foreign_eval(donor_eval), "installed once");
     engine_main(args);
     #[cfg(feature = "port-check")]
     port_check::report();

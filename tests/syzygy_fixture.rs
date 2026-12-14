@@ -209,8 +209,8 @@ fn kqvk_near_the_rule50_horizon_shows_a_cursed_win() {
         .strip_prefix("cp ")
         .and_then(|cp| cp.parse().ok())
         .unwrap_or_else(|| panic!("a centipawn score: {line}"));
-    // Stockfish's cursed-win value, `max(3, r - (MAX_DTZ / 2 - 200)) *
-    // PawnValue / 200`, is in its own units (a pawn 208) and the display's
+    // The search's cursed-win value, `max(3, r - (MAX_DTZ / 2 - 200)) *
+    // PAWN_VALUE / 200`, is in its own units (a pawn 208) and the display's
     // win-rate model reads it as up to some 140 centipawns (65 measured
     // here) until that model is refitted to the search.
     assert!((1..=199).contains(&cp), "{line}");
@@ -304,7 +304,7 @@ fn syzygy_probe_limit_caps_root_and_extension_below_loaded_tables() {
     assert_eq!(best_4.to_string(), "a1a8", "{raw_4:#?}");
     let line_4 = last_pv_line(&raw_4);
     assert_eq!(score_of(line_4), "cp 20000", "{line_4}");
-    // Stockfish counts each of the ranked root's 15 moves.
+    // Each of the ranked root's 15 moves counts.
     assert!(line_4.contains(" tbhits 15 "), "{line_4}");
     let (end_4, _) = play_pv(fen, line_4);
     assert!(
@@ -377,8 +377,8 @@ fn syzygy_probe_depth_gates_only_the_largest_usable_size() {
     );
 
     // At limit 4 the search's tree reaches three-man positions from the
-    // five-man root by depth 5, which Stockfish probes below the limit at
-    // any depth; the four-man root case above holds the depth gate at the
+    // five-man root by depth 5, which are probed below the limit at any
+    // depth; the four-man root case above holds the depth gate at the
     // limit.
     let five_man_fen = "4k2r/8/8/8/8/8/1p6/1R2K3 w - - 0 1";
 

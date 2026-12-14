@@ -2,8 +2,7 @@
 //!
 //! Threads probe and write it without a lock. Every field is a relaxed atomic,
 //! so concurrent access is free of data races in Rust's memory model while
-//! compiling to the plain loads and stores the donor's `RelaxedAtomic`
-//! fields give. A reader may still copy an entry while another thread writes
+//! compiling to plain loads and stores. A reader may still copy an entry while another thread writes
 //! it and so see fields of two different writes; the search tolerates such a
 //! copy, as it tolerates a key collision, and synchronising would cost more
 //! thinking time than the rare bad entry costs.
@@ -31,13 +30,13 @@ pub const CLUSTER_SIZE: usize = 3;
 const KEY_BITS: usize = 21;
 const KEY_MASK: u64 = (1 << KEY_BITS) - 1;
 
-/// C++'s conversion of an `int` to the entry's narrower fields: the value
-/// modulo the field's width. The search stores only values that fit.
+/// A value as the entry's narrower fields store it. The search stores only
+/// values that fit.
 #[inline(always)]
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "C++'s int-to-uint8 conversion, exact for every depth stored"
+    reason = "exact for every depth stored"
 )]
 const fn to_u8(value: i32) -> u8 {
     value as u8
@@ -46,7 +45,7 @@ const fn to_u8(value: i32) -> u8 {
 #[inline(always)]
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "C++'s int-to-int16 conversion, exact for every value stored"
+    reason = "exact for every value stored"
 )]
 const fn to_i16(value: i32) -> i16 {
     value as i16
@@ -255,12 +254,10 @@ impl TranspositionTable {
     /// Sets the size to `mb_size` MiB of clusters, empty, at generation 0.
     /// The old table is freed before the new one is allocated, so the two
     /// never coexist. On a refused allocation the table is left with no
-    /// clusters and the error returned; Stockfish exits there, and the caller
-    /// decides here.
+    /// clusters and the error returned, for the caller to decide.
     ///
     /// The clusters are zeroed as they are built, which is the state
-    /// [`Self::clear`] gives, so the threads Stockfish clears with are not
-    /// needed for a second pass; large pages come from the process allocator
+    /// [`Self::clear`] gives, so no second pass clears them; large pages come from the process allocator
     /// for an allocation this size.
     pub fn resize(&mut self, mb_size: usize, _threads: usize) -> Result<(), TryReserveError> {
         self.table = Box::new([]);

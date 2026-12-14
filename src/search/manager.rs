@@ -1,5 +1,4 @@
-//! The main thread's management of a search, Stockfish's `SearchManager`:
-//! the clock and the poll of the engine's commands every few hundred
+//! The main thread's management of a search: the clock and the poll of the engine's commands every few hundred
 //! nodes (`check_time`), the decision after each iteration whether another
 //! one fits (`check_iteration_time`), and the main thread's whole search,
 //! from starting the helpers to choosing the thread whose move it plays
@@ -82,7 +81,7 @@ impl SearchManager {
 }
 
 /// `interpolate(x, x0, x1, y0, y1)`: the line through `(x0, y0)` and
-/// `(x1, y1)` at `x`, in Stockfish's order of operations.
+/// `(x1, y1)` at `x`. The order of the operations fixes the rounding.
 fn interpolate(x: f64, x0: f64, x1: f64, y0: f64, y1: f64) -> f64 {
     y0 + (y1 - y0) * (x - x0) / (x1 - x0)
 }
@@ -107,8 +106,7 @@ impl Search<'_> {
     }
 
     /// Reads the engine's commands: `stop` and `quit` raise the stop,
-    /// `ponderhit` ends pondering. Stockfish's UCI thread writes these
-    /// flags itself; here the main thread asks.
+    /// `ponderhit` ends pondering.
     pub(super) fn poll_commands(&mut self) {
         match (self.poll)() {
             SearchEvent::None => {}
@@ -123,9 +121,9 @@ impl Search<'_> {
         }
     }
 
-    /// Stockfish's `SearchManager::check_time`: every so many calls, the
-    /// engine's commands are read and the search stopped once its time, its
-    /// movetime or its nodes are spent; never while pondering.
+    /// Every so many calls, the engine's commands are read and the search
+    /// stopped once its time, its movetime or its nodes are spent; never while
+    /// pondering.
     pub(super) fn check_time_manager(&mut self) {
         let limits_nodes = self.w.limits.nodes;
         let Some(manager) = self.w.manager.as_mut() else {
@@ -167,12 +165,11 @@ impl Search<'_> {
     }
 
     /// After a completed iteration on the main thread: whether the clock
-    /// allows another one, Stockfish's "Do we have time for the next
-    /// iteration?". `time_reduction` and `tot_best_move_changes` live across
-    /// the iterations of one search.
+    /// allows another one. `time_reduction` and `tot_best_move_changes` live
+    /// across the iterations of one search.
     #[expect(
         clippy::cast_precision_loss,
-        reason = "C++'s integer-to-double conversions of node counts and depths"
+        reason = "node counts and depths far below where `f64` stops being exact"
     )]
     pub(super) fn check_iteration_time(
         &mut self,
@@ -267,8 +264,7 @@ impl Search<'_> {
         }
     }
 
-    /// Stockfish's wait at the end of a ponder or infinite search: no
-    /// `bestmove` until the GUI sends `stop` or `ponderhit`. The helpers
+    /// The wait at the end of a ponder or infinite search: no `bestmove` until the GUI sends `stop` or `ponderhit`. The helpers
     /// keep searching meanwhile.
     fn wait_for_stop_or_ponderhit(&mut self) {
         let infinite = self.w.limits.infinite != 0;
@@ -415,7 +411,7 @@ impl Search<'_> {
     }
 }
 
-/// The game ply of the root: Stockfish's `game_ply`, from the move number.
+/// The game ply of the root, from the move number.
 pub fn game_ply(pos: &Position) -> i32 {
     2 * crate::infra::to_i32(pos.board().fullmove().saturating_sub(1))
         + i32::from(pos.side_to_move() == crate::board::Color::Black)

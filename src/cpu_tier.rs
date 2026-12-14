@@ -106,8 +106,7 @@ pub const fn best_tier(level: Level, slow_pext: bool) -> Tier {
 /// AMD family 15h (Bulldozer through Excavator) and 17h (Zen, Zen+, Zen 2):
 /// an order of magnitude slower than the hardware path, which makes the
 /// `pext` build the slowest one there. Family 19h (Zen 3) onward and every
-/// Intel CPU with BMI2 are fast. Stockfish carries this same exception and
-/// no other model-based rule.
+/// Intel CPU with BMI2 are fast. It is the only rule that names a model.
 #[cfg_attr(
     not(target_arch = "x86_64"),
     allow(

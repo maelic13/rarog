@@ -4,8 +4,8 @@ use super::*;
 use crate::search::params::P;
 
 /// `(limit, value, bonus, expected)`, each expected value worked by hand from
-/// the C++ `val + c - val * |c| / D` with `c = clamp(bonus, -D, D)` and
-/// truncating division.
+/// `val + c - val * |c| / D` with `c = clamp(bonus, -D, D)` and truncating
+/// division.
 const GRAVITY_CASES: [(i32, i32, i32, i32); 14] = [
     (7183, 0, 1000, 1000),
     (7183, 1000, 1000, 1861),
@@ -73,7 +73,7 @@ fn gravity_never_leaves_its_limit() {
 }
 
 #[test]
-fn tables_have_the_donors_dimensions() {
+fn the_tables_have_their_dimensions() {
     assert_eq!(size_of::<ButterflyHistory>(), 2 * 65536 * 2);
     assert_eq!(size_of::<LowPlyHistory>(), 5 * 65536 * 2);
     assert_eq!(size_of::<CapturePieceToHistory>(), 16 * 64 * 2 * 8 * 2);
@@ -97,7 +97,7 @@ fn tables_have_the_donors_dimensions() {
 }
 
 #[test]
-fn the_pool_rounds_its_threads_as_the_donor_does() {
+fn a_thread_count_rounds_up_to_a_power_of_two() {
     assert_eq!(0_usize.next_power_of_two(), 1);
     assert_eq!(1_usize.next_power_of_two(), 1);
     assert_eq!(3_usize.next_power_of_two(), 4);
@@ -111,7 +111,7 @@ fn shared_histories_refuse_a_count_not_a_power_of_two() {
 }
 
 #[test]
-fn keys_select_the_donors_entries() {
+fn a_key_selects_its_entry() {
     let shared = SharedHistories::new(2);
     let key = 0xDEAD_BEEF_0123_4567_u64;
     let pawn_mask = 2 * 8192 - 1;
@@ -162,7 +162,7 @@ fn the_continuation_tables_are_distinct_and_indexed_in_order() {
 }
 
 #[test]
-fn clear_range_splits_the_table_as_the_donor_does() {
+fn clear_range_splits_the_table_between_threads() {
     let shared = SharedHistories::new(1);
     let size = shared.correction_history.get_size();
     for thread in 0..3 {
@@ -196,7 +196,7 @@ fn clear_range_splits_the_table_as_the_donor_does() {
 }
 
 #[test]
-fn thread_owned_tables_fill_with_the_donors_values() {
+fn thread_owned_tables_fill_with_their_start_values() {
     let mut main: Box<ButterflyHistory> = zeroed_table();
     main.fill(P.main_history_fill());
     assert_eq!(main[0][0].get(), -5);

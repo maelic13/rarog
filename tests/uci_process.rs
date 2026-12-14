@@ -22,8 +22,8 @@ use rarog::board::Board;
 /// site: `assert_no_line_containing` (where a longer window is stricter), and
 /// the two ponderhit budgets that must stay below the ~1 s a restarted
 /// `movetime` clock would take, since that is the bug they exist to detect.
-/// The `tbhits` of a search whose KQvK root the tables ranked: Stockfish
-/// counts each of the 21 root moves.
+/// The `tbhits` of a search whose KQvK root the tables ranked: each of the 21
+/// root moves counts.
 const KQVK_ROOT_TB_HITS: &str = " tbhits 21 ";
 
 fn wait(secs: u64) -> Duration {
@@ -850,9 +850,8 @@ fn the_empty_syzygy_path_placeholder_says_nothing() {
     session.quit();
 }
 
-/// `seldepth` is the deepest ply reached in the CURRENT iteration, counted as
-/// Stockfish counts it (`ss->ply + 1`), not a high-water mark for the whole
-/// search. Carried across a search it only ever rises, which is not what a GUI
+/// `seldepth` is the deepest ply reached in the CURRENT iteration, the root's
+/// counted as one, not a high-water mark for the whole search. Carried across a search it only ever rises, which is not what a GUI
 /// plots against depth. One thread at fixed depth is deterministic. A bound
 /// line reports an iteration still searching, whose deepest ply so far can lie
 /// short of its depth when a stored score ends the first moves early, so only

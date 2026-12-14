@@ -1,7 +1,7 @@
-//! Tablebases in the search, through Rarog's Syzygy layer: Stockfish's
-//! ranking of the root moves (`rank_root_moves`, by DTZ and failing that
-//! by WDL), the WDL probe inside the tree, and the walk that extends a
-//! tablebase variation for display (`syzygy_extend_pv`).
+//! Tablebases in the search, through the engine's Syzygy layer: the ranking
+//! of the root moves (`rank_root_moves`, by DTZ and failing that by WDL), the
+//! WDL probe inside the tree, and the walk that extends a tablebase variation
+//! for display (`syzygy_extend_pv`).
 
 use std::sync::atomic::Ordering;
 
@@ -43,7 +43,7 @@ impl TbOptions {
 /// Twice the largest DTZ the tables hold: the root ranking's scale.
 const MAX_DTZ: i32 = 1 << 18;
 
-/// A WDL result as Stockfish numbers it, from -2 (loss) to 2 (win).
+/// A WDL result as a number, from -2 (loss) to 2 (win).
 fn wdl_score(wdl: Wdl) -> i32 {
     match wdl {
         Wdl::Loss => -2,
@@ -76,8 +76,8 @@ fn do_move(pos: &mut Position, m: Move) {
     pos.do_move(m, |_| ());
 }
 
-/// Ranks the root moves by DTZ: Stockfish's `root_probe`. False when a
-/// probe fails or `time_abort` says so.
+/// Ranks the root moves by DTZ. False when a probe fails or `time_abort`
+/// says so.
 fn root_probe(
     pos: &mut Position,
     root_moves: &mut [RootMove],
@@ -158,8 +158,7 @@ fn root_probe(
     true
 }
 
-/// Ranks the root moves by WDL, when DTZ tables are missing: Stockfish's
-/// `root_probe_wdl`.
+/// Ranks the root moves by WDL, when DTZ tables are missing.
 fn root_probe_wdl(pos: &mut Position, root_moves: &mut [RootMove], rule50: bool) -> bool {
     const WDL_TO_RANK: [i32; 5] = [-MAX_DTZ, -MAX_DTZ + 101, 0, MAX_DTZ - 101, MAX_DTZ];
 
@@ -189,9 +188,9 @@ fn root_probe_wdl(pos: &mut Position, root_moves: &mut [RootMove], rule50: bool)
     true
 }
 
-/// Stockfish's `Tablebases::rank_root_moves`: with the root in the tables,
-/// the root moves ranked best first, stably, and the in-search probes
-/// switched off when DTZ ranked them or the root is not won.
+/// With the root in the tables, ranks the root moves best first, stably, and
+/// switches the in-search probes off when DTZ ranked them or the root is not
+/// won.
 pub fn rank_root_moves(
     options: &TbOptions,
     pos: &mut Position,
@@ -269,8 +268,7 @@ impl Search<'_> {
         let root_moves = &mut self.w.root_moves;
         if !root_moves[pv_idx].is_inexact() {
             let searched = &root_moves[pv_idx];
-            // Stockfish asserts that a proven score agrees with the tables;
-            // a line a stop reached before its first move was scored still
+            // A proven score agrees with the tables; a line a stop reached before its first move was scored still
             // holds -VALUE_INFINITE, which proves nothing, so it is left out.
             debug_assert!(
                 searched.score == -VALUE_INFINITE
@@ -304,7 +302,7 @@ impl Search<'_> {
     /// a win raises `best_value` and `alpha`, a loss lowers `max_value`.
     #[expect(
         clippy::too_many_arguments,
-        reason = "the node's bounds, as the donor's step reads and writes them"
+        reason = "the node's bounds, which the step reads and writes"
     )]
     pub(super) fn probe_tb<const NT: u8>(
         &mut self,
@@ -390,8 +388,8 @@ impl Search<'_> {
 }
 
 /// Keeps a tablebase score's variation for as long as the tables confirm
-/// it, then extends it to mate by the tables' best moves: Stockfish's
-/// `syzygy_extend_pv`, for display only. `v` becomes a draw if the walk
+/// it, then extends it to mate by the tables' best moves, for display only.
+/// `v` becomes a draw if the walk
 /// ends in one. Bounded by `Move Overhead` when the clock runs. Returns
 /// whether the walk ran out of time.
 pub fn syzygy_extend_pv(

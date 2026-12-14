@@ -1,5 +1,4 @@
-//! The main thread's `info` lines, Stockfish's `SearchManager::output_pv`,
-//! written through the shell's report sink, and the conversion of the
+//! The main thread's `info` lines, written through the shell's report sink, and the conversion of the
 //! search's values to the scores the shell displays.
 
 use crate::score::{MATE_BOUND, MATE_SCORE, TB_VALUE, TB_WIN_SCORE};

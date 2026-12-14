@@ -16,7 +16,7 @@ fn candidate(score: Value, best_move: Move, pv_len: usize) -> Candidate {
 }
 
 #[test]
-fn next_power_of_two_is_stockfishs() {
+fn the_next_power_of_two_is_never_below_one() {
     for (count, expected) in [
         (0, 1),
         (1, 1),

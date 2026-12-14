@@ -172,7 +172,7 @@ fn lines_are_drawn_from_the_searchmoves_set() {
 }
 
 /// Every reported line carries `multipv`, so a parser meets one line shape
-/// whatever `MultiPV` is set to. Stockfish always prints it.
+/// whatever `MultiPV` is set to.
 #[test]
 fn one_line_still_prints_the_multipv_token() {
     let (lines, _, raw) = search_lines(MIDDLEGAME, 5, |options| {
@@ -272,7 +272,7 @@ fn lines_are_distinct_exact_and_in_search_units() {
         options.engine.multi_pv = 3;
     });
     assert_well_formed(queen_up, &lines, 3);
-    // Stockfish's material scaling of the evaluation grows a queen to about
+    // The search's material scaling of the evaluation grows a queen to about
     // 2,600 displayed (2,642 measured at depth 8) until the display's win
     // rate model is refitted to the search.
     assert!(

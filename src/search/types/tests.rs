@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn the_bands_have_the_donors_values() {
+fn the_bands_have_their_values() {
     assert_eq!(VALUE_MATE_IN_MAX_PLY, 31754);
     assert_eq!(VALUE_MATED_IN_MAX_PLY, -31754);
     assert_eq!(VALUE_TB, 31753);
@@ -29,7 +29,7 @@ fn bounds_pack_as_two_bits() {
 }
 
 #[test]
-fn piece_values_follow_the_donors_index() {
+fn piece_values_follow_the_board_s_codes() {
     assert_eq!(PIECE_VALUE[1], PAWN_VALUE);
     assert_eq!(PIECE_VALUE[8 + 5], QUEEN_VALUE);
     assert_eq!(PIECE_VALUE[6], VALUE_ZERO);
@@ -47,7 +47,7 @@ fn value_to_tt_moves_only_decisive_values() {
     assert_eq!(value_to_tt(-100, 10), -100);
 }
 
-/// The expected values below are worked from the C++ function by hand:
+/// The expected values below are worked by hand:
 /// `VALUE_MATE - v` (or `VALUE_TB - v`) against `100 - r50c`.
 #[test]
 fn value_from_tt_downgrades_what_the_fifty_move_rule_may_refute() {

@@ -158,7 +158,7 @@ fn table() -> Vec<UciOption> {
             1..=to_i32(MAX_MULTI_PV),
             |engine, value, range| store(&mut engine.multi_pv, clamped(value, range)),
         ),
-        // Stockfish's name and default: the rates GUIs show beside the score.
+        // The name GUIs know: the rates they show beside the score.
         check("UCI_ShowWDL", false, |engine, on| engine.show_wdl = on),
         UciOption {
             name: "SyzygyPath",
@@ -181,7 +181,7 @@ fn table() -> Vec<UciOption> {
     options.push(check("LargePages", true, |engine, on| {
         engine.large_pages = on;
     }));
-    // Stockfish's nodes-as-time clock.
+    // Nodes spent in place of time.
     options.push(spin("nodestime", 0, 0..=10_000, |engine, value, range| {
         store(&mut engine.nodestime, clamped(value, range))
     }));
@@ -241,8 +241,7 @@ pub fn advertised() -> Vec<String> {
 /// The value of a string option, with the `<empty>` placeholder read as the
 /// empty string. A GUI echoes back the default the engine advertised, and
 /// CuteChess sends this one literally: taken at face value, `SyzygyPath` would
-/// search a folder called `<empty>`. Stockfish maps the same token to an empty
-/// string in `ucioption.cpp`.
+/// search a folder called `<empty>`.
 fn string_option_value(raw: &str) -> String {
     if raw.trim() == "<empty>" {
         String::new()

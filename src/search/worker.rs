@@ -1,5 +1,4 @@
-//! A search thread's state, Stockfish's `Search::Worker`: the histories it
-//! owns, its root moves and counters, and the stack of plies; and the
+//! A search thread's state: the histories it owns, its root moves and counters, and the stack of plies; and the
 //! structures the search shares with the engine and the other threads.
 
 use std::sync::Arc;
@@ -81,8 +80,7 @@ impl PVMoves {
 /// correction history and capture history by index.
 #[derive(Copy, Clone)]
 pub struct Stack<'a> {
-    /// Whether this ply's parent gave it a buffer for its variation:
-    /// Stockfish's `pv` pointer is not null.
+    /// Whether this ply's parent gave it a buffer for its variation.
     pub pv_set: bool,
     pub continuation_history: &'a PieceToHistory,
     /// The `[piece][to]` row of the continuation correction history.
@@ -108,8 +106,7 @@ pub struct Stack<'a> {
 }
 
 impl<'a> Stack<'a> {
-    /// A zeroed frame, as Stockfish value-initialises its stack; the
-    /// continuation row points at the sentinel row until a move sets it.
+    /// A zeroed frame; the continuation row points at the sentinel row until a move sets it.
     pub fn zeroed(sentinel: &'a PieceToHistory) -> Self {
         Self {
             pv_set: false,
@@ -196,8 +193,8 @@ impl RootMove {
         self.inexact_upper = false;
     }
 
-    /// Stockfish's `operator<`: the better move sorts first, by score, then
-    /// by the previous iteration's score.
+    /// The better move sorts first, by score, then by the previous iteration's
+    /// score.
     pub fn sorts_before(&self, other: &Self) -> bool {
         if other.score != self.score {
             other.score < self.score
@@ -210,7 +207,7 @@ impl RootMove {
 /// Stable sort of root moves, best first: equal moves keep their order.
 pub fn stable_sort_root_moves(moves: &mut [RootMove]) {
     // `sort_by` is stable; an ordering derived from `sorts_before` both ways
-    // is the strict weak order Stockfish's `std::stable_sort` uses.
+    // is the strict weak order it needs.
     moves.sort_by(|a, b| {
         if a.sorts_before(b) {
             std::cmp::Ordering::Less
@@ -406,14 +403,14 @@ impl Worker {
 
 /// The reduction table: `int(scale / 128.0 * ln(i))`. At the default scale
 /// no entry lies within 1e-9 of an integer, so any correctly rounded
-/// logarithm gives Stockfish's.
+/// logarithm gives the same table.
 pub fn reductions_table() -> [i32; MAX_MOVES] {
     let mut table = [0; MAX_MOVES];
     for (i, r) in table.iter_mut().enumerate().skip(1) {
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_precision_loss,
-            reason = "C++'s double-to-int conversion of a value below 125"
+            reason = "truncation, of a value below 125"
         )]
         {
             *r = (f64::from(P.lmr_table_scale()) / 128.0 * (i as f64).ln()) as i32;

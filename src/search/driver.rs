@@ -1,8 +1,7 @@
 //! The engine's handle on the search: the threads, the tables they share,
 //! and the commands the engine sends them (`go`, `ucinewgame`, the options,
-//! `bench`'s searches and the diagnostic `nodes_at_depth`). Stockfish's
-//! `Engine` and `ThreadPool::start_thinking`, answering with the shell's own
-//! result type.
+//! `bench`'s searches and the diagnostic `nodes_at_depth`), answering with the
+//! shell's own result type.
 
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -24,12 +23,11 @@ use super::tt::TranspositionTable;
 use super::types::{MAX_PLY, Value};
 use super::worker::{RootMove, Signals, TbConfig, Worker};
 
-/// `Move Overhead` in whole milliseconds, as Stockfish's integer option
-/// holds it; the option is at most 5000.
+/// `Move Overhead` in whole milliseconds; the option is at most 5000.
 fn move_overhead_ms(ms: f64) -> i64 {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "a value the option holds to 0..=5000, truncated as C++ converts it"
+        reason = "the option holds it to 0..=5000"
     )]
     {
         ms as i64

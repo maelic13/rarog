@@ -44,7 +44,7 @@ texel = []
 # A foreign evaluation called in place of Rarog's, installed by the
 # diagnostic bridge in tools/donor-eval (E.4.0.1). Instrument-only, never
 # in a shipped build; without an installed evaluation nothing changes.
-donor-eval = []
+foreign-eval = []
 
 # The search's line trace (`TraceFile`) and the `nodes_at_depth`
 # diagnostic's trace lines, in the oracle's format. Instrument-only.

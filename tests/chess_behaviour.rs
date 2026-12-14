@@ -67,7 +67,7 @@ const fn mated(moves: i32) -> i32 {
     -(MATE_SCORE - 2 * moves)
 }
 
-/// Mates with Stockfish's shortest distance and a depth that finds it, two
+/// Mates with their shortest distance and a depth that finds it, two
 /// plies or more past the first depth that does. That first depth moves
 /// with the search's seeds, so it is measured on them: KRK's mate first shows
 /// at depth 6 and KQK's at 20.
@@ -122,7 +122,7 @@ fn kqks_shortest_mate_is_reported_at_depth_12() {
 }
 
 /// A longer mate than the shortest still reports the line it found: the
-/// score counts the line's moves, and no line beats Stockfish's five. Read
+/// score counts the line's moves, and no line beats the shortest, five. Read
 /// at depths past the one where the search first finds a mate.
 #[test]
 fn a_mate_score_matches_the_line_it_reports() {

@@ -29,7 +29,7 @@ clock0 = []
 port-check = ["clock0"]
 
 [dependencies]
-rarog = { path = "../../..", features = ["donor-eval"] }
+rarog = { path = "../../..", features = ["foreign-eval"] }
 
 # The engine's own release profile, so the search compiles as it does there.
 [profile.release]

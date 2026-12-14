@@ -2,7 +2,7 @@ use super::*;
 
 /// One `go` of a game: the side to move, the game ply, the clocks
 /// `[white, black]`, the increments, `movestogo`, `movetime`, and what
-/// Stockfish computed: optimum, maximum and the `movetime` after `init`.
+/// the reference computed: optimum, maximum and the `movetime` after `init`.
 struct Go {
     us: Color,
     ply: i32,
@@ -57,7 +57,7 @@ const NB: TimePoint = TimeManagement::NO_BOUND;
 /// starting position), which nodes-as-time mode charges after each move.
 const NODES_SEARCHED: i64 = 22;
 
-/// Every row was produced by Stockfish feb944e2 itself, built for
+/// The reference: every row was produced by Stockfish feb944e2, built for
 /// x86-64-bmi2 with MinGW-w64 GCC, with a debug print of `optimum()`,
 /// `maximum()` and `limits.movetime` after `tm.init`. Each game began with
 /// `ucinewgame` (a fresh `TimeManagement` and `originalTimeAdjust = -1`);
@@ -255,7 +255,7 @@ fn games() -> Vec<(&'static str, TimeOptions, Vec<Go>)> {
 }
 
 #[test]
-fn the_bounds_equal_stockfishs() {
+fn the_bounds_equal_the_reference() {
     let mut rows = 0;
     for (name, options, moves) in games() {
         let mut tm = TimeManagement::default();

@@ -1,16 +1,15 @@
 //! The search's statistics tables: move-ordering histories, correction
 //! histories and the tables threads share.
 //!
-//! Every table keeps Stockfish's dimensions and index spaces. A piece index
-//! is Stockfish's (`colour * 8 + type`, types from 1), a move index is
-//! Stockfish's 16-bit `from_to` space, and the caller maps a board move to
-//! them; the tables only take `usize` indices.
+//! A piece index is a man's code on the board (`colour * 8 + type`, types
+//! from 1) and a move index is the move's own 16 bits; the tables take plain
+//! `usize` indices.
 //!
 //! Entries a thread owns are plain `i16`. Entries threads share are relaxed
 //! atomics, read and written without a lock: two threads may update one entry
 //! at once and one update be lost, which costs a little ordering quality and
-//! nothing else. A relaxed atomic compiles to the plain load and store, so the
-//! race is the donor's and is still free of undefined behaviour.
+//! nothing else. A relaxed atomic compiles to the plain load and store, and
+//! the race is free of undefined behaviour.
 
 use std::sync::atomic::{AtomicI16, Ordering};
 
@@ -33,13 +32,12 @@ pub const PIECE_TO_HISTORY_LIMIT: i32 = 30000;
 pub const PAWN_HISTORY_LIMIT: i32 = 8192;
 pub const TT_MOVE_HISTORY_LIMIT: i32 = 8192;
 
-/// The narrowing C++ applies when an `int` is stored in an `i16` entry. The
-/// gravity update keeps every stored value within its limit, so it never
-/// changes one.
+/// A value as an entry stores it. The gravity update keeps every stored value
+/// within its limit, so the narrowing never changes one.
 #[inline(always)]
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "C++'s int-to-int16 conversion, exact for every value the tables hold"
+    reason = "exact for every value the tables hold"
 )]
 const fn to_entry(value: i32) -> i16 {
     value as i16
@@ -47,7 +45,7 @@ const fn to_entry(value: i32) -> i16 {
 
 /// The gravity update: `bonus` clamped to `[-D, D]` moves the value toward
 /// the bonus's side by a step that shrinks as the value nears the limit, so
-/// the value never leaves `[-D, D]`. Integer division truncates, as in C++.
+/// the value never leaves `[-D, D]`. The division truncates toward zero.
 #[inline(always)]
 const fn gravity<const D: i32>(value: i32, bonus: i32) -> i32 {
     let clamped = if bonus < -D {
@@ -88,7 +86,7 @@ impl<const D: i32> StatsEntry<D> {
         self.0 = to_entry(value);
     }
 
-    /// Stockfish's `entry << bonus`.
+    /// Moves the statistic by `bonus`, under [`gravity`].
     #[inline(always)]
     pub fn update(&mut self, bonus: i32) {
         let () = Self::LIMIT_IS_SOUND;
@@ -99,7 +97,7 @@ impl<const D: i32> StatsEntry<D> {
 }
 
 /// One statistic threads share, bounded by `D`. The update loads and then
-/// stores, as the donor's does: a concurrent update between the two is lost.
+/// stores: a concurrent update between the two is lost.
 #[derive(Debug, Default)]
 #[repr(transparent)]
 pub struct AtomicStatsEntry<const D: i32>(AtomicI16);
@@ -121,7 +119,7 @@ impl<const D: i32> AtomicStatsEntry<D> {
         self.0.store(to_entry(value), Ordering::Relaxed);
     }
 
-    /// Stockfish's `entry << bonus`.
+    /// Moves the statistic by `bonus`, under [`gravity`].
     #[inline(always)]
     pub fn update(&self, bonus: i32) {
         let () = Self::LIMIT_IS_SOUND;
@@ -377,9 +375,8 @@ impl Default for ContinuationHistoryBlock {
     }
 }
 
-/// The histories all search threads share. Stockfish keeps one set per
-/// NUMA node; Rarog keeps one for all threads, sized as Stockfish sizes the
-/// set of a node that holds every thread.
+/// The histories all search threads share: one set, which grows with the
+/// number of threads.
 pub struct SharedHistories {
     pub correction_history: UnifiedCorrectionHistory,
     pub continuation_history_block: ContinuationHistoryBlock,
@@ -391,8 +388,7 @@ pub struct SharedHistories {
 impl SharedHistories {
     /// The tables for `thread_count` threads, which must be a power of two:
     /// the thread pool passes its thread count rounded up to one
-    /// (`usize::next_power_of_two`, which gives 1 for 0 and 1 as Stockfish's
-    /// `next_power_of_two` does).
+    /// (`usize::next_power_of_two`, which gives 1 for 0 and 1).
     pub fn new(thread_count: usize) -> Self {
         assert!(thread_count.is_power_of_two());
         let correction_history = UnifiedCorrectionHistory::new(thread_count);

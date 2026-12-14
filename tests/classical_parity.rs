@@ -1,10 +1,10 @@
-//! The classical evaluation equals Stockfish 11's `Eval::evaluate` at
-//! contempt 0 and halfmove clock 0, in its own units, and the raw
-//! evaluation is that value times 684 over 1024, truncated toward zero.
+//! The classical evaluation equals its reference, Stockfish 11 at contempt 0
+//! and halfmove clock 0, in its own units, and the raw evaluation is that
+//! value times 684 over 1024, truncated toward zero.
 //!
 //! `tests/data/eval-parity-sf11-v1.tsv` holds positions that run every line
-//! and take every branch of the donor's evaluation a pool of 356,719 does,
-//! each value agreed by the donor built two ways
+//! and take every branch of the reference that a pool of 356,719 does, each
+//! value agreed by the reference built two ways
 //! (`tools/donor-eval/README.md`, *The port's parity table*). The pool's own
 //! table is checked by the ignored test, with `RAROG_EVAL_PARITY_POOL`
 //! naming it.
@@ -110,7 +110,7 @@ fn report(name: &str, checked: usize, failures: &[String]) {
 }
 
 #[test]
-fn every_fixture_row_equals_the_donor_in_evaluation_and_search_units() {
+fn every_fixture_row_equals_the_reference_in_evaluation_and_search_units() {
     let (checked, failures) = check(FIXTURE);
     assert_eq!(checked, 6_151, "the fixture's row count");
     report("eval-parity-sf11-v1", checked, &failures);
@@ -118,7 +118,7 @@ fn every_fixture_row_equals_the_donor_in_evaluation_and_search_units() {
 
 #[test]
 #[ignore = "reads the pool's table named by RAROG_EVAL_PARITY_POOL (356,719 rows, untracked)"]
-fn every_pool_row_equals_the_donor() {
+fn every_pool_row_equals_the_reference() {
     let path = std::env::var("RAROG_EVAL_PARITY_POOL")
         .expect("RAROG_EVAL_PARITY_POOL names the pool's table");
     let text = std::fs::read_to_string(&path)

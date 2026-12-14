@@ -24,9 +24,9 @@ fn uci_names_are_unique() {
     }
 }
 
-/// Each scaled default reads back as exactly the donor's literal.
+/// Each scaled default reads back as exactly the literal it stands for.
 #[test]
-fn scaled_defaults_equal_the_donor_literals() {
+fn scaled_defaults_equal_their_literals() {
     let p = Params::defaults();
     let pairs: [(f64, f64); 22] = [
         (p.tm_short_mtg_rate(), 0.05),

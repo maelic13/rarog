@@ -19,8 +19,8 @@ fn mates_keep_their_distance_in_moves() {
 }
 
 #[test]
-fn tablebase_results_show_as_stockfish_shows_them() {
-    // Stockfish prints `cp 20000 - plies` for a win `plies` from the root.
+fn tablebase_results_show_their_distance() {
+    // A win `plies` from the root shows as `cp 20000 - plies`.
     assert_eq!(shown(VALUE_TB, 1024), "cp 20000");
     assert_eq!(shown(VALUE_TB - 7, 1024), "cp 19993");
     assert_eq!(shown(-(VALUE_TB - 7), 1024), "cp -19993");

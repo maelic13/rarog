@@ -20,7 +20,7 @@ impl Search<'_> {
     /// printed.
     #[expect(
         clippy::too_many_lines,
-        reason = "the donor's iterative deepening is one function, kept step for step"
+        reason = "one iteration's steps in their order, which share its state"
     )]
     pub fn iterative_deepening(&mut self, pos: &mut Position) -> bool {
         let main = self.w.is_mainthread();
@@ -441,9 +441,8 @@ impl Search<'_> {
     }
 }
 
-/// `(new * w + old * (scale - w)) / scale` as the donor computes it, with
-/// an unsigned weight: a negative sum wraps, and the unsigned division
-/// floors it.
+/// `(new * w + old * (scale - w)) / scale`, rounded down for a negative sum
+/// too.
 pub(super) fn weighted_average(new: i64, old: i64, w: i64, scale: i64) -> i32 {
     to_int((new * w + old * (scale - w)).div_euclid(scale))
 }

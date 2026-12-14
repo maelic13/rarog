@@ -121,7 +121,7 @@ fn truncations_and_extensions_never_panic() {
 
 /// A malformed `position` command exits the process with status 1 after
 /// printing an `info string CRITICAL ERROR: ...` diagnostic. That is
-/// DELIBERATE and matches Stockfish's current design. An engine that
+/// DELIBERATE. An engine that
 /// "survives" a bad FEN keeps the PREVIOUS position and will search it, so the
 /// GUI receives a legal-looking move for the wrong board: a forfeit too, just
 /// slower and harder to diagnose.

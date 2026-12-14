@@ -43,7 +43,7 @@ crosses* below says everything a patch adds, for writing one again.
   command sets it. `sf_16`'s lazy cut reads the root's last score, which
   the kernel hands over after each root window, and minus `VALUE_INFINITE`
   before the first, as `sf_16`'s own search starts.
-- **Rarog's side**: the `donor-eval` feature (`src/eval/mod.rs`): an
+- **Rarog's side**: the `foreign-eval` feature (`src/eval/mod.rs`): an
   installed `fn(&Board, Option<i32>) -> i32` replaces `Evaluator::evaluate`,
   read into the evaluator when it is made, and the search sets the root
   score (`src/search/node.rs`, `src/search/mod.rs`). Without an installed

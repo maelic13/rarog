@@ -4,8 +4,8 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 /// The fewest nodes a search makes before it reads a stop already queued:
-/// the search, as Stockfish, checks at its first node after a new game,
-/// whose poll counter is zero.
+/// the search checks at its first node after a new game, whose poll counter
+/// is zero.
 const NODES_BEFORE_FIRST_POLL: u64 = 1;
 
 fn engine_fixture() -> (Engine, EngineCommandQueue, Arc<EngineControl>) {

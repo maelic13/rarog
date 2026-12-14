@@ -311,8 +311,8 @@ define_classical_params! {
     /// with opposite bishops and the second without.
     scale_base: 1 = [36];
     scale_per_pawn: 2 = [2, 7];
-    /// The general scale factor's raise at halfmove clock 0, the donor's
-    /// `-(0 - 12) / 4`: the evaluation never reads the clock.
+    /// The general scale factor's raise, its rule `-(clock - 12) / 4` at
+    /// halfmove clock 0: the evaluation never reads the clock.
     scale_clock_zero: 1 = [3];
     /// The lazy exit's threshold, plus the non-pawn material over the divisor.
     lazy_threshold: 1 = [1400];
@@ -366,7 +366,7 @@ define_classical_params! {
     // --- Rarog's tune coordinates -------------------------------------------
     /// Each family of terms at this scale in 1024ths, applied to the family's
     /// two halves where they are added, White's minus Black's; 1024 is the
-    /// evaluation itself. Not one of the donor's weights: the coordinates a
+    /// evaluation itself. Not weights of the evaluation: the coordinates a
     /// sweep or a tune reads. In `family` order: material and piece-square,
     /// imbalance, pawns, knights, bishops, rooks, queens, mobility, king,
     /// threats, passed pawns, space, initiative.

@@ -7,7 +7,7 @@ use crate::board::Board;
 
 const FIXTURE: &str = include_str!("../../../tests/data/eval-parity-sf11-v1.tsv");
 
-/// Rarog's tune coordinates, not the donor's weights: identity at their
+/// The tune's coordinates, not the evaluation's weights: identity at their
 /// default, read by `every_family_scale_is_live` instead.
 const TUNE_COORDINATES: &[&str] = &["family_scale"];
 
@@ -164,10 +164,10 @@ fn unpinned(
 /// A working aid, not a check: for each change the fixture does not pin,
 /// the first position of `RAROG_WITNESS_FROM` whose value the change moves,
 /// written as FENs to `RAROG_WITNESS_OUT`, and the changes no position
-/// there pins. A row is `FEN` or `FEN<TAB>value`: the pool's donor table
-/// carries the donor's value, which the port must equal, and a list of
+/// there pins. A row is `FEN` or `FEN<TAB>value`: the pool's table carries
+/// the reference's value, which the evaluation must equal, and a list of
 /// positions written by hand carries none. A witness's value enters the
-/// fixture from the donor's tables through
+/// fixture from the reference's tables through
 /// `tools/donor-eval/parity/write_fixture.py`, never from here.
 #[test]
 #[ignore = "reads the candidates named by RAROG_WITNESS_FROM"]
@@ -186,10 +186,10 @@ fn find_witnesses() {
             let fen = fields.next().expect("a FEN").to_string();
             let board = Board::from_fen(&fen).expect("a candidate FEN");
             let port = evaluator.value(&board).value;
-            // The donor's value, which the port equals (`tests/classical_parity.rs`).
+            // The reference's value (`tests/classical_parity.rs`).
             if let Some(value) = fields.next() {
                 let value: i32 = value.parse().expect("an integer");
-                assert_eq!(port, value, "the port is not at parity at {fen}");
+                assert_eq!(port, value, "not the reference's value at {fen}");
             }
             (fen, board, port)
         })

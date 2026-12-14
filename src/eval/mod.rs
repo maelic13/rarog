@@ -1,6 +1,6 @@
-//! Static evaluation: Stockfish 11's classical evaluation at halfmove clock
-//! 0, written in Rarog's structure (`classical`), with the KPK bitbase its
-//! pawn endings read (`endgame`).
+//! Static evaluation: the classical evaluation (`classical`, whose head says
+//! where it comes from), with the KPK bitbase its pawn endings read
+//! (`endgame`).
 //!
 //! `Evaluator` is what a searching thread holds: the evaluation's tables,
 //! its lazy threshold, and in the diagnostic bridge's build a foreign
@@ -18,39 +18,39 @@ use classical::ClassicalEvaluator;
 /// move's point of view: the board, and the root's last score this search
 /// in this evaluation's units, which the search does not hand over, so it
 /// is always `None`. The diagnostic bridge's hook (E.4.0.1).
-#[cfg(feature = "donor-eval")]
-pub type DonorEval = fn(&Board, Option<i32>) -> i32;
+#[cfg(feature = "foreign-eval")]
+pub type ForeignEval = fn(&Board, Option<i32>) -> i32;
 
-#[cfg(feature = "donor-eval")]
-static DONOR: std::sync::OnceLock<DonorEval> = std::sync::OnceLock::new();
+#[cfg(feature = "foreign-eval")]
+static FOREIGN: std::sync::OnceLock<ForeignEval> = std::sync::OnceLock::new();
 
 /// Install the foreign evaluation every evaluator made afterwards calls.
 /// False when one is installed already.
-#[cfg(feature = "donor-eval")]
-pub fn install_donor(donor: DonorEval) -> bool {
-    DONOR.set(donor).is_ok()
+#[cfg(feature = "foreign-eval")]
+pub fn install_foreign_eval(eval: ForeignEval) -> bool {
+    FOREIGN.set(eval).is_ok()
 }
 
 #[derive(Clone)]
-#[cfg_attr(not(feature = "donor-eval"), derive(Default))]
+#[cfg_attr(not(feature = "foreign-eval"), derive(Default))]
 pub struct Evaluator {
     /// The evaluation the engine plays, with its pawn and material tables.
     classical: ClassicalEvaluator,
     /// The installed foreign evaluation, read once when the evaluator is
     /// made, so a node reads a field and no shared state.
-    #[cfg(feature = "donor-eval")]
-    donor: Option<DonorEval>,
+    #[cfg(feature = "foreign-eval")]
+    foreign: Option<ForeignEval>,
 }
 
 /// The bridge's evaluator reads the installed foreign evaluation when it is
 /// made.
-#[cfg(feature = "donor-eval")]
+#[cfg(feature = "foreign-eval")]
 impl Default for Evaluator {
     fn default() -> Self {
         Self {
             classical: ClassicalEvaluator::default(),
-            #[cfg(feature = "donor-eval")]
-            donor: DONOR.get().copied(),
+            #[cfg(feature = "foreign-eval")]
+            foreign: FOREIGN.get().copied(),
         }
     }
 }
@@ -83,9 +83,9 @@ impl Evaluator {
     /// halfmove clock is not read: the search damps this value by the clock
     /// itself, and stores it damped under a key that varies with the clock.
     pub fn evaluate(&mut self, board: &Board) -> i32 {
-        #[cfg(feature = "donor-eval")]
-        if let Some(donor) = self.donor {
-            return donor(board, None);
+        #[cfg(feature = "foreign-eval")]
+        if let Some(foreign) = self.foreign {
+            return foreign(board, None);
         }
         // Endgame-family occurrence in the search tree, counted on every call.
         // Compiled out entirely without `--features diag`.

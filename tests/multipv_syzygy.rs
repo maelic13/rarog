@@ -92,7 +92,7 @@ fn a_won_tablebase_root_reports_its_best_ranked_group() {
         .collect();
     let (firsts, raw, bestmove) = search(&path, fen, 40);
     assert!(!firsts.is_empty(), "{raw:#?}");
-    // Stockfish keeps every root move and orders the lines by the tables'
+    // Every root move is kept, and the lines are in the order of the tables'
     // rank: every winning move before any other.
     assert_eq!(firsts.len(), board.generate_legal_moves().len(), "{raw:#?}");
     assert!(

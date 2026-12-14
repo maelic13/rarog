@@ -1,7 +1,7 @@
 //! The search proper: the alpha-beta search of the main tree, quiescence,
-//! and the statistics both update. Stockfish's `search.cpp` step for step,
-//! in its order: every condition, rounding and short-circuit of the donor
-//! is kept, because each can change the tree.
+//! and the statistics both update. The order of the steps, and of the
+//! conditions inside one, is part of the search: every rounding and every
+//! short-circuit can change the tree.
 
 use std::sync::atomic::Ordering;
 
@@ -22,7 +22,7 @@ use super::types::{
 };
 use super::worker::{STACK_OFFSET, STACK_SIZE, Signals, Stack, Worker, value_draw};
 
-/// The node types, Stockfish's template parameter.
+/// The node types, a constant parameter of the search.
 pub const NON_PV: u8 = 0;
 pub const PV: u8 = 1;
 pub const ROOT: u8 = 2;
@@ -77,13 +77,13 @@ macro_rules! trace {
     };
 }
 
-/// C++'s conversion of a 64-bit integer to `int`: modulo 2^32. Every value
-/// the search converts fits.
+/// A 64-bit intermediate back as a value. Every one the search converts
+/// fits.
 #[inline(always)]
 pub(super) fn to_int(v: i64) -> i32 {
     #[expect(
         clippy::cast_possible_truncation,
-        reason = "C++'s int64-to-int conversion, exact for every value converted"
+        reason = "exact for every value converted"
     )]
     {
         v as i32
@@ -227,16 +227,16 @@ impl<'a> Search<'a> {
             && self.st[ss - 2].current_move.from_sq() == self.st[ss - 4].current_move.to_sq()
     }
 
-    /// The static evaluation: Rarog's evaluation scaled by `HceScale`, then
-    /// Stockfish's own scaling by material and the fifty-move counter.
+    /// The static evaluation: the evaluator's value scaled by `HceScale`, then
+    /// by the material and the fifty-move counter ([`scale_evaluation`]).
     pub fn evaluate(&mut self, pos: &Position) -> Value {
         let raw = self.w.evaluator.evaluate(pos.board());
         let scaled = i64::from(raw) * i64::from(self.w.hce_scale) / 1024;
-        let nnue = to_int(scaled.clamp(
+        let raw = to_int(scaled.clamp(
             i64::from(VALUE_TB_LOSS_IN_MAX_PLY + 1),
             i64::from(VALUE_TB_WIN_IN_MAX_PLY - 1),
         ));
-        scale_evaluation(nnue, pos)
+        scale_evaluation(raw, pos)
     }
 
     pub fn do_move(&mut self, pos: &mut Position, m: Move, capture: bool, ss: usize) {
@@ -375,7 +375,7 @@ impl<'a> Search<'a> {
 
     #[expect(
         clippy::too_many_lines,
-        reason = "the donor's search is one function, kept step for step"
+        reason = "one node's steps in their order, which share its state"
     )]
     fn search_node<const NT: u8>(
         &mut self,
@@ -449,9 +449,9 @@ impl<'a> Search<'a> {
 
         if !root_node {
             // Step 2. Check for aborted search or immediate draw. Dead
-            // material is Rarog's addition, here and in quiescence:
-            // Stockfish leaves it to the evaluation, and Rarog's reads the
-            // tempo there, with the correction on top.
+            // material is a draw here and in quiescence, and not left to the
+            // evaluation, which reads the tempo there with the correction on
+            // top.
             if self.stopped() || pos.is_draw(ply) || pos.is_dead_material() || ply >= MAX_PLY {
                 return if ply >= MAX_PLY && !in_check {
                     self.evaluate(pos)
@@ -1779,8 +1779,7 @@ impl<'a> Search<'a> {
         let malus =
             (P.stats_malus_depth() * depth - P.stats_malus_offset()).min(P.stats_malus_max());
 
-        // C++ multiplies by an unsigned count: a negative bonus wraps, and the
-        // unsigned division floors it.
+        // The more moves were tried, the more the best one earns.
         let searched = i64::try_from(quiets_searched.len() + captures_searched.len()).unwrap_or(0);
         bonus += count_scaled_bonus(bonus, searched);
 
@@ -1890,18 +1889,17 @@ impl<'a> Search<'a> {
     }
 }
 
-/// `int(bonus * u64(n) / 256)`: the donor multiplies by an unsigned count,
-/// so a negative bonus wraps and the unsigned division floors it.
+/// `bonus * n / 256`, rounded down for a negative bonus too.
 #[inline(always)]
 pub(super) fn count_scaled_bonus(bonus: i32, n: i64) -> i32 {
     to_int((i64::from(bonus) * n).div_euclid(i64::from(P.stats_bonus_count_div())))
 }
 
-/// Stockfish's scaling of the network's output, applied to Rarog's
-/// evaluation: grown with the material on the board, damped as the
-/// fifty-move counter rises, kept out of the tablebase range.
-pub fn scale_evaluation(nnue: Value, pos: &Position) -> Value {
-    let mut v = nnue;
+/// The evaluation as the search uses it: grown with the material on the
+/// board, damped as the fifty-move counter rises, kept out of the tablebase
+/// range.
+pub fn scale_evaluation(raw: Value, pos: &Position) -> Value {
+    let mut v = raw;
     let material = P.eval_material_pawn() * pos.pawn_count() + pos.non_pawn_material();
     v += to_int(i64::from(material) * i64::from(v) / i64::from(P.eval_material_div()));
     v -= v * pos.rule50_count() / P.eval_rule50_div();
