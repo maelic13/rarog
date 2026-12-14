@@ -156,3 +156,33 @@ fn trees_after_earlier_searches_are_the_oracles() {
         }
     });
 }
+
+/// The clock starts when the `go` line is read, not when the search does: a
+/// fixed time already spent on the way to the search is not spent again.
+#[test]
+fn the_clock_starts_at_the_go_stamp() {
+    use std::time::{Duration, Instant};
+    const MOVE_TIME: usize = 2_000;
+
+    on_big_stack(|| {
+        let (mut searcher, engine) = searcher();
+        let mut spent = |before: Duration| {
+            let board = Board::from_fen(PINNED[0].0).unwrap();
+            let mut options = SearchOptions {
+                board: board.clone(),
+                engine: engine.clone(),
+                ..SearchOptions::default()
+            };
+            options.limits.move_time = MOVE_TIME;
+            let begun = Instant::now();
+            options.limits.issued = begun.checked_sub(before);
+            assert!(options.limits.issued.is_some());
+            searcher.search(board, &options, false, || SearchEvent::None);
+            begun.elapsed()
+        };
+        let whole = spent(Duration::ZERO);
+        assert!(whole >= Duration::from_millis(1_900), "{whole:?}");
+        let rest = spent(Duration::from_millis(1_500));
+        assert!(rest < Duration::from_millis(1_200), "{rest:?}");
+    });
+}
