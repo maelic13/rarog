@@ -6,7 +6,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   part. The agent runs part 1; the maintainer runs part 2.
 - **Kind:** correctness read of the clock, in two parts: a timed probe without
   games, and two fixed matches. Evidence layer: time, and Elo of the whole engine.
-- Disposition: open — part 1 read 2026-12-14: one ending runs to the maximum, so the fail-high stop was restored, and RAR-R47 read it harmful and took it out; part 2 is the maintainer's.
+- Disposition: observation — no time loss and no move past its clock in 3,000 cyclic games, so the reserve stays out; a nearly spent clock could stop the first iteration, so the rule that it finishes is back (`9ab8f7d`); the fail-high stop was tried and refuted (RAR-R47).
 - **Use:** E.16.2's decisions, three of them held there by E.16.1
   (`analysis/e161_guards_2026-12-12.md` §3): whether the port gets back the
   reserve under `Move Overhead`, the rule that the first iteration finishes, and
@@ -109,6 +109,68 @@ harness's own check replaced it, 0.2% over ten seconds, before any search was ti
 [0.6, 4]) and the won ending at 4.8 s (5 [2, 9]) inside; rec3 at 1.1 inside and 6.9
 outside (1.3 [0.4, 3]). The basis took the reference engine's times on a network's
 evaluation, whose score in this ending hardly moves; on ours it climbs.
+
+## RESULT, part 2 — read 2026-12-14
+
+Played by the maintainer as registered, A from 09:22 to 10:11 and B from 10:12 to 10:20
+local time. The port over the pre-rebuild head, fastchess's report:
+
+| Part | Games | Elo | nElo | Pentanomial | Time losses |
+|---|---:|---:|---:|---|---|
+| A, `40/10` | 1,000 | +6.3 ± 11.5 | +11.8 ± 21.5 | [5, 111, 252, 125, 7] | none |
+| B, `40/1` | 2,000 | **+14.6 ± 9.8** | +22.8 ± 15.2 | [37, 214, 423, 280, 46] | none |
+
+The clock (`c10.read.txt`, `c1.read.txt`), the port beside the old head:
+
+| | A: port, old | B: port, old |
+|---|---|---|
+| Moves past the clock they had | 0, 0 | 0, 0 |
+| Lowest clock of any game | 6, 20 ms | 5, 21 ms |
+| Median clock after a period's last move | 65, 25 ms | 27, 25 ms |
+| Most any move ran past its maximum | 1 ms | 16 ms |
+| Moves reported at depth 1, with a choice | 0, 1 | 2, 0 |
+
+**Rule 1 does not fire:** no time loss and no move past its clock in 3,000 games. The
+reserve stays out.
+
+**Rule 2 fires, and the reader could not have said why.** It counts moves reported at depth
+1, which a finished first iteration gives too: the old head, which had the guard, has one in A. Both of the
+port's were a period's last move on 28 and 29 ms with 1 ms allowed, took under a
+millisecond, scored as the moves around them did, and their games were won. So the
+question was put to the engine (`first_iteration.py`, zero games, 14 at once): a period's
+last move with 11 to 30 ms on the clock, 42 positions, 35,280 searches.
+
+| Engine | Ended at depth 1 | Stopped inside the first iteration |
+|---|---:|---:|
+| The port | 3,775 | **402** |
+| The old head, with the guard | 15,889 | 0 |
+| The port with the guard back (`9ab8f7d`) | 3,827 | 0 |
+| The reference at `feb944e2`, on our evaluation | 25,755 | 16,164 |
+| Stockfish 19 | 28,908 | 11,082 |
+
+The reference has no such rule (`SearchManager::check_time` at `feb944e2` reads the clock from
+the first node) and is stopped there far more often, so this is its behaviour and not a fault
+of the port. It is departed from because the guard is free, not because games showed harm:
+none of the 3,000 did.
+
+A search stopped there, some at one node, answers with the first move generated. The rule is
+restored: time does not end a search before its first iteration does. `stop` still does, and
+so does a node budget, which E.16.1 left as it is. `bench 13` is 2,817,446, so by gating
+case 1 no match is owed. It costs nothing that can be seen: a whole `go depth 1` on the
+bench positions takes 46 nodes at the median and 448 at most, 0.6 ms at most from `go` to
+`bestmove`. The matches' arm did not have it; it can only have cost that arm.
+
+**Rule 3 was not needed. Rule 4:** A's interval is not below −50.7, so nothing follows from
+Elo. The cyclic controls show no weakness of the new clock. What the gain over RAR-M96's
+−50.7 and −33.5 comes from, the board or the control, these matches do not separate.
+
+| Prediction | Read | |
+|---|---|---|
+| No time loss: `40/10` 0.9, `40/1` 0.75 | none | hit |
+| A move past its clock, 0.25 | none | hit |
+| A move inside the first iteration, 0.2, at `40/1` | shown by the probe; the two moves of the games had finished theirs | miss |
+| Elo `40/10`: −10 [−35, +15] | +6.3 | inside |
+| Elo `40/1`: −15 [−50, +20] | +14.6 | inside, near its edge |
 
 ## PRE-REGISTERED PREDICTION (frozen 2026-12-14)
 
