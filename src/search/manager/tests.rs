@@ -20,6 +20,8 @@ impl Rig {
         let mut worker = Worker::new(0, 0, 1, true);
         let counters = PoolCounters::new(vec![ThreadCounters::of(&worker)]);
         worker.manager.as_mut().unwrap().threads = counters;
+        // Past the first iteration, as a search is when its time runs out.
+        worker.root_depth = 2;
         let board = Board::starting_position();
         for &m in board.generate_legal_moves().iter().take(root_moves) {
             worker.root_moves.push(RootMove::new(m));
