@@ -1902,14 +1902,14 @@ fn check_kernel_trained(llvm_profdata: &Path, profdata: &Path, functions: [&str;
 /// The check's verdict on a dump: a line per kernel function when every copy
 /// ran, else the copies that did not.
 fn kernel_verdict(dump: &str, functions: [&str; 2]) -> Result<Vec<String>> {
-    let copies = kernel_entry_counts(dump, functions);
+    let copies = kernel_largest_counts(dump, functions);
     let mut lines = Vec::new();
     for kernel in functions {
         let trained = copies.iter().filter(|(name, _)| name.contains(kernel));
         let (mut seen, mut cold) = (0, Vec::new());
-        for (name, entries) in trained {
+        for (name, largest) in trained {
             seen += 1;
-            if *entries == 0 {
+            if *largest == 0 {
                 cold.push(name.as_str());
             }
         }
@@ -1929,8 +1929,11 @@ fn kernel_verdict(dump: &str, functions: [&str; 2]) -> Result<Vec<String>> {
 }
 
 /// Each record of an `llvm-profdata show --all-functions --counts` dump
-/// naming a kernel function, with its entry count (its first block's).
-fn kernel_entry_counts(dump: &str, functions: [&str; 2]) -> Vec<(String, u64)> {
+/// naming a kernel function, with the largest of its counts. The first is no
+/// entry count: LLVM counts a spanning tree's edges and derives the rest, so
+/// the first counter can belong to a block that never runs in a function
+/// entered millions of times.
+fn kernel_largest_counts(dump: &str, functions: [&str; 2]) -> Vec<(String, u64)> {
     let mut records = Vec::new();
     let mut name: Option<&str> = None;
     for line in dump.lines() {
@@ -1943,12 +1946,12 @@ fn kernel_entry_counts(dump: &str, functions: [&str; 2]) -> Vec<(String, u64)> {
                 .any(|kernel| record.contains(kernel))
                 .then_some(record);
         } else if let (Some(record), Some(counts)) = (name, line.strip_prefix("Block counts: [")) {
-            let entry = counts
+            let largest = counts
                 .split([',', ']'])
-                .next()
-                .and_then(|first| first.trim().parse().ok())
+                .filter_map(|count| count.trim().parse().ok())
+                .max()
                 .unwrap_or(0);
-            records.push((record.to_string(), entry));
+            records.push((record.to_string(), largest));
             name = None;
         }
     }
@@ -2308,7 +2311,7 @@ mod tests {
   rarog.cgu.0;_RINvMs_NtNtCs4_5rarog6search6searchNtB4_6Search11search_nodeKh1_EB8_:
     Hash: 0x0e9dd448b466f90b
     Counters: 342
-    Block counts: [0, 0, 10022]
+    Block counts: [0, 0, 0]
   rarog.cgu.0;_RINvMs_NtNtCs4_5rarog6search6searchNtB4_6Search12qsearch_nodeKb0_EB8_:
     Hash: 0x0bcf9b0838dc3c7a
     Counters: 203
@@ -2317,9 +2320,9 @@ Instrumentation level: IR
 ";
 
     #[test]
-    fn kernel_records_are_read_with_their_entry_counts() {
-        let records = super::kernel_entry_counts(PROFILE_DUMP, super::KERNEL_FUNCTIONS);
-        let counts: Vec<u64> = records.iter().map(|(_, entries)| *entries).collect();
+    fn kernel_records_are_read_with_their_largest_counts() {
+        let records = super::kernel_largest_counts(PROFILE_DUMP, super::KERNEL_FUNCTIONS);
+        let counts: Vec<u64> = records.iter().map(|(_, largest)| *largest).collect();
         assert_eq!(counts, [12_443_005, 0, 5], "{records:?}");
         assert!(records[1].0.contains("6Search11search_nodeKh1_"));
         assert!(
@@ -2337,15 +2340,20 @@ Instrumentation level: IR
             verdict.starts_with("1 of 2 `6Search11search_node` copies never ran"),
             "{verdict}"
         );
-        let trained =
-            PROFILE_DUMP.replace("Block counts: [0, 0, 10022]", "Block counts: [7, 0, 10022]");
+        // Trained, though its first counter never ran.
+        let trained = PROFILE_DUMP.replace(
+            "Counters: 342
+    Block counts: [0, 0, 0]",
+            "Counters: 342
+    Block counts: [0, 0, 10022]",
+        );
         let lines =
             super::kernel_verdict(&trained, super::KERNEL_FUNCTIONS).expect("every copy ran");
         assert_eq!(lines.len(), 2, "{lines:?}");
         let missing = PROFILE_DUMP.replace("6Search12qsearch_node", "6Search10other_name");
         assert!(
             super::kernel_verdict(
-                &missing.replace("[0, 0, 10022]", "[1]"),
+                &missing.replace("[0, 0, 0]", "[1]"),
                 super::KERNEL_FUNCTIONS
             )
             .is_err()
