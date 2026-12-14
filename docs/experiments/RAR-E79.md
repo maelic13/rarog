@@ -6,8 +6,9 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   agent's, no new game and no idle host needed.
 - **Kind:** a fit of the display. No search or time decision reads it, so it has no strength
   gate (gating case 1: `bench 13` exact).
-- Disposition: open — read 2026-12-14: the refit is far better than the old constants and breaks
-  its frozen limit by 0.002, a limit a true model would break 98 times in 100; the maintainer decides.
+- Disposition: accepted — by the maintainer's decision of 2026-12-14, against the rule's letter: the
+  refit is far better than the old constants and breaks its frozen limit by 0.002, a limit a true
+  model would break 98 times in 100. In the engine at `6f4b63b`, the display alone.
 - **Use:** the eight constants of `WDL_A` and `WDL_B` in `src/uci/info.rs`, which turn the
   search's score into the printed one (+100 is an even chance of winning) and into
   `UCI_ShowWDL`'s rates. They were fitted to the compact kernel (D.7.12). A queen up prints
@@ -44,7 +45,8 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 | The refit | **0.4837** | **0.032**, wins at +150 to +175 |
 | The old ones | 0.6232 | 0.300, the same band |
 
-**By rule 1 the old constants stay,** since 0.032 is over 0.03. Nothing has gone into the engine.
+**By rule 1 the old constants stay,** since 0.032 is over 0.03. That was not
+followed; the decision is below.
 
 **The limit was wrong, not the fit.** All the moves of a game share its result, so a band's
 error comes from its 500 to 900 games and not from its thousands of positions: about 0.022 on a
@@ -57,7 +59,8 @@ says 91%, the two-curve form's own limit.
 
 **Recommended: take the refit all the same.** It moves the display alone, the old constants are
 wrong by up to 0.30 where it is off by what chance allows, and no match could make the rule as
-written pass. The maintainer decides.
+written pass. **Decided by the maintainer, 2026-12-14: yes.** It is in at `6f4b63b`, with release and
+debug tests passing.
 
 | | Old constants | The refit, all 2,000 games |
 |---|---|---|
