@@ -21,6 +21,9 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
 
 - **A new search.** The search has been rebuilt on Stockfish's design, and
   its time management and multi-threaded search with it.
+- **Faster.** The part that keeps the board and generates moves has been
+  written again, and the engine looks at clearly more positions in the same
+  time.
 - **The last line of a stopped search.** A search stopped in the middle of a
   depth now always ends with a line for the move it plays. Its score may be
   marked as a lower or upper bound.

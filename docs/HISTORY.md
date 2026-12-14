@@ -78,6 +78,19 @@ leaf continues here, this is the mapping; everything else is history.
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-14 — E.15.8 done: the board written again from nothing.**
+  One commit, `7882f9c`, the tree and every answer unchanged (RAR-P80;
+  the card is `analysis/e158_board_2026-12-13.md`). Basilisk's board was
+  the main source: a state a ply that undo leaves behind, one coding of
+  men and moves, and a position's shared facts found once. The second
+  exchange test, generator, null move and draw rules, the wrapper that
+  translated between codings, and their tests and benches are gone. The
+  pooled PGO read is +17.19% [+16.69, +17.69] on `pext` and +18.74%
+  [+18.37, +19.11] on `avx2`; on one recorded search the board takes 83.1
+  ns a node, from 102.3, beside Basilisk's 79.8. With it landed two tool
+  fixes the work needed: the PGO guard reads a function's largest count,
+  and the evaluation bridge takes the clock at any width.
+
 - **2026-12-13 — E.16.1 done: one decision on each guard the port does
   not carry.** Ten items, worked 2026-12-12 without a game
   (`analysis/e161_guards_2026-12-12.md`). One rule returned: material
