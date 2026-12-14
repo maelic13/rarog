@@ -597,9 +597,23 @@ interaction maps), and then the bands:
   controls, do not block E.17.
 - The margin fit (E.17) before any evaluation change (maintainer decision
   2026-12-12): an evaluation change moves the populations the margins
-  read, and its gate would read seeds fitted to a network.
+  read, and its gate would read seeds fitted to a network. The search is
+  fitted twice, here and at E.10, and not once at the end (agreed
+  2026-12-14): the first fit of an unfitted search is the large one (+56.8
+  to +138.6 on record) and a refit after the evaluation changed is small
+  (+4.5 ± 2.9, RAR-S105), while an evaluation read under margins that do
+  not fit it can lose by them alone (RAR-E19, −104.5 ± 10.6).
+  *Open, E.17.1's to decide:* whether a surface of margins alone is too
+  narrow. RAR-S128's +56.8 is a fit of about 230 constants of every kind;
+  RAR-S145's 69 margins, on a search already fitted, read about +6. The
+  port's history, depth and count constants are as unfitted as its margins.
 - The rebuilt engine's gate (E.17.3), with the meter that sizes the rest
-  of the phase.
+  of the phase. It is a stop point (agreed 2026-12-14): if the fitted
+  search is not above the old one, the maintainer decides before any
+  evaluation work. And the gap it reads to Stockfish 16 HCE decides how
+  much of E.6 to E.10 is done: each step's band and hours are set against
+  what is left to E.11.2's line, and a step that is not worth them is left
+  out with its reason.
 - The neutral pass on the port's evaluation (E.6). It changes no value, so
   it needs no game and stacks with everything, and it rewrites code the
   tuner's trace must then follow.
@@ -608,12 +622,16 @@ interaction maps), and then the bands:
   evaluation's code holds still.
 - Every static cycle precedes the evaluation's tune by games (E.9.5):
   a static fit of the linear weights overwrites a family scale tuned
-  before it, and after the last cycle nothing does.
+  before it, and after the last cycle nothing does. E.9.5 is the order's
+  weakest step, 0 to +8 with nothing on Rarog behind it: it closes without
+  a run if its zero-game sweep shows nothing to tune (agreed 2026-12-14).
 - The relational forms (E.9.4, added 2026-12-06) are fitted statically
   on the first cycle's corpus and gated against its head, so they
   follow that cycle and precede E.9.5.
 - The search's closing fit (E.10) is last, on the evaluation and the node
-  the line ends with, over the port's whole constant table.
+  the line ends with, over the port's whole constant table: in blocks, one
+  run each, never the search and the evaluation in one run (rule 2), since
+  the two can cancel each other. The evaluation stays fixed under it.
 - A last meter (E.11.1) stands before the gate (E.11.2): a gate run
   on a meter already short is a gate wasted.
 
@@ -624,7 +642,7 @@ and can run on a free night after it.
 |---|---|---|---|
 | 1 | E.15, the search rebuilt in Stockfish master's form | **−85 [−140, −30]** predicted unfitted, against the pre-rebuild head; read **−50.7 ± 9.1**, and −33.5 ± 11.3 at `10+0.1` (RAR-M96) | RAR-O08: Stockfish's development search of 2026-11-13 on Rarog's evaluation 53.6 ± 8.2 below Rarog's search, unfitted; the compact kernel +78.3 over that search (RAR-M90) |
 | 2 | E.16, what the old search guaranteed, owed on the port | none: correctness and reads | |
-| 3 | E.17, the margin fit | a planning prior: the three fits of an unfitted donor-shaped search on record, +56.8 to +138.6 over their seeds (E.17.2) | RAR-S73, RAR-S128, BAS-S23; at `HceScale` 1024 the null move's entry holds at 0.43 of the network's rate (2026-12-12, zero games) |
+| 3 | E.17, the margin fit | a planning prior: the three fits of an unfitted donor-shaped search on record, +56.8 to +138.6 over their seeds (E.17.2). They fitted more than margins, so it overstates a surface of margins alone; E.17.1 re-bases it | RAR-S73, RAR-S128, BAS-S23; at `HceScale` 1024 the null move's entry holds at 0.43 of the network's rate (2026-12-12, zero games) |
 | 4 | E.4.4, the evaluation rebuilt, closed and gated with the search at E.17.3 | **+55 [+30, +80]**, the packet's prior; the unfitted port read **+79.4 ± 10.3** over 2.8.0 inside the compact kernel (RAR-E77) | RAR-O13: `sf_16`'s evaluation +68.8 ± 10.4 on the clock inside the kernel, the kernel unfitted to it |
 | 5 | E.6, the port's evaluation at the donor's cost | 0 to +8 (E.0's lever 5, frozen 2026-11-23) | RAR-P77: the evaluation's entry and set-up are 8.18% of the port's node against 4.05% of Stockfish 16's, +20.5 to +21.0 ns, and its terms level (−1.4 to +0.3 ns); one item of it gave +1.91% (RAR-P76), after which about 14 ns is left, 3.5% of the node, inferred; all on the compact kernel's node, read again on the port at E.16.7 |
 | 6 | E.8, the evaluation's structure beside the port's: endgame knowledge and the donor's later terms | +3 to +10; the later terms 0 to +12, a planning prior | E.0's lever 3; the donor arm's net loss under 10 pawns of piece material (RAR-E74); Basilisk bounds perfect play from the first tablebase position at 4.6 Elo, a prior. `sf_16`'s evaluation read +5.9 over `sf_11`'s with an interval of about ±15.1 (RAR-O13) |
