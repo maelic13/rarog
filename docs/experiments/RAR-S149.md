@@ -5,7 +5,7 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
 - **Date / owner:** registered 2026-12-14, before the tune build exists and
   before any reading. The zero-game reads and a smoke of 120 games (read for
   faults only) are the agent's; the tune is the maintainer's, on their go.
-- Disposition: open — registered and amended before any reading; nothing read yet.
+- Disposition: open — the reads are done (2026-12-14): 159 coordinates live, rule 8's sweep opens the tune, the smoke clean; the tune is handed to the maintainer and not yet played.
 - **Kind:** PLAN E.17.1's reads and E.17.2's one tune (rule 7b: a fit before
   the gate, argued below). It accepts nothing: theta is gated against the
   seeds (PROCESS, *SPSA go/no-go procedure*, step 9) under a registration
@@ -362,3 +362,147 @@ end to end. A time loss or a fault stops the hand-over until explained.
   the host does not explain.
 - Not Elo: bench nodes, WAC, mean loss and time shares explain and
   screen; the gate measures.
+
+## Readings (2026-12-14, before any game of the tune)
+
+- **The binary:** `tools/test_engines/rarog-e17fit-tune.exe`, built from a
+  clean tree at `476c656` (the amendment's commit; engine source as
+  registered), `id name Rarog dev-20261214-476c6568`, SHA-256
+  `513798D8D96D8C29E57F73DFEE90CAA1E0B8A0D39452C95A99118767CE866859`,
+  `bench 13` 2,817,446. Its listing holds the 160 names among 268 spin
+  options. The first build, at `6448bcd`, was replaced unread.
+- **Read 1, the wire** (`local/analysis/artifacts/e171-2026-12-14/`,
+  `surface.py wire`, `wire.json`): **159 of 160 move the bench.**
+  `MpCheckSee` moved it on neither side and is dropped by the rule; the
+  surface is **159 coordinates**. All 320 readings finished, none a
+  runaway; they lie from 0.61 to 1.25 of the seed's count. `QsSee` moves
+  the bench on one side only. All 65 margins are live.
+  *Off the surface* (75 options read the same way, reported only):
+  `TtCutoffMaxRule50` and `TtMoveHistoryFill` move nothing. **Three
+  declared ranges reach a value that ends the engine:** `McpDivisor` at 1
+  divides by zero when the node is improving; `AlphaRaiseMinDepth` at 1
+  and `AlphaRaiseReduction` at 5 take the depth below zero (an index out
+  of bounds). None of the three is on the surface, so the tune cannot set
+  them; E.10's registration narrows the ranges before it reads them.
+- **The surface files:** `tools/spsa_configs/config_e17fit.json` (159
+  coordinates), `fixed_e17fit.json` (Hash 64, Threads 1, MultiPV 1) and
+  `colosseum/e17fit.tune.toml`, `e17fit.run.toml` from
+  `spsa_config_to_colosseum.py e17fit --rule7c --ceiling 6000`, whose
+  `--check` passes and which names no coordinate short of two steps of
+  room. One perturbation passes a quarter of its seed by its declared
+  range, not by coarseness: `LowPlyHistoryFill`, 105 in 0 to 300.
+- **Read 2, rule 8's sweep** (`sweep.py`; raw results in
+  `local/tools/results/e171-sweep-2026-12-14/`). Floor **9** (WAC's range
+  over the seed and one unit either side of each coordinate). `bench 13`
+  and WAC solved of 300, at 0.5x, 0.75x, 1x, 1.5x, 2x:
+
+  | Coordinate | 0.5x | 0.75x | 1x | 1.5x | 2x | Shape |
+  |---|---|---|---|---|---|---|
+  | `NmpBase` 368 | 2,343,413 / 251 | 2,357,066 / 245 | 2,817,446 / 242 | 2,762,409 / 241 | 2,858,521 / 232 | monotone |
+  | `SeBetaDepth` 947 | 2,813,820 / 242 | 3,250,912 / 246 | 2,817,446 / 242 | 2,716,138 / 241 | 2,555,324 / 247 | flat |
+  | `EvalMaterialDiv` 90649 | 2,618,565 / 240 | 2,209,654 / 244 | 2,817,446 / 242 | 2,346,527 / 248 | 2,234,835 / 250 | monotone |
+  | `LmrTableScale` 2872 | 4,085,822 / 247 | 3,539,515 / 250 | 2,817,446 / 242 | 1,146,699 / 220 | 477,103 / 201 | curved |
+  | `StatsBonusDepth` 133 | 2,642,590 / 244 | 3,003,888 / 242 | 2,817,446 / 242 | 2,404,164 / 245 | 2,120,657 / 243 | flat |
+
+  **By the rule a curved coordinate opens the tune.**
+- **Read 3, move quality** (`mq.py`; `local/tools/results/e171-mq-2026-12-14/`).
+  *Deviation, found before any reading:* one of the 2,000 games has no
+  eligible ply, so the set is 1,999 positions. Reference: Stockfish 19,
+  200,000 nodes a value, 5,651 values. Mean loss at the seed 17.99
+  centipawns; 2.69 distinct moves a position over the 31 points. Mean
+  loss less the seed's, with the paired standard error:
+
+  | Coordinate | 0.5x | 0.75x | 1.5x | 2x | 0.5x less 2x |
+  |---|---|---|---|---|---|
+  | `NmpBase` | +1.49 ± 0.81 | +1.60 ± 0.89 | +0.50 ± 0.83 | −0.39 ± 0.78 | +1.88 ± 0.84 |
+  | `SeBetaDepth` | −0.06 ± 0.83 | +0.24 ± 0.73 | −0.10 ± 0.85 | +1.06 ± 0.84 | −1.11 ± 0.87 |
+  | `EvalMaterialDiv` | +0.88 ± 0.81 | +0.89 ± 0.93 | −0.76 ± 0.81 | +0.22 ± 0.85 | +0.66 ± 0.84 |
+  | `LmrTableScale` | +2.05 ± 0.81 | +0.02 ± 0.74 | +1.77 ± 1.00 | +4.66 ± 1.09 | −2.61 ± 1.03 |
+  | `StatsBonusDepth` | +0.84 ± 0.86 | −0.26 ± 0.80 | +0.93 ± 0.85 | +0.71 ± 0.80 | +0.12 ± 0.83 |
+
+  One unit either side of a seed: at most 0.42 ± 0.81. It separates the
+  extremes of **two of the five** at two standard errors (`NmpBase`,
+  `LmrTableScale`); WAC separates three at its floor (`NmpBase` 19,
+  `EvalMaterialDiv` 10, `LmrTableScale` 46, against 9). **By the frozen
+  criterion it is not the better instrument,** and it is not proposed for
+  E.10 on this evidence.
+  What it shows all the same:
+  1. *The floor of any fixed-budget read is the search's own.* One unit
+     of `NmpBase` changes the move played on 414 of 1,999 positions, and
+     one unit of `StatsBonusDepth` on 596. The standard error of a paired
+     difference is 0.7 to 0.9 centipawns whether the change is one unit
+     or a doubling, so a read of this kind resolves only what passes
+     about 1.7 centipawns at this many positions.
+  2. *No point reads better than a seed by two standard errors.* The
+     nearest is `EvalMaterialDiv` at 1.5x, −0.76 ± 0.81.
+  3. *It disagrees with WAC on the null move.* WAC solves more as
+     `NmpBase` falls (251 at half, 232 at twice); the moves played are
+     worse there (+1.49 and +1.60) and no worse at twice. And on
+     `LmrTableScale` it finds both ends worse, where WAC only counts the
+     reductions' cost.
+- **Read 4, the clock** (`clock_read.py`, `clock_read.txt`). The rule
+  fires. Time used through each side's twentieth move, mean: RAR-M96's
+  games, the port 1,877 ms and the head 2,388; RAR-S148's, 1,816 and
+  2,392: the port **21% and 24% under the head.** Through move 40: 3,301
+  against 3,731, and 3,237 against 3,753. Mean time a move by ten-move
+  bands in RAR-S148's games: the port 92, 89, 77, 63, 50, 39, the head
+  126, 113, 79, 55, 40, 30. In shares of the 3,000 ms base the port's
+  first twenty moves take 0.61 to 0.63 and the head's 0.80; RAR-R34's
+  kept clock took 0.75 against 0.60 and read +30.0 ± 8.8 Elo. **The clock
+  is a rival explanation of the first rank,** and the diagnostic is
+  registered as RAR-R49, the maintainer's match. It does not hold the
+  tune.
+- **Read 5, the smoke** (`smoke/`, `smoke.log`; seed 7, exit 0): 4 of 4
+  iterations, 120 games, faults `time: 0-0; other: 0-0`, `clamped none`,
+  the 159 options verified against the binary and accepted. About 4,440
+  games an hour on 15 slots, which states the hours: **about 13.5 to the
+  2,000 checkpoint,** 6.8 for each 1,000 after, 40.5 to the ceiling.
+- **Dry run of the tune's command** (`dryrun_tune.log`, exit 0): the
+  runner pinned, the fingerprint as registered, the surface verified at
+  159 coordinates for the 6,000 ceiling, the resolved configuration the
+  policy's in every checked field, `3+0.03`, 15 slots, no adjudication,
+  seed 2026121501.
+
+### Calibration of the reads' predictions (appended after the readings)
+
+- *Wire:* at least 150 of 160, 0.8: 159, a hit. All 65 margins live, 0.8:
+  a hit. No runaway, 0.7: a hit.
+- *Sweep on WAC:* the floor 3 to 8, 0.7: 9, a miss by one. At least one
+  curved, 0.7: one, a hit. `NmpBase` not curved, 0.6: monotone, a hit.
+- *Move quality:* the extremes of at least two and of more than WAC,
+  0.5: two against three, a miss. `NmpBase` better below its seed than
+  above, 0.6: a miss in sign. What failed: the agent took the rule
+  furthest from the network's rate as the one most misfit, and took a
+  paired read over 2,000 positions to be finer than a count over 300. A
+  rate unlike the network's is not a misfit, and the search re-rolls a
+  fifth of its moves at any change.
+- *The clock:* the port under the head through move 20, 0.7: a hit; by
+  15% or more in both sets, 0.4: observed.
+- *Smoke:* clean, 0.9: a hit.
+- *What the reads change in the agent's expectation, said after
+  exposure and changing no frozen figure:* on five coordinates the seeds
+  sit at or near the best point at a fixed budget. That is the failure
+  the registration named most likely. The agent would now put the gain
+  of theta near +15 rather than +20; the frozen prediction stands and is
+  scored as written.
+
+### Addendum to read 3, registered 2026-12-14 before it is read: the unit
+
+The read's unit has no rate to Elo. One more configuration gives it a
+scale in the engine's own doublings: the seeds at 200,000 nodes on the
+same 1,999 positions, the reference valuing any new move, the mean loss
+compared with the seeds' at 100,000. *Use:* to state what a read of this
+kind can resolve, for the answer on E.10's sweeps; it decides nothing
+here. *Predicted:* the loss falls by 1.5 centipawns, band [0.5, 3.0]; so
+one standard error of a paired difference stands for a third to a whole
+doubling of the budget.
+
+## Handed to the maintainer (2026-12-14)
+
+The driver `local/analysis/artifacts/e171-2026-12-14/run_s149.ps1` (`-Run
+tune`, the default) checks the binary's SHA-256, passes no fixed fault
+limit and retries a start refused for a busy host once a minute. It
+plays to the 2,000 checkpoint and reads there (`tools/spsa_read.py`);
+the same command goes on, or resumes after one Ctrl+C.
+
+`pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e171-2026-12-14\run_s149.ps1`

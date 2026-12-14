@@ -5,8 +5,10 @@ This directory holds the SPSA surface of a **registered** tune, one
 `tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling <N> --check`
 (`tools/audit_spsa_coverage.ps1` left the tree at D.18's prune,
 2026-12-03). An optional `fixed_<group>.json` holds UCI options applied
-to both sides at fixed values. **The live group is `e444block`** (PLAN
-E.4.4.4, the margin block on the port, registered by RAR-S145).
+to both sides at fixed values. **The live group is `e17fit`** (PLAN
+E.17, the fit of the ported search, registered by RAR-S149).
+`e444block` (PLAN E.4.4.4, the margin block on the compact kernel,
+registered by RAR-S145; its options left with that kernel at E.15.4),
 `d711fit` and its pilot (PLAN D.7.11, the finishing fit, registered by
 RAR-S135), `d76fit` and its pilot (PLAN D.7.6, the compact
 kernel's first fit, registered by RAR-S128) and `d14block1` (PLAN D.1.4's
@@ -25,7 +27,27 @@ local/tools/results/<run>` plays it to each checkpoint and reads it there with
 `-Iterations` and `-TotalGames` lines are history, and its committed files
 still `--check` in the block form (`--iterations`).
 
+## `e17fit` — E.17's fit of the ported search, registered by RAR-S149
+
+- **Surface:** 159 coordinates, the list of RAR-S149's *Surface* less
+  `MpCheckSee`, which its wire read dropped: the 65 evaluation-coupled
+  margins (PROCESS's margin block since 2026-12-14) and 94 reduction,
+  history and ordering amounts. `value` is `rarog-e17fit-tune.exe`'s
+  default, `min_value` and `max_value` the listing's range, `step`
+  range/16 and at least 1. Generated from the record's list and the
+  binary's listing by
+  `local/analysis/artifacts/e171-2026-12-14/surface.py`, which fails on
+  a name the binary does not list.
+- **`fixed_e17fit.json`:** Hash 64, Threads 1, MultiPV 1.
+- **Run:** `python tools/spsa_config_to_colosseum.py e17fit --rule7c
+  --ceiling 6000` wrote the Colosseum files; RAR-S149's driver
+  `local/analysis/artifacts/e171-2026-12-14/run_s149.ps1` plays it
+  (seed 2026121501, `local/tools/results/rar-s149-fit`).
+
 ## `e444block` — E.4.4.4's margin block, registered by RAR-S145
+
+A record: the compact kernel and its options left the tree at E.15.4
+(2026-12-12).
 
 - **Surface:** PROCESS's margin block (*Evaluation change under a fitted
   search*, step 4), fixed for every evaluation unit: the 68 kernel
