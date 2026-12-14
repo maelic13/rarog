@@ -1654,8 +1654,8 @@ fn purpose_flags(purpose: Purpose) -> Vec<String> {
     match purpose {
         Purpose::Binary => Vec::new(),
         // Every function on a cache line, so the universal link's placement
-        // cannot move a hot function off one (Basilisk's unaligned relink
-        // read -0.58%). Applied to the training build too, so the profile is
+        // cannot move a hot function off one (an unaligned relink
+        // has read -0.58%). Applied to the training build too, so the profile is
         // of the same code.
         Purpose::UniversalTier => vec![
             "-C".to_string(),
@@ -1789,7 +1789,7 @@ fn run_training_bench(binary: &Path, raw_dir: &Path, depth: u16) -> Result<()> {
         match line_rx.recv_timeout(remaining.min(Duration::from_millis(250))) {
             Ok(Ok(line)) => {
                 println_flush(format_args!("{line}"));
-                // Mirror Basilisk's PGO guard: a corrupt/illegal bench position
+                // The PGO guard: a corrupt/illegal bench position
                 // must never silently train the profile. `bench` emits
                 // "failed to parse" for any position `from_fen` rejects (bad pawn
                 // count, back-rank pawns, etc.) and then aborts without a summary
@@ -2914,7 +2914,7 @@ Instrumentation level: IR
     }
 
     /// Every planted instruction above a tier's level fails, by name, and
-    /// the tier's own instructions pass (Basilisk's `test_verify_isa`).
+    /// the tier's own instructions pass.
     #[test]
     fn a_planted_instruction_above_the_tier_fails() {
         // `tzcnt` runs as `bsf` before BMI1; SSE3 is above `x86-64` on Linux.
@@ -3007,7 +3007,7 @@ Instrumentation level: IR
 
     /// A static Linux binary carries glibc's run-time-picked variants: they
     /// are left out by name, and the same instruction in engine code still
-    /// fails (Basilisk's `test_a_runtime_archive_function_is_left_out`).
+    /// fails.
     #[test]
     fn the_static_runtimes_own_functions_are_left_out_and_only_they() {
         let features = tier_features(Arch::Base, LINUX, false).unwrap();

@@ -13,11 +13,9 @@
 //! as move generation. `see_captures` and `perft` keep their own delivery, so
 //! their numbers stay comparable across sessions.
 //!
-//! The profile is shared with Basilisk (`tests/board_performance.cpp`) and
-//! Manta (`tools/board_bench.zig`); the contract they all implement is written
-//! down in Manta's `docs/BOARD_BENCHMARK.md`. Corpus, order, work quanta,
-//! estimator (150 ms warm-up, 11 x 150 ms samples, median +- MAD) and batch
-//! calibration match those two implementations.
+//! The profile is shared with other engines' board benches, so corpus, order,
+//! work quanta, estimator (150 ms warm-up, 11 x 150 ms samples, median +- MAD)
+//! and batch calibration stay as they are.
 //!
 //! Threshold SEE asks the engine's own exchange test, with its own values.
 //! The profile's common values, P/N/B/R/Q/K = 100/300/300/500/900/20000, went

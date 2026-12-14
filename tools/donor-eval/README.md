@@ -112,7 +112,7 @@ raw evaluation is that value times `SCALE_1024` over 1024, truncated
 toward zero. The `clock0` bridge is that function inside the kernel, so
 the port's `bench` equals the `clock0` bridge's.
 
-`tests/data/eval-parity-sf11-v1.tsv` is the port's fixture: 6,151
+`tests/data/eval-parity-v1.tsv` is the port's fixture: 6,151
 positions with the donor's value, the path it took (`full`, the `lazy`
 exit, or a specialised `endgame` function) and where the position came
 from, the 6,081 selected for coverage below and 70 witnesses for the
@@ -155,7 +155,7 @@ The recipe, in Git Bash with MSYS2's MinGW64 `g++` and `gcov`:
     bash tools/donor-eval/terms_coverage.sh <dir>/cov/src <fixture>.fens <report>
     rarog-donor.exe donor-parity <fixture>.fens <parity.tsv>                # a clock0 build
     <dir>/sf11_terms.exe <fixture>.fens <terms.tsv> 0
-    python -I tools/donor-eval/parity/write_fixture.py write <parity.tsv> <terms.tsv> <fixture>.src tests/data/eval-parity-sf11-v1.tsv
+    python -I tools/donor-eval/parity/write_fixture.py write <parity.tsv> <terms.tsv> <fixture>.src tests/data/eval-parity-v1.tsv
     python -I tools/donor-eval/release_check.py sf11 <release exe> <parity.tsv>
 
 The pool is B.0's corpus, positions of at most twelve men from the

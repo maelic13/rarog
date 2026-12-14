@@ -6,7 +6,7 @@
 use rarog::board::Board;
 use rarog::eval::classical::{ClassicalEvaluator, ClassicalValue};
 
-const FIXTURE: &str = include_str!("data/eval-parity-sf11-v1.tsv");
+const FIXTURE: &str = include_str!("data/eval-parity-v1.tsv");
 const SYMMETRY: &str = include_str!("data/eval-symmetry-v1.tsv");
 
 /// The FENs of a table's rows, comment lines skipped, in column `column`.
@@ -103,7 +103,7 @@ fn the_value_equals_its_colour_flip() {
     let sample = fens(SYMMETRY, 1);
     assert_eq!(fixture.len(), 6_151);
     assert_eq!(sample.len(), 2_016);
-    assert_symmetric(&mut evaluator, "eval-parity-sf11-v1", &fixture);
+    assert_symmetric(&mut evaluator, "eval-parity-v1", &fixture);
     assert_symmetric(&mut evaluator, "eval-symmetry-v1", &sample);
 }
 
@@ -188,7 +188,7 @@ fn assert_cache_exact(name: &str, rows: &[String]) {
 #[test]
 fn the_tables_never_change_a_value() {
     let fixture: Vec<String> = fens(FIXTURE, 0).into_iter().map(str::to_string).collect();
-    assert_cache_exact("eval-parity-sf11-v1", &fixture);
+    assert_cache_exact("eval-parity-v1", &fixture);
 
     // Lines of play, where the same pawns meet other kings and castling
     // rights and the same material meets other placements: the first

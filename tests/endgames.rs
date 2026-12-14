@@ -394,7 +394,7 @@ fn kbnk_drives_to_the_bishops_corner() {
 }
 
 /// Wrong-bishop KBP-K draws: the bishop cannot cover the queening corner
-/// that the defending king holds (Basilisk's fixtures, with the a-file, the
+/// that the defending king holds (with the a-file, the
 /// colours reversed and a position whose false line ends near stalemate).
 const WRONG_BISHOP_DRAWS: [&str; 4] = [
     "7k/8/6KP/8/8/8/8/5B2 w - - 0 1",

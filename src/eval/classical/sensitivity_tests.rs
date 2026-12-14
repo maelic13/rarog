@@ -5,7 +5,7 @@
 use super::{ClassicalEvaluator, ClassicalParams};
 use crate::board::Board;
 
-const FIXTURE: &str = include_str!("../../../tests/data/eval-parity-sf11-v1.tsv");
+const FIXTURE: &str = include_str!("../../../tests/data/eval-parity-v1.tsv");
 
 /// The tune's coordinates, not the evaluation's weights: identity at their
 /// default, read by `every_family_scale_is_live` instead.

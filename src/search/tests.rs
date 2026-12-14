@@ -1,7 +1,6 @@
 //! The search's trees, pinned: node counts, best moves and scores from the
-//! reference (Stockfish feb944e2 on this evaluation and these keys, with the
-//! draw by dead material added to it) (`nodes_at_depth 9` and a
-//! sequential run, Hash 16). A change that alters any one-thread tree fails
+//! reference search on this evaluation and these keys, with the draw by dead
+//! material added to it (`nodes_at_depth 9` and a sequential run, Hash 16). A change that alters any one-thread tree fails
 //! here.
 
 use crate::board::Board;

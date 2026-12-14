@@ -20,8 +20,8 @@ import sys
 from collections import Counter
 
 HEADER = [
-    "# eval-parity-sf11-v1: FEN<TAB>value<TAB>path<TAB>source",
-    "# value: Stockfish 11's Eval::evaluate (tag sf_11), contempt 0, halfmove clock 0, from the side to move, in its own units",
+    "# eval-parity-v1: FEN<TAB>value<TAB>path<TAB>source",
+    "# value: the reference evaluation's, contempt 0, halfmove clock 0, from the side to move, in its own units",
     "# path: full, lazy (the lazy exit) or endgame (a specialised value function)",
     "# source: b0 (B.0's corpus), game (the kernel's and the donor arm's games), syn and clu (random placements of a material signature), fam and man (written out)",
     "# written by tools/donor-eval/parity/write_fixture.py; the recipe is tools/donor-eval/README.md, The port's parity table",

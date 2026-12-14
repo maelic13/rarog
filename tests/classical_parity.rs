@@ -1,8 +1,8 @@
-//! The classical evaluation equals its reference, Stockfish 11 at contempt 0
+//! The classical evaluation equals its reference at contempt 0
 //! and halfmove clock 0, in its own units, and the raw evaluation is that
 //! value times 684 over 1024, truncated toward zero.
 //!
-//! `tests/data/eval-parity-sf11-v1.tsv` holds positions that run every line
+//! `tests/data/eval-parity-v1.tsv` holds positions that run every line
 //! and take every branch of the reference that a pool of 356,719 does, each
 //! value agreed by the reference built two ways
 //! (`tools/donor-eval/README.md`, *The port's parity table*). The pool's own
@@ -14,7 +14,7 @@ use std::fmt::Write as _;
 use rarog::board::Board;
 use rarog::eval::classical::{ClassicalEvaluator, EvalPath};
 
-const FIXTURE: &str = include_str!("data/eval-parity-sf11-v1.tsv");
+const FIXTURE: &str = include_str!("data/eval-parity-v1.tsv");
 
 /// The frozen scale from evaluation units to search units, in 1/1024.
 const SCALE_1024: i32 = 684;
@@ -113,7 +113,7 @@ fn report(name: &str, checked: usize, failures: &[String]) {
 fn every_fixture_row_equals_the_reference_in_evaluation_and_search_units() {
     let (checked, failures) = check(FIXTURE);
     assert_eq!(checked, 6_151, "the fixture's row count");
-    report("eval-parity-sf11-v1", checked, &failures);
+    report("eval-parity-v1", checked, &failures);
 }
 
 #[test]

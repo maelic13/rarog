@@ -141,7 +141,7 @@ fn an_in_search_probe_polls_at_the_next_node() {
 
 /// KQ v K, white to move: a DTZ-best move, a ponder move, `cp 20000` at a
 /// depth too shallow to see the mate, and a PV extended to mate in exactly
-/// the tables' distance (mate in 8, 15 plies; Stockfish 19 agrees).
+/// the tables' distance (mate in 8, 15 plies).
 fn kqvk_win_reports_the_tablebase_score_and_a_mate_line() {
     let fen = "4k3/8/8/8/8/8/8/3QK3 w - - 0 1";
     let (raw, bestmove, ponder) = search(fen, |o| o.limits.depth = Some(4));

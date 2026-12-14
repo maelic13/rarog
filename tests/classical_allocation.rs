@@ -15,7 +15,7 @@ use counting::{CountingAllocator, allocations};
 #[global_allocator]
 static GLOBAL: CountingAllocator = CountingAllocator;
 
-const FIXTURE: &str = include_str!("data/eval-parity-sf11-v1.tsv");
+const FIXTURE: &str = include_str!("data/eval-parity-v1.tsv");
 
 #[test]
 fn an_evaluation_allocates_nothing() {

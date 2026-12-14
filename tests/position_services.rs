@@ -1,6 +1,6 @@
 //! What the board answers about a position, against an independent engine.
 //!
-//! A reference build (Stockfish at `feb944e2` with a dump command) prints,
+//! A reference build (another engine with a dump command) prints,
 //! for every state of a set of playouts, what does not depend on the keys'
 //! values: clocks, the repetition window and rules, the captured man,
 //! checkers, blockers, pinners, check squares, attacks, material, and per
@@ -434,7 +434,7 @@ fn differential() {
 
     let (mut states, mut move_rows, mut legal_rows, mut mismatches) = (0, 0, 0, 0);
     let mut fixture = String::from(
-        "# Position answers of Stockfish feb944e2: playout lines (I) and, per state,\n\
+        "# Position answers of the reference build: playout lines (I) and, per state,\n\
          # the FNV-1a 64 hash of the reference build's text (H). tests/position_services.rs\n",
     );
     for (index, text) in lines.iter().enumerate() {

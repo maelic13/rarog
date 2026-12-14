@@ -1,10 +1,8 @@
 //! The classical evaluation.
 //!
-//! **Origin.** Written in Rarog's structure in December 2026 after the
-//! evaluation of Stockfish 11 (`sf_11`, its `evaluate.cpp`, `pawns.cpp`,
-//! `material.cpp` and `endgame.cpp`), copyright the Stockfish developers, under
-//! the GNU General Public License, version 3 or later, as Rarog is. At its
-//! start weights it gives the same value at contempt 0 and halfmove clock 0.
+//! Where its form and start weights come from is said in README's
+//! acknowledgements. At those weights it gives its reference's values, which
+//! `tests/classical_parity.rs` holds.
 //!
 //! [`ClassicalEvaluator::value`] returns the value in evaluation units (a
 //! pawn is 128 in the middlegame and 213 in the endgame) from the side to

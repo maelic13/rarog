@@ -1,13 +1,9 @@
 //! The search. The engine's shell talks to it through [`Searcher`], the
 //! options in [`options`] and the reports in [`interface`].
 //!
-//! **Origin.** Ported to Rust in December 2026 from Stockfish's development
-//! tree at commit `feb944e2` (its search, move picker, histories,
-//! transposition table, time management, threads and tablebase use),
-//! copyright the Stockfish developers, under the GNU General Public License,
-//! version 3 or later, as Rarog is. Its arithmetic is kept to the bit, so a
-//! change here that is not meant to change the tree must not. Rarog changes
-//! it since; `git log` and `docs/HISTORY.md` say how.
+//! Where it comes from is said in README's acknowledgements. Its arithmetic
+//! is kept to the bit, so a change here that is not meant to change the tree
+//! must not.
 
 pub(crate) mod driver;
 // The tests read some items that the search does not (sizes, the kinds of

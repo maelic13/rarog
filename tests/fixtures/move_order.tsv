@@ -1,4 +1,4 @@
-# The move order the generator keeps, read from Stockfish feb944e2: fen, C
+# The move order the generator keeps, read from the reference build: fen, C
 # (captures, quiets) or E (evasions, -), FNV-1a 64 of each space-separated
 # UCI list. Read by src/board/tests.rs.
 rnbq1rk1/ppp2ppp/5n2/3p4/3Pp3/1Pb1P3/P1PN1PPP/1RBQKBNR w K - 0 1	C	cbf29ce484222325	32f98628ccb53034

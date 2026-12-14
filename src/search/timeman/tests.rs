@@ -57,7 +57,7 @@ const NB: TimePoint = TimeManagement::NO_BOUND;
 /// starting position), which nodes-as-time mode charges after each move.
 const NODES_SEARCHED: i64 = 22;
 
-/// The reference: every row was produced by Stockfish feb944e2, built for
+/// The reference: every row was produced by the reference search, built for
 /// x86-64-bmi2 with MinGW-w64 GCC, with a debug print of `optimum()`,
 /// `maximum()` and `limits.movetime` after `tm.init`. Each game began with
 /// `ucinewgame` (a fresh `TimeManagement` and `originalTimeAdjust = -1`);

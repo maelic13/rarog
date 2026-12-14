@@ -1,8 +1,5 @@
-//! Engine, protocol and table behaviour that Basilisk's suite pins
-//! (`test_search.cpp`, `test_engine_threading.cpp`, `test_engine_ponder.cpp`,
-//! `test_tt.cpp`, `test_uci_protocol.cpp`, `test_stack_unwind.cpp`), read
-//! against Rarog and kept as regression anchors where Rarog's own tests did
-//! not already cover it.
+//! Engine, protocol and table behaviour kept as regression anchors where no
+//! other test covers it.
 
 mod common;
 
@@ -183,12 +180,11 @@ fn bestmove_of(line: &str) -> String {
 }
 
 // ---------------------------------------------------------------------------
-// 2. test_engine_threading.cpp: won_ending_does_not_sink_the_clock
+// 2. The clock: won_ending_does_not_sink_the_clock
 // ---------------------------------------------------------------------------
 
 /// A won ending whose score keeps rising is played well before the hard
-/// maximum. Basilisk: 30000+300, under 8 s (its optimum 2.3 s, maximum 15.7 s),
-/// and neither of the two losing-the-win moves.
+/// maximum at 30000+300, and by neither of the two losing-the-win moves.
 #[test]
 fn won_ending_does_not_sink_the_clock() {
     if cfg!(debug_assertions) {
@@ -214,7 +210,7 @@ fn won_ending_does_not_sink_the_clock() {
 }
 
 // ---------------------------------------------------------------------------
-// 3. test_engine_ponder.cpp: ponder lifecycle races not in uci_process.rs.
+// 3. Pondering: ponder lifecycle races not in uci_process.rs.
 // ---------------------------------------------------------------------------
 
 fn two_thread_session() -> UciSession {
@@ -225,7 +221,7 @@ fn two_thread_session() -> UciSession {
 }
 
 /// A completed ordinary search leaves no stop state that ends the next
-/// ponder search: that one waits for its `stop` (Threads 2, as Basilisk).
+/// ponder search: that one waits for its `stop` (Threads 2).
 #[test]
 fn stale_stop_does_not_poison_next_ponder() {
     let mut session = two_thread_session();
@@ -236,7 +232,6 @@ fn stale_stop_does_not_poison_next_ponder() {
     session.send("position startpos moves e2e4 e7e5");
     session.send("go ponder depth 1");
     session.expect_line_containing("info depth 1", wait(2));
-    // Basilisk's grace is 25 ms; 200 ms is stricter.
     session.assert_no_line_containing("bestmove", Duration::from_millis(200));
     session.send("stop");
     session.expect_line_containing("bestmove", wait(2));
@@ -267,7 +262,7 @@ fn stale_ponderhit_does_not_poison_next_ponder() {
 
 /// A pending Hash resize queued just ahead of `go ponder`, with the
 /// `ponderhit` written back to back, so it arrives during search setup. The
-/// ponderhit must be kept: exactly one bestmove (Basilisk allows 10 s).
+/// ponderhit must be kept: exactly one bestmove.
 fn immediate_ponderhit_with_pending_hash(go: &str) {
     let mut session = two_thread_session();
     session.send_together(&[
@@ -293,7 +288,7 @@ fn immediate_ponderhit_after_depth_cap() {
 }
 
 // ---------------------------------------------------------------------------
-// 4. test_engine_ponder.cpp: hash_setup_is_off_the_clock
+// 4. Pondering: hash_setup_is_off_the_clock
 // ---------------------------------------------------------------------------
 
 /// Hash sizing and clearing finish before `readyok`: the first `go depth 1`
@@ -322,18 +317,18 @@ fn hash_setup_is_off_the_clock() {
     hash_setup_is_off_the_clock_at(1);
 }
 
-/// Not in Basilisk: the same at Threads 4, where the table is the shared form.
+/// The same at Threads 4, where the table is the shared form.
 #[test]
 fn hash_setup_is_off_the_clock_threaded_extra() {
     hash_setup_is_off_the_clock_at(4);
 }
 
 // ---------------------------------------------------------------------------
-// 5. threaded_last_line_names_bestmove (test_engine_threading.cpp).
+// 5. Threads: threaded_last_line_names_bestmove.
 // ---------------------------------------------------------------------------
 
 /// Every one of the 40 bench positions at `go movetime 25`: the last
-/// `info ... pv` line before each bestmove names it (Basilisk: Threads 8).
+/// `info ... pv` line before each bestmove names it.
 fn last_line_names_bestmove_at(threads: usize) {
     let mut session = UciSession::ready();
     session.send(&format!("setoption name Threads value {threads}"));
@@ -378,7 +373,7 @@ fn single_thread_last_line_names_bestmove() {
 }
 
 // ---------------------------------------------------------------------------
-// 7. test_uci_protocol.cpp: fen_counter_boundaries, malformed_go,
+// 7. The protocol: fen_counter_boundaries, malformed_go,
 //    unknown_setoption, the gaps.
 // ---------------------------------------------------------------------------
 
@@ -388,10 +383,9 @@ fn fen_args(fen: &str) -> Vec<String> {
     v
 }
 
-/// Basilisk bounds fullmove at 100,000; Rarog's documented bound is u16
-/// (65,535). Ported against Rarog's own bound: at it accepted and round-trips,
-/// above it refused (not wrapped), Basilisk's 100,001 refused, a negative
-/// halfmove clock refused.
+/// The documented bound of the move number is u16 (65,535): at it accepted
+/// and round-trips, above it refused (not wrapped), 100,001 refused, a
+/// negative halfmove clock refused.
 #[test]
 fn fen_counter_boundaries() {
     let at = position::parse(&fen_args("4k3/8/8/8/8/8/8/4K3 w - - 0 65535"))
@@ -410,7 +404,7 @@ fn fen_counter_boundaries() {
             "{fen} should be refused"
         );
     }
-    // Basilisk's accepted 100000 is above Rarog's bound: refused, not wrapped.
+    // 100000 is above the bound: refused, not wrapped.
     let over = position::parse(&fen_args("4k3/8/8/8/8/8/8/4K3 w - - 0 100000"));
     assert!(over.is_err(), "100000 is above u16 and must not wrap");
 }
@@ -516,7 +510,7 @@ fn unknown_setoption() {
 }
 
 // ---------------------------------------------------------------------------
-// 8. test_stack_unwind.cpp: single thread and four threads.
+// 8. Unwinding the stack: single thread and four threads.
 // ---------------------------------------------------------------------------
 
 const UNWIND_POSITIONS: usize = 20;

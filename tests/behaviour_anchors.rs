@@ -1,6 +1,4 @@
-//! Search, evaluation and endgame behaviour that Basilisk's suite pins, read
-//! against Rarog and kept as regression anchors; each test names the Basilisk
-//! test it follows. Two are `#[ignore]`d: each is the acceptance test of
+//! Search, evaluation and endgame behaviour kept as regression anchors. Two are `#[ignore]`d: each is the acceptance test of
 //! the repair that owns it, named in its reason.
 //!
 //! Every test holds one process-wide lock, because the Syzygy tables are global
@@ -22,7 +20,7 @@ use rarog::tools::wac::wac_positions;
 
 const ENDGAMES_EPD: &str = include_str!("endgames.epd");
 
-/// Basilisk's `MAX_PLY` band: a score at or above `MATE_SCORE - 256` is a mate.
+/// The mate band: a score at or above `MATE_SCORE - 256` is a mate.
 const MATE_BAND: i32 = MATE_SCORE - 256;
 
 static SERIAL: Mutex<()> = Mutex::new(());
@@ -116,10 +114,10 @@ fn eval_white(fen: &str) -> i32 {
     }
 }
 
-// ------------------------------------------------- test_search.cpp ----
+// ---------------------------------------------------------- search ----
 
 /// `shortest_mate_not_first_mate`: KQK must not stop on a longer visible mate.
-/// Basilisk: depth 18, 64 MB; the depth is reached, the move is legal, the
+/// Depth 18, 64 MB; the depth is reached, the move is legal, the
 /// score is a forced mate shorter than the stuck-on-8 pathology.
 #[test]
 fn shortest_mate_not_first_mate() {
@@ -196,7 +194,7 @@ fn promotion_on_f8_wins_where_the_rook_transposes() {
 /// `rook_promotions` 3, the tie-break: where the rook only transposes into
 /// the queen line, the root plays the queen. The picker orders the queen's
 /// capture-promotion ahead of the rook's; a search that tried the rook first
-/// kept it, the tie Basilisk's root rule breaks.
+/// kept it.
 #[test]
 fn queen_promotion_though_the_rook_was_searched_first() {
     let _g = serial();
@@ -220,7 +218,7 @@ fn saavedra_rook_promotion_wins() {
 }
 
 /// `tournament_infraction_positions`: legal best moves in two final positions
-/// of rules-infraction games (depths 10 and 6, as Basilisk).
+/// of rules-infraction games (depths 10 and 6).
 #[test]
 fn tournament_infraction_positions() {
     let _g = serial();
@@ -254,8 +252,8 @@ fn rule50_quiet_position_at_clock_100_is_a_draw() {
 
 // --------------------------------------------- packaged FEN legality ----
 
-/// Basilisk's strict `try_set_fen(fen, true)` plus castling and en-passant
-/// consistency. Basilisk fails on: field syntax, back-rank
+/// A strict reading of a FEN plus castling and en-passant
+/// consistency. It fails on: field syntax, back-rank
 /// pawns, king count, more than 8 pawns, promoted pieces beyond missing pawns,
 /// an en-passant square whose target or origin is occupied or whose pushed
 /// pawn is missing, the side not to move in check, and the side to move in
@@ -428,7 +426,7 @@ fn tracked_tool_epds_strictly_legal() {
     );
 }
 
-// --------------------------------------------------- test_eval.cpp ----
+// ------------------------------------------------------ evaluation ----
 
 const Q: &str = "1B3Q2/8/8/2k2K2/8/8/8/8 b - - 0 77";
 const R: &str = "1B3R2/8/8/2k2K2/8/8/8/8 b - - 0 77";
@@ -444,7 +442,7 @@ fn bare_king_promotion_order() {
     assert!(q > r && r > n && r > bi, "Q {q} R {r} N {n} B {bi}");
 }
 
-/// Not a Basilisk test: whether the promotion order above reaches the search.
+/// Whether the promotion order above reaches the search.
 /// BI's bishops (b8, f8) share a colour, a draw. From KBP-K the search must
 /// never promote to a minor at any depth 1-12, in its move or in its line;
 /// it may move the bishop first and promote after.
@@ -486,9 +484,9 @@ fn bare_king_shedding_a_pawn_never_raises_the_score() {
     );
 }
 
-// ----------------------------------------------- test_endgames.cpp ----
+// -------------------------------------------------------- endgames ----
 
-/// `near_mate_recognition`: mates within the bound at Basilisk's MATE_DEPTH
+/// `near_mate_recognition`: mates within the bound at depth
 /// 18, including the KQK stalemate trap (Qb7# mates, Qb6 stalemates).
 #[test]
 fn near_mate_recognition() {
@@ -518,7 +516,7 @@ fn near_mate_recognition() {
 }
 
 /// `kbnk_corner_preference`: the bare king near the bishop's corner scores
-/// better for White, for both bishop colours (Basilisk's positions).
+/// better for White, for both bishop colours.
 #[test]
 fn kbnk_corner_preference() {
     let _g = serial();
@@ -586,8 +584,8 @@ fn kbnk_playout(fen: &str, nodes: u64) -> Result<(), String> {
     Ok(())
 }
 
-/// `kbnk_keeps_both_minors`: Basilisk's anchor at the cohort's 60,000 nodes;
-/// the board carries the game's history, as Basilisk's does.
+/// `kbnk_keeps_both_minors`: the anchor at the cohort's 60,000 nodes;
+/// the board carries the game's history.
 #[test]
 fn kbnk_keeps_both_minors() {
     let _g = serial();
@@ -604,8 +602,8 @@ fn kbnk_keeps_both_minors() {
 }
 
 /// `pawnless_scale_truth_table`, second half: KQ against two minors is served
-/// as the queen's win at depth 1 (no tables loaded, as in Basilisk): the
-/// evaluation reads at least Basilisk's 150, in its own units, and the
+/// as the queen's win at depth 1 (no tables loaded): the
+/// evaluation reads at least 150, in its own units, and the
 /// search keeps the win, whatever scale the search's wrapper gives it.
 #[test]
 fn kq_against_two_minors_is_the_queens_win_at_depth_1() {
@@ -629,12 +627,12 @@ fn kq_against_two_minors_is_the_queens_win_at_depth_1() {
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
-/// `pawnless_scale_truth_table`, first half, against Syzygy instead of
-/// Basilisk's internal scale factor (Rarog exposes none). None of these classes
+/// `pawnless_scale_truth_table`, first half, against Syzygy, since
+/// Rarog exposes no internal scale factor. None of these classes
 /// is in the committed fixture, so this reads `RAROG_SYZYGY_PATH`. A Syzygy win
-/// must evaluate as a clear win (>= 150 cp for the winner, the Basilisk bound
+/// must evaluate as a clear win (>= 150 cp for the winner, the bound
 /// between a scaled and an unscaled score); a Syzygy draw must not be claimed
-/// as one (|eval| < 150), and a Basilisk scale-0 class must read within 25 cp.
+/// as one (|eval| < 150), and a scale-0 class must read within 25 cp.
 #[test]
 #[ignore = "D.6.26: KR-KB, KRB-KR and KRN-KR draws read as wins; needs RAROG_SYZYGY_PATH with 4- and 5-man tables"]
 fn pawnless_scale_truth_table() {
