@@ -806,7 +806,7 @@ PLAN Phase C's cluster shape carries them for Phase C):
    failure). **Inside Phase E** (maintainer decision 2026-12-04) a
    flagged unit that passes gate 1 lands on gate 1 with the head's
    margins, its flag recorded, and E.10's closing fit, which holds
-   these 69 coordinates, is its block; RAR-E24's gain is collected
+   these 65 coordinates, is its block; RAR-E24's gain is collected
    there, once, on the final evaluation. A unit that fails gate 1
    runs its block and gate 2 as above, which refits for every unit
    landed before it. Nothing is released inside the phase, so no
@@ -816,52 +816,55 @@ PLAN Phase C's cluster shape carries them for Phase C):
    before the first game. The surface is the same for every unit so that
    gate-2 results are comparable and the block's movement is itself a
    reading of how far the evaluation's shape moved:
-   the compact kernel's options (restated 2026-11-21 at PLAN D.7.14; the
-   classic kernel's 28, from `AspirationDelta` to `LazyMargin`, were
-   deleted with it at D.7.7). It holds every seed whose value is compared
-   with, or multiplies, a quantity in score units (the static evaluation,
-   the estimate, alpha, beta, a search score or the correction), the
-   correction's update and limits, the wrapper pair and `LazyMargin`: 69
-   coordinates.
-   - The evaluation's wrapper and optimism: `KWrapRawBase`,
-     `KWrapDivisor`, `KOptimismScale`, `KOptimismOffset`.
-   - Before the moves: `KHindsightRise`; `KRazorBase16`,
-     `KRazorSquare16`, `KRazorAlphaLimit`; `KRfpSquare16`,
-     `KRfpImprovement`, `KRfpLinear16`, `KRfpCorrection`,
-     `KRfpUnthreatened16`, `KRfpConstant16`; `KNmpDepth16`, `KNmpTtPv16`,
-     `KNmpImprovement`, `KNmpCutoffs16`, `KNmpBase16`, `KNmpRSurplus`,
-     `KNmpRSurplusCap`; `KProbcutMargin`, `KProbcutImproving`,
-     `KProbcutDepthPer`, `KProbcutRaise16`, `KProbcutSeeScale`.
-   - The singular search: `KSingularPerPly1024`, `KSingularPvPerPly1024`,
-     `KDoublePv16`, `KDoubleNewPv16`, `KDoubleQuiet16`,
-     `KDoubleCorrection`, `KTriplePv16`, `KTripleNewPv16`,
-     `KTripleQuiet16`, `KTripleCorrection`, `KTripleBase16`;
-     `KLdseMargin`.
-   - The move loop: `KFpLinear16`, `KFpHistory16`, `KFpAboveBeta16`,
-     `KFpCorrection`, `KFpConstant16`; `KBnfpLinear16`, `KBnfpHistory16`,
-     `KBnfpConstant16`; `KLmrCorrection`, `KLmrAlphaGap`,
-     `KLmrAlphaGapMin`, `KLmrAlphaGapMax`, `KFdsCorrection`;
-     `KResearchDeeper16`, `KResearchShallower16`.
-   - After the moves: `KRewardBelowEvalMargin`,
-     `KRewardBelowParentMargin`, `KEvalBonusScale`; the correction's
-     `KCorrSlope`, `KCorrMin`, `KCorrMax`, `KCorrKeyedMax`,
-     `KCorrContMax`.
-   - Quiescence: `KQSeeScale`, `KQSeeCorrectionScale`,
-     `KQSeeCorrectionCap`.
-   - The root window: `KWindowBase1024`, `KWindowStability1024`,
-     `KWindowSquare`, `KWindowStable16`.
-   - `LazyMargin`, the played evaluation's own constant: refitted only
-     here, last fitted with the classic search (RAR-S104), held at 475
-     by D.7.11.
+   the port's evaluation-coupled margins (restated 2026-12-14 at PLAN
+   E.17.1, `analysis/e171_margin_fit_2026-12-14.md`; the compact kernel's
+   69 options, from `KWrapRawBase` to `LazyMargin`, left with it at
+   E.15.4). It holds every constant stated in score units (compared with
+   or added to a static evaluation, a search value, alpha, beta or the
+   correction), converting into or out of them, or multiplying a score
+   margin inside its own formula: 65 coordinates, the first group of
+   RAR-S149's surface, with its seeds, ranges and steps by that record's
+   rule.
+   - The evaluation's growth with material: `EvalMaterialDiv`.
+   - The correction's weights: `CorrPawnWeight`, `CorrMinorWeight`,
+     `CorrNonPawnWeight`, `CorrCont2Weight`, `CorrCont4Weight`,
+     `CorrCont6Weight`; its updates: `CorrUpdateMinor`,
+     `CorrUpdateNonPawn`, `CorrUpdateCont2`, `CorrUpdateCont4`,
+     `CorrUpdateCont6`, `CorrUpdateBestMove`, `CorrUpdateNoBestMove`,
+     `MulticutCorr`; its consumers: `LmrCorrDiv`, `FutCorrDiv`,
+     `SeCorrDiv`.
+   - Before the moves: `HindsightEvalSum`; `EvalDiffMin`, `EvalDiffMax`,
+     `EvalDiffOffset`, `EvalDiffMain`, `EvalDiffPawn`; `RazorMargin`;
+     `FutMultBase`, `FutMultMax`, `FutMultNoTtHit`, `FutImproving`,
+     `FutOppWorsening`; `NmpFailHighBonus`, `NmpDepthMul`,
+     `NmpImproving`, `NmpBase`, `NmpREvalDiv`, `NmpNearMiss`;
+     `ProbcutMargin`, `ProbcutImproving`, `SmallProbcutMargin`.
+   - The move loop: `CapFutBase`, `CapFutLmrDepth`, `CapFutHist`;
+     `QuietFutBase`, `QuietFutLmrDepth`, `QuietFutAboveAlpha`;
+     `SeBetaDepth`, `SeBetaTtPv`, `SeDoublePv`, `SeDoubleQuietTt`,
+     `SeDoubleTtMoveHist`, `SeDoubleDeep`, `SeTripleBase`, `SeTriplePv`,
+     `SeTripleQuietTt`, `SeTripleTtPv`, `SeTripleDeep`;
+     `LmrAlphaEvalMin`, `LmrAlphaEvalMax`, `LmrDeeperMargin`,
+     `LmrShallowerMargin`.
+   - After the moves: `FlEvalMargin`, `FlParentEvalMargin`.
+   - Quiescence: `QsFutilityMargin`.
+   - The root: `AspDeltaMssDiv`, `AspGrowth`.
 
-   Out: the fractions toward beta (the `T` seeds), plies, depths, move
-   counts and amounts in history units; the SEE thresholds and the
-   exchange values, which compare exchange units, not scores; the two
-   seeds no bench reaches, `KRfpMin16` and `KNmpMin16` (D.8.21). Each
-   name is one of D.7.11's 225 fitted options
-   (`analysis/d711_fit_2026-11-20.md`, *Appendix*). Rule 2 holds:
-   evaluation and search coordinates never share a tune, `LazyMargin`
-   excepted as before.
+   Out, each for its cause (the card's census): `HceScale`, the block's
+   gauge, and `CorrEvalDiv`, the correction's; `CorrUpdateScale` and
+   `MulticutCorrScale`, redundant beside a coordinate of the block; the
+   three blends whose two weights sum to 1024 (`FutReturnBeta` and
+   `FutReturnEval`, `QsStandPatValue` and `QsStandPatBeta`,
+   `QsFailHighValue` and `QsFailHighBeta`), which need one weight a pair
+   in the engine first; the seeds under 8 (`FutMultDepth`,
+   `LmrAlphaEvalMul`, `SeDoubleBase`, `AspDelta`); `CorrContNone` and the
+   correction's two starting values, under a unit of score;
+   `EvalMaterialPawn` and `EvalRule50Div`, the evaluation's own shape;
+   `NmpMinBeta`; and what the evaluation does not enter: plies, depths,
+   counts, reductions, history amounts, the exchange thresholds and the
+   clock. Rule 2 holds: evaluation and search coordinates never share a
+   tune, `EvalMaterialDiv` excepted as the wrapper pair was. The port's
+   search sets no lazy threshold, so `LazyMargin` has no successor.
 5. **Gate 2.** The candidate with its retuned margins against the head,
    SPRT `[0,3]` at `3+0.03`. Gate 2 accepts. A unit that fails both gates
    is a worse function for this engine; one that fails gate 1 and passes

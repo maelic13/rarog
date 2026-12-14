@@ -497,6 +497,18 @@ here. *Predicted:* the loss falls by 1.5 centipawns, band [0.5, 3.0]; so
 one standard error of a paired difference stands for a third to a whole
 doubling of the budget.
 
+### Addendum's result (read 2026-12-14, after its registration's commit `181576c`)
+
+`mq_unit.py`: the seeds at 200,000 nodes lose **15.71** centipawns a move
+against 18.00 at 100,000, **−2.29 ± 0.76** paired; 413 of 1,999 moves
+changed; 28 new reference values. Predicted −1.5 [0.5, 3.0]: inside.
+One standard error of a paired difference in read 3, about 0.8, is then
+0.35 of a doubling of the budget, about 45 Elo at 120 to 135 a doubling
+(RAR-M97, RAR-M92): on 2,000 positions the read resolves only what two
+of those pass. To resolve 10 Elo at two standard errors it needs
+150,000 to 180,000 positions. An inference from one doubling, not a measurement of
+Elo.
+
 ## Handed to the maintainer (2026-12-14)
 
 The driver `local/analysis/artifacts/e171-2026-12-14/run_s149.ps1` (`-Run
