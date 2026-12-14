@@ -1,11 +1,11 @@
-# RAR-S149 — E.17: the margin fit, one rule 7c run over 66 evaluation-coupled constants of the ported search, after its zero-game reads — REGISTERED 2026-12-14, before the tune build and any reading
+# RAR-S149 — E.17: the fit of the ported search, one rule 7c run over 160 of its constants, the evaluation-coupled margins and the reductions, history and ordering amounts beside them, after its zero-game reads — REGISTERED 2026-12-14, before the tune build and any reading; the surface amended the same evening, before any reading
 
 Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
 - **Date / owner:** registered 2026-12-14, before the tune build exists and
   before any reading. The zero-game reads and a smoke of 120 games (read for
   faults only) are the agent's; the tune is the maintainer's, on their go.
-- Disposition: open — registered; nothing built or read yet.
+- Disposition: open — registered and amended before any reading; nothing read yet.
 - **Kind:** PLAN E.17.1's reads and E.17.2's one tune (rule 7b: a fit before
   the gate, argued below). It accepts nothing: theta is gated against the
   seeds (PROCESS, *SPSA go/no-go procedure*, step 9) under a registration
@@ -21,7 +21,8 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
   clamp at 0.67 (RAR-O15's zero-game read), and by material band the
   median |evaluation| is 341, 199 and 185 (low, middle, high) where the
   network's is 228, 302 and 357: one scale cannot match both ends. The
-  gate E.4.4.5 would otherwise measure seeds fitted to another evaluation.
+  gate E.17.3 (E.4.4.5 until 2026-12-14) would otherwise measure seeds
+  fitted to another evaluation.
 
 ## What is not claimed
 
@@ -33,14 +34,41 @@ not taken as caused by the margins: on the cyclic controls the port reads
 alone was worth +30.0 ± 8.8 at `3+0.03` on the old kernel (RAR-R34). Read 4
 below looks at the clock on games already played.
 
-## Surface (frozen): 66 coordinates
+## Amendment, 2026-12-14, before any reading: the surface widened
 
-Rule: a constant is in when it is stated in score units (compared with or
-added to a static evaluation, a search value, alpha, beta or the
-correction), converts into or out of them, or multiplies a score margin
-inside its own formula. Seeds are the tune binary's defaults, ranges its
-declared ones (half to twice the seed), the step a sixteenth of the range
-and at least 1.
+The first registration (`6448bcd`) held 66 evaluation-coupled margins. A
+tune build was made from it and read for nothing but its `bench 13`
+(2,817,446). Before any reading the surface is widened to every
+continuous constant of the search but the clock's, **160 coordinates**,
+for three reasons.
+
+1. *Where a first fit's gain was.* RAR-S128's own cross-fitted read by
+   group (`analysis/d7_audit_2026-11-19.md`): move-loop pruning +20,
+   history updates +15, the wrapper +14, reverse futility +5, move
+   ordering +4, the singular family +4, late-move reductions +3, of +67.
+   History updates, ordering and reductions are a third of it, and no
+   margin.
+2. *The port's other constants are as unfitted as its margins,* and were
+   fitted for searches several times longer.
+3. *The price is small.* An iteration costs the same games at any count.
+   The floor of a coordinate at 2,000 iterations was 3.9 Elo at 69 and 4.7
+   at 230 (RAR-S145, RAR-S128).
+
+PLAN asked the question of this step the same evening (*the order*: is a
+surface of margins alone too narrow). The margins stay as registered but
+for `AspDelta`, which the coarseness rule below puts out with the other
+seeds under 8. Read 2's and read 3's five coordinates change with it.
+
+## Surface (frozen): 160 coordinates
+
+Rule: every constant of the search that is an amount, not a ply or a
+count, and is not fixed below for a stated cause. Seeds are the tune
+binary's defaults, ranges its declared ones, the step a sixteenth of the
+range and at least 1.
+
+<!-- surface -->
+**The 65 evaluation-coupled margins:** in score units, converting into or
+out of them, or multiplying a score margin inside its own formula.
 
 - The evaluation's growth with material: `EvalMaterialDiv`.
 - The correction's weights: `CorrPawnWeight`, `CorrMinorWeight`,
@@ -63,13 +91,56 @@ and at least 1.
   `LmrDeeperMargin`, `LmrShallowerMargin`.
 - After the moves: `FlEvalMargin`, `FlParentEvalMargin`.
 - Quiescence: `QsFutilityMargin`.
-- The root: `AspDelta`, `AspDeltaMssDiv`, `AspGrowth`.
+- The root: `AspDeltaMssDiv`, `AspGrowth`.
+
+**The 95 beside them:** reductions, history amounts and ordering.
+
+- Late-move reductions: `LmrTableScale`, `LmrNotImproving`, `LmrBase`,
+  `LmrPvNode`, `LmrTtPv`, `LmrTtPvBase`, `LmrTtPvPvNode`,
+  `LmrTtPvAboveAlpha`, `LmrTtPvDeepTt`, `LmrTtPvDeepTtCut`, `LmrOffset`,
+  `LmrMoveCount`, `LmrCutNode`, `LmrCutNodeNoTtMove`, `LmrTtCapture`,
+  `LmrCutoffCnt`, `LmrCutoffCntMany`, `LmrCutoffCntAllNode`, `LmrTtMove`,
+  `StatScoreCaptureValue`, `StatScoreCaptureHist`, `StatScoreCont0`,
+  `StatScoreCont1`, `LmrStatScore`, `LmrAllNodeMul`, `LmrAllNodeBase`,
+  `LmrContBonus`, `LmrHistDivBase`, `FullNoTtMove`, `FullReduceOne`,
+  `FullReduceTwo`.
+- The table cutoff's history amounts: `TtCutoffQuietBonus`,
+  `TtCutoffPrevMalus`.
+- Move-loop pruning by history and exchange: `CapSeeDepth`, `CapSeeHist`,
+  `QuietHistCont0`, `QuietHistCont1`, `QuietHistPawn`, `QuietContPrune`,
+  `QuietHistMain`, `QuietSee`.
+- Multi-cut's history: `MulticutTtMoveHist`, `MulticutTtMoveHistDepth`.
+- After the moves: `TtMoveHistBonus`, `TtMoveHistMalus`, `FlBase`,
+  `FlStatDiv`, `FlDepth`, `FlDepthMax`, `FlLateMove`, `FlEvalBelow`,
+  `FlParentEvalBelow`, `FlBonusDepth`, `FlBonusOffset`, `FlCont`,
+  `FlPawn`, `FlCaptureBonus`.
+- Quiescence: `QsSee`.
+- History updates: `StatsBonusDepth`, `StatsBonusOffset`,
+  `StatsBonusMax`, `StatsBonusTtMove`, `StatsBonusPrevStat`,
+  `StatsMalusDepth`, `StatsMalusOffset`, `StatsMalusMax`,
+  `StatsBonusCountDiv`, `StatsQuietMalusDecay`, `StatsCaptureBonus`,
+  `StatsPrevMalus`, `StatsCaptureMalus`; `ContWeight1`, `ContWeight2`,
+  `ContWeight3`, `ContWeight4`, `ContWeight6`; `Cmhc1`, `Cmhc2`, `Cmhc3`,
+  `Cmhc4`, `Cmhc5`; `ContNearBonus`; `QuietLowPly`, `QuietCont`,
+  `QuietPawnBonus`, `QuietPawnMalus`.
+- The picker: `MpThreat`, `MpLowPly`, `MpCheckSee`, `MpCheckBonus`,
+  `MpGoodCaptureSeeDiv`, `MpQuietSortLimit`, `MpGoodQuietThreshold`.
+- The histories between searches: `LowPlyHistoryFill`,
+  `MainHistoryDecay`.
+<!-- /surface -->
 
 **Fixed, each for its reason** (the card's census has the arithmetic):
 
-- *Gauges:* `HceScale` at 1024 (RAR-O15; multiplying the evaluation divides
-  the margins). `CorrEvalDiv`: scaling the six weights and the four
-  divisors together changes nothing, so one of them is fixed.
+- *Gauges, one member fixed of each set that only acts as a product:*
+  `HceScale` at 1024 (RAR-O15; multiplying the evaluation divides the
+  margins); `CorrEvalDiv` (the six weights and the four divisors);
+  `StatScoreMain` (the five history-score weights and their three
+  consumers); `LmrAllNodeDepthMul` (with `LmrAllNodeMul` and
+  `LmrAllNodeBase`); `FlMain` and `FlBonusMax` (the fail-low bonus's
+  scale, amount and shares); `StatsQuietBonus` and `StatsQuietMalus` (the
+  bonus and the malus against their shares); `Cmhc0` (the continuation
+  weights against the six multipliers). A gauge left in costs readings,
+  not Elo; others may be hidden.
 - *Redundant factors:* `CorrUpdateScale` multiplies what
   `CorrUpdateBestMove` and `CorrUpdateNoBestMove` multiply, apart from one
   clamp; `MulticutCorrScale` likewise beside `MulticutCorr`.
@@ -77,20 +148,26 @@ and at least 1.
   `QsStandPatBeta`, `QsFailHighValue` and `QsFailHighBeta` each sum to
   1024. Moved apart they scale the returned value, and a fail high can
   then return below beta. One weight a pair needs an engine change.
-- *Too coarse:* `FutMultDepth` (4), `LmrAlphaEvalMul` (3), `SeDoubleBase`
-  (−2): the perturbation would be half to two thirds of the seed.
+- *Too coarse, a seed under 8, whose two steps pass a quarter of it:*
+  `FutMultDepth`, `LmrAlphaEvalMul`, `SeDoubleBase`, `AspDelta`,
+  `LmrHistDivMul`, `MpCaptureMvv`, `MpMainHist`, `MpPawnHist`,
+  `MainHistoryFill`.
 - *Under a unit of score:* `CorrContNone`, `CorrectionHistoryFill`,
   `ContCorrHistoryFill`.
-- *Exchange units, not the evaluation:* `CapSeeDepth`, `CapSeeHist`,
-  `QuietSee`, `QsSee`, `MpCheckSee`, `MpGoodCaptureSeeDiv`.
 - *The evaluation's own shape:* `EvalMaterialPawn` (a third of
   `EvalMaterialDiv`'s reach inside the same term) and `EvalRule50Div`
   (the standing contract on the halfmove clock states its bound from 189).
 - *A guard in the lost tail:* `NmpMinBeta`.
-- *Not in score units:* depths, counts, reductions, history amounts
-  (`FlEvalBelow` and `FlParentEvalBelow` among them), the root's averaging
-  weights, the table's and the clock's constants. The clock's two slopes
-  on a falling score are literals in `manager.rs`, in no build's options.
+- *Plies and counts,* which a fit moves by whole units: every depth
+  threshold, depth offset, move count and extension, the null move's
+  reduction base and divisor, `TtCutoffMaxRule50`, `FlLateMoveCount`, the
+  root's averaging weights. E.10's, by a read a value.
+- *Starting values that act only until a table fills:*
+  `CaptureHistoryFill`, `PawnHistoryFill`, `ContinuationHistoryFill`,
+  `TtMoveHistoryFill`.
+- *The table's four constants and the clock's:* E.10's; the clock needs a
+  longer control. The clock's two slopes on a falling score are literals
+  in `manager.rs`, in no build's options.
 
 Rule 2: evaluation and search coordinates never share a tune,
 `EvalMaterialDiv` excepted as the wrapper pair was in PROCESS's block. It
@@ -103,7 +180,7 @@ RAR-O15's flat span; its travel is reported as that figure.
 `./tools/build_test.ps1 -Suffix e17fit -Tune` from a clean tree at this
 registration's commit: `tools/test_engines/rarog-e17fit-tune.exe`, pext
 without PGO. Its `bench 13` at its defaults must read **2,817,446** and
-its listing must hold the 66 names with their defaults and ranges. Its
+its listing must hold the 160 names with their defaults and ranges. Its
 SHA-256 is recorded before any reading; every read below and the tune use
 this one file.
 
@@ -115,7 +192,7 @@ constants that are tune options are read the same way and reported; they
 stay fixed.
 
 - An option the binary does not list or refuses stops everything.
-- A coordinate of the 66 whose two readings both equal 2,817,446 is
+- A coordinate of the 160 whose two readings both equal 2,817,446 is
   dropped and named: no decision of the bench moves with it.
 - A reading that passes 120 seconds is a runaway tree. It is named, and
   RAR-R45's growth read is run at that setting before the smoke.
@@ -124,9 +201,10 @@ stay fixed.
 
 Five coordinates at 0.5x, 0.75x, 1x, 1.5x and 2x the seed, rounded half to
 even: `NmpBase` (the entry furthest from the network's rate),
-`LmrAlphaEvalMax` (the clamp, second furthest), `FutMultBase` (child-node
-futility), `SeBetaDepth` (the singular margin, swept in both earlier
-fits) and `EvalMaterialDiv` (the one evaluation-side coordinate). At each,
+`SeBetaDepth` (the singular margin, swept in both earlier fits),
+`EvalMaterialDiv` (the one evaluation-side coordinate), `LmrTableScale`
+(every late-move reduction) and `StatsBonusDepth` (the history update a
+best move earns). At each,
 `bench 13` and WAC solved at 100,000 nodes
 (`local/tools/diag/fixed_budget_probe.py`). The floor is the range of WAC
 at the seed and one unit either side of each coordinate, read first.
@@ -192,7 +270,7 @@ its fortieth, and the time a move by ten-move bands.
 (`e17smoke`, `-AllowShortRun -FirstCheckpoint 4 -Window 4`), seed 7, on an
 idle host. Read for its exit, faults, refused options and clamped first
 arms only. It replaces PROCESS's sensitivity pilot: 128 iterations
-resolve no coordinate of 66 (the floor at 2,000 was 3.9 to 4.7 Elo and
+resolve no coordinate of 160 (the floor at 2,000 was 3.9 to 4.7 Elo and
 grows as the square root), so the pilot's one use left is the run proved
 end to end. A time loss or a fault stops the hand-over until explained.
 
@@ -246,8 +324,8 @@ end to end. A time loss or a fault stops the hand-over until explained.
 
 ## PRE-REGISTERED PREDICTION (frozen 2026-12-14, before any reading)
 
-- *Wire:* all 66 move the bench, 0.8; at least 64, 0.95. No runaway
-  reading, 0.8.
+- *Wire:* at least 150 of the 160 move the bench, 0.8; all 65 margins
+  do, 0.8. No runaway reading, 0.7.
 - *Sweep on WAC:* the floor 3 to 8, 0.7; at least one curved, 0.7; flat or
   monotone on all five, 0.3. `NmpBase` not curved, 0.6.
 - *Move quality:* it separates the extremes of at least two of the five
@@ -256,21 +334,28 @@ end to end. A time loss or a fault stops the hand-over until explained.
 - *The clock:* the port's time through move 20 is under the head's, 0.7;
   by 15% or more in both sets, 0.4.
 - *Smoke:* no fault, no refused option, no clamped arm, 0.9.
-- *Tune:* live at 2,000, 0.55; stopped by 4,000, 0.65; a rail stop, 0.15.
-  The tune's own read of its gain at its stop **+14 Elo, 80% band
-  [+4, +32]**; +10 or more, 0.6; under +5, 0.2. The gate passes, 0.7.
-  `10+0.1` reads above −13 nElo, 0.85.
+- *Tune:* live at 2,000, 0.75; stopped by 4,000, 0.5; a rail stop, 0.2.
+  The gain of theta over the seeds, as the gate reads it, **+20 Elo, 80%
+  band [+6, +45]**; +10 or more, 0.75; under +5, 0.12. The gate passes,
+  0.8. `10+0.1` reads above −13 nElo, 0.8. The tune's own read of its
+  gain has a null SD near 12 at this count and is not predicted apart.
+  *Had the surface stayed at the 66 margins* (the first registration's
+  figure, kept): +14, band [+4, +32].
 - *Movers:* `NmpBase` ends below 368, 0.65; `EvalMaterialDiv` ends below
   90649, 0.55; at least four of the seventeen correction coordinates move
-  a full step, 0.5.
+  a full step, 0.5; more full-step movers outside the 65 margins than
+  among them, 0.55.
 - *Basis:* the non-scale part of an unfitted donor surface gave about +32
   over 228 coordinates of every kind (RAR-S128 less RAR-S129's pair); a
   fitted search under a wholly new evaluation gave +5.9 ± 3.4 (RAR-S146);
-  the common scale is already at its flat optimum (RAR-O15). PLAN's
-  planning prior of +56.8 to +138.6 held scale misfits this surface does
-  not have, and the agent's centre is well under it.
+  the common scale is already at its flat optimum (RAR-O15). In that fit
+  history updates, ordering and reductions carried about a third of the
+  gain by its own cross-fitted read. PLAN's planning prior of +56.8 to
+  +138.6 held scale misfits this surface does not have, and the agent's
+  centre is well under it.
 - *Most likely failure:* a quiet stop at 2,000 with a gain the gate cannot
-  bank, because the constants that are far off are not the margins.
+  bank, because Stockfish's constants, fitted far more finely than any donor's
+  before them, are already near enough for this evaluation.
 - *What would make the agent recommend stopping:* a quiet read at 2,000
   with the tune's own gain under +4; a rail on `EvalMaterialDiv`, which
   says the evaluation's shape is the question and E.9.5's; time losses
