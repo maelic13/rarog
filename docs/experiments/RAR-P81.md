@@ -7,7 +7,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   RAR-M92's price again, is not part of this and stays open.
 - **Kind:** performance qualification. Evidence layer: nodes a second,
   nanoseconds a node and shares of CPU samples. None is Elo.
-- Disposition: observation — the port's node is **334.0 ns**, 1.087 times Stockfish 16 HCE's, from 1.26 in RAR-P77; its evaluation costs 4.6 ns a node more, from about 20. Outside the evaluation the port costs 0.73 of the oracle's time on the same 13,130,540 nodes, so its search side is no defect and that question closes. The price in Elo waits for E.16.7's match.
+- Disposition: observation — the port's node is **334.0 ns**, 1.087 times Stockfish 16 HCE's, from 1.26 in RAR-P77; its evaluation costs 4.6 ns a node more, from about 20. Outside the evaluation the port costs 0.73 of the oracle's time on the same 13,130,540 nodes, so its search side is no defect and that question closes. The price in Elo moved to E.4.4.5's meter, item 4, when E.16.7 closed.
 - **Research question:** with the rebuilt board in, what does the port's node cost
   beside Stockfish 16 HCE's, block by block, and is the port's side of the node,
   everything but the evaluation, slower than the reference search's own code on

@@ -435,12 +435,11 @@ left the register; E.15.8, the board rebuilt, was added to it on
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E.16.7 | RESEARCH | R2 | Its reads without games done 2026-12-14 (RAR-P81): the node 1.087 times Stockfish 16 HCE's, the search side no slower than the oracle's, so no repair. **Open: one fixed match,** RAR-M92's price re-read; it owns the node-cost term E.7 owned |
 | E.17.1 | RESEARCH | R2 | E.17 added 2026-12-12 (maintainer decision: one fit of the evaluation-coupled margins after E.15, before the evaluation's steps). This leaf: the surface, the conversion fixed as its gauge, and the zero-game sweep; PROCESS's margin block restated on it |
 | E.17.2 | RESEARCH | V | The maintainer's one rule-7c run, on their go, and its gate against the seeds; a planning prior from RAR-S73, RAR-S128 and BAS-S23 |
 | E.4.4 | READY_FOR_IMPLEMENTATION | I2 | The evaluation rebuilt in `sf_11`'s form (E.4.0, 2026-11-24, `analysis/e40_donor_and_form_2026-11-24.md`). E.4.4.0 to E.4.4.3 done 2026-12-04: the port in place, +79.4 ± 10.3 unfitted over 2.8.0 inside the compact kernel (RAR-E77). E.4.4.4 closed 2026-12-12 with that kernel. It closes with E.4.4.5, worked after E.17 |
-| E.4.4.5 | RESEARCH | V | Rewritten 2026-12-12: after E.17, the gate of the rebuilt engine, evaluation and search together, against 2.8.0, with the read against `3e7e777` and the meter against Stockfish 16 HCE at `3+0.03`, `10+0.1` and four threads beside it |
-| E.6.1 | RESEARCH | R2 | Added 2026-12-04, begun out of its order (RAR-P77): on the compact kernel's node the evaluation's entry and set-up were 8.18% against Stockfish 16's 4.05%, +19 to +21 ns over it. Re-based 2026-12-12: the card reads the port's node after E.4.4.5, its price E.16.7's. On the ported search and the rebuilt board the excess is 4.6 ns (2026-12-14, RAR-P81), under the 10 ns below which RAR-P77's rule closes the step |
+| E.4.4.5 | RESEARCH | V | Rewritten 2026-12-12: after E.17, the gate of the rebuilt engine, evaluation and search together, against 2.8.0, with the read against `3e7e777` and the meter against Stockfish 16 HCE at `3+0.03`, `10+0.1` and four threads beside it; since 2026-12-14 also the price of speed (E.16.7's match), read only when E.6.1 or E.9.4.1 needs it |
+| E.6.1 | RESEARCH | R2 | Added 2026-12-04, begun out of its order (RAR-P77): on the compact kernel's node the evaluation's entry and set-up were 8.18% against Stockfish 16's 4.05%, +19 to +21 ns over it. Re-based 2026-12-12: the card reads the port's node after E.4.4.5, its price the meter's (E.4.4.5, item 4). On the ported search and the rebuilt board the excess is 4.6 ns (2026-12-14, RAR-P81), under the 10 ns below which RAR-P77's rule closes the step |
 | E.6.2 | RESEARCH | I2 | Added 2026-12-04. Opens on E.6.1's card: behaviour-neutral passes on the port's evaluation, the fingerprint and the parity fixture exact, each kept by the pooled read and no game; band 0 to +8 (E.0's lever 5) |
 | E.8 | RESEARCH | R2 | E.4.2 until 2026-12-03. Not started; structure before weights: the bound on the port's own games first, the donor's later terms by one bridge read of `9587eeeb`, the verdict repairs; band +3 to +10; re-based 2026-12-12 on E.4.4.5's games |
 | E.9.1 | RESEARCH | R3 | E.4.5 until 2026-12-03. Not started; it chooses the objective of the static cycles (one K, or K by phase) by an admissibility test and, since 2026-12-04, no longer decides whether a cycle runs; band 0 to +12 for the cycles |
@@ -538,7 +537,7 @@ decisions of that day; Phase E's *The order*): E.15, E.16 and E.17, then E.4.4.5
 of the rebuilt engine, then E.6, E.8, E.9, E.10, E.11 and E.12. E.4.4.4, E.7, E.13 and E.14
 closed. E.15 was done the same day: the port at one-thread parity with the oracle, the old
 kernel removed, unfitted −50.7 ± 9.1 against the pre-rebuild head (RAR-M96). E.16.1 was worked the same day and closed on 2026-12-13
-on the maintainer's two answers; E.16.2 to E.16.6 closed on 2026-12-14; E.16.7's one match is next.
+on the maintainer's two answers; E.16.2 to E.16.7 closed on 2026-12-14, and E.16 with them; E.17.1 is next.
 
 ## Phase E — The classical line: the evaluation rebuilt, then first among hand-crafted engines
 
@@ -647,7 +646,7 @@ kernel has left. E.15.6's read re-bases the start: unfitted, the port is
 below Stockfish 16 HCE with the inference above chained, no game.
 E.17.2's gate re-bases the fit, and E.4.4.5's meter reads the fitted line against
 Stockfish 16 HCE at `3+0.03`, `10+0.1` and four threads, where the sum
-is written again; the node's cost is E.16.7's. The gate's reads at four
+is written again; the node's cost is RAR-P81's. The gate's reads at four
 threads and at a longer control bind it (maintainer decision
 2026-12-04), so the gate as a whole is harder than its `3+0.03` read,
 and nothing prices by how much until E.4.4.5's meter: the one
@@ -1688,7 +1687,7 @@ E.16.2 (done 2026-12-14); no number changed.
           it. Each read is sized at the registration from the decision it
           feeds. On H0 the rebuilt engine does not land, and the
           maintainer decides before a later step of the phase opens. The
-          meter's three rules, frozen at the registration and restated
+          meter's rules, frozen at the registration and restated
           2026-12-12 where the rebuild moved their targets:
           1. *The size of the gap.* The line of 40 below at `3+0.03` was
              set on the old sum, which started from about 24 below
@@ -1706,6 +1705,15 @@ E.16.2 (done 2026-12-14); no number changed.
              already the port's form. Otherwise it opens only where
              E.11.1's four-thread read is under the gate's line, since
              that read binds E.11.2 (maintainer decision 2026-12-04).
+          4. *The price of speed* (E.16.7's match until 2026-12-14): RAR-M92's
+             form on the fitted port, 1,600 games at `3+0.03` against
+             Stockfish 16 HCE with the port's clock longer by the ratio of
+             the two nodes (1.087 in RAR-P81, read again on the fitted
+             head), about 25 minutes. The meter's `3+0.03` read is its
+             baseline. Played only when a step that uses the price opens:
+             E.6.1's card, if its excess keeps E.6 open, or E.9.4.1's
+             registration. Until then RAR-M92's 1.67 Elo for 1% stands as
+             a prior, read on the compact kernel.
 
           The gate's and the meter's games are kept: E.8 reads its bound
           and the decided-ending tail on them, and E.9.1 its admissibility
@@ -1957,7 +1965,7 @@ E.16.2 (done 2026-12-14); no number changed.
       and dropped is in RAR-P80. The board also keeps the count of men,
       and the picker's sort and its scored moves changed form, the order
       unchanged.
-- **E.16 What the old search guaranteed, owed again on the port — `R2` card, then `V`.**
+- **E.16 What the old search guaranteed, owed again on the port — `R2` card, then `V`, DONE 2026-12-14.**
   Added 2026-12-12 (the maintainer's direction of that day: what earlier
   phases did that the rebuild invalidates comes back as work). Every
   property Phases B to E established on the compact kernel, the classic
@@ -2249,7 +2257,7 @@ E.16.2 (done 2026-12-14); no number changed.
       addendum): to depth 20 the port leaves none unfinished and has no
       iteration that jumps, as Stockfish 16 HCE; the compact kernel left 22
       and jumped 7 times. With tables it is still E.16.4's to read.
-    - **E.16.7 The node beside Stockfish 16 HCE's and the oracle's — `R2`, then `I2`/`V`.**
+    - **E.16.7 The node beside Stockfish 16 HCE's and the oracle's — `R2`, then `I2`/`V`, DONE 2026-12-14.**
       E.7's surviving question, and the node-cost term outside the phase's
       old sum: the evaluation port's node in the compact kernel cost 1.25
       to 1.27 times Stockfish 16 HCE's (RAR-P77), 41 to 45 Elo at
@@ -2271,8 +2279,12 @@ E.16.2 (done 2026-12-14); no number changed.
       node 334.0 ns against Stockfish 16 HCE's 307.3, 1.087 times, from
       1.26; the evaluation 4.6 ns a node dearer, from about 20 (E.6.1);
       outside the evaluation the port takes 0.73 of the oracle's time on
-      the same trees, so nothing there is repaired. The match that prices
-      the rate is open.
+      the same trees, so nothing there is repaired.
+      *Closed 2026-12-14* (maintainer decision) by its stop rule, the
+      search side being no slower than the oracle's. The match that prices
+      the rate feeds nothing before E.6 and E.9.4, and E.17 changes the
+      tree it would be read on, so it moves to E.4.4.5's meter (its item
+      4), where the meter's own read is its baseline.
 - **E.17 The margin fit: the evaluation-coupled constants fitted to Rarog's evaluation — `R2` sweep, then the maintainer's SPSA and `V`.**
   Added 2026-12-12 (maintainer decision of that day: one fit of the
   evaluation-coupled margins after E.15 and before the evaluation's steps,
@@ -2406,7 +2418,7 @@ E.16.2 (done 2026-12-14); no number changed.
       compact kernel's node; the evaluation's nanoseconds a call carry
       over. The card reads the port's node after E.4.4.5, with the count
       of evaluations a node taken on the port as well as in `sf_16`, at
-      E.16.7's price.
+      the price of E.4.4.5's meter, item 4.
     - **E.6.2 The passes — `I2`, then `V`.** Opens on E.6.1's card.
       Each item is behaviour-neutral by proof, not by claim
       (`docs/rules/engine.md`): `bench 13` exact, the parity fixture
@@ -2914,7 +2926,8 @@ E.16.2 (done 2026-12-14); no number changed.
             invariants, falsifier), with file and symbol;
           - where the term is computed, its place against the lazy
             exit, and its budget in nanoseconds a node, priced at
-            RAR-M92's rate as E.16.7 reads it again on the port;
+            RAR-M92's rate as E.4.4.5's meter reads it again on the
+            port (its item 4);
           - the cheapest read that can kill it before engine code, and
             whether that read runs in the tools alone: a static screen
             on held-out rows of the port's own corpus, split by game,
