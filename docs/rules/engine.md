@@ -32,6 +32,15 @@ line below applies; when unsure, read it.
   by PROCESS's method. A shared atomic states what it signals and which search
   it belongs to. B.7.1's allocation test checks the first clause.
 
+## Names
+
+- Name a thing for what it is or does, in code, comments, tests and options;
+  nothing in Rarog is called another engine's (maintainer decision
+  2026-12-13). Where code comes from is said once, with its licence, in the
+  *Origin* note at the head of `src/search/mod.rs` and of
+  `src/eval/classical/mod.rs`, which stay. A test may name the engine its
+  expected values were read from.
+
 ## Verification
 
 - Rust engine, test, build or dependency changes
