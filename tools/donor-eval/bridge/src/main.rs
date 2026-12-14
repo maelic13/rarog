@@ -159,7 +159,7 @@ fn donor_clock(board: &Board) -> u8 {
     if cfg!(feature = "clock0") {
         0
     } else {
-        board.halfmove_clock()
+        u8::try_from(board.halfmove_clock()).unwrap_or(u8::MAX)
     }
 }
 
