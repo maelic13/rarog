@@ -124,6 +124,10 @@ impl Search<'_> {
     /// Every so many calls, the engine's commands are read and the search
     /// stopped once its time, its movetime or its nodes are spent; never while
     /// pondering.
+    ///
+    /// Time does not stop the first iteration, which takes some hundreds of
+    /// nodes: until it is done there is no move to play but the first one
+    /// generated, and a nearly spent clock can allow less than its start.
     pub(super) fn check_time_manager(&mut self) {
         let limits_nodes = self.w.limits.nodes;
         let Some(manager) = self.w.manager.as_mut() else {
@@ -155,9 +159,10 @@ impl Search<'_> {
         }
 
         let limits = &self.w.limits;
-        if (limits.use_time_management()
+        let out_of_time = (limits.use_time_management()
             && (elapsed > manager.tm.maximum() || manager.stop_on_ponderhit))
-            || (limits.movetime != 0 && elapsed >= limits.movetime)
+            || (limits.movetime != 0 && elapsed >= limits.movetime);
+        if (out_of_time && self.w.root_depth > 1)
             || (limits.nodes != 0 && nodes_searched >= limits.nodes)
         {
             self.signals.stop.store(true, Ordering::Relaxed);

@@ -343,3 +343,29 @@ fn a_new_game_resets_what_one_search_tells_the_next() {
     assert!((manager.previous_time_reduction - 0.85).abs() < f64::EPSILON);
     assert!((manager.original_time_adjust + 1.0).abs() < f64::EPSILON);
 }
+
+#[test]
+fn time_does_not_stop_the_first_iteration_but_a_command_does() {
+    let spent = [
+        clock(1_000, 0),
+        LimitsType {
+            movetime: 1,
+            ..LimitsType::default()
+        },
+    ];
+    for limits in spent {
+        for (root_depth, stops) in [(1, false), (2, true)] {
+            let mut rig = Rig::new(20);
+            rig.worker.root_depth = root_depth;
+            rig.limits(limits.clone(), 5_000);
+            rig.with_search(SearchEvent::None, |s| s.check_time_manager());
+            assert_eq!(rig.stopped(), stops, "iteration {root_depth}");
+        }
+    }
+
+    let mut rig = Rig::new(20);
+    rig.worker.root_depth = 1;
+    rig.limits(clock(600_000, 0), 0);
+    rig.with_search(SearchEvent::Stop, |s| s.check_time_manager());
+    assert!(rig.stopped(), "`stop` ends it at once");
+}
