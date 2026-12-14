@@ -53,6 +53,10 @@ both hashes and the host and reads each part with `read_cyclic.py`.
 *The reader was checked* on RAR-R36's and RAR-R37's kept games: it finds the
 twelve time losses on record there, nine and three by arm, and the recorded scores.
 
+*A wire check after the registration:* 28 games at `40/1` between RAR-M96's two older
+files went through the runner and the reader; no rule fired and they are not read for
+anything else. The older port file has the same clock, lowest 6 ms there.
+
 **Rules, frozen** (E.16.1's, for the port's arm):
 
 1. A time loss, or a move that takes longer than the clock it had, restores the
