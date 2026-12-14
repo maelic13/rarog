@@ -102,6 +102,57 @@ class Reader(unittest.TestCase):
         self.assertEqual(rows[2], (-40, 78, 0))
 
 
+    def test_both_sides_are_read_when_both_are_named(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "g.pgn"
+            path.write_text(PGN, encoding="utf-8")
+            rows, counts = wf.read_positions(path, ["fit", "other"], max_abs=4000)
+        self.assertEqual((counts["games"], counts["moves"]), (2, 9))
+        self.assertIn((30, 78, 0), rows)
+
+    def test_the_printed_scale_is_undone_at_the_moves_material(self):
+        # What the engine prints for a score, and what the reader gets back.
+        scores = [(-731.0, 12), (150.0, 12), (90.0, 78)]
+        printed = [round(100 * x / float(wf.poly(A, m))) for x, m in scores]
+        pgn = PGN.replace("s=120 ", f"s={printed[0]} ").replace("s=-15 ", f"s={printed[1]} ")
+        pgn = pgn.replace("e5 {s=-40 ", f"e5 {{s={printed[2]} ")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "g.pgn"
+            path.write_text(pgn, encoding="utf-8")
+            rows, _ = wf.read_positions(path, "fit", max_abs=4000, printed_by=A)
+        for (x, m), row in zip(scores, rows, strict=True):
+            self.assertEqual(row[1], m)
+            self.assertLessEqual(abs(row[0] - x), 0.005 * float(wf.poly(A, m)) + 1e-9)
+
+    def test_the_halves_share_no_game_and_miss_none(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "g.pgn"
+            path.write_text(PGN, encoding="utf-8")
+            whole, odd, even = (wf.read_positions(path, "fit", 4000, parity=p)[0] for p in (None, 1, 0))
+        self.assertEqual((len(odd), len(even)), (2, 1))
+        self.assertEqual(odd + even, whole)
+
+
+class HeldOut(unittest.TestCase):
+    def test_the_gap_is_the_widest_of_the_bands_with_enough_positions(self):
+        band = lambda low, n, win: {"printed": [low, low + 25], "n": n,  # noqa: E731
+                                    "observed": [win, 1 - win, 0.0], "predicted": [0.5, 0.5, 0.0]}
+        gap, where = wf.widest_gap([band(0, 2000, 0.52), band(25, 5000, 0.46), band(50, 1999, 0.9)])
+        self.assertAlmostEqual(gap, 0.04)
+        self.assertEqual(where, [25, 50])
+        with self.assertRaises(SystemExit):
+            wf.widest_gap([band(0, 10, 0.5)])
+
+    def test_a_wrong_scale_reads_a_higher_loss(self):
+        rng = np.random.default_rng(1)
+        x = rng.normal(0, 300, 20000).round()
+        win, draw, _ = wf.probabilities(x, float(wf.poly(A, 58)), float(wf.poly(B, 58)))
+        u = rng.random(len(x))
+        rows = list(zip(x, [58] * len(x), np.where(u < win, 1, np.where(u < win + draw, 0, -1))))
+        right = wf.read(rows, A, B)["mean_log_loss"]
+        self.assertGreater(wf.read(rows, [a / 2 for a in A], B)["mean_log_loss"], right + 0.01)
+
+
 class RustCheck(unittest.TestCase):
     def test_the_constants_are_read_from_the_source(self):
         source = ("const WDL_A: [f64; 4] = [-1.5, 2.25, -3.0, 400.125];\n"
