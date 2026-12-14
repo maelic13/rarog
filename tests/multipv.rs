@@ -272,11 +272,10 @@ fn lines_are_distinct_exact_and_in_search_units() {
         options.engine.multi_pv = 3;
     });
     assert_well_formed(queen_up, &lines, 3);
-    // The search's material scaling of the evaluation grows a queen to about
-    // 2,600 displayed (2,642 measured at depth 8) until the display's win
-    // rate model is refitted to the search.
+    // Far more than an even chance to win, +100, and far from a decided
+    // result; where between them moves with the display's fitted model.
     assert!(
-        (1_500..4_000).contains(&lines[0].score),
+        (1_000..4_000).contains(&lines[0].score),
         "a queen up: {lines:#?}"
     );
 }

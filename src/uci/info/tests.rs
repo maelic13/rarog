@@ -14,20 +14,25 @@ fn nps_floors_the_elapsed_time_at_one_millisecond() {
 /// rule-50-downgraded mate never reads above a tablebase win.
 #[test]
 fn ordinary_scores_print_below_every_tablebase_win() {
-    // The band's width moves with the ply cap; the display keeps every
-    // tablebase win above every ordinary score, and both far above any
-    // evaluation.
+    // The band's width moves with the ply cap and the scale with the model;
+    // the display keeps every tablebase win above every ordinary score, and
+    // both far above any evaluation.
     let top = MAX_ORDINARY_CP;
     assert!(top > 19_000, "{top}");
     for material in [0, 17, 30, 58, 78, 100] {
+        let highest = ordinary_cp(TB_WIN_SCORE - 1, material);
+        assert!((10_000..=top).contains(&highest), "{material}: {highest}");
         assert_eq!(
             format_score(TB_WIN_SCORE - 1, material),
-            format!("cp {top}")
+            format!("cp {highest}")
         );
         assert_eq!(
             format_score(-(TB_WIN_SCORE - 1), material),
-            format!("cp -{top}")
+            format!("cp -{highest}")
         );
+        // Whatever the model's scale, the display stops at the top.
+        assert_eq!(ordinary_cp(i32::MAX, material), top);
+        assert_eq!(ordinary_cp(-i32::MAX, material), -top);
         assert_eq!(
             format_score(TB_WIN_SCORE, material),
             format!("cp {}", top + 1)
