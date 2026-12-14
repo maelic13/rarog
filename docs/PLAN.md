@@ -434,7 +434,7 @@ left the register; E.15.8, the board rebuilt, was added to it on
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E.16.2 | RESEARCH | V | The clock at the rated controls: time losses, floor and result at `3+0.03`, `10+0.1`, `40/10` and `40/1`; the rec1 to rec3 probe and the won-ending test. RAR-M96's 3,000 games at the first two controls had no time loss, and their floor is above the old clock's (E.16.1's replay). Held here from E.16.1: the reserve and the first iteration on the cyclic controls, the fail-high stop |
+| E.16.2 | RESEARCH | V | The clock at the rated controls: time losses, floor and result at `3+0.03`, `10+0.1`, `40/10` and `40/1`; the rec1 to rec3 probe and the won-ending test. RAR-M96's 3,000 games at the first two controls had no time loss, and their floor is above the old clock's (E.16.1's replay). Held here from E.16.1: the reserve and the first iteration on the cyclic controls, the fail-high stop. Registered 2026-12-14 as RAR-R46: the probe is the agent's, the two cyclic matches the maintainer's, about 55 minutes |
 | E.16.3 | RESEARCH | V | Threads: RAR-M83's four-thread read with its placement rule, `go depth` at four threads on bench position 15 (D.19), the PGO profile's coverage, large pages. Held here from E.16.1: the 30 ms reserve at several threads, which no one-thread match reads |
 | E.16.4 | RESEARCH | V | Tablebases: the activation read's tool rewritten and the read run, D.9.3's explosion read again, D.9's triggers. Held here from E.16.1: the tablebase box, which no match without tables reads |
 | E.16.5 | RESEARCH | V | Reporting: the WDL fit and the score's calibration refitted on the port's own games; `hashfull` and the info lines |
@@ -2101,6 +2101,11 @@ E.16.2 (done 2026-12-14); no number changed.
       *Stop rule:* a time loss, a floor under the old clock's at
       the same control or a failing probe is a defect, repaired before
       E.17's run; otherwise the leaf closes with its reads recorded.
+      *Registered 2026-12-14* (RAR-R46), the sudden-death half being read
+      already: the probe, zero games, and 1,000 games at `40/10` and 2,000 at
+      `40/1` on fastchess, with the rules that give each held guard back. The
+      test of the clock's start is in
+      (`the_clock_starts_at_the_go_stamp`, `ee56972`).
     - **E.16.3 Threads — `V`.**
       Sources: RAR-M83 (four threads were worth 1.37 doublings to Rarog
       against Stockfish's 1.54 before D.13), RAR-M82 and RAR-P54 (the

@@ -79,6 +79,26 @@ position 15 reaches depth 22 in 810,365 nodes, position 39 in 349,140.
 Files: `local/analysis/artifacts/e166-2026-12-14/` (ignored): `stall.py`,
 `stall.json`, `bench_positions.py`, `bench.json`, the binary.
 
+## ADDENDUM — the tree's growth beside two engines, registered 2026-12-14
+
+Asked by the maintainer after the read: does the port still explode the way the
+compact kernel did? The 788 endings are the kernel's own bad cases; this reads
+ordinary positions, with the kernel and a hand-crafted reference beside the port.
+
+- **Method,** `growth.py`, zero games, node counts: the 40 bench positions and 240
+  positions, one from each of 240 of RAR-M96's `10+0.1` games at a random move; a
+  fresh process each, one thread, Hash 64, no tables, `go nodes 30000000`, stopped
+  at depth 20. Arms: the port (this record's binary), the compact kernel
+  (RAR-M96's `e15base`) and Stockfish 16 with its hand-crafted evaluation.
+- **Rule, frozen:** an explosion is (a) depth 20 not complete within 30 million
+  nodes, or (b) an iteration past depth 10 that costs over 20 times the one before
+  it and over 3 million nodes. The port is said not to explode if it has no more of
+  either than the reference, within three positions of 280. Depths are not
+  comparable between engines; tails and growth within one are.
+- **Prediction, frozen:** the port (a) 1 [0, 4], (b) 0 [0, 2]; the kernel (a) 12
+  [3, 35]; the reference (a) 1 [0, 5]. The port's growth a ply, depth 12 to 20,
+  median 1.50 [1.40, 1.65].
+
 ## PREDICTION CALIBRATION
 
 | Prediction | Read | |
