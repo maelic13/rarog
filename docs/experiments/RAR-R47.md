@@ -5,7 +5,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
 - **Date / owner:** registered 2026-12-14, before a search or a game of this build.
   The agent runs the two reads without games; the maintainer runs the matches.
 - **Kind:** a repair, gating case 2: fixed matches with a harm rule.
-- Disposition: open — the probe passes and the stop acts on 7 of 1,000 searches at `3+0.03` and none of 500 at `10+0.1` (2026-12-14); the match at `3+0.03` to come, the one at `10+0.1` withdrawn before a game.
+- Disposition: rejected — −19.6 ± 15.2 nElo over 2,000 games at `3+0.03`, below the harm rule's −13; the stop left the engine (`8be660b`) and rec3's long think stays open for E.10.
 - **Use:** whether the stop stays in the engine.
 - **The defect:** RAR-R46, part 1: one won ending thinks 132 s of a 180 s clock, 70 s
   of it in one re-search.
@@ -72,6 +72,39 @@ price of the ported clock: one move in a won ending, inside the clock's own maxi
   gating case 2 asks for, stands with its rule unchanged.
 - *Calibration so far:* the probe, 0.95, held; rec3 at 37 s (40 [25, 60]) inside; exposure
   0.7% at `3+0.03` (1.5% [0.4, 4]) inside and 0% at `10+0.1` (1% [0.2, 3]) below its band.
+
+## RESULT, the match — read 2026-12-14: harmful, removed
+
+Played by the maintainer, 09:00 to 09:22, as registered. Colosseum's report, the stop
+over the port without it:
+
+| Games | Elo | nElo | W / D / L | Pentanomial | Faults |
+|---:|---:|---:|---|---|---|
+| 2,000 | **−10.4 ± 8.1** | **−19.6 ± 15.2** | 482 / 976 / 542 | [15, 258, 510, 206, 11] | none, no time loss |
+
+- **By the frozen rule the stop goes:** −19.6 is below −13. It left in `8be660b`, which
+  makes its four files `ee56972`'s again, byte for byte.
+- **How sure:** the interval lies wholly below zero. The rule lets a harmless stop be
+  thrown out about one time in twenty, so a false alarm is possible, and the size is not
+  known well. No second match is played to rescue it.
+- **Why, not tested:** depth, nodes and time a move are the same in both arms, so the
+  stop bought nothing measurable elsewhere. It acts where the root's score is rising, and
+  a search cut there may miss which move makes it rise: on rec3 the search it cut went
+  on to change its move. Whether the older form, which looks only between re-searches,
+  would also cost is unread on this search.
+- **What stays open** (`docs/rules/gating.md`: a revert does not close the defect): one won
+  ending of the probe's three takes the whole maximum at `180000+2000`. The maximum's own
+  constants are in E.10's surface, and it is read there. It loses no time and, in this
+  match, letting such searches run was the better play.
+
+| Prediction | Read | |
+|---|---|---|
+| Elo at `3+0.03`: +2 [−7, +11] | −10.4 | miss, below the band |
+| Harm by the rule: 0.08 | harm | miss |
+
+The miss is in sign. It came from RAR-R25's +4.3 ± 8.3, an unresolved read of a milder
+form on another search, taken as a centre, and from reading a rare event as a harmless
+one: 0.7% of searches can still be the ones that matter.
 
 Files: `local/analysis/artifacts/e162-2026-12-14/` (ignored): `exposure.py`,
 `probe.py`, `run_e162.ps1`.

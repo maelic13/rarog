@@ -6,7 +6,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   part. The agent runs part 1; the maintainer runs part 2.
 - **Kind:** correctness read of the clock, in two parts: a timed probe without
   games, and two fixed matches. Evidence layer: time, and Elo of the whole engine.
-- Disposition: open — part 1 read 2026-12-14: one ending runs to the maximum, so the fail-high stop is restored and RAR-R47 reads it; part 2 is the maintainer's.
+- Disposition: open — part 1 read 2026-12-14: one ending runs to the maximum, so the fail-high stop was restored, and RAR-R47 read it harmful and took it out; part 2 is the maintainer's.
 - **Use:** E.16.2's decisions, three of them held there by E.16.1
   (`analysis/e161_guards_2026-12-12.md` §3): whether the port gets back the
   reserve under `Move Overhead`, the rule that the first iteration finishes, and
@@ -98,7 +98,8 @@ it grow by a fifth.
 **By the rule** the stop on a root that keeps failing high is restored. The old form
 looked only when a window returned: here it would have stopped at 93 s. The form
 restored looks during a window too, at twice the target, once the move has failed
-high (`4af5ac5`). Whether it stays is RAR-R47's.
+high (`4af5ac5`). Whether it stays is RAR-R47's. *It did not:* −19.6 ± 15.2 nElo,
+removed in `8be660b`. The arm of part 2 never had it.
 
 *The instrument:* the first attempts refused to start, because the old probe's idle
 check averages a Windows counter that read −1 to 28% a second while nothing ran. The
