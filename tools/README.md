@@ -106,7 +106,6 @@ PROCESS's *Harness* section says when to run the backup as a cross-check.
 | `diag/board_search_profile.py` | Board work on frozen full-search cohorts (`diag/board_search_profile_v1.epd`) | board profiling |
 | `diag/board_search_profile_etw.ps1` | One symbolized ETW report per board-search cohort | board profiling |
 | `diag/summarize_board_search_etw.py` | Recover and summarize those ETW traces | board profiling |
-| `diag/see_contract_oracle.py` | Independent same-square exchange oracle for the SEE contract | SEE contract tests |
 | `diag/normalized_see_compare.py` | Normalized cross-engine SEE comparison | SEE comparison rows |
 | `diag/verify_normalized_see.py` | Verify a normalized SEE bundle without rerunning it | SEE comparison rows |
 
