@@ -64,6 +64,32 @@ fn the_wdl_results_have_their_values() {
 }
 
 #[test]
+fn a_walk_starts_only_with_ten_overheads_on_the_own_clock() {
+    let limits = |white: i64, ponder: bool| LimitsType {
+        time: [white, 5000],
+        start_time: 1000,
+        ponder_mode: ponder,
+        ..LimitsType::default()
+    };
+    let allowed = |l: &LimitsType, us, now| clock_allows_walk(l, us, 10, now);
+    // 100 ms left is enough, 99 is not, and time spent counts.
+    assert!(allowed(&limits(100, false), Color::White, 1000));
+    assert!(!allowed(&limits(99, false), Color::White, 1000));
+    assert!(allowed(&limits(160, false), Color::White, 1060));
+    assert!(!allowed(&limits(160, false), Color::White, 1061));
+    // The other side's clock does not count, nor the time spent pondering.
+    assert!(allowed(&limits(20, false), Color::Black, 1000));
+    assert!(allowed(&limits(100, true), Color::White, 9000));
+    // No clock, and nodes as time, set no bound.
+    assert!(allowed(&LimitsType::default(), Color::White, 9000));
+    let nodes = LimitsType {
+        npmsec: 600,
+        ..limits(20, false)
+    };
+    assert!(allowed(&nodes, Color::White, 9000));
+}
+
+#[test]
 fn options_carry_the_engines_syzygy_settings() {
     let options = TbOptions::of(&SyzygyOptions {
         path: String::new(),

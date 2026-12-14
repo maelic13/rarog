@@ -5,13 +5,13 @@
 
 use std::sync::atomic::Ordering;
 
-use crate::board::{Move, MoveList};
+use crate::board::{Color, Move, MoveList};
 use crate::search::options::SyzygyOptions;
 use crate::syzygy::{self, Wdl};
 
 use super::position::Position;
 use super::search::{NON_PV, Search};
-use super::timeman::LimitsType;
+use super::timeman::{LimitsType, TimePoint, now};
 use super::tt::TTWriter;
 use super::types::{
     Bound, Depth, MAX_PLY, PAWN_VALUE, VALUE_DRAW, VALUE_INFINITE, VALUE_MATE, VALUE_NONE,
@@ -387,11 +387,37 @@ impl Search<'_> {
     }
 }
 
+/// The clock a walk through the tables needs before it starts, in units of
+/// `Move Overhead`.
+const WALK_RESERVE: TimePoint = 10;
+
+/// Whether the clock leaves room for a walk through the tables: one read that
+/// misses the disk cache can block for tens of milliseconds, and nothing
+/// interrupts it, while the walk is for display alone. Always, without a
+/// clock or on nodes as time.
+fn clock_allows_walk(
+    limits: &LimitsType,
+    us: Color,
+    move_overhead: TimePoint,
+    now: TimePoint,
+) -> bool {
+    if !limits.use_time_management() || limits.npmsec != 0 {
+        return true;
+    }
+    // The own clock stands still while pondering.
+    let used = if limits.ponder_mode {
+        0
+    } else {
+        now - limits.start_time
+    };
+    limits.time[us as usize] - used >= WALK_RESERVE * move_overhead
+}
+
 /// Keeps a tablebase score's variation for as long as the tables confirm
 /// it, then extends it to mate by the tables' best moves, for display only.
 /// `v` becomes a draw if the walk
-/// ends in one. Bounded by `Move Overhead` when the clock runs. Returns
-/// whether the walk ran out of time.
+/// ends in one. Bounded by `Move Overhead` when the clock runs, and left out
+/// when that clock is nearly spent. Returns whether the walk ran out of time.
 pub fn syzygy_extend_pv(
     options: &TbOptions,
     move_overhead: i64,
@@ -401,6 +427,10 @@ pub fn syzygy_extend_pv(
     v: &mut Value,
     multi_pv: usize,
 ) -> bool {
+    if !clock_allows_walk(limits, root.side_to_move(), move_overhead, now()) {
+        return false;
+    }
+
     let t_start = std::time::Instant::now();
     let rule50 = options.use_rule50;
 

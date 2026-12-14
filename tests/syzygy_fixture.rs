@@ -92,6 +92,7 @@ fn winning_moves(fen: &str) -> Vec<Move> {
 #[test]
 fn fixture_tablebase_root_probes_display_and_extension() {
     kqvk_win_reports_the_tablebase_score_and_a_mate_line();
+    a_nearly_spent_clock_leaves_the_line_unextended();
     a_tablebase_score_is_never_printed_as_a_bound();
     kqvk_loss_reports_a_tablebase_loss_and_a_ponder_move();
     kqvk_near_the_rule50_horizon_shows_a_cursed_win();
@@ -167,6 +168,31 @@ fn kqvk_win_reports_the_tablebase_score_and_a_mate_line() {
         pv_second,
         "ponder is the PV's second move"
     );
+}
+
+/// The walk that extends a line to mate reads the tables, and a read cannot
+/// be interrupted: with little clock left the search's own line is shown, by
+/// the same move and score.
+fn a_nearly_spent_clock_leaves_the_line_unextended() {
+    let fen = "4k3/8/8/8/8/8/8/3QK3 w - - 0 1";
+    let on_clock = |ms: usize| {
+        let (raw, bestmove, _) = search(fen, |o| {
+            o.limits.depth = Some(2);
+            o.limits.white_time = Some(ms);
+            o.limits.black_time = Some(ms);
+            // A read slower than half the overhead would cut the long walk.
+            o.engine.move_overhead = if ms > 1000 { 1000.0 } else { 10.0 };
+        });
+        let line = last_pv_line(&raw).to_string();
+        assert_eq!(score_of(&line), "cp 20000", "{line}");
+        let (_, plies) = play_pv(fen, &line);
+        (plies, bestmove)
+    };
+    let (long, with_walk) = on_clock(60_000);
+    let (short, without) = on_clock(90);
+    assert_eq!(long, 15, "extended to mate");
+    assert!(short <= 4, "the search's own line: {short} plies");
+    assert!(winning_moves(fen).contains(&with_walk) && winning_moves(fen).contains(&without));
 }
 
 /// The tables' score is exact however a window failed, so no line shows it as
