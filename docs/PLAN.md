@@ -435,7 +435,7 @@ left the register; E.15.8, the board rebuilt, was added to it on
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E.16.5 | RESEARCH | V | Reporting: the WDL fit and the score's calibration refitted on the port's own games; `hashfull` and the info lines |
+| E.16.5 | RESEARCH | V | Reporting. Refitted 2026-12-14 on games in hand (RAR-E79), no match needed: far better than the old constants on held-out games, and 0.002 over a frozen limit that a true model would break 98 times in 100. `hashfull` and the info lines hold. **Open: the maintainer's yes or no to the refitted constants,** tested and kept as a patch |
 | E.16.7 | RESEARCH | R2 | Its reads without games done 2026-12-14 (RAR-P81): the node 1.087 times Stockfish 16 HCE's, the search side no slower than the oracle's, so no repair. **Open: one fixed match,** RAR-M92's price re-read; it owns the node-cost term E.7 owned |
 | E.17.1 | RESEARCH | R2 | E.17 added 2026-12-12 (maintainer decision: one fit of the evaluation-coupled margins after E.15, before the evaluation's steps). This leaf: the surface, the conversion fixed as its gauge, and the zero-game sweep; PROCESS's margin block restated on it |
 | E.17.2 | RESEARCH | V | The maintainer's one rule-7c run, on their go, and its gate against the seeds; a planning prior from RAR-S73, RAR-S128 and BAS-S23 |
@@ -2214,6 +2214,14 @@ E.16.2 (done 2026-12-14); no number changed.
       Stockfish's clusters; the info lines' format tests. *Stop rule:*
       closed when the refit lands as a change of the display alone, the
       fingerprint exact.
+      *Read 2026-12-14* (RAR-E79) on RAR-R47's 2,000 games, both arms the
+      port, so no match is played; `tools/wdl_fit.py` now undoes the scale
+      the games were printed through. On held-out games the refit's log
+      loss is 0.4837 against the old constants' 0.6232 and its widest gap
+      0.032 against 0.300. The frozen limit was 0.03 and a true model
+      would break it 98 times in 100, so it is recommended all the same
+      and waits for the maintainer. `hashfull` and the info lines' format
+      hold. The display is refitted again at E.12.1 on the release head.
     - **E.16.6 The decided-ending stall and the bench — `R2`, DONE 2026-12-14.**
       E.4.4.4's stall (RAR-R42, RAR-S147, RAR-R43) was the compact
       kernel's: on 788 decided endings to depth 22 within 30 million
@@ -3144,6 +3152,10 @@ E.16.2 (done 2026-12-14); no number changed.
       rebuilds ago. Each read below names its use
       (`docs/rules/measurement.md`); what had none is listed last with
       the reason.
+      0. *The display's refit* (E.16.5, RAR-E79): `tools/wdl_fit.py` on
+         2,000 self-play games of the release head, since E.17, the
+         evaluation's steps and E.10 each move the score; zero games if
+         one of the head's own reads serves.
       1. *The with-tables activation read* (D.9.4, 2026-11-27), a
          correctness check of the release head that E.12.3 requires:
          RAR-S93's design, the head against the last release with
