@@ -48,16 +48,15 @@ EBF 2.324.
     - [x] **E.3.1** Tag-driven release flow — DONE 2026-10-05
     - [x] **E.3.2** Build names: one scheme for `id name`, the start-up line, the files and the build command, and an `sse42` tier — DONE 2026-11-04
     - [x] **E.3.3** The universal x86-64 binary: one release file per OS that picks its tier at start-up, at the single-tier build's speed — DONE 2026-11-04
-- [ ] **E.4** The hand-crafted evaluation rebuilt in its donor's shape: the phase's largest lever, first in its order — **R3**
+- [x] **E.4** The hand-crafted evaluation rebuilt in its donor's shape: the phase's largest lever, first in its order — CLOSED 2026-12-14
     - [x] **E.4.0** The donor and the form — DONE 2026-11-24
         - [x] **E.4.0.1** The donor's evaluation inside the kernel — DONE 2026-11-24
-    - [ ] **E.4.4** The evaluation rebuilt in `sf_11`'s form — **READY_FOR_IMPLEMENTATION / I2**
+    - [x] **E.4.4** The evaluation rebuilt in `sf_11`'s form — CLOSED 2026-12-14
         - [x] **E.4.4.0** The port's definition and its fixture — DONE 2026-12-04
         - [x] **E.4.4.1** The parity port, beside the present evaluation — DONE 2026-12-04
         - [x] **E.4.4.2** The switch: the kernel on the port — DONE 2026-12-04
         - [x] **E.4.4.3** Its cost and its tree — DONE 2026-12-04
         - [x] **E.4.4.4** The paired run, the sweep and the tune — CLOSED 2026-12-12
-        - [ ] **E.4.4.5** The gate — **RESEARCH / V**
 - [x] **E.15** The search rebuilt whole in Stockfish master's form — DONE 2026-12-14
     - [x] **E.15.0** The inventories, the oracle and the registrations — DONE 2026-12-12
     - [x] **E.15.1** The board: Stockfish's emission order and the search's queries — DONE 2026-12-12
@@ -79,6 +78,7 @@ EBF 2.324.
 - [ ] **E.17** The margin fit: the evaluation-coupled constants fitted to Rarog's evaluation — **R3**
     - [ ] **E.17.1** The surface and the sweep — **RESEARCH / R3**
     - [ ] **E.17.2** The tune and its gate — **RESEARCH / V**
+    - [ ] **E.17.3** The rebuilt engine's gate — **RESEARCH / V**
 - [ ] **E.6** The port's evaluation at the donor's cost: the node read against Stockfish 16's, then behaviour-neutral passes — **R2**
     - [ ] **E.6.1** The read and the card — **RESEARCH / R2**
     - [ ] **E.6.2** The passes — **RESEARCH / I2**
