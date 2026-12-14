@@ -6,7 +6,7 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
   read. Zero games, the agent's, about half an hour on an idle host.
 - **Kind:** node counts at one thread, deterministic, run 16 at a time (counts,
   not timings). Evidence layer: nodes and unfinished depths. Not Elo.
-- Disposition: observation — the stall is gone: none of 788 endings is unfinished at depth 22, where the compact kernel left 248. Position 15 is the dearest of `bench 13`, 15.1%, and no runaway; at depth 19 position 9 takes 26.7%, so by the rule I recommend a node limit a bench position, which the maintainer decides.
+- Disposition: observation — the stall is gone: none of 788 endings is unfinished at depth 22, where the compact kernel left 248. Position 15 is the dearest of `bench 13`, 15.1%, and no runaway; at depth 19 position 9 takes 26.7%, so by the rule I recommended a node limit a bench position; the maintainer decided against one, 2026-12-14.
 - **Use:** E.16.6's question, whether the stall that E.4.4.4 could not repair is
   gone with the compact kernel or is the board's or the evaluation's; and what to
   recommend to the maintainer on the question left open, whether `bench 13` keeps
@@ -78,6 +78,11 @@ position 15 reaches depth 22 in 810,365 nodes, position 39 in 349,140.
 
 Files: `local/analysis/artifacts/e166-2026-12-14/` (ignored): `stall.py`,
 `stall.json`, `bench_positions.py`, `bench.json`, the binary.
+
+**Decided by the maintainer, 2026-12-14:** no node limit in `bench`, against the rule's
+recommendation, and position 15 stays. The search is read for explosions by the
+addendum's rule before each gate that could bring one back, and a limit is considered
+again only if that finds one.
 
 ## ADDENDUM — the tree's growth beside two engines, registered 2026-12-14
 

@@ -74,7 +74,7 @@ EBF 2.324.
     - [ ] **E.16.3** Threads — **RESEARCH / V**
     - [ ] **E.16.4** Tablebases — **RESEARCH / V**
     - [ ] **E.16.5** Reporting — **RESEARCH / V**
-    - [ ] **E.16.6** The decided-ending stall and the bench — **RESEARCH / R2**
+    - [x] **E.16.6** The decided-ending stall and the bench — DONE 2026-12-14
     - [ ] **E.16.7** The node beside Stockfish 16 HCE's and the oracle's — **RESEARCH / R2**
 - [ ] **E.17** The margin fit: the evaluation-coupled constants fitted to Rarog's evaluation — **R2**
     - [ ] **E.17.1** The surface and the sweep — **RESEARCH / R2**
