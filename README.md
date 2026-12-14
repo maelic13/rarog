@@ -273,15 +273,28 @@ bench
 
 ## Acknowledgements
 
-- [Stockfish](https://github.com/official-stockfish/Stockfish), whose
-  classical evaluation Rarog's follows in design, and the source of many of
-  its search and engine ideas
-- [Reckless](https://github.com/codedeliveryservice/Reckless), for ideas in
-  Rarog's search and time management
-- [Triumviratus](https://github.com/Tors3/Triumviratus), for testing and
-  measurement methods
-- [Fathom](https://github.com/jdart1/Fathom), for Syzygy tablebase probing
-- The [Chess Programming Wiki](https://www.chessprogramming.org)
+Rarog builds on other people's published work:
+
+- **[Stockfish](https://github.com/official-stockfish/Stockfish)**
+  (GPL-3.0-or-later, copyright the Stockfish developers). Rarog's search is
+  a port of Stockfish's to Rust, made in December 2026 from its development
+  version `feb944e2` and changed since: the search itself, move ordering,
+  histories, transposition table, time management, threads and the use of
+  tablebases, with Stockfish's constants as the starting values. The
+  evaluation is written after the classical evaluation of Stockfish 11 and
+  starts from its weights.
+- **[Basilisk](https://github.com/maelic13/basilisk)** (GPL-3.0-or-later),
+  Rarog's sister engine, whose board is the model for Rarog's.
+- **[Reckless](https://github.com/codedeliveryservice/Reckless)**, for ideas
+  in the search and time management of earlier versions.
+- **[Triumviratus](https://github.com/Tors3/Triumviratus)**, for testing and
+  measurement methods.
+- **[Fathom](https://github.com/jdart1/Fathom)** (MIT), for Syzygy tablebase
+  probing; see *License* below.
+- The **[Chess Programming Wiki](https://www.chessprogramming.org)** and the
+  open chess-engine community, for published ideas and testing practice.
+
+Thanks to all of them.
 
 ---
 
