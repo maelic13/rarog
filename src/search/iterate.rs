@@ -53,6 +53,8 @@ impl Search<'_> {
                 manager.best_previous_score
             };
             manager.iter_value = [fill; 4];
+            manager.target = None;
+            manager.failing_high = false;
         }
 
         let multi_pv = self.w.multi_pv.min(self.w.root_moves.len());
@@ -162,11 +164,15 @@ impl Search<'_> {
                         failed_high_cnt = 0;
                         if let Some(manager) = self.w.manager.as_mut() {
                             manager.stop_on_ponderhit = false;
+                            manager.failing_high = false;
                         }
                     } else if best_value >= beta {
                         alpha = (beta - delta).max(alpha);
                         beta = (best_value + delta).min(VALUE_INFINITE);
                         failed_high_cnt += 1;
+                        if let Some(manager) = self.w.manager.as_mut() {
+                            manager.failing_high = multi_pv == 1;
+                        }
                     } else {
                         break;
                     }
@@ -205,6 +211,10 @@ impl Search<'_> {
                     break;
                 }
                 self.w.pv_idx += 1;
+            }
+
+            if let Some(manager) = self.w.manager.as_mut() {
+                manager.failing_high = false;
             }
 
             let stopped = self.signals.stop.load(Ordering::Relaxed);

@@ -11,6 +11,7 @@ use crate::board::Move;
 use crate::search::{InfoReport, SearchEvent};
 
 use super::driver::helper_search;
+use super::params::P;
 use super::position::Position;
 use super::search::Search;
 use super::tb::TbOptions;
@@ -34,6 +35,12 @@ pub struct SearchManager {
     pub best_previous_score: Value,
     pub best_previous_average_score: Value,
     pub stop_on_ponderhit: bool,
+    /// The time the last completed iteration allowed this move, when there
+    /// is one.
+    pub target: Option<f64>,
+    /// The best move has failed high in this iteration and its score is not
+    /// bracketed yet. One line only: an analysis of several wants them all.
+    pub failing_high: bool,
     /// Every thread's counters, this one's first.
     pub threads: PoolCounters,
     /// The options output and the tablebase walk of the variation read.
@@ -62,6 +69,8 @@ impl Default for SearchManager {
             best_previous_score: VALUE_INFINITE,
             best_previous_average_score: VALUE_INFINITE,
             stop_on_ponderhit: false,
+            target: None,
+            failing_high: false,
             threads: PoolCounters::default(),
             output: OutputOptions::default(),
         }
@@ -124,6 +133,11 @@ impl Search<'_> {
     /// Every so many calls, the engine's commands are read and the search
     /// stopped once its time, its movetime or its nodes are spent; never while
     /// pondering.
+    ///
+    /// A move that keeps failing high is stopped earlier, at a multiple of its
+    /// target: it is already the move to play and better than was thought, and
+    /// in won endings the searches that would say how much better have run to
+    /// the maximum.
     pub(super) fn check_time_manager(&mut self) {
         let limits_nodes = self.w.limits.nodes;
         let Some(manager) = self.w.manager.as_mut() else {
@@ -155,8 +169,14 @@ impl Search<'_> {
         }
 
         let limits = &self.w.limits;
+        let failing_high_too_long = manager.failing_high
+            && manager
+                .target
+                .is_some_and(|target| elapsed as f64 > target * P.tm_fail_high_target());
         if (limits.use_time_management()
-            && (elapsed > manager.tm.maximum() || manager.stop_on_ponderhit))
+            && (elapsed > manager.tm.maximum()
+                || manager.stop_on_ponderhit
+                || failing_high_too_long))
             || (limits.movetime != 0 && elapsed >= limits.movetime)
             || (limits.nodes != 0 && nodes_searched >= limits.nodes)
         {
@@ -240,6 +260,7 @@ impl Search<'_> {
             // Cap used time to 0.5s for a better viewer experience
             total_time = (500.0 * npmsec.max(1) as f64).min(total_time);
         }
+        manager.target = Some(total_time);
 
         let elapsed = elapsed_time as f64;
         let ponder = manager.ponder.load(Ordering::Relaxed);
