@@ -449,7 +449,7 @@ left it.
 | E.9.4.2 | RESEARCH | I2 | Added 2026-12-06. Opens on E.9.4.1's handoff: the admitted families behind one switch, off by default with the fingerprint exact |
 | E.9.4.3 | RESEARCH | V | Added 2026-12-06. After E.9.3's first cycle: the screen, the fit with the whole surface on that cycle's corpus, and the gate against the head the cycle leaves; a planning prior of 0 to +10 |
 | E.9.5 | RESEARCH | R2 | E.9.4 until 2026-12-06. Not started; after the last static cycle, one SPSA by games over the evaluation's constants no static fit reaches and, since 2026-12-04, its family scales, after its zero-game sweep; a planning prior of 0 to +8; since 2026-12-12 under the margins E.17 fits |
-| E.10 | RESEARCH | R2 | Rewritten 2026-12-12: the closing fit of the port's whole constant table (331 by the inventory's census) in blocks named at the registration, one rule-7c run each after its zero-game sweep, on the final evaluation and node; 0 to +8, a planning prior void until re-based |
+| E.10 | RESEARCH | R2 | Rewritten 2026-12-12: the closing fit of the port's whole constant table (331 by the inventory's census) in blocks named at the registration, one rule-7c run each after its zero-game sweep, on the final evaluation and node; 0 to +8, a planning prior void until re-based. Since 2026-12-14 it also owes every constant E.17's run leaves fixed, 76 by class in its text and the clock's 26 (maintainer direction) |
 | E.11.1 | RESEARCH | V | Added 2026-12-04. The last meter before the gate, on every read that binds it; under the gate's line it opens the small levers by their zero-game reads (the clock at `10+0.1`, four threads, E.0's levers 6 and 7). **Before it is registered, ask the maintainer for the gate's longer control:** the maintainer asked on 2026-12-04 to be reminded here; the proposal on record is `40+0.4`. Its levers restated for the port 2026-12-12 |
 | E.11.2 | RESEARCH | V | E.11 until 2026-12-04. The phase's gate: above Stockfish 16 HCE head to head at `3+0.03` and at `10+0.1`, and first in the hand-crafted field, a build of the `SF_classical` tag screened into it. Its reads at four threads and at one longer control bind it as well (maintainer decision 2026-12-04); the maintainer names the longer control before the registration |
 | E.12.1 | RESEARCH | V | E.1 until 2026-12-03. The phase's release checkpoint, on the head E.11 read. Its with-tables activation read passed on the `d9` head (RAR-S140, 2026-11-27); its tool is rewritten for the port's clock at E.16.4 |
@@ -3049,7 +3049,8 @@ is E.17.3.
       tuned by games.
       *Re-based 2026-12-12:* it plays under the port's search, its margins
       fitted once at E.17 and closed at E.10; where the text above says
-      the kernel, read the port. `LazyMargin` is E.17.1's to place.
+      the kernel, read the port. `LazyMargin` has no successor: the
+      port's search sets no lazy threshold (E.17.1).
 - **E.10 The closing fit: the port's whole constant table on the final evaluation and node, one run a block — `R2` sweep, then the maintainer's SPSA and `V`.**
   Added 2026-12-03, C.10's place in this phase and its last fit: the
   search is tuned once the evaluation is final, after E.9.5, and the two
@@ -3060,13 +3061,48 @@ is E.17.3.
   history scales, 92 depth and count constants, 53 of the time manager),
   none fitted on Rarog but the 159 of E.17's run (RAR-S149: the
   evaluation-coupled margins and the reduction, history and ordering
-  amounts). E.17.1's card leaves this step the plies and counts, by a read
-  a value; one weight for each of the three tied blends and finer units
-  for `FutMultDepth` and `LmrAlphaEvalMul`, if its reads want them; three
-  declared ranges that end the engine, narrowed before they are read
-  (`McpDivisor` at 1, `AlphaRaiseMinDepth` at 1, `AlphaRaiseReduction` at
-  5); and a lead on its sweeps, since rule 8's cannot decide: move
-  quality on 150,000 to 180,000 positions. Its blocks
+  amounts).
+  *What E.17 leaves fixed, all of it owed here* (maintainer direction
+  2026-12-14; E.17.1's card). The tune build lists 261 constants: 159 in
+  E.17's run, the clock's 26, and 76 fixed, counted by class from the
+  listing (`fixed_list.py` in `local/analysis/artifacts/e171-2026-12-14/`).
+  This step's registration accounts for each of the 76 by name:
+  1. *35 plies and counts* (depth thresholds and offsets, move counts,
+     extensions, the null move's reduction base and divisor, the root's
+     averaging weights, the table cutoff's halfmove limit): each by a
+     read a value, not by SPSA, which moves a ply by whole units; the
+     ones a zero-game read finds most active first. Three declared
+     ranges end the engine and are narrowed before any read (`McpDivisor`
+     at 1, `AlphaRaiseMinDepth` at 1, `AlphaRaiseReduction` at 5).
+  2. *9 amounts too coarse to perturb* (`FutMultDepth`,
+     `LmrAlphaEvalMul`, `SeDoubleBase`, `AspDelta`, `LmrHistDivMul`,
+     `MpCaptureMvv`, `MpMainHist`, `MpPawnHist`, `MainHistoryFill`):
+     finer units in the tune build first (`I1`, the fingerprint exact),
+     then the block each belongs to; or a read a value.
+  3. *The three tied blends, 6 constants* (`FutReturnBeta` and
+     `FutReturnEval`, `QsStandPatValue` and `QsStandPatBeta`,
+     `QsFailHighValue` and `QsFailHighBeta`): one weight a pair (`I1`),
+     then the margin block.
+  4. *The evaluation's own two:* `EvalMaterialPawn` beside
+     `EvalMaterialDiv` in the margin block; `EvalRule50Div` only if the
+     maintainer reopens the bound the halfmove-clock contract states
+     from it.
+  5. *The table's four and four starting values of the histories:* a
+     read a value, at the hash and the control the gate plays.
+  6. *`MpCheckSee`,* which `bench 13` never reads: its activity read on
+     game positions, then the ordering amounts' block.
+  7. *Checked and otherwise left:* `CorrContNone` and the correction's two
+     starting values, under a unit of score, and `NmpMinBeta`, a guard in
+     the lost tail; each read once for activity in games.
+  8. *Nothing owed, said so by name:* the 9 gauges (`HceScale`,
+     `CorrEvalDiv`, `StatScoreMain`, `LmrAllNodeDepthMul`, `FlMain`,
+     `FlBonusMax`, `StatsQuietBonus`, `StatsQuietMalus`, `Cmhc0`) and the
+     2 redundant factors (`CorrUpdateScale`, `MulticutCorrScale`): each
+     acts only as a product with constants that are fitted.
+
+  The clock's 26 are its own block, below. And a lead on this step's
+  sweeps, since rule 8's cannot decide: move quality on 150,000 to
+  180,000 positions (the card, question 4). Its blocks
   are named at the registration: the evaluation-coupled margins again, on
   the final evaluation; the history scales; the depth and count constants;
   and the time manager's constants, read at a control longer than
