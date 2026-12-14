@@ -6,7 +6,8 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
   about half an hour on an idle host.
 - **Kind:** a correctness read. Conversions, time losses, terminations; it accepts nothing for
   strength, and Elo is context.
-- Disposition: open — registered, no game played.
+- Disposition: accepted — the correctness read passed: every clean tablebase win won, no time
+  loss or fault in 5,000 games; −28.4 ± 9.0 Elo in whole games, context, made before the tables.
 - **Use:** whether the port wins its tablebase wins and keeps its clock with tables loaded,
   which is E.12.1's release check too; and whether the old clock's rule at a root ranked by
   DTZ, the optimum as its limit (E.16.1, item 3d), is wanted back. No game of the port has had
@@ -54,6 +55,47 @@ engine's own table of bounds by its test; the port alone is held to the maximum.
 
 **What it can see:** no time loss in 2,000 whole games bounds the rate under 0.15% a game.
 
+## RESULT — played and read 2026-12-14: passed, no defect
+
+20:51 to 21:19, the host idle at each start; no other session ran a command meanwhile, and
+Windows' logs show no install, update or scan. `s148_read.txt`.
+
+| Leg | Games | Clean wins won, port and `e15base` | Time losses | Port's lowest clock | Port's moves over the maximum and the walk's 5 ms | Elo of the port |
+|---|---:|---:|---:|---:|---:|---:|
+| `cohort` | 1,500 | 454 of 454, 454 of 454 | 0 | 233 ms | 1, by 41 ms | every pair split |
+| `low` | 1,500 | 453 of 453, 453 of 453 | 0 | 281 ms | 2, 31 ms at most | every pair split |
+| `games` | 2,000 | 320 of 320, 373 of 373 | 0 | 89 ms | 10, 29 ms at most | **−28.4 ± 9.0** (nElo −48.1 ± 15.2) |
+
+- **Rules 1 to 4:** every move of `cohort` is from a tablebase root; no win missed, no time
+  loss, no move past its clock, no fault, in any leg. Every game ended normally.
+- **The optimum as the limit at a root ranked by DTZ stays out:** nothing asks for it.
+- **In the tables the port plays perfectly:** of the 2,000 whole games 1,212 reached them, 302
+  won for the port, 304 lost and 606 drawn at the first such position, and all 1,212 ended so.
+  Without tables 27 of RAR-M96's 1,195 did not.
+- **What `low` did not show.** It was made for a nearly spent clock, and no clock fell under
+  281 ms: both engines spend less than the increment. Under 200 ms there are the 1,565 moves of
+  `games` and RAR-R48's searches from 60 ms, none lost.
+
+**The Elo, context by the registration.** −28.4 is not a loss to the tables. All of it is made
+before them: the games that reached them are level, 302 won and 304 lost, and the 788 that did
+not stand at 133 to 294. It is what RAR-M96 leaves one to expect: −50.7 ± 9.1 at this control
+without tables, on a board since made faster; in these games the port runs 1.19 times
+`e15base`'s node rate, there 1.05, and at 2 Elo for 1% that is about 26 Elo. An inference: the
+rebuilt board has no one-thread match at `3+0.03` without tables, so a small effect of the
+tables either way is not excluded. The port is unfitted until E.17.
+
+| Prediction | Read | |
+|---|---|---|
+| `cohort`: share 100%, about 455 wins, none missed, no time loss, pairs split | 100%, 454, none, none, split | hit |
+| Mean time at a tablebase root 45 ms [30, 70] | 52 | hit |
+| `low`: no time loss 0.85, missed wins 0 [0, 3] | none, 0 | hit |
+| `low`: moves over the maximum 20 [2, 150] | 2 | inside, at its edge |
+| `games`: no time loss 0.93, none missed 0.9 | none, none | hit |
+| `games`: Elo +5 [−20, +30] | −28.4 | miss, low |
+
+*Calibration:* the Elo was centred on RAR-M97's +8.0, read at four threads, against the
+arithmetic above, which was to hand and gives about −25.
+
 ## PRE-REGISTERED PREDICTION (frozen 2026-12-14)
 
 - `cohort`: share 100%; about 455 clean wins a side, none unconverted, 0.95; no time loss,
@@ -68,4 +110,5 @@ engine's own table of bounds by its test; the port alone is held to the maximum.
 - *Most likely failure:* a cold table read in the root's ranking, which nothing interrupts, at
   a few tens of milliseconds in `low`.
 
-Files: `local/analysis/artifacts/e164-2026-12-14/` (ignored): `run_e164.ps1`.
+Files: `local/analysis/artifacts/e164-2026-12-14/` (ignored): `run_e164.ps1`,
+`s148_read.txt` and each leg's `_read.json`.

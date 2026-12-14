@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.16.4** (`V`): Tablebases.
+**Now: E.16.5** (`V`): Reporting.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -72,7 +72,7 @@ EBF 2.324.
     - [x] **E.16.1** The guards and behaviours not carried: one decision each — DONE 2026-12-13
     - [x] **E.16.2** The clock at the rated controls — DONE 2026-12-14
     - [x] **E.16.3** Threads — DONE 2026-12-14
-    - [ ] **E.16.4** Tablebases — **RESEARCH / V**
+    - [x] **E.16.4** Tablebases — DONE 2026-12-14
     - [ ] **E.16.5** Reporting — **RESEARCH / V**
     - [x] **E.16.6** The decided-ending stall and the bench — DONE 2026-12-14
     - [ ] **E.16.7** The node beside Stockfish 16 HCE's and the oracle's — **RESEARCH / R2**
