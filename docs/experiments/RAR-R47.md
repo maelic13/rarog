@@ -5,7 +5,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
 - **Date / owner:** registered 2026-12-14, before a search or a game of this build.
   The agent runs the two reads without games; the maintainer runs the matches.
 - **Kind:** a repair, gating case 2: fixed matches with a harm rule.
-- Disposition: open — registered; the reads without games and both matches to come.
+- Disposition: open — the probe passes and the stop acts on 7 of 1,000 searches at `3+0.03` and none of 500 at `10+0.1` (2026-12-14); the match at `3+0.03` to come, the one at `10+0.1` withdrawn before a game.
 - **Use:** whether the stop stays in the engine.
 - **The defect:** RAR-R46, part 1: one won ending thinks 132 s of a 180 s clock, 70 s
   of it in one re-search.
@@ -53,6 +53,25 @@ price of the ported clock: one move in a won ending, inside the clock's own maxi
 - Elo: +2 [−7, +11] at `3+0.03`, +2 [−10, +14] at `10+0.1`. Harm by the rule: 0.08.
 - *Most likely failure:* the stop acts so seldom that the matches read only noise; it
   then stays, as a guard that costs nothing that can be seen.
+
+## RESULT, the reads without games — 2026-12-14
+
+- **The probe passes.** rec3 at `180000+2000` ends at 37.1 s, 28% of its maximum, where
+  it took 132.2 s, on `a7a6`, which also pushes the passed pawn. rec1 there ends at 42.0 s
+  on a won score (it took 55.1 s and had a mate in 21). The other searches are unchanged.
+- **The stop is rare.** It ended 7 of 1,000 searches at `3+0.03` (0.7%), at a median of
+  3.1 times the optimum, and none of 500 at `10+0.1`. The control at `3+0.03`, the port
+  without it, reads 0 of 1,000, as it must; the one at `10+0.1` was cut by a time limit of
+  mine and not repeated, since there is nothing there for it to check. 99.8 against 99.9
+  ms a search. The searches start from a cleared game, which makes them longer than in
+  play: 14.5% reach the maximum here and 2.3% of RAR-M96's moves did. So 0.7% is a rough
+  figure for a game's moves, not a measured one.
+- **The match at `10+0.1` is withdrawn, before any game of either match.** None in 500
+  bounds the stop's share there below 0.6% of searches, so 1,000 games could only read
+  noise; they would cost about 40 minutes and decide nothing. The match at `3+0.03`, which
+  gating case 2 asks for, stands with its rule unchanged.
+- *Calibration so far:* the probe, 0.95, held; rec3 at 37 s (40 [25, 60]) inside; exposure
+  0.7% at `3+0.03` (1.5% [0.4, 4]) inside and 0% at `10+0.1` (1% [0.2, 3]) below its band.
 
 Files: `local/analysis/artifacts/e162-2026-12-14/` (ignored): `exposure.py`,
 `probe.py`, `run_e162.ps1`.
