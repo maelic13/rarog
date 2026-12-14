@@ -63,7 +63,7 @@ fn search_returns_legal_root_move_in_drawn_material_positions() {
         assert!(
             legal_moves
                 .iter()
-                .any(|&legal_move| legal_move.same_uci_move(result.bestmove)),
+                .any(|&legal_move| legal_move == result.bestmove),
             "{} must be legal for {fen}",
             result.bestmove
         );
@@ -86,7 +86,7 @@ fn search_returns_legal_move_in_root_fifty_move_claim_position() {
     assert!(
         legal_moves
             .iter()
-            .any(|&legal_move| legal_move.same_uci_move(result.bestmove)),
+            .any(|&legal_move| legal_move == result.bestmove),
         "{} must be legal",
         result.bestmove
     );
@@ -110,7 +110,7 @@ fn search_returns_legal_moves_from_little_blitzer_illegal_artifacts() {
         assert!(
             legal_moves
                 .iter()
-                .any(|&legal_move| legal_move.same_uci_move(result.bestmove)),
+                .any(|&legal_move| legal_move == result.bestmove),
             "{} must be legal for {fen}",
             result.bestmove
         );

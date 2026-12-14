@@ -116,7 +116,7 @@ fn the_value_does_not_depend_on_the_halfmove_clock() {
         for clock in [1, 37, 99] {
             let position = board(&with_clock(fen, clock));
             assert_eq!(
-                u32::from(position.halfmove_clock()),
+                position.halfmove_clock(),
                 clock,
                 "the clock is on the board"
             );

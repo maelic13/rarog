@@ -63,11 +63,7 @@ fn search(fen: &str, depth: Option<u32>, nodes: u64) -> SearchResult {
 }
 
 fn is_legal(fen: &str, mv: Move) -> bool {
-    !mv.is_null()
-        && board(fen)
-            .generate_legal_moves()
-            .iter()
-            .any(|&legal| legal.same_uci_move(mv))
+    !mv.is_null() && board(fen).generate_legal_moves().contains(&mv)
 }
 
 fn mate_in_from_score(score: i32) -> i32 {
@@ -296,10 +292,10 @@ fn strict_check(fen: &str) -> Result<(), String> {
     let us = b.side_to_move();
     let them = !us;
     let occ = b.occupied();
-    if b.attackers_to_color(b.king_sq(them), occ, us).any() {
+    if (b.attackers_to(b.king_sq(them), occ) & b.color_occ(us)).any() {
         return Err("side not to move is in check".to_string());
     }
-    let checkers = b.attackers_to_color(b.king_sq(us), occ, them).count();
+    let checkers = (b.attackers_to(b.king_sq(us), occ) & b.color_occ(them)).count();
     if checkers > 2 {
         return Err(format!("side to move in check from {checkers} pieces"));
     }

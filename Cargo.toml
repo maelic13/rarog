@@ -135,11 +135,3 @@ panic = "abort"
 [[bench]]
 name = "board"
 harness = false
-
-[[bench]]
-name = "board_v2"
-harness = false
-
-[[bench]]
-name = "board_replay"
-harness = false

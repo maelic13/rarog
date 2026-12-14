@@ -1,7 +1,7 @@
 //! What the search reports to the engine's shell: its `info` lines, the
 //! events the shell sends it while it runs, and its result.
 
-use crate::board::{Board, Color, Move, Piece};
+use crate::board::{Board, Move, Piece};
 use crate::infra;
 
 /// The most a draw's score lies from zero: the search scores a draw a unit
@@ -62,10 +62,7 @@ pub(crate) fn score_material(board: &Board) -> i32 {
         (Piece::Queen, 9),
     ]
     .into_iter()
-    .map(|(piece, value)| {
-        let both = board.pieces(Color::White, piece) | board.pieces(Color::Black, piece);
-        infra::to_i32(both.count()) * value
-    })
+    .map(|(piece, value)| infra::to_i32(board.pieces_of(piece).count()) * value)
     .sum()
 }
 

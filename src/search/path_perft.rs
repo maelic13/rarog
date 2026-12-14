@@ -12,7 +12,7 @@ use crate::board::{Board, Move, MoveList, Square};
 
 use super::history::SharedHistories;
 use super::movepick::{MovePicker, PickerTables};
-use super::position::{NO_PIECE, Position};
+use super::position::{NO_MAN, Position};
 use super::worker::Worker;
 
 /// Where in the picker's order a move came from.
@@ -58,7 +58,7 @@ struct Walk {
 
 /// The state make and unmake must restore exactly, beyond what
 /// [`Board::check_consistency`] rebuilds from the mailbox.
-fn restorable(board: &Board) -> (u64, u8, Option<Square>, u8, u16) {
+fn restorable(board: &Board) -> (u64, u8, Option<Square>, u32, u32) {
     (
         board.hash(),
         board.castling().0,
@@ -68,10 +68,9 @@ fn restorable(board: &Board) -> (u64, u8, Option<Square>, u8, u16) {
     )
 }
 
-/// A move as the transposition table could hand the node, through the
-/// search's own reading of it: none, a legal move as generated, the same
-/// move re-read from its UCI text (its flags lost), or arbitrary bits, as a
-/// key collision returns. Chosen from the key, so a walk reproduces exactly.
+/// A move as the transposition table could hand the node: none, a legal
+/// move, or arbitrary bits, as a key collision returns. Chosen from the key,
+/// so a walk reproduces exactly.
 fn tt_move(pos: &Position) -> Move {
     let board = pos.board();
     let mix = board.hash().wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 32;
@@ -79,31 +78,18 @@ fn tt_move(pos: &Position) -> Move {
     pos.generate_all(&mut list);
     let legal = list.as_slice();
     let pick = |legal: &[Move]| legal[usize::try_from(mix >> 2).expect("32 bits") % legal.len()];
-    let candidate = match mix % 4 {
+    match mix % 4 {
         _ if legal.is_empty() => Move::NULL,
         0 => Move::NULL,
-        1 => pick(legal),
-        2 => Move::from_uci(&pick(legal).to_string()).expect("a generated move prints as UCI"),
+        1 | 2 => pick(legal),
         _ => Move(u16::try_from((mix >> 8) & 0xFFFF).expect("16 bits")),
-    };
-    if candidate.is_null() {
-        candidate
-    } else {
-        pos.tt_move(candidate).unwrap_or(candidate)
     }
 }
 
 /// A move no position allows: one from an empty square.
 fn invented(pos: &Position) -> Move {
-    let empty = (0..64u32)
-        .find(|&sq| pos.occupied().0 & (1u64 << sq) == 0)
-        .expect("an empty square");
-    let name = |sq: u32| {
-        let file = char::from(b'a' + u8::try_from(sq % 8).expect("a file"));
-        let rank = char::from(b'1' + u8::try_from(sq / 8).expect("a rank"));
-        format!("{file}{rank}")
-    };
-    Move::from_uci(&format!("{}{}", name(empty), name((empty + 9) % 64))).expect("a UCI move")
+    let empty = (!pos.occupied()).lsb();
+    Move::new(empty, Square((empty.0 + 9) % 64))
 }
 
 struct Tables {
@@ -121,7 +107,7 @@ fn node(
     if depth == 0 {
         return Ok(1);
     }
-    let sentinel = &tables.shared.continuation_history(0, 0)[NO_PIECE][0];
+    let sentinel = &tables.shared.continuation_history(0, 0)[NO_MAN][0];
     let picker_tables = PickerTables {
         main_history: &tables.worker.main_history,
         low_ply_history: &tables.worker.low_ply_history,
@@ -200,8 +186,7 @@ fn node(
         walk.emitted[source as usize] += 1;
 
         let before = restorable(pos.board());
-        let gives_check = pos.gives_check(m);
-        pos.do_move(m, gives_check);
+        pos.do_move(m, |_| ());
         if let Err(err) = pos.board().check_consistency() {
             pos.undo_move(m);
             return Err(format!("{}: after making {m}: {err}", pos.board().to_fen()));
@@ -231,8 +216,7 @@ fn search_path_perft(fen: &str, depth: i32, walk: &mut Walk) -> Result<u64, Stri
         worker: Box::new(Worker::new(0, 0, 1, true)),
         shared: SharedHistories::new(1),
     };
-    let mut board = Board::from_fen(fen).map_err(|err| format!("{fen}: {err}"))?;
-    board.reserve_history(64);
+    let board = Board::from_fen(fen).map_err(|err| format!("{fen}: {err}"))?;
     board
         .check_consistency()
         .map_err(|err| format!("{fen}: at the root: {err}"))?;

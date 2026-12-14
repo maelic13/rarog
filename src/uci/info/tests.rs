@@ -104,7 +104,10 @@ fn the_rates_sum_to_a_thousand_mirror_and_decide_mates() {
 /// when asked for.
 #[test]
 fn the_rates_follow_the_score_only_when_shown() {
-    let pv = [crate::board::Move::from_uci("e2e4").expect("valid move")];
+    let pv = [crate::board::Move::new(
+        crate::board::Square::E2,
+        crate::board::Square::E4,
+    )];
     let record = |show_wdl| InfoRecord {
         depth: 9,
         seldepth: 12,

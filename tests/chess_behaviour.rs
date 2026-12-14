@@ -9,7 +9,7 @@
 #![cfg(not(feature = "texel"))]
 
 use rarog::Searcher;
-use rarog::board::{Board, Color, Move};
+use rarog::board::{Board, Color, Move, Piece};
 use rarog::score::MATE_SCORE;
 use rarog::search::options::SearchOptions;
 use rarog::search::{SearchEvent, SearchResult};
@@ -244,14 +244,36 @@ fn queen_and_rook_endings_are_converted_to_mate() {
     }
 }
 
+/// A legal move to reach a second position by: the king's to its lowest
+/// square, else the pawn push to the lowest square, else the first one. It
+/// names the move by what it does, so the positions tested do not change with
+/// the generator's order.
+fn plain_move(position: &Board) -> Option<Move> {
+    let moves = position.generate_legal_moves();
+    let lowest = |piece: Piece, wanted: &dyn Fn(Move) -> bool| {
+        moves
+            .iter()
+            .copied()
+            .filter(|&mv| mv.is_normal() && position.moving_piece(mv) == piece && wanted(mv))
+            .min_by_key(|mv| mv.to_sq())
+    };
+    lowest(Piece::King, &|_| true)
+        .or_else(|| {
+            lowest(Piece::Pawn, &|mv| {
+                mv.from_sq().0.abs_diff(mv.to_sq().0) == 8
+            })
+        })
+        .or_else(|| moves.first().copied())
+}
+
 /// Positions with tactics both ways: the WAC suite's, and their
 /// continuations after the side to move's first legal move.
 fn tactical_positions() -> Vec<Board> {
     let mut positions = Vec::new();
     for entry in wac_positions() {
         let position = board(&entry.fen);
-        if let Some(&first) = position.generate_legal_moves().first() {
-            positions.push(after(&position, first));
+        if let Some(reply) = plain_move(&position) {
+            positions.push(after(&position, reply));
         }
         positions.push(position);
     }

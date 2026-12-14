@@ -40,8 +40,7 @@ fn mate_on_the_100th_clock_move_beats_the_rule50_draw() {
     board.make_move(mv(&board, "a1a8"));
     assert_eq!(board.halfmove_clock(), 100);
     assert_eq!(board.game_result(), Some(GameResult::WhiteCheckmates));
-    assert!(!board.can_declare_draw());
-    assert!(!board.is_draw_at(1));
+    assert!(!board.is_draw(1));
 }
 
 #[test]
@@ -52,14 +51,14 @@ fn check_with_an_escape_at_clock_100_is_still_a_draw() {
     board.make_move(mv(&board, "a1a8"));
     assert_eq!(board.halfmove_clock(), 100);
     assert_eq!(board.game_result(), Some(GameResult::Draw));
-    assert!(board.is_draw_at(1));
+    assert!(board.is_draw(1));
 }
 
 #[test]
 fn stalemate_at_clock_100_is_a_draw() {
     let board = Board::from_fen("7k/5Q2/6K1/8/8/8/8/8 b - - 100 80").unwrap();
     assert_eq!(board.game_result(), Some(GameResult::Draw));
-    assert!(board.is_draw_at(1));
+    assert!(board.is_draw(1));
 }
 
 #[test]
@@ -86,10 +85,10 @@ fn a_single_prior_twofold_is_a_search_draw() {
     board.make_move(mv(&board, "g8f8"));
     board.make_move(mv(&board, "a2a1"));
     board.make_move(mv(&board, "f8g8"));
-    assert!(board.is_draw_at(5));
-    assert!(!board.is_draw_at(4), "an occurrence before the root");
+    assert!(board.is_draw(5));
+    assert!(!board.is_draw(4), "an occurrence before the root");
     // The arbiter's threefold rule is unaffected: twice is not three times.
-    assert!(!board.can_declare_draw());
+    assert_eq!(board.game_result(), None);
 }
 
 #[test]
@@ -147,8 +146,8 @@ fn three_occurrences_are_a_threefold_for_the_arbiter() {
         board.make_move(mv(&board, "a2a1"));
         board.make_move(mv(&board, "f8g8"));
     }
-    assert!(board.is_draw_at(0), "two earlier occurrences draw anywhere");
-    assert!(board.can_declare_draw());
+    assert!(board.is_draw(0), "two earlier occurrences draw anywhere");
+    assert_eq!(board.game_result(), Some(GameResult::Draw));
 }
 
 /// The repetition identity is the position hash and NOTHING else.
@@ -225,7 +224,7 @@ fn an_irreversible_move_makes_the_earlier_position_hash_unreachable() {
 #[test]
 fn a_repetition_across_null_moves_is_no_draw_in_search() {
     // Deep inside a search, so only the null can keep the draw away.
-    const DEEP_PLY: usize = 64;
+    const DEEP_PLY: i32 = 64;
     const FEN: &str = "4k3/8/8/8/8/8/PPP5/4K3 w - - 0 1";
     let start = Board::from_fen(FEN).expect("valid FEN");
     let play = |board: &mut Board, step: &str| {
@@ -241,11 +240,11 @@ fn a_repetition_across_null_moves_is_no_draw_in_search() {
     ] {
         let mut board = start.clone();
         for (index, step) in line.iter().enumerate() {
-            assert!(!board.is_draw_at(DEEP_PLY), "{line:?} before step {index}");
+            assert!(!board.is_draw(DEEP_PLY), "{line:?} before step {index}");
             play(&mut board, step);
         }
         assert_eq!(board.hash(), start.hash(), "{line:?} returns to the start");
-        assert!(!board.is_draw_at(DEEP_PLY), "{line:?}");
-        assert!(!board.can_declare_draw(), "{line:?}: the arbiter's draw");
+        assert!(!board.is_draw(DEEP_PLY), "{line:?}");
+        assert_eq!(board.game_result(), None, "{line:?}: the arbiter's draw");
     }
 }

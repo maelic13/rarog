@@ -73,8 +73,7 @@ fn can_castle(pos: &Position) -> bool {
 
 /// Makes `m` on `pos` with its check status.
 fn do_move(pos: &mut Position, m: Move) {
-    let gives_check = pos.gives_check(m);
-    pos.do_move(m, gives_check);
+    pos.do_move(m, |_| ());
 }
 
 /// Ranks the root moves by DTZ: Stockfish's `root_probe`. False when a
@@ -108,8 +107,7 @@ fn root_probe(
 
         // A move into a draw by repetition or the 50-move rule has dtz zero;
         // a zeroing move's distance is the table's.
-        let dtz = if pos.rule50_count() != 0
-            && ((rule50 && pos.is_draw(1)) || pos.board().donor_is_repetition(1))
+        let dtz = if pos.rule50_count() != 0 && ((rule50 && pos.is_draw(1)) || pos.is_repetition(1))
         {
             0
         } else {
@@ -425,9 +423,7 @@ pub fn syzygy_extend_pv(
     }
 
     // Walk the PV on a copy that is never undone.
-    let mut board = root.board().clone();
-    board.reserve_history(4 * MAX_PLY as usize);
-    let mut pos = Position::new(board);
+    let mut pos = root.clone();
 
     // Step 0, do the rootMove, no correction allowed, as needed for MultiPV in TB
     do_move(&mut pos, root_move.pv[0]);
@@ -459,9 +455,7 @@ pub fn syzygy_extend_pv(
 
         // Do not allow for repetitions or drawing moves along the PV in TB regime
         let ply_i = crate::infra::to_i32(ply);
-        if config.root_in_tb
-            && ((rule50 && pos.is_draw(ply_i)) || pos.board().donor_is_repetition(ply_i))
-        {
+        if config.root_in_tb && ((rule50 && pos.is_draw(ply_i)) || pos.is_repetition(ply_i)) {
             pos.undo_move(pv_move);
             ply -= 1;
             break;

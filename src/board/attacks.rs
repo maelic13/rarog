@@ -1,14 +1,11 @@
-/// Attack tables for all piece types.
-///
-/// Non-sliding pieces (pawn, knight, king) are stored as simple lookup arrays.
-/// Sliding pieces (bishop, rook, queen) use either magic bitboards or a
-/// PEXT table layout. The compiler builds every table, so a lookup reads a
-/// fixed address, with no check that the tables exist and no table pointer to
-/// load first.
+//! Attack tables for all piece types.
+//!
+//! Non-sliding pieces (pawn, knight, king) are stored as simple lookup arrays.
+//! Sliding pieces (bishop, rook, queen) use either magic bitboards or a
+//! PEXT table layout, everything a lookup needs of one square in one cache
+//! line. The compiler builds every table, so a lookup reads a fixed address,
+//! with no check that the tables exist and no table pointer to load first.
 use crate::infra;
-
-#[cfg(all(rarog_pext, target_arch = "x86_64"))]
-mod pin_xrays;
 
 use super::bitboard::Bitboard;
 use super::piece::Color;
@@ -28,11 +25,23 @@ pub struct AttackTables {
     pub(crate) pawn_attacks: [[Bitboard; 64]; 2],
     knight_attacks: [Bitboard; 64],
     pub(crate) king_attacks: [Bitboard; 64],
-    bishop: [SliderEntry; 64],
-    rook: [SliderEntry; 64],
+    /// Every square a bishop, and a rook, reaches on an empty board.
+    bishop_rays: [Bitboard; 64],
+    rook_rays: [Bitboard; 64],
+    sliders: [SliderSquare; 64],
     bishop_table: [Bitboard; BISHOP_TABLE_SIZE],
     rook_table: [Bitboard; ROOK_TABLE_SIZE],
 }
+
+/// One square's two slider lookups.
+#[derive(Copy, Clone)]
+#[repr(C, align(64))]
+struct SliderSquare {
+    bishop: SliderEntry,
+    rook: SliderEntry,
+}
+
+const _: () = assert!(size_of::<SliderSquare>() == 64);
 
 pub static ATTACKS: AttackTables = AttackTables::build();
 
@@ -144,18 +153,30 @@ impl AttackTables {
     pub fn bishop(&self, sq: Square, occ: Bitboard) -> Bitboard {
         // `Square::index()` is masked to 0..=63, so the bounds check on this
         // `[_; 64]` elides.
-        slider_attacks(&self.bishop_table, &self.bishop[sq.index()], occ)
+        slider_attacks(&self.bishop_table, &self.sliders[sq.index()].bishop, occ)
     }
 
     #[inline(always)]
     pub fn rook(&self, sq: Square, occ: Bitboard) -> Bitboard {
         // Bounds as in `bishop()`.
-        slider_attacks(&self.rook_table, &self.rook[sq.index()], occ)
+        slider_attacks(&self.rook_table, &self.sliders[sq.index()].rook, occ)
     }
 
     #[inline(always)]
     pub(crate) fn queen(&self, sq: Square, occ: Bitboard) -> Bitboard {
         self.bishop(sq, occ) | self.rook(sq, occ)
+    }
+
+    /// The squares a bishop on `sq` reaches on an empty board.
+    #[inline(always)]
+    pub(crate) fn bishop_rays(&self, sq: Square) -> Bitboard {
+        self.bishop_rays[sq.index()]
+    }
+
+    /// The squares a rook on `sq` reaches on an empty board.
+    #[inline(always)]
+    pub(crate) fn rook_rays(&self, sq: Square) -> Bitboard {
+        self.rook_rays[sq.index()]
     }
 
     // -----------------------------------------------------------------------
@@ -168,8 +189,12 @@ impl AttackTables {
             pawn_attacks: [[Bitboard::EMPTY; 64]; 2],
             knight_attacks: [Bitboard::EMPTY; 64],
             king_attacks: [Bitboard::EMPTY; 64],
-            bishop: [SliderEntry::empty(); 64],
-            rook: [SliderEntry::empty(); 64],
+            bishop_rays: [Bitboard::EMPTY; 64],
+            rook_rays: [Bitboard::EMPTY; 64],
+            sliders: [SliderSquare {
+                bishop: SliderEntry::empty(),
+                rook: SliderEntry::empty(),
+            }; 64],
             bishop_table: [Bitboard::EMPTY; BISHOP_TABLE_SIZE],
             rook_table: [Bitboard::EMPTY; ROOK_TABLE_SIZE],
         };
@@ -183,9 +208,12 @@ impl AttackTables {
             tables.pawn_attacks[Color::Black as usize][index] = pawn_attacks_of(Color::Black, bb);
             tables.knight_attacks[index] = knight_attacks_of(bb);
             tables.king_attacks[index] = king_attacks_of(bb);
-            tables.bishop[index] = fill_slider(&mut tables.bishop_table, bishop_offset, sq, false);
+            tables.bishop_rays[index] = Bitboard(bishop_attacks_slow(sq, 0));
+            tables.rook_rays[index] = Bitboard(rook_attacks_slow(sq, 0));
+            tables.sliders[index].bishop =
+                fill_slider(&mut tables.bishop_table, bishop_offset, sq, false);
             bishop_offset += 1 << bishop_mask(sq).count_ones();
-            tables.rook[index] = fill_slider(&mut tables.rook_table, rook_offset, sq, true);
+            tables.sliders[index].rook = fill_slider(&mut tables.rook_table, rook_offset, sq, true);
             rook_offset += 1 << rook_mask(sq).count_ones();
             sq.0 += 1;
         }

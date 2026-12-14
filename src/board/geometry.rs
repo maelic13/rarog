@@ -5,20 +5,16 @@ use super::{Bitboard, Square};
 
 /// Bitboard of squares strictly between `a` and `b` on a rank, file, or diagonal.
 /// Returns `EMPTY` if they are not aligned.
+#[inline(always)]
 pub(crate) fn between(a: Square, b: Square) -> Bitboard {
     // Use precomputed table
     BETWEEN[a.index()][b.index()]
 }
 
 /// Full ray through both `a` and `b` (including both endpoints).
+#[inline(always)]
 pub(crate) fn ray_through(a: Square, b: Square) -> Bitboard {
     LINE[a.index()][b.index()]
-}
-
-/// Returns true if `from`, `to`, and `king` are all on the same rank/file/diagonal.
-#[inline]
-pub(crate) fn on_same_ray(from: Square, to: Square, king: Square) -> bool {
-    (ray_through(from, to) & Bitboard::from(king)).any()
 }
 
 static BETWEEN: [[Bitboard; 64]; 64] = init_between();

@@ -265,9 +265,7 @@ fn king_can_move(board: &Board, color: Color) -> bool {
     let king = board.king_sq(color);
     let without_king = board.occupied() ^ Bitboard::from(king);
     Iterator::any(&mut ATTACKS.king(king), |to| {
-        board
-            .attackers_to_color(to, without_king, opposite(color))
-            .is_empty()
+        !board.is_attacked(to, opposite(color), without_king)
     })
 }
 

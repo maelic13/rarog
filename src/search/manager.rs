@@ -417,7 +417,7 @@ impl Search<'_> {
 
 /// The game ply of the root: Stockfish's `game_ply`, from the move number.
 pub fn game_ply(pos: &Position) -> i32 {
-    2 * i32::from(pos.board().fullmove().saturating_sub(1))
+    2 * crate::infra::to_i32(pos.board().fullmove().saturating_sub(1))
         + i32::from(pos.side_to_move() == crate::board::Color::Black)
 }
 

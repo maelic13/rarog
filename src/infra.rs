@@ -28,6 +28,21 @@ pub fn score_from_f64(x: f64) -> i32 {
     x.round().clamp(-32_000.0, 32_000.0) as i32
 }
 
+/// The low and high 32-bit halves of a word that holds the sum of two
+/// numbers, `(high << 32) + low`: a negative low half borrowed from the high.
+#[cfg(any(not(any(feature = "tune", feature = "texel")), test))]
+#[inline(always)]
+pub(crate) const fn split_i64(word: i64) -> (i32, i32) {
+    let low = word as i32;
+    (low, ((word - low as i64) >> 32) as i32)
+}
+
+/// The index of the lowest set bit, 64 when none is set.
+#[inline(always)]
+pub(crate) const fn low_bit_index(bits: u64) -> u16 {
+    bits.trailing_zeros() as u16
+}
+
 /// Domain-bounded narrowing to `i32` (plies, depths, counts, bit indices).
 #[inline(always)]
 pub(crate) fn to_i32<T: SmallInt>(x: T) -> i32 {

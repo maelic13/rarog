@@ -118,7 +118,7 @@ impl TbPosition {
             pawns: (board.pieces(Color::White, Piece::Pawn)
                 | board.pieces(Color::Black, Piece::Pawn))
             .0,
-            rule50: u32::from(board.halfmove_clock()),
+            rule50: board.halfmove_clock(),
             ep: board.ep_square().map_or(0, |sq| u32::from(sq.0)),
             turn: board.side_to_move() == Color::White,
         }
@@ -277,7 +277,7 @@ pub(crate) fn root_move_dtz(board: &Board) -> Option<Vec<(Move, i32)>> {
 pub(crate) fn legal_move_from_root_probe(board: &Board, root_move: RootMove) -> Option<Move> {
     board.generate_legal_movelist().iter().copied().find(|mv| {
         mv.from_sq().0 == root_move.from
-            && mv.to_sq().0 == root_move.to
+            && mv.landing_sq().0 == root_move.to
             && mv.promotion() == root_move.promotes
     })
 }

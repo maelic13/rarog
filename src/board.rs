@@ -1,32 +1,40 @@
-// `clippy::module_inception` allowed. `board::board` holds the `Board`
-// type itself while the sibling modules hold its supporting concepts
-// (bitboard, movegen, moves, piece, square, zobrist). Renaming it would churn
-// every `use crate::board::board::…` path for a naming-style lint with no
-// functional effect. The re-exports below mean callers write
-// `crate::board::Board` regardless.
-#![expect(
-    clippy::module_inception,
-    reason = "`board::board` holds the `Board` type, its siblings its parts"
-)]
+//! The board: where the men stand, what the rules remember, and what one
+//! position's queries share.
+//!
+//! [`Board`] plays and takes back moves in place. Each ply has a state of its
+//! own, written by the move that enters it and left behind by the move's
+//! undoing, which therefore restores nothing. What a node's queries find
+//! (the men that shield each king, the squares that give check, the enemy's
+//! attacks) is found once, kept in that state and shared by the search, the
+//! generator, the exchange test and the evaluation.
 
 pub mod attacks;
 pub(crate) mod bitboard;
-pub mod board;
 mod cuckoo;
+mod exchange;
+mod generate;
 pub(crate) mod geometry;
-pub(crate) mod movegen;
+mod make;
+mod material;
 pub mod moves;
 pub mod piece;
+mod rules;
+mod setup;
 pub mod square;
+mod state;
 pub(crate) mod zobrist;
 
-// Convenient re-exports of the most commonly used types.
+#[cfg(test)]
+mod tests;
+
 pub use attacks::ATTACKS;
 pub use bitboard::Bitboard;
-pub use board::{
-    Board, CROSS_ENGINE_SEE_VALUES, DONOR_PIECE_VALUES, DonorMoveType, DonorPiece, DonorState,
-    GameResult, PRODUCTION_SEE_VALUES, STARTING_FEN, SeeValues, Threats, adjust_key50, make_key,
-};
-pub use moves::{FixedList, Move, MoveList, UciMove};
+pub use exchange::EXCHANGE_VALUES;
+pub use material::Material;
+pub use moves::{FixedList, Move, MoveKind, MoveList, UciMove};
 pub use piece::{CastlingRights, Color, Piece};
+pub use rules::GameResult;
+pub use setup::STARTING_FEN;
 pub use square::{File, Rank, Square};
+pub(crate) use state::STATES;
+pub use state::{AttackedBy, Board, table_key};

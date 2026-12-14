@@ -4,8 +4,8 @@
 //! `Engine` and `ThreadPool::start_thinking`, answering with the shell's own
 //! result type.
 
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::board::{Board, MoveList};
 use crate::search::options::{EngineOptions, HashRequest, SearchOptions, SyzygyPathRequest};
@@ -23,10 +23,6 @@ use super::timeman::{LimitsType, TimeOptions, now};
 use super::tt::TranspositionTable;
 use super::types::{MAX_PLY, Value};
 use super::worker::{RootMove, Signals, TbConfig, Worker};
-
-/// The history a root position keeps room for beyond its game: a line
-/// never grows it during the search.
-const ROOT_HISTORY_RESERVE: usize = MAX_PLY as usize + 16;
 
 /// `Move Overhead` in whole milliseconds, as Stockfish's integer option
 /// holds it; the option is at most 5000.
@@ -58,7 +54,9 @@ pub struct Searcher {
 /// What every helper is given before a search: the root, the limits and
 /// the root moves as the tables ranked them.
 struct Setup {
-    board: Board,
+    /// Behind a lock because a board keeps what its queries find, so two
+    /// threads may not read one at once; each helper takes its copy.
+    board: Mutex<Board>,
     limits: LimitsType,
     root_moves: Vec<(crate::board::Move, i32, Value)>,
     tb_config: TbConfig,
@@ -112,13 +110,6 @@ impl Default for Searcher {
     fn default() -> Self {
         Self::with_sink(Box::new(SilentSink))
     }
-}
-
-/// A root position for a search: the board with room for the longest line.
-fn root_position(board: Board) -> Position {
-    let mut pos = Position::new(board);
-    pos.board_mut().reserve_history(ROOT_HISTORY_RESERVE);
-    pos
 }
 
 /// A helper's search: iterative deepening from the root it was given,
@@ -429,7 +420,7 @@ impl Searcher {
         shared.signals.stop.store(false, Ordering::Relaxed);
         shared.signals.increase_depth.store(true, Ordering::Relaxed);
 
-        let mut pos = root_position(root.clone());
+        let mut pos = Position::new(root.clone());
         let mut legal = MoveList::new();
         pos.generate_all(&mut legal);
         let mut root_moves: Vec<RootMove> = Vec::new();
@@ -444,7 +435,7 @@ impl Searcher {
         let tb_config = rank_root_moves(&tb_options, &mut pos, &mut root_moves, false, &|| false);
 
         let setup = Arc::new(Setup {
-            board: root,
+            board: Mutex::new(root),
             limits,
             root_moves: root_moves
                 .iter()
@@ -458,7 +449,8 @@ impl Searcher {
             let setup = Arc::clone(&setup);
             Box::new(move |state: &mut ThreadState| {
                 setup.apply(&mut state.worker);
-                state.pos = Some(root_position(setup.board.clone()));
+                let root = setup.board.lock().unwrap_or_else(PoisonError::into_inner);
+                state.pos = Some(Position::new(root.clone()));
             })
         });
         setup.apply(&mut self.main);

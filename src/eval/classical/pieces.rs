@@ -89,8 +89,7 @@ impl Maps {
             blockers: [Bitboard::EMPTY; 2],
         };
         for us in [Color::White, Color::Black] {
-            let enemies = board.color_occ(opposite(us));
-            maps.blockers[us as usize] = slider_blockers(board, enemies, board.king_sq(us));
+            maps.blockers[us as usize] = board.blockers(us);
         }
         for us in [Color::White, Color::Black] {
             let them = opposite(us);
@@ -507,8 +506,8 @@ fn can_castle(board: &Board, us: Color) -> bool {
 fn slider_blockers(board: &Board, sliders: Bitboard, target: Square) -> Bitboard {
     let rooks_and_queens = pieces_of(board, Piece::Rook) | pieces_of(board, Piece::Queen);
     let bishops_and_queens = pieces_of(board, Piece::Bishop) | pieces_of(board, Piece::Queen);
-    let snipers = ((ATTACKS.rook(target, Bitboard::EMPTY) & rooks_and_queens)
-        | (ATTACKS.bishop(target, Bitboard::EMPTY) & bishops_and_queens))
+    let snipers = ((ATTACKS.rook_rays(target) & rooks_and_queens)
+        | (ATTACKS.bishop_rays(target) & bishops_and_queens))
         & sliders;
     let occupancy = board.occupied() ^ snipers;
     let mut blockers = Bitboard::EMPTY;

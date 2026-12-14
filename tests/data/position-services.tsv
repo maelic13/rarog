@@ -1,5 +1,5 @@
 # Stockfish feb944e2 position services: playout lines (I) and, per state,
-# the FNV-1a 64 hash of the reference build's text (H). tests/donor_services.rs
+# the FNV-1a 64 hash of the reference build's text (H). tests/position_services.rs
 I	0	rnbq1rk1/ppp2ppp/5n2/3p4/3Pp3/1Pb1P3/P1PN1PPP/1RBQKBNR w K - 0 1;f1a6 d8d6 a6f1 d6d8 f1a6 d8d6 a6f1 d6d8 d1g4 d8d6 g4d1 d6d8 a2a3 d8d6 d1g4 d6d8 g4g6 d8d6 g6g3 d6d8 g3g6 d8d6 g6g3 d6d8 g3d6 c8h3 d6g3 c3d2 e1e2 c7c5 b3b4 d8e7 g3b8 e7d8 b1a1 a7a6 b8e5 d2c3 e5c7 0000 c7e5 b7b6 e5c7 h3f5 0000 d8b8 g2g4 0000 h2h3 a6a5 g1f3 c3d4 f3d2 b8e8 c7d8 f6d7 f1g2 d7f6 d8d5 f6d7
 H	0 0	b33a0c844cc28434
 H	0 1	715dacfcfeb4cace

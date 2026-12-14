@@ -1,37 +1,33 @@
-//! Stockfish's position services on Rarog's board against Stockfish itself.
+//! What the board answers about a position, against an independent engine.
 //!
-//! A reference build of Stockfish at `feb944e2` with a dump command prints,
-//! for every state of a set of playouts, the services that do not depend on
-//! Zobrist values: clocks, the repetition window and rules, the captured
-//! piece, checkers, blockers, pinners, check squares, threats, material, and
-//! per legal move the moved piece, check, capture, capture stage and
-//! `see_ge` at a spread of thresholds, then `legal` over a deterministic set
-//! of 16-bit moves. This file prints the same text from Rarog's board.
+//! A reference build (Stockfish at `feb944e2` with a dump command) prints,
+//! for every state of a set of playouts, what does not depend on the keys'
+//! values: clocks, the repetition window and rules, the captured man,
+//! checkers, blockers, pinners, check squares, attacks, material, and per
+//! legal move the moved man, check, capture, capture stage and the exchange
+//! test at a spread of thresholds, then legality over a deterministic set of
+//! 16-bit moves. This file prints the same text from the board.
 //!
-//! The tracked fixture holds a subset of the playouts with a hash of
-//! Stockfish's text per state. The ignored tests generate the playouts,
+//! The tracked fixture holds a subset of the playouts with a hash of the
+//! reference's text per state. The ignored tests generate the playouts,
 //! compare a full dump line by line, write the fixture and print one
 //! position's text for diagnosis:
 //!
 //! ```text
-//! SVC_GEN_OUT=<file> cargo test --release --test donor_services -- --ignored generate
-//! SVC_INPUT=<file> SVC_SF_DUMP=<file> [SVC_FIXTURE_OUT=<file>] \
-//!     cargo test --release --test donor_services -- --ignored differential
-//! SVC_LINE="<fen>;<moves>" cargo test --test donor_services -- --ignored print_line --nocapture
+//! SVC_GEN_OUT=<file> cargo test --release --test position_services -- --ignored generate
+//! SVC_INPUT=<file> SVC_REFERENCE=<file> [SVC_FIXTURE_OUT=<file>] \
+//!     cargo test --release --test position_services -- --ignored differential
+//! SVC_LINE="<fen>;<moves>" cargo test --test position_services -- --ignored print_line --nocapture
 //! ```
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
-use rarog::board::{Bitboard, Board, Color, Move, MoveList, Piece};
+use rarog::board::{
+    AttackedBy, Bitboard, Board, Color, EXCHANGE_VALUES, Move, MoveList, Piece, Square,
+};
 
-const FIXTURE: &str = include_str!("data/donor-services-feb944e2.tsv");
-
-/// Where Rarog's own older rules disagree with Stockfish's, counted for the
-/// differential's report: `is_draw_at` against `is_draw`, and
-/// `has_repeated_position` against `has_repeated`.
-static OWN_DIFFERS: [AtomicUsize; 2] = [const { AtomicUsize::new(0) }; 2];
+const FIXTURE: &str = include_str!("data/position-services.tsv");
 
 /// Search plies at which the ply-dependent rules are asked.
 const PLIES: [i32; 28] = [
@@ -82,11 +78,11 @@ fn hex(bb: Bitboard) -> String {
 /// The deterministic set of 16-bit moves `legal` is asked about: every type
 /// and promotion variant of each legal move's squares, castling to every
 /// corner and two-square king steps, 24 pseudo-random well-formed moves, and
-/// Stockfish's `none` and `null`.
+/// the two moves that are none.
 fn candidates(board: &Board, legal: &[Move], line: usize, state: usize) -> BTreeSet<u16> {
     let mut set = BTreeSet::new();
     for mv in legal {
-        let from_to = mv.donor_raw() & 0xFFF;
+        let from_to = mv.0 & 0xFFF;
         for kind in 0..4u16 {
             let promotions = if kind == 1 { 4 } else { 1 };
             for promotion in 0..promotions {
@@ -117,138 +113,135 @@ fn candidates(board: &Board, legal: &[Move], line: usize, state: usize) -> BTree
     set
 }
 
-/// One state's text, exactly as the reference build prints it. Along the
-/// way it asserts what the text does not show: the on-demand forms agree
-/// with the cached ones, every capture flag of a normal move's squares maps
-/// to the same legal move, and a move `legal` accepts is a legal move.
-fn state_text(board: &Board, line: usize, state: usize) -> String {
-    let donor = board.donor_state();
-    let threats = board.threats();
+/// A man's number in the text: 1 to 6 by type, 8 more for Black, 0 for none.
+fn code(man: Option<(Color, Piece)>) -> usize {
+    man.map_or(0, |(color, piece)| color as usize * 8 + piece as usize + 1)
+}
+
+/// The squares each type of enemy man attacks through the side to move's
+/// king, square by square from the attackers query, and that the board's
+/// graded sets are their unions.
+fn attacks_by_type(board: &Board) -> [Bitboard; 6] {
+    let us = board.side_to_move();
+    let occupied = board.occupied() ^ board.pieces(us, Piece::King);
+    let mut sets = [Bitboard::EMPTY; 6];
+    for sq in (0..64).map(Square) {
+        let attackers = board.attackers_to(sq, occupied);
+        for piece in PIECES {
+            if (attackers & board.pieces(!us, piece)).any() {
+                sets[piece as usize] |= Bitboard::from(sq);
+            }
+        }
+    }
+    let union = |pieces: &[Piece]| {
+        pieces
+            .iter()
+            .fold(Bitboard::EMPTY, |all, &piece| all | sets[piece as usize])
+    };
+    assert_eq!(board.attacked(AttackedBy::Pawns), union(&PIECES[..1]));
+    assert_eq!(
+        board.attacked(AttackedBy::MinorsOrLess),
+        union(&PIECES[..3])
+    );
+    assert_eq!(board.attacked(AttackedBy::RooksOrLess), union(&PIECES[..4]));
+    assert_eq!(board.attacked(AttackedBy::Anything), union(&PIECES));
+    sets
+}
+
+/// One state's text, exactly as the reference build prints it. `game_ply`
+/// counts the line's real moves. Along the way it asserts what the text does
+/// not show: the graded attack sets, and that a move the board calls legal is
+/// one it generates.
+fn state_text(board: &Board, line: usize, state: usize, game_ply: i32) -> String {
+    let threats = attacks_by_type(board);
     let mut out = String::new();
     let _ = write!(
         out,
         "S {line} {state} stm={} r50={} rw={} gp={} cap={} chk={}",
         board.side_to_move() as u8,
-        board.rule50_count(),
-        board.rep_window(),
-        board.game_ply(),
-        board.donor_captured_piece().index(),
+        board.halfmove_clock(),
+        board.repetition_window(),
+        game_ply,
+        code(board.captured()),
         hex(board.checkers()),
     );
     let colors = [Color::White, Color::Black];
-    for color in colors {
-        assert_eq!(
-            donor.blockers_for_king(color),
-            board.blockers_for_king(color)
-        );
-        assert_eq!(donor.pinners(color), board.pinners(color));
-    }
     let _ = write!(
         out,
         " bk={},{} pn={},{} cs=",
-        hex(donor.blockers_for_king(Color::White)),
-        hex(donor.blockers_for_king(Color::Black)),
-        hex(donor.pinners(Color::White)),
-        hex(donor.pinners(Color::Black)),
+        hex(board.blockers(Color::White)),
+        hex(board.blockers(Color::Black)),
+        hex(board.pinners(Color::White)),
+        hex(board.pinners(Color::Black)),
     );
     let check_squares: Vec<String> = PIECES
         .iter()
-        .map(|&piece| {
-            assert_eq!(donor.check_squares(piece), board.check_squares(piece));
-            hex(donor.check_squares(piece))
-        })
+        .map(|&piece| hex(board.checks_by(piece)))
         .collect();
     out.push_str(&check_squares.join(","));
-    let mut threat_sets = vec![hex(threats.all)];
-    threat_sets.extend(threats.by_piece.iter().map(|&bb| hex(bb)));
+    let mut threat_sets = vec![hex(board.attacked(AttackedBy::Anything))];
+    threat_sets.extend(threats.iter().map(|&bb| hex(bb)));
+    let count = |color, piece| i32::try_from(board.pieces(color, piece).count()).unwrap();
+    let material = |color| -> i32 {
+        PIECES
+            .iter()
+            .skip(1)
+            .map(|&piece| count(color, piece) * EXCHANGE_VALUES[piece as usize + 1])
+            .sum()
+    };
     let _ = write!(
         out,
         " th={} npm={},{} cnt=",
         threat_sets.join(","),
-        board.non_pawn_material(Color::White),
-        board.non_pawn_material(Color::Black),
+        material(Color::White),
+        material(Color::Black),
     );
     let counts: Vec<String> = colors
         .iter()
-        .flat_map(|&color| PIECES.map(|piece| board.count(color, piece).to_string()))
+        .flat_map(|&color| PIECES.map(|piece| count(color, piece).to_string()))
         .collect();
     out.push_str(&counts.join(","));
-    let own_draw_differs = PLIES.iter().any(|&ply| {
-        let own = board.is_draw_at(usize::try_from(ply).unwrap());
-        // Rarog's rule adds dead material and drops nothing of Stockfish's.
-        assert!(
-            own || !board.is_draw(ply),
-            "line {line} state {state} ply {ply}"
-        );
-        own != board.is_draw(ply)
-    });
-    OWN_DIFFERS[0].fetch_add(usize::from(own_draw_differs), Ordering::Relaxed);
-    OWN_DIFFERS[1].fetch_add(
-        usize::from(board.has_repeated_position() != board.has_repeated()),
-        Ordering::Relaxed,
-    );
     let _ = writeln!(
         out,
         " rep={} draw={} upc={} hr={}",
-        bits(PLIES.iter().map(|&ply| board.donor_is_repetition(ply))),
+        bits(PLIES.iter().map(|&ply| board.is_repetition(ply))),
         bits(PLIES.iter().map(|&ply| board.is_draw(ply))),
-        bits(
-            PLIES
-                .iter()
-                .map(|&ply| board.donor_upcoming_repetition(ply))
-        ),
+        bits(PLIES.iter().map(|&ply| board.upcoming_repetition(ply))),
         u8::from(board.has_repeated()),
     );
 
     let mut list = MoveList::new();
-    board.generate_legal_movelist_into(&mut list);
+    board.generate_all(&mut list);
     let mut legal: Vec<Move> = list.iter().copied().collect();
-    legal.sort_by_key(|mv| mv.donor_raw());
+    legal.sort_by_key(|mv| mv.0);
     for &mv in &legal {
-        let see: Vec<bool> = THRESHOLDS
+        let see = THRESHOLDS
             .iter()
-            .map(|&threshold| {
-                let cached = board.donor_see_ge_with(&donor, mv, threshold);
-                assert_eq!(
-                    cached,
-                    board.donor_see_ge(mv, threshold),
-                    "{mv} {threshold}"
-                );
-                cached
-            })
-            .collect();
+            .map(|&threshold| board.see_ge(mv, threshold));
+        let capture = board.is_capture(mv);
         let _ = writeln!(
             out,
             "M {:04x} mp={} gc={} c={} cs={} see={}",
-            mv.donor_raw(),
-            board.moved_piece(mv).index(),
+            mv.0,
+            code(board.piece_at(mv.from_sq())),
             u8::from(board.gives_check(mv)),
-            u8::from(board.capture(mv)),
-            u8::from(board.capture_stage(mv)),
-            bits(see.into_iter()),
+            u8::from(capture),
+            u8::from(capture || mv.promotion() == Some(Piece::Queen)),
+            bits(see),
         );
-        assert_eq!(board.legal_canonical(mv), Some(mv), "{mv}");
-        assert_eq!(usize::from(mv.donor_raw() & 0xFFF), mv.donor_from_to());
-        assert_eq!(u16::from(mv.donor_to_sq().0), mv.donor_raw() & 63);
-        if mv.donor_raw() >> 14 == 0 {
-            // A stored normal move is the same move whatever capture or
-            // push flag it carries.
-            for flags in [0, 1, 4] {
-                let variant = Move::new(mv.from_sq(), mv.to_sq(), flags);
-                assert_eq!(board.legal_canonical(variant), Some(mv), "{variant:?}");
-            }
-        }
+        assert!(board.is_legal(mv), "{mv}");
     }
 
     let candidates = candidates(board, &legal, line, state);
     let accepted: Vec<String> = candidates
         .iter()
         .filter(|&&raw| {
-            let canonical = board.donor_legal_raw(raw);
-            if let Some(mv) = canonical {
-                assert!(legal.contains(&mv), "{raw:04x} accepted as {mv}");
-            }
-            canonical.is_some()
+            let accepted = board.is_legal(Move(raw));
+            assert!(
+                !accepted || legal.contains(&Move(raw)),
+                "{raw:04x} accepted"
+            );
+            accepted
         })
         .map(|raw| format!("{raw:04x}"))
         .collect();
@@ -260,18 +253,20 @@ fn state_text(board: &Board, line: usize, state: usize) -> String {
 fn line_texts(text: &str, line: usize) -> Vec<String> {
     let (fen, moves) = text.split_once(';').unwrap_or((text, ""));
     let mut board = Board::from_fen(fen).unwrap_or_else(|error| panic!("{fen}: {error}"));
-    let mut texts = vec![state_text(&board, line, 0)];
+    let mut game_ply = 2 * (board.fullmove().cast_signed() - 1) + board.side_to_move() as i32;
+    let mut texts = vec![state_text(&board, line, 0, game_ply)];
     for (index, token) in moves.split_whitespace().enumerate() {
         if token == "0000" {
             assert!(!board.is_in_check(), "line {line}: null move in check");
-            board.do_null_move();
+            board.make_null_move();
         } else {
             let mv = board
                 .parse_move(token)
                 .unwrap_or_else(|| panic!("line {line}: illegal {token}"));
             board.make_move(mv);
+            game_ply += 1;
         }
-        texts.push(state_text(&board, line, index + 1));
+        texts.push(state_text(&board, line, index + 1, game_ply));
     }
     texts
 }
@@ -311,7 +306,7 @@ fn services_match_the_fixture() {
         assert_eq!(
             fnv1a(text),
             hash,
-            "line {line} state {state} differs from Stockfish's; print it with \
+            "line {line} state {state} differs from the reference's; print it with \
              SVC_LINE=\"{}\" and compare with the reference dump:\n{text}",
             inputs[&line]
         );
@@ -369,13 +364,13 @@ fn generate_playouts() {
             let mut reversible: Vec<Option<Move>> = Vec::new();
             for _ in 0..length {
                 let mut list = MoveList::new();
-                board.generate_legal_movelist_into(&mut list);
+                board.generate_all(&mut list);
                 if list.is_empty() {
                     break;
                 }
                 let roll = splitmix(&mut seed) % 100;
                 if roll < 6 && !board.is_in_check() {
-                    board.do_null_move();
+                    board.make_null_move();
                     tokens.push("0000".to_string());
                     reversible.push(None);
                     continue;
@@ -389,15 +384,16 @@ fn generate_playouts() {
                         list.iter().copied().find(|mv| {
                             mv.from_sq() == earlier.to_sq()
                                 && mv.to_sq() == earlier.from_sq()
-                                && mv.is_quiet()
+                                && mv.is_normal()
+                                && !board.is_capture(*mv)
                         })
                     });
                 let mv = back.unwrap_or_else(|| {
                     let count = u64::try_from(list.len()).unwrap();
                     list.as_slice()[usize::try_from(splitmix(&mut seed) % count).unwrap()]
                 });
-                let quiet_piece = mv.is_quiet()
-                    && !mv.is_castling()
+                let quiet_piece = mv.is_normal()
+                    && !board.is_capture(mv)
                     && board.piece_at(mv.from_sq()).map(|(_, piece)| piece) != Some(Piece::Pawn);
                 tokens.push(mv.to_string());
                 reversible.push(quiet_piece.then_some(mv));
@@ -413,7 +409,7 @@ fn generate_playouts() {
 #[ignore = "compares a full reference dump"]
 fn differential() {
     let input = std::fs::read_to_string(env_path("SVC_INPUT")).expect("input");
-    let dump = std::fs::read_to_string(env_path("SVC_SF_DUMP")).expect("reference dump");
+    let dump = std::fs::read_to_string(env_path("SVC_REFERENCE")).expect("reference dump");
     let lines: Vec<&str> = input
         .lines()
         .filter(|row| !row.is_empty() && !row.starts_with('#'))
@@ -438,8 +434,8 @@ fn differential() {
 
     let (mut states, mut move_rows, mut legal_rows, mut mismatches) = (0, 0, 0, 0);
     let mut fixture = String::from(
-        "# Stockfish feb944e2 position services: playout lines (I) and, per state,\n\
-         # the FNV-1a 64 hash of the reference build's text (H). tests/donor_services.rs\n",
+        "# Position answers of Stockfish feb944e2: playout lines (I) and, per state,\n\
+         # the FNV-1a 64 hash of the reference build's text (H). tests/position_services.rs\n",
     );
     for (index, text) in lines.iter().enumerate() {
         let ours = line_texts(text, index);
@@ -469,7 +465,7 @@ fn differential() {
                     for (a, b) in mine.lines().zip(theirs.lines()) {
                         if a != b {
                             eprintln!(
-                                "line {index} state {state}\n rarog:     {a}\n stockfish: {b}"
+                                "line {index} state {state}\n ours:      {a}\n reference: {b}"
                             );
                         }
                     }
@@ -484,13 +480,6 @@ fn differential() {
         "differential: {} lines, {states} states, {move_rows} move rows, \
          {legal_rows} legal() rows, {mismatches} states differ",
         lines.len()
-    );
-    let own = OWN_DIFFERS
-        .each_ref()
-        .map(|count| count.load(Ordering::Relaxed));
-    eprintln!(
-        "Rarog's own rules differ: is_draw_at on {} states, has_repeated_position on {} states",
-        own[0], own[1]
     );
     if let Ok(path) = std::env::var("SVC_FIXTURE_OUT") {
         std::fs::write(path, fixture).expect("write fixture");

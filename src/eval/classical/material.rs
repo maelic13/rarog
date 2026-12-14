@@ -4,7 +4,7 @@
 
 use super::endgame::{self, Ending, EndingKind, ScaleKind, ScaleRule};
 use super::{ClassicalParams, PHASE_MIDGAME, SCALE_NORMAL, opposite};
-use crate::board::{Board, Color, Piece};
+use crate::board::{Board, Color, Material, Piece};
 
 /// Entries a table holds. A material signature is rarely new, so a small
 /// table is enough.
@@ -19,8 +19,11 @@ type Counts = [[i32; 5]; 2];
 /// What the material says, for one set of piece counts.
 #[derive(Clone, Copy)]
 pub(super) struct MaterialEntry {
-    /// The counts packed, with the top bit set; 0 for an empty slot.
+    /// The men's own number ([`Material::key`]); 0, which no position has,
+    /// for an empty slot.
     key: u64,
+    /// Both sides' non-pawn material, at its middlegame values.
+    pub(super) non_pawn: i32,
     /// From White, added to both halves.
     pub(super) imbalance: i32,
     /// 0 (endgame) to 128 (middlegame), from the non-pawn material.
@@ -36,6 +39,7 @@ pub(super) struct MaterialEntry {
 impl MaterialEntry {
     pub(super) const EMPTY: Self = Self {
         key: 0,
+        non_pawn: 0,
         imbalance: 0,
         phase: 0,
         value_fn: None,
@@ -58,12 +62,12 @@ pub(super) fn probe(
     board: &Board,
     p: &ClassicalParams,
 ) -> MaterialEntry {
-    let counts = counts(board);
-    let key = pack(&counts);
+    let material = board.material();
+    let key = material.key();
     let slot =
         crate::infra::index(key.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 51) & (TABLE_SIZE - 1);
     if table[slot].key != key {
-        table[slot] = compute(&counts, key, p);
+        table[slot] = compute(material, p);
     }
     table[slot]
 }
@@ -84,7 +88,7 @@ fn value_function(counts: &Counts, p: &ClassicalParams) -> Option<Ending> {
     })
 }
 
-fn counts(board: &Board) -> Counts {
+fn counts(material: Material) -> Counts {
     let mut counts = [[0; 5]; 2];
     for color in [Color::White, Color::Black] {
         for piece in [
@@ -94,27 +98,16 @@ fn counts(board: &Board) -> Counts {
             Piece::Rook,
             Piece::Queen,
         ] {
-            counts[color as usize][piece as usize] = super::count(board, color, piece);
+            counts[color as usize][piece as usize] = material.count(color, piece);
         }
     }
     counts
 }
 
-/// The counts, four bits each, with the top bit set so that no position's
-/// key is an empty slot's.
-fn pack(counts: &Counts) -> u64 {
-    let mut key = 1u64 << 63;
-    for (color, side) in counts.iter().enumerate() {
-        for (piece, &n) in side.iter().enumerate() {
-            key |= u64::from(crate::infra::to_u8(n)) << ((color * 5 + piece) * 4);
-        }
-    }
-    key
-}
-
-fn compute(counts: &Counts, key: u64, p: &ClassicalParams) -> MaterialEntry {
+fn compute(material: Material, p: &ClassicalParams) -> MaterialEntry {
+    let counts = &counts(material);
     let mut entry = MaterialEntry {
-        key,
+        key: material.key(),
         ..MaterialEntry::EMPTY
     };
     let npm = [
@@ -122,6 +115,7 @@ fn compute(counts: &Counts, key: u64, p: &ClassicalParams) -> MaterialEntry {
         non_pawn(counts, p, Color::Black),
     ];
     let total = npm[0] + npm[1];
+    entry.non_pawn = total;
     let clamped = if total < p.endgame_limit[0] {
         p.endgame_limit[0]
     } else if total > p.midgame_limit[0] {

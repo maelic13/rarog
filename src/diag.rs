@@ -69,27 +69,14 @@ pub mod counters {
         // Board cost census. These are exact call/work counters from
         // real search paths. They observe only and compile away completely
         // without `--features diag`.
-        board_gen_vec_calls,
-        board_gen_vec_moves,
-        board_gen_full_calls,
-        board_gen_full_moves,
-        board_gen_staged_capture_calls,
-        board_gen_staged_capture_moves,
-        board_gen_staged_quiet_calls,
-        board_gen_staged_quiet_moves,
-        board_compute_pinned_calls,
-        board_check_info_calls,
-        board_gives_check_full_calls,
-        board_calculate_checkers_calls,
-        board_see_full_calls,
-        board_see_threshold_calls,
-        board_make_plain_calls,
-        board_make_with_check_calls,
-        board_unmake_calls,
-        board_make_null_calls,
-        board_unmake_null_calls,
-        board_history_pushes,
-        board_history_growths,
+        board_makes,
+        board_null_makes,
+        board_generations,
+        board_exchange_tests,
+        board_exchanges_played,
+        board_blocker_searches,
+        board_check_square_sets,
+        board_attack_maps,
     );
 }
 
@@ -257,61 +244,37 @@ mod tests {
 
     use super::counters;
 
+    /// Each of a position's shared facts is found once, whoever asks, and a
+    /// move made or taken back leaves the parent's as they were.
     #[test]
-    fn board_profile_counters_are_live() {
+    #[ignore = "the counters are the process's, so it runs alone: cargo test --release --features diag --lib board_counters -- --ignored"]
+    fn board_counters_count_each_shared_fact_once() {
         counters::reset();
         let mut board = Board::starting_position();
-        let mut captures = MoveList::new();
-        let pinned = board.generate_legal_captures_pinned_into(&mut captures);
-        let mut quiets = MoveList::new();
-        board.generate_legal_quiets_pinned_into(pinned, &mut quiets);
-        assert!(captures.is_empty());
-        assert_eq!(quiets.len(), 20);
-
-        let _ = board.check_info();
-        let mv = board.parse_move("e2e4").expect("legal test move");
-        let gives_check = board.gives_check(mv);
-        assert!(!gives_check);
-        assert!(board.see_ge(mv, 0));
-        board.make_move_with_check(mv, gives_check);
-        board.unmake_move(mv);
-
-        assert_eq!(
-            counters::board_gen_staged_capture_calls.load(Ordering::Relaxed),
-            1
-        );
-        assert_eq!(
-            counters::board_gen_staged_quiet_moves.load(Ordering::Relaxed),
-            20
-        );
-        assert_eq!(
-            counters::board_compute_pinned_calls.load(Ordering::Relaxed),
-            1
-        );
-        assert_eq!(counters::board_check_info_calls.load(Ordering::Relaxed), 1);
-        assert_eq!(
-            counters::board_gives_check_full_calls.load(Ordering::Relaxed),
-            1
-        );
-        assert_eq!(
-            counters::board_see_threshold_calls.load(Ordering::Relaxed),
-            1
-        );
-        assert_eq!(
-            counters::board_make_with_check_calls.load(Ordering::Relaxed),
-            1
-        );
-        assert_eq!(counters::board_unmake_calls.load(Ordering::Relaxed), 1);
-        assert_eq!(counters::board_history_pushes.load(Ordering::Relaxed), 1);
-        assert_eq!(counters::board_history_growths.load(Ordering::Relaxed), 0);
-
-        counters::reset();
-        let mut growth = Board::starting_position();
-        for _ in 0..129 {
-            growth.make_null_move();
+        let mut moves = MoveList::new();
+        board.generate_captures(&mut moves);
+        assert!(moves.is_empty());
+        board.generate_quiets(&mut moves);
+        assert_eq!(moves.len(), 20);
+        for &mv in &moves {
+            assert!(!board.gives_check(mv));
+            assert!(board.see_ge(mv, 0));
         }
-        assert_eq!(counters::board_history_pushes.load(Ordering::Relaxed), 129);
-        assert_eq!(counters::board_history_growths.load(Ordering::Relaxed), 1);
+        board.make_move(moves.as_slice()[0]);
+        board.unmake_move(moves.as_slice()[0]);
+        assert!(!board.gives_check(moves.as_slice()[1]));
+        board.make_null_move();
+        board.unmake_null_move();
+
+        let read = |counter: &std::sync::atomic::AtomicU64| counter.load(Ordering::Relaxed);
+        assert_eq!(read(&counters::board_generations), 2);
+        assert_eq!(read(&counters::board_makes), 1);
+        assert_eq!(read(&counters::board_null_makes), 1);
+        assert_eq!(read(&counters::board_exchange_tests), 20);
+        assert!(read(&counters::board_exchanges_played) <= 20);
+        assert_eq!(read(&counters::board_blocker_searches), 2);
+        assert_eq!(read(&counters::board_check_square_sets), 1);
+        assert_eq!(read(&counters::board_attack_maps), 0);
     }
 }
 

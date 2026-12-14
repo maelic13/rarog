@@ -6,7 +6,7 @@ use std::sync::atomic::Ordering;
 use crate::board::Move;
 
 use super::params::P;
-use super::position::{NO_PIECE, Position};
+use super::position::{NO_MAN, Position};
 use super::search::to_int;
 use super::search::{NODES_LIMIT_OUTPUT, ROOT, Search};
 use super::types::{
@@ -34,11 +34,11 @@ impl Search<'_> {
         let mut iter_idx = 0;
 
         // The stack below the root holds sentinels; every frame knows its ply.
-        let sentinel = &self.shared.continuation_history(0, 0)[NO_PIECE][0];
+        let sentinel = &self.shared.continuation_history(0, 0)[NO_MAN][0];
         for i in 1..=STACK_OFFSET {
             let frame = &mut self.st[STACK_OFFSET - i];
             frame.continuation_history = sentinel;
-            frame.continuation_correction_history = (NO_PIECE, 0);
+            frame.continuation_correction_history = (NO_MAN, 0);
             frame.static_eval = VALUE_NONE;
         }
         for i in 0..=(MAX_PLY as usize + 2) {
@@ -427,16 +427,12 @@ impl Search<'_> {
     /// A ponder move for a one-move variation, from the table.
     pub(super) fn extract_ponder_from_tt(&mut self, pos: &mut Position) -> bool {
         let first = self.w.root_moves[0].pv[0];
-        let gives_check = pos.gives_check(first);
-        pos.do_move(first, gives_check);
+        pos.do_move(first, |_| ());
 
         if !pos.is_draw(1) {
             let (tt_hit, tt_data, _) = self.tt.probe(pos.key());
-            if tt_hit
-                && !tt_data.mv.is_null()
-                && let Some(m) = pos.tt_move(tt_data.mv)
-            {
-                self.w.root_moves[0].pv.push(m);
+            if tt_hit && !tt_data.mv.is_null() && pos.legal(tt_data.mv) {
+                self.w.root_moves[0].pv.push(tt_data.mv);
             }
         }
 

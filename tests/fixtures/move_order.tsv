@@ -1,6 +1,6 @@
-# Stockfish feb944e2 move order: fen, C (captures, quiets) or E (evasions, -),
-# FNV-1a 64 of each space-separated UCI list. Written by
-# sf_order::tests::write_fixture; see src/board/movegen/sf_order/tests.rs.
+# The move order the generator keeps, read from Stockfish feb944e2: fen, C
+# (captures, quiets) or E (evasions, -), FNV-1a 64 of each space-separated
+# UCI list. Read by src/board/tests.rs.
 rnbq1rk1/ppp2ppp/5n2/3p4/3Pp3/1Pb1P3/P1PN1PPP/1RBQKBNR w K - 0 1	C	cbf29ce484222325	32f98628ccb53034
 rnbq1rk1/ppp2ppp/5n2/1B1p4/3Pp3/1Pb1P3/P1PN1PPP/1RBQK1NR b K - 1 1	C	be7651c4a526dd65	e67f6b9c7ae8792b
 r1bq1rk1/pppn1ppp/5n2/1B1p4/3Pp3/1Pb1P3/P1PN1PPP/1RBQK1NR w K - 2 2	C	d7035f9aaa50d9b1	1bc396843ac1e7c7

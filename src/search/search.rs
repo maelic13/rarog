@@ -5,7 +5,7 @@
 
 use std::sync::atomic::Ordering;
 
-use crate::board::{Color, FixedList, Move};
+use crate::board::{AttackedBy, Color, FixedList, Move};
 use crate::search::{InfoSink, SearchEvent};
 
 use super::history::{
@@ -13,10 +13,7 @@ use super::history::{
 };
 use super::movepick::{MovePicker, PickerTables, capture_index};
 use super::params::P;
-use super::position::{
-    ALL_PIECES, MOVE_NONE, MOVE_NULL, MoveType, NO_PIECE, PAWN, Position, is_ok, move_type, sf_raw,
-    sf_to, type_of,
-};
+use super::position::{KNIGHT, MOVE_NONE, MOVE_NULL, NO_MAN, PAWN, Position, is_ok, type_of};
 use super::tt::TranspositionTable;
 use super::types::{
     Bound, DEPTH_QS, DEPTH_UNSEARCHED, Depth, MAX_PLY, PIECE_VALUE, VALUE_DRAW, VALUE_INFINITE,
@@ -118,7 +115,7 @@ impl<'a> Search<'a> {
     /// table's own row of no piece on a1.
     #[inline(always)]
     fn sentinel_row(shared: &'a SharedHistories) -> &'a PieceToHistory {
-        &shared.continuation_history(0, 0)[NO_PIECE][0]
+        &shared.continuation_history(0, 0)[NO_MAN][0]
     }
 
     #[inline(always)]
@@ -173,8 +170,8 @@ impl<'a> Search<'a> {
             .non_pawn_black
             .get();
         let cntcv = if is_ok(m) {
-            let to = sf_to(m);
-            let pc = pos.piece_on(to);
+            let to = m.to_sq();
+            let pc = pos.man_on(to);
             let to = to.index();
             P.corr_cont2_weight() * self.cont_corr(ss - 2, pc, to)
                 + P.corr_cont4_weight() * self.cont_corr(ss - 4, pc, to)
@@ -208,8 +205,8 @@ impl<'a> Search<'a> {
             .update(bonus * non_pawn_weight / 128);
 
         if is_ok(m) {
-            let to = sf_to(m);
-            let pc = pos.piece_on(to);
+            let to = m.to_sq();
+            let pc = pos.man_on(to);
             let to = to.index();
             self.cont_corr_update(ss - 2, pc, to, bonus * P.corr_update_cont2() / 128);
             self.cont_corr_update(ss - 4, pc, to, bonus * P.corr_update_cont4() / 128);
@@ -223,11 +220,11 @@ impl<'a> Search<'a> {
         if pos.capture_stage(m) || pos.rule50_count() < 10 {
             return false;
         }
-        if pos.rep_window() < 6 || self.st[ss].ply < 20 {
+        if pos.repetition_window() < 6 || self.st[ss].ply < 20 {
             return false;
         }
-        m.from_sq() == sf_to(self.st[ss - 2].current_move)
-            && self.st[ss - 2].current_move.from_sq() == sf_to(self.st[ss - 4].current_move)
+        m.from_sq() == self.st[ss - 2].current_move.to_sq()
+            && self.st[ss - 2].current_move.from_sq() == self.st[ss - 4].current_move.to_sq()
     }
 
     /// The static evaluation: Rarog's evaluation scaled by `HceScale`, then
@@ -242,30 +239,20 @@ impl<'a> Search<'a> {
         scale_evaluation(nnue, pos)
     }
 
-    pub fn do_move(
-        &mut self,
-        pos: &mut Position,
-        m: Move,
-        gives_check: bool,
-        capture: bool,
-        ss: usize,
-    ) {
-        // The child's table entry loads while the move is made.
-        self.tt.prefetch(pos.prefetch_key(m));
-
-        let pc = pos.moved_piece(m);
-        let to = sf_to(m).index();
+    pub fn do_move(&mut self, pos: &mut Position, m: Move, capture: bool, ss: usize) {
+        let pc = pos.moved_man(m);
+        let to = m.to_sq().index();
 
         if capture {
-            self.st[ss].capture_entry = capture_index(pos, m, pos.threats_by(ALL_PIECES));
+            self.st[ss].capture_entry = capture_index(pos, m, pos.attacked(AttackedBy::Anything));
         }
 
         let nodes = self.w.nodes.load(Ordering::Relaxed);
         self.w.nodes.store(nodes + 1, Ordering::Relaxed);
 
-        pos.do_move(m, gives_check);
-        // The hint is a guess for castling, en passant and promotions.
-        self.tt.prefetch(pos.key());
+        // The child's table entry loads while the move is made.
+        let tt = self.tt;
+        pos.do_move(m, |key| tt.prefetch(key));
 
         let in_check = usize::from(self.st[ss].in_check);
         let shared = self.shared;
@@ -279,7 +266,7 @@ impl<'a> Search<'a> {
         pos.do_null_move();
         self.st[ss].current_move = MOVE_NULL;
         self.st[ss].continuation_history = Self::sentinel_row(self.shared);
-        self.st[ss].continuation_correction_history = (NO_PIECE, 0);
+        self.st[ss].continuation_correction_history = (NO_MAN, 0);
     }
 
     #[inline(always)]
@@ -336,7 +323,7 @@ impl<'a> Search<'a> {
                 depth,
                 alpha,
                 beta,
-                pos.raw_key(),
+                pos.board().hash(),
                 kind,
                 i32::from(pos.checkers().any()),
                 trace_move(excluded)
@@ -352,7 +339,10 @@ impl<'a> Search<'a> {
         self.search_node::<NT>(pos, ss, alpha, beta, depth, cut_node)
     }
 
-    /// Quiescence search of a node at ply `ss - STACK_OFFSET`.
+    /// Quiescence search of a node at ply `ss - STACK_OFFSET`. Inlined, so that
+    /// the node function stays one of its own and the PGO build can check that
+    /// its training reached it.
+    #[inline(always)]
     pub fn qsearch<const PV_NODE: bool>(
         &mut self,
         pos: &mut Position,
@@ -368,7 +358,7 @@ impl<'a> Search<'a> {
                 self.st[ss].ply,
                 alpha,
                 beta,
-                pos.raw_key(),
+                pos.board().hash(),
                 if PV_NODE { 'Q' } else { 'q' },
                 i32::from(pos.checkers().any())
             );
@@ -433,7 +423,7 @@ impl<'a> Search<'a> {
         // Step 1. Initialize node
         self.st[ss].in_check = pos.checkers().any();
         let in_check = self.st[ss].in_check;
-        let prior_capture = pos.captured_piece() != NO_PIECE;
+        let prior_capture = pos.captured_man() != NO_MAN;
         let us = pos.side_to_move();
         self.st[ss].move_count = 0;
         let mut best_value = -VALUE_INFINITE;
@@ -479,7 +469,7 @@ impl<'a> Search<'a> {
         }
 
         let prev_move = self.st[ss - 1].current_move;
-        let prev_sq = is_ok(prev_move).then(|| sf_to(prev_move));
+        let prev_sq = is_ok(prev_move).then(|| prev_move.to_sq());
         let mut best_move = MOVE_NONE;
         let prior_reduction = self.st[ss - 1].reduction;
         self.st[ss - 1].reduction = 0;
@@ -502,7 +492,7 @@ impl<'a> Search<'a> {
             let m = self.w.root_moves[self.w.pv_idx].pv[0];
             (m, pos.legal(m))
         } else if tt_hit {
-            canonical_tt_move(pos, tt_data.mv)
+            (tt_data.mv, !tt_data.mv.is_null() && pos.legal(tt_data.mv))
         } else {
             (MOVE_NONE, false)
         };
@@ -615,7 +605,7 @@ impl<'a> Search<'a> {
                     {
                         self.update_continuation_histories(
                             ss - 1,
-                            pos.piece_on(prev_sq),
+                            pos.man_on(prev_sq),
                             prev_sq.index(),
                             P.tt_cutoff_prev_malus(),
                         );
@@ -629,8 +619,7 @@ impl<'a> Search<'a> {
                         && tt_legal
                         && !is_decisive(tt_data.value)
                     {
-                        let gives_check = pos.gives_check(tt_data.mv);
-                        pos.do_move(tt_data.mv, gives_check);
+                        pos.do_move(tt_data.mv, |_| ());
                         let next_pos_key = pos.key();
                         let (_, tt_data_next, _) = tt.probe(next_pos_key);
                         pos.undo_move(tt_data.mv);
@@ -682,14 +671,14 @@ impl<'a> Search<'a> {
                 let eval_diff = (-(self.st[ss - 1].static_eval + static_eval))
                     .clamp(P.eval_diff_min(), P.eval_diff_max())
                     + P.eval_diff_offset();
-                self.w.main_history[(!us) as usize][sf_raw(prev_move)]
+                self.w.main_history[(!us) as usize][prev_move.index()]
                     .update(eval_diff * P.eval_diff_main());
                 if let Some(prev_sq) = prev_sq
                     && !tt_hit
-                    && type_of(pos.piece_on(prev_sq)) != PAWN
-                    && move_type(prev_move) != MoveType::Promotion
+                    && type_of(pos.man_on(prev_sq)) != PAWN
+                    && !prev_move.is_promotion()
                 {
-                    self.shared.pawn_entry(pos.pawn_key())[pos.piece_on(prev_sq)][prev_sq.index()]
+                    self.shared.pawn_entry(pos.pawn_key())[pos.man_on(prev_sq)][prev_sq.index()]
                         .update(eval_diff * P.eval_diff_pawn());
                 }
             }
@@ -729,7 +718,7 @@ impl<'a> Search<'a> {
                     >= beta - P.nmp_depth_mul() * depth - P.nmp_improving() * i32::from(improving)
                         + P.nmp_base()
                 && excluded_move.is_null()
-                && pos.non_pawn_material(us) != 0
+                && pos.has_officer(us)
                 && ply >= self.w.nmp_min_ply
                 && beta >= P.nmp_min_beta()
             {
@@ -827,8 +816,7 @@ impl<'a> Search<'a> {
 
                     trace!(self, "C {} {}", ply, trace_move(m));
 
-                    let gives_check = pos.gives_check(m);
-                    self.do_move(pos, m, gives_check, capture, ss);
+                    self.do_move(pos, m, capture, ss);
 
                     // Perform a preliminary qsearch to verify that the move holds
                     let mut value =
@@ -930,9 +918,9 @@ impl<'a> Search<'a> {
 
             let mut extension = 0;
             let capture = pos.capture_stage(m);
-            let moved_piece = pos.moved_piece(m);
+            let moved_piece = pos.moved_man(m);
             let gives_check = pos.gives_check(m);
-            let to = sf_to(m);
+            let to = m.to_sq();
             let toi = to.index();
 
             // Calculate new depth for this move
@@ -951,7 +939,7 @@ impl<'a> Search<'a> {
             }
 
             // Step 15. Pruning at shallow depths.
-            if !root_node && pos.non_pawn_material(us) != 0 && !is_loss(best_value) {
+            if !root_node && pos.has_officer(us) && !is_loss(best_value) {
                 // Skip quiet moves if movecount exceeds our threshold
                 if move_count
                     >= (P.mcp_base() + depth * depth) / (P.mcp_divisor() - i32::from(improving))
@@ -963,8 +951,8 @@ impl<'a> Search<'a> {
                 let mut lmr_depth = new_depth - r / 1024;
 
                 if capture || gives_check {
-                    let captured_piece = pos.piece_on(to);
-                    let (a, b, c, d) = capture_index(pos, m, pos.threats_by(ALL_PIECES));
+                    let captured_piece = pos.man_on(to);
+                    let (a, b, c, d) = capture_index(pos, m, pos.attacked(AttackedBy::Anything));
                     let capt_hist = self.w.capture_history[a][b][c][d].get();
 
                     // Futility pruning for captures
@@ -982,8 +970,7 @@ impl<'a> Search<'a> {
 
                     // SEE based pruning for captures and checks.
                     let margin = P.cap_see_depth() * depth + capt_hist * P.cap_see_hist() / 1024;
-                    if (alpha >= VALUE_DRAW
-                        || pos.non_pawn_material(us) != PIECE_VALUE[moved_piece])
+                    if (alpha >= VALUE_DRAW || !pos.is_only_officer(us, m.from_sq()))
                         && !pos.see_ge(m, -margin)
                     {
                         continue;
@@ -1001,7 +988,7 @@ impl<'a> Search<'a> {
                     }
 
                     history += P.quiet_hist_main()
-                        * self.w.main_history[us as usize][sf_raw(m)].get()
+                        * self.w.main_history[us as usize][m.index()].get()
                         / 32;
 
                     lmr_depth += history / lmr_divisor(depth);
@@ -1106,7 +1093,7 @@ impl<'a> Search<'a> {
             let node_count = if root_node { self.nodes() } else { 0 };
 
             // Step 17. Make the move
-            self.do_move(pos, m, gives_check, capture, ss);
+            self.do_move(pos, m, capture, ss);
 
             // Add extension to new depth
             new_depth += extension;
@@ -1155,12 +1142,12 @@ impl<'a> Search<'a> {
                 if capture {
                     let (a, b, c, d) = self.st[ss].capture_entry;
                     self.st[ss].stat_score = (P.stat_score_capture_value()
-                        * PIECE_VALUE[pos.captured_piece()]
+                        * PIECE_VALUE[pos.captured_man()]
                         + P.stat_score_capture_hist() * self.w.capture_history[a][b][c][d].get())
                         / 128;
                 } else {
                     self.st[ss].stat_score = (P.stat_score_main()
-                        * self.w.main_history[us as usize][sf_raw(m)].get()
+                        * self.w.main_history[us as usize][m.index()].get()
                         + P.stat_score_cont0() * cont_hist[0][moved_piece][toi].get()
                         + P.stat_score_cont1() * cont_hist[1][moved_piece][toi].get())
                         / 1024;
@@ -1399,7 +1386,7 @@ impl<'a> Search<'a> {
                 .min(P.fl_bonus_max())
                 * bonus_scale;
 
-            let prev_piece = pos.piece_on(prev_sq);
+            let prev_piece = pos.man_on(prev_sq);
             self.update_continuation_histories(
                 ss - 1,
                 prev_piece,
@@ -1407,10 +1394,10 @@ impl<'a> Search<'a> {
                 scaled_bonus * P.fl_cont() / 16384,
             );
 
-            self.w.main_history[(!us) as usize][sf_raw(prev_move)]
+            self.w.main_history[(!us) as usize][prev_move.index()]
                 .update(scaled_bonus * P.fl_main() / 32768);
 
-            if type_of(prev_piece) != PAWN && move_type(prev_move) != MoveType::Promotion {
+            if type_of(prev_piece) != PAWN && !prev_move.is_promotion() {
                 self.shared.pawn_entry(pos.pawn_key())[prev_piece][prev_sq.index()]
                     .update(scaled_bonus * P.fl_pawn() / 8192);
             }
@@ -1542,7 +1529,7 @@ impl<'a> Search<'a> {
         self.st[ss].tt_hit = tt_hit;
         let tt_legal;
         (tt_data.mv, tt_legal) = if tt_hit {
-            canonical_tt_move(pos, tt_data.mv)
+            (tt_data.mv, !tt_data.mv.is_null() && pos.legal(tt_data.mv))
         } else {
             (MOVE_NONE, false)
         };
@@ -1637,7 +1624,7 @@ impl<'a> Search<'a> {
         let cont = [self.st[ss - 1].continuation_history; 6];
 
         let prev_move = self.st[ss - 1].current_move;
-        let prev_sq = is_ok(prev_move).then(|| sf_to(prev_move));
+        let prev_sq = is_ok(prev_move).then(|| prev_move.to_sq());
 
         let mut mp = MovePicker::new(pos, tt_data.mv, tt_legal, DEPTH_QS, cont, ply);
 
@@ -1657,12 +1644,12 @@ impl<'a> Search<'a> {
             // Step 6. Pruning
             if !is_loss(best_value) {
                 // Futility pruning and moveCount pruning
-                if !gives_check && Some(sf_to(m)) != prev_sq && !is_loss(futility_base) {
+                if !gives_check && Some(m.to_sq()) != prev_sq && !is_loss(futility_base) {
                     if move_count > P.qs_move_count() {
                         continue;
                     }
 
-                    let futility_value = futility_base + PIECE_VALUE[pos.piece_on(sf_to(m))];
+                    let futility_value = futility_base + PIECE_VALUE[pos.man_on(m.to_sq())];
 
                     // If static eval + value of piece we are going to capture is
                     // much lower than alpha, we can prune this move.
@@ -1692,7 +1679,7 @@ impl<'a> Search<'a> {
             // Step 7. Make and search the move
             trace!(self, "Q {} {} {}", ply, trace_move(m), move_count);
 
-            self.do_move(pos, m, gives_check, capture, ss);
+            self.do_move(pos, m, capture, ss);
             let value = -self.qsearch::<PV_NODE>(pos, ss + 1, -beta, -alpha);
             Self::undo_move(pos, m);
 
@@ -1731,15 +1718,15 @@ impl<'a> Search<'a> {
 
             // Only check for stalemate under specific conditions
             let us = pos.side_to_move();
-            let pawns = pos.pieces(us, PAWN);
+            let pawns = pos.pawns(us);
             let pushes = if us == Color::White {
                 pawns.0 << 8
             } else {
                 pawns.0 >> 8
             };
             if pushes & !pos.occupied().0 == 0
-                && pos.non_pawn_material(us) == 0
-                && type_of(pos.captured_piece()) >= super::position::KNIGHT
+                && !pos.has_officer(us)
+                && type_of(pos.captured_man()) >= KNIGHT
                 && !pos.has_legal_move()
             {
                 best_value = VALUE_DRAW;
@@ -1783,7 +1770,7 @@ impl<'a> Search<'a> {
         depth: Depth,
         tt_move: Move,
     ) {
-        let threats = pos.threats_by(ALL_PIECES);
+        let threats = pos.attacked(AttackedBy::Anything);
 
         let mut bonus = (P.stats_bonus_depth() * depth - P.stats_bonus_offset())
             .min(P.stats_bonus_max())
@@ -1815,14 +1802,14 @@ impl<'a> Search<'a> {
         // Extra penalty for a quiet early move that was not a TT move in
         // previous ply when it gets refuted.
         if self.st[ss - 1].move_count == 1 + i32::from(self.st[ss - 1].tt_hit)
-            && pos.captured_piece() == NO_PIECE
+            && pos.captured_man() == NO_MAN
         {
             // The previous ply made a real move: below the root and after a
             // null move its move count is zero.
             if let Some(sq) = prev_sq {
                 self.update_continuation_histories(
                     ss - 1,
-                    pos.piece_on(sq),
+                    pos.man_on(sq),
                     sq.index(),
                     -malus * P.stats_prev_malus() / 1024,
                 );
@@ -1878,7 +1865,7 @@ impl<'a> Search<'a> {
 
     fn update_quiet_histories(&mut self, pos: &Position, ss: usize, m: Move, bonus: i32) {
         let us = pos.side_to_move();
-        let raw = sf_raw(m);
+        let raw = m.index();
         self.w.main_history[us as usize][raw].update(bonus);
 
         let ply = self.st[ss].ply;
@@ -1887,8 +1874,8 @@ impl<'a> Search<'a> {
                 .update(bonus * P.quiet_low_ply() / 1024);
         }
 
-        let pc = pos.moved_piece(m);
-        let to = sf_to(m).index();
+        let pc = pos.moved_man(m);
+        let to = m.to_sq().index();
         self.update_continuation_histories(ss, pc, to, bonus * P.quiet_cont() / 1024);
 
         self.shared.pawn_entry(pos.pawn_key())[pc][to].update(
@@ -1910,26 +1897,12 @@ pub(super) fn count_scaled_bonus(bonus: i32, n: i64) -> i32 {
     to_int((i64::from(bonus) * n).div_euclid(i64::from(P.stats_bonus_count_div())))
 }
 
-/// The transposition move as this position's own move when it is legal
-/// here, and whether it is; a move of another position that is not stays
-/// as read.
-#[inline(always)]
-fn canonical_tt_move(pos: &Position, m: Move) -> (Move, bool) {
-    if m.is_null() {
-        (m, false)
-    } else {
-        pos.tt_move(m).map_or((m, false), |legal| (legal, true))
-    }
-}
-
 /// Stockfish's scaling of the network's output, applied to Rarog's
 /// evaluation: grown with the material on the board, damped as the
 /// fifty-move counter rises, kept out of the tablebase range.
 pub fn scale_evaluation(nnue: Value, pos: &Position) -> Value {
     let mut v = nnue;
-    let material = P.eval_material_pawn() * pos.pawn_count()
-        + pos.non_pawn_material(Color::White)
-        + pos.non_pawn_material(Color::Black);
+    let material = P.eval_material_pawn() * pos.pawn_count() + pos.non_pawn_material();
     v += to_int(i64::from(material) * i64::from(v) / i64::from(P.eval_material_div()));
     v -= v * pos.rule50_count() / P.eval_rule50_div();
     v.clamp(VALUE_TB_LOSS_IN_MAX_PLY + 1, VALUE_TB_WIN_IN_MAX_PLY - 1)

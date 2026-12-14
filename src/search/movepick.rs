@@ -9,27 +9,56 @@
 //! list of evasions; in quiescence the captures only (or the evasions); in
 //! ProbCut the captures whose exchange clears a threshold.
 //!
-//! The sort is a stable insertion sort of the part above its limit; the rest
-//! keeps a permutation of the generation order, so the generator's order is
-//! part of the picker's contract.
+//! Equal scores keep the order of generation, and the quiets below the sort's
+//! limit keep a permutation of it, so the generator's order is part of the
+//! picker's contract.
 
-use crate::board::{Bitboard, FixedList, Move, MoveList};
+use crate::board::{AttackedBy, Bitboard, FixedList, Move, MoveList};
 
 use super::history::{
     ButterflyHistory, CapturePieceToHistory, LOW_PLY_HISTORY_SIZE, LowPlyHistory, PieceToHistory,
     SharedHistories,
 };
 use super::params::P;
-use super::position::{
-    ALL_PIECES, BISHOP, KING, KNIGHT, PAWN, Position, QUEEN, ROOK, sf_raw, sf_to, type_of,
-};
+use super::position::{BISHOP, KING, KNIGHT, Position, QUEEN, ROOK, type_of};
+use super::tt::prefetch;
 use super::types::{Depth, MAX_MOVES, PIECE_VALUE};
 
-/// A generated move and its ordering score.
-#[derive(Copy, Clone, Debug, Default)]
-pub struct ExtMove {
-    pub mv: Move,
-    pub value: i32,
+/// A generated move and its ordering score, in one word: the score in the
+/// high half; below it how early the move was generated, so that the words of
+/// one list all differ and compare as the list is ordered, best first and
+/// equal scores as generated; and the move in the lowest 16 bits.
+#[derive(Copy, Clone, Debug)]
+#[repr(transparent)]
+pub struct ScoredMove(i64);
+
+impl ScoredMove {
+    #[inline(always)]
+    pub fn new(mv: Move, score: i32, index: u16) -> Self {
+        Self(Self::threshold(score) | i64::from(!index) << 16 | i64::from(mv.0))
+    }
+
+    /// The word below which every move scores less than `score`, and from
+    /// which on none does.
+    #[inline(always)]
+    const fn threshold(score: i32) -> i64 {
+        (score as i64) << 32
+    }
+
+    #[inline(always)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the move is the low 16 bits"
+    )]
+    pub const fn mv(self) -> Move {
+        Move(self.0 as u16)
+    }
+
+    #[inline(always)]
+    pub const fn score(self) -> i32 {
+        (self.0 >> 32) as i32
+    }
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -66,12 +95,12 @@ pub struct PickerTables<'a> {
 /// threatened][captured type]`, read in the position before the move.
 #[inline(always)]
 pub fn capture_index(pos: &Position, m: Move, threats: Bitboard) -> (usize, usize, usize, usize) {
-    let to = sf_to(m);
+    let to = m.to_sq();
     (
-        pos.moved_piece(m),
+        pos.moved_man(m),
         to.index(),
         usize::from(threats.contains(to)),
-        type_of(pos.piece_on(to)),
+        type_of(pos.man_on(to)),
     )
 }
 
@@ -91,76 +120,67 @@ pub struct MovePicker<'h> {
     continuation_history: [&'h PieceToHistory; 6],
     /// The generated moves; nothing is written before generation, so a
     /// picker costs no clearing of its buffer.
-    moves: FixedList<ExtMove, MAX_MOVES>,
-}
-
-/// Indexed access to a run of scored moves: a slice, or a window of the
-/// picker's buffer.
-trait Slots {
-    fn get(&self, i: usize) -> ExtMove;
-    fn set(&mut self, i: usize, e: ExtMove);
-}
-
-#[cfg(test)]
-impl Slots for [ExtMove] {
-    #[inline(always)]
-    fn get(&self, i: usize) -> ExtMove {
-        self[i]
-    }
-
-    #[inline(always)]
-    fn set(&mut self, i: usize, e: ExtMove) {
-        self[i] = e;
-    }
-}
-
-/// The picker's moves from `start` on.
-struct Window<'a> {
-    moves: &'a mut FixedList<ExtMove, MAX_MOVES>,
-    start: usize,
-}
-
-impl Slots for Window<'_> {
-    #[inline(always)]
-    fn get(&self, i: usize) -> ExtMove {
-        self.moves.as_slice()[self.start + i]
-    }
-
-    #[inline(always)]
-    fn set(&mut self, i: usize, e: ExtMove) {
-        self.moves.set(self.start + i, e);
-    }
+    moves: FixedList<ScoredMove, MAX_MOVES>,
 }
 
 /// Sorts the moves of at least `limit` to the front, best first, equal
-/// values in the order met; the others keep a permutation of their order.
-#[cfg(test)]
-pub fn partial_insertion_sort(moves: &mut [ExtMove], limit: i32) {
-    let len = moves.len();
-    sort_slots(moves, len, limit);
+/// scores in the order generated; the others keep a permutation of their
+/// order.
+#[inline(always)]
+fn partial_sort(moves: &mut [ScoredMove], limit: i32) {
+    let mut end = moves.len();
+    if limit != i32::MIN {
+        // Each move that stays in front changes places with the first one
+        // that does not.
+        let limit = ScoredMove::threshold(limit);
+        end = 0;
+        for p in 0..moves.len() {
+            let mv = moves[p];
+            if mv.0 >= limit {
+                moves[p] = moves[end];
+                moves[end] = mv;
+                end += 1;
+            }
+        }
+    }
+    sort(&mut moves[..end]);
 }
 
-/// Sorts the first `len` moves of `moves` with at least `limit` to the
-/// front, best first, equal values in the order met; the others keep a
-/// permutation of their order.
+/// Sorts moves of one generation, best first.
 #[inline(always)]
-fn sort_slots<S: Slots + ?Sized>(moves: &mut S, len: usize, limit: i32) {
-    if len <= 1 {
+fn sort(moves: &mut [ScoredMove]) {
+    const FEW: usize = 6;
+    const MANY: usize = 64;
+    let n = moves.len();
+    if n > FEW && n <= MANY {
+        // Each move's place is the number of better ones, counted four at a
+        // time. An insertion sort does less work and loses more to branches
+        // no predictor learns.
+        let mut words = [i64::MIN; MANY];
+        for (word, mv) in words.iter_mut().zip(&*moves) {
+            *word = mv.0;
+        }
+        let (fours, _) = words[..n.next_multiple_of(4)].as_chunks::<4>();
+        for &word in &words[..n] {
+            let mut better = [0; 4];
+            for four in fours {
+                for (count, &other) in better.iter_mut().zip(four) {
+                    *count += i64::from(other > word);
+                }
+            }
+            moves[crate::infra::index(better.iter().sum::<i64>().cast_unsigned())] =
+                ScoredMove(word);
+        }
         return;
     }
-    let mut sorted_end = 0;
-    for p in 0..len {
-        let tmp = moves.get(p);
-        if tmp.value >= limit {
-            moves.set(p, moves.get(sorted_end));
-            let mut q = sorted_end;
-            sorted_end += 1;
-            while q != 0 && moves.get(q - 1).value < tmp.value {
-                moves.set(q, moves.get(q - 1));
-                q -= 1;
-            }
-            moves.set(q, tmp);
+    for p in 1..n {
+        let mv = moves[p];
+        let mut q = p;
+        while q != 0 && moves[q - 1].0 < mv.0 {
+            moves[q] = moves[q - 1];
+            q -= 1;
         }
+        moves[q] = mv;
     }
 }
 
@@ -243,14 +263,24 @@ impl<'h> MovePicker<'h> {
 
         let mut threat_by_lesser = [Bitboard::EMPTY; KING + 1];
         if kind == GenType::Quiets {
-            threat_by_lesser[PAWN] = Bitboard::EMPTY;
-            threat_by_lesser[KNIGHT] = pos.threats_by(PAWN);
+            threat_by_lesser[KNIGHT] = pos.attacked(AttackedBy::Pawns);
             threat_by_lesser[BISHOP] = threat_by_lesser[KNIGHT];
-            threat_by_lesser[ROOK] =
-                pos.threats_by(KNIGHT) | pos.threats_by(BISHOP) | threat_by_lesser[KNIGHT];
-            threat_by_lesser[QUEEN] = pos.threats_by(ROOK) | threat_by_lesser[ROOK];
-            threat_by_lesser[KING] = Bitboard::EMPTY;
+            threat_by_lesser[ROOK] = pos.attacked(AttackedBy::MinorsOrLess);
+            threat_by_lesser[QUEEN] = pos.attacked(AttackedBy::RooksOrLess);
         }
+
+        let pawn_hist = if kind == GenType::Quiets {
+            let pawn_hist = t.shared.pawn_entry(pos.pawn_key());
+            // The table is far larger than the cache, and our men's rows are
+            // sure to be read: they load while the moves are generated.
+            for row in &pawn_hist[us as usize * 8 + 1..][..KING] {
+                prefetch(&row[0]);
+                prefetch(&row[32]);
+            }
+            Some(pawn_hist)
+        } else {
+            None
+        };
 
         let mut ml = MoveList::new();
         match kind {
@@ -260,17 +290,13 @@ impl<'h> MovePicker<'h> {
         }
 
         let threats = if kind == GenType::Captures && !ml.is_empty() {
-            pos.threats_by(ALL_PIECES)
+            pos.attacked(AttackedBy::Anything)
         } else {
             Bitboard::EMPTY
         };
 
+        let check_squares = (kind == GenType::Quiets).then(|| pos.board().check_squares());
         let main_hist = &t.main_history[us as usize];
-        let pawn_hist = if kind == GenType::Quiets {
-            Some(t.shared.pawn_entry(pos.pawn_key()))
-        } else {
-            None
-        };
         let ch = &self.continuation_history;
         let ply = crate::infra::to_usize(self.ply);
         let lph = if kind == GenType::Quiets && ply < LOW_PLY_HISTORY_SIZE {
@@ -280,12 +306,13 @@ impl<'h> MovePicker<'h> {
         };
 
         self.moves.truncate(self.cur);
-        for &m in ml.iter() {
+        let mut index = 0;
+        self.moves.extend_from(ml.as_slice(), |m| {
             let from = m.from_sq();
-            let to = sf_to(m);
-            let pc = pos.moved_piece(m);
+            let to = m.to_sq();
+            let pc = pos.moved_man(m);
             let pt = type_of(pc);
-            let captured_piece = pos.piece_on(to);
+            let captured_piece = pos.man_on(to);
 
             let value = match kind {
                 GenType::Captures => {
@@ -294,7 +321,7 @@ impl<'h> MovePicker<'h> {
                         + P.mp_capture_mvv() * PIECE_VALUE[captured_piece]
                 }
                 GenType::Quiets => {
-                    let raw = sf_raw(m);
+                    let raw = m.index();
                     let toi = to.index();
                     let mut value = P.mp_main_hist() * main_hist[raw].get();
                     if let Some(pawn_hist) = pawn_hist {
@@ -315,7 +342,9 @@ impl<'h> MovePicker<'h> {
                         value += P.mp_low_ply() * lph[raw].get() / (1 + self.ply);
                     }
 
-                    if pos.check_squares(pt).contains(to) && pos.see_ge(m, P.mp_check_see()) {
+                    if check_squares.is_some_and(|from| from[pt].get().contains(to))
+                        && pos.see_ge(m, P.mp_check_see())
+                    {
                         value += P.mp_check_bonus();
                     }
                     value
@@ -324,12 +353,13 @@ impl<'h> MovePicker<'h> {
                     if pos.capture_stage(m) {
                         PIECE_VALUE[captured_piece] + (1 << 28)
                     } else {
-                        main_hist[sf_raw(m)].get() + ch[0][pc][to.index()].get()
+                        main_hist[m.index()].get() + ch[0][pc][to.index()].get()
                     }
                 }
             };
-            self.moves.push(ExtMove { mv: m, value });
-        }
+            index += 1;
+            ScoredMove::new(m, value, index)
+        });
         self.moves.len()
     }
 
@@ -338,8 +368,8 @@ impl<'h> MovePicker<'h> {
     #[inline(always)]
     fn select(&mut self, mut filter: impl FnMut(&mut Self) -> bool) -> Move {
         while self.cur < self.end_cur {
-            if self.moves.as_slice()[self.cur].mv != self.tt_move && filter(self) {
-                let m = self.moves.as_slice()[self.cur].mv;
+            if self.moves.as_slice()[self.cur].mv() != self.tt_move && filter(self) {
+                let m = self.moves.as_slice()[self.cur].mv();
                 self.cur += 1;
                 return m;
             }
@@ -371,7 +401,7 @@ impl<'h> MovePicker<'h> {
                 Stage::GoodCapture => {
                     let m = self.select(|mp| {
                         let e = mp.moves.as_slice()[mp.cur];
-                        if pos.see_ge(e.mv, -e.value / P.mp_good_capture_see_div()) {
+                        if pos.see_ge(e.mv(), -e.score() / P.mp_good_capture_see_div()) {
                             return true;
                         }
                         mp.moves.set(mp.end_bad_moves, e);
@@ -394,7 +424,7 @@ impl<'h> MovePicker<'h> {
                 Stage::GoodQuiet => {
                     let m = self.select(|mp| {
                         let e = mp.moves.as_slice()[mp.cur];
-                        if e.value > good_quiet_threshold {
+                        if e.score() > good_quiet_threshold {
                             return true;
                         }
                         mp.moves.set(mp.end_bad_moves, e);
@@ -411,20 +441,19 @@ impl<'h> MovePicker<'h> {
                 }
                 Stage::ProbCut => {
                     let threshold = self.threshold;
-                    return self.select(|mp| pos.see_ge(mp.moves.as_slice()[mp.cur].mv, threshold));
+                    return self
+                        .select(|mp| pos.see_ge(mp.moves.as_slice()[mp.cur].mv(), threshold));
                 }
             }
         }
     }
 
-    /// Sorts `[cur, end_cur)` by [`sort_slots`].
+    /// Sorts `[cur, end_cur)` by [`partial_sort`].
     fn sort_from_cur(&mut self, limit: i32) {
-        let len = self.end_cur - self.cur;
-        let mut window = Window {
-            moves: &mut self.moves,
-            start: self.cur,
-        };
-        sort_slots(&mut window, len, limit);
+        partial_sort(
+            &mut self.moves.as_mut_slice()[self.cur..self.end_cur],
+            limit,
+        );
     }
 
     /// Points the picker at the moves set aside: bad captures, then bad

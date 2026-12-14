@@ -14,7 +14,7 @@ use super::history::{
 };
 pub use super::manager::SearchManager;
 use super::params::P;
-use super::position::NO_PIECE;
+use super::position::NO_MAN;
 use super::threads::Counter;
 use super::timeman::LimitsType;
 use super::types::{Depth, MAX_MOVES, MAX_PLY, VALUE_INFINITE, VALUE_NONE, Value};
@@ -114,7 +114,7 @@ impl<'a> Stack<'a> {
         Self {
             pv_set: false,
             continuation_history: sentinel,
-            continuation_correction_history: (NO_PIECE, 0),
+            continuation_correction_history: (NO_MAN, 0),
             capture_entry: (0, 0, 0, 0),
             ply: 0,
             current_move: Move::NULL,

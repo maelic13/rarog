@@ -1,6 +1,6 @@
 //! Evaluator behaviour visible through the public API: perspective, rule-50 damping, passers, drawish endgames, terminal results.
 
-use rarog::board::{Board, Color, GameResult, PRODUCTION_SEE_VALUES, Piece};
+use rarog::board::{Board, Color, GameResult};
 use rarog::eval::Evaluator;
 use rarog::score::MATE_SCORE;
 
@@ -10,7 +10,7 @@ fn evaluator_scores_material_from_side_to_move_perspective() {
     let white_to_move = Board::from_fen("4k3/8/8/8/8/8/8/Q3K3 w - - 0 1").expect("valid FEN");
     let black_to_move = Board::from_fen("4k3/8/8/8/8/8/8/Q3K3 b - - 0 1").expect("valid FEN");
 
-    let queen = PRODUCTION_SEE_VALUES.as_array()[Piece::Queen as usize];
+    let queen = 900;
     assert!(evaluator.evaluate(&white_to_move) > queen - 100);
     assert!(evaluator.evaluate(&black_to_move) < -queen + 100);
 }

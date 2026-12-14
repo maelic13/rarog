@@ -13,7 +13,6 @@
 //! candidates. A `tests/wac.rs` floor test guards against gross tactical
 //! breakage in CI at a shallow depth.
 
-use crate::board::moves::{CASTLE_KINGSIDE, CASTLE_QUEENSIDE, PROMO_KNIGHT};
 use crate::board::{Board, Move, Piece, Square};
 
 pub(crate) const DEFAULT_WAC_DEPTH: u16 = 10;
@@ -72,44 +71,27 @@ pub fn move_matches_any(board: &Board, mv: Move, best_moves: &[String]) -> bool 
 /// `mv` comes from the search, so only faithful matching matters here.
 fn san_matches(board: &Board, mv: Move, san: &str) -> bool {
     let san = san.trim_end_matches(['+', '#']);
-    let flags = mv.flags();
 
     if let Some(king_side) = match san {
         "O-O" | "0-0" => Some(true),
         "O-O-O" | "0-0-0" => Some(false),
         _ => None,
     } {
-        return if king_side {
-            flags == CASTLE_KINGSIDE
-        } else {
-            flags == CASTLE_QUEENSIDE
-        };
+        return mv.is_castling() && king_side == (mv.to_sq() > mv.from_sq());
     }
 
     let (san, promo) = match san.split_once('=') {
         Some((base, promo)) => (base, promo.chars().next()),
         None => (san, None),
     };
-    match promo {
-        Some(promo_char) => {
-            if flags < PROMO_KNIGHT {
-                return false;
-            }
-            let promoted = match (flags - PROMO_KNIGHT) % 4 {
-                0 => 'N',
-                1 => 'B',
-                2 => 'R',
-                _ => 'Q',
-            };
-            if promoted != promo_char.to_ascii_uppercase() {
-                return false;
-            }
-        }
-        None => {
-            if flags >= PROMO_KNIGHT {
-                return false;
-            }
-        }
+    let promoted = mv.promotion().map(|piece| match piece {
+        Piece::Knight => 'N',
+        Piece::Bishop => 'B',
+        Piece::Rook => 'R',
+        _ => 'Q',
+    });
+    if promoted != promo.map(|c| c.to_ascii_uppercase()) {
+        return false;
     }
 
     let mut chars: Vec<char> = san.chars().collect();
@@ -134,7 +116,7 @@ fn san_matches(board: &Board, mv: Move, san: &str) -> bool {
     }
 
     let dest: String = chars[chars.len() - 2..].iter().collect();
-    if square_name(mv.to_sq()) != dest {
+    if square_name(mv.landing_sq()) != dest {
         return false;
     }
 

@@ -181,7 +181,7 @@ impl ClassicalEvaluator {
         // The board keeps the compiled-in weights' sum; weights that can
         // change are summed over every man.
         #[cfg(not(any(feature = "tune", feature = "texel", test)))]
-        let psq = board.psq_sum().0;
+        let psq = board.psq_sum().score();
         #[cfg(any(feature = "tune", feature = "texel", test))]
         let psq = psq_score(board, &self.psq);
         let mut score = at_scale(p, family::MATERIAL, psq)
@@ -197,10 +197,8 @@ impl ClassicalEvaluator {
             pawn_entry.score[Color::White as usize] - pawn_entry.score[Color::Black as usize],
         );
 
-        let npm =
-            non_pawn_material(board, p, Color::White) + non_pawn_material(board, p, Color::Black);
         let lazy = (score.mg + score.eg) / 2;
-        if lazy.abs() > lazy_threshold.saturating_add(npm / p.lazy_material_div[0]) {
+        if lazy.abs() > lazy_threshold.saturating_add(material.non_pawn / p.lazy_material_div[0]) {
             return ClassicalValue {
                 value: from_side_to_move(board, lazy),
                 path: EvalPath::Lazy,
@@ -216,7 +214,7 @@ impl ClassicalEvaluator {
         score += at_scale(
             p,
             family::INITIATIVE,
-            initiative(board, p, pawn_entry, score),
+            initiative(board, p, pawn_entry, &material, score),
         );
 
         let sf = scale_factor(board, p, &material, score.eg);
@@ -281,17 +279,15 @@ fn psq_score(board: &Board, psq: &PsqTables) -> Score {
     score
 }
 
-/// A side's knights, bishops, rooks and queens at their middlegame values.
-fn non_pawn_material(board: &Board, p: &ClassicalParams, color: Color) -> i32 {
-    [Piece::Knight, Piece::Bishop, Piece::Rook, Piece::Queen]
-        .into_iter()
-        .map(|piece| count(board, color, piece) * p.piece_value_mg[piece as usize])
-        .sum()
-}
-
 /// The initiative: a correction toward the side ahead, from how complex the
 /// position is, which never changes the sign of either half.
-fn initiative(board: &Board, p: &ClassicalParams, pawn_entry: &PawnEntry, score: Score) -> Score {
+fn initiative(
+    board: &Board,
+    p: &ClassicalParams,
+    pawn_entry: &PawnEntry,
+    material: &MaterialEntry,
+    score: Score,
+) -> Score {
     let white_king = board.king_sq(Color::White);
     let black_king = board.king_sq(Color::Black);
     let outflanking = file_distance(white_king, black_king) - rank_distance(white_king, black_king);
@@ -300,8 +296,7 @@ fn initiative(board: &Board, p: &ClassicalParams, pawn_entry: &PawnEntry, score:
     let both_flanks = (pawns & QUEEN_SIDE).any() && (pawns & KING_SIDE).any();
     let passed = pawn_entry.passed_count();
     let almost_unwinnable = passed == 0 && outflanking < 0 && !both_flanks;
-    let npm_none =
-        non_pawn_material(board, p, Color::White) + non_pawn_material(board, p, Color::Black) == 0;
+    let npm_none = material.non_pawn == 0;
 
     let c = &p.complexity;
     let complexity = c[0] * passed
@@ -328,9 +323,7 @@ fn scale_factor(board: &Board, p: &ClassicalParams, material: &MaterialEntry, eg
     let mut sf = material.scale_factor(board, p, strong);
     if sf == SCALE_NORMAL {
         let opposite_bishops = opposite_bishops(board);
-        let npm =
-            non_pawn_material(board, p, Color::White) + non_pawn_material(board, p, Color::Black);
-        if opposite_bishops && npm == 2 * p.piece_value_mg[Piece::Bishop as usize] {
+        if opposite_bishops && material.non_pawn == 2 * p.piece_value_mg[Piece::Bishop as usize] {
             sf = p.opposite_bishops_scale[0];
         } else {
             let per_pawn = p.scale_per_pawn[usize::from(!opposite_bishops)];
@@ -370,6 +363,12 @@ impl Score {
             mg: weight[0],
             eg: weight[1],
         }
+    }
+}
+
+impl From<(i32, i32)> for Score {
+    fn from((mg, eg): (i32, i32)) -> Self {
+        Self::new(mg, eg)
     }
 }
 
@@ -423,30 +422,50 @@ impl Div<i32> for Score {
 /// The material and piece-square sum of the compiled-in weights, from White,
 /// which the board keeps as men are placed, lifted and moved: a move changes
 /// two to four of its terms, and the evaluation reads it at every call.
+///
+/// Both halves in one word, the endgame's in the high 32 bits, so one
+/// addition adds both: the middlegame half borrows from the high one when it
+/// is negative, which [`PsqSum::score`] gives back.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct PsqSum(Score);
+pub(crate) struct PsqSum(i64);
 
 impl PsqSum {
     /// No men.
-    pub(crate) const ZERO: Self = Self(Score::ZERO);
+    pub(crate) const ZERO: Self = Self(0);
 
-    /// A man placed on `sq`.
-    #[inline(always)]
-    pub(crate) fn add(&mut self, color: Color, piece: Piece, sq: Square) {
-        self.0 += params::MAN_VALUES[color as usize][piece as usize][sq.index()];
+    pub(super) const fn new(score: Score) -> Self {
+        Self(((score.eg as i64) << 32) + score.mg as i64)
     }
 
-    /// A man lifted from `sq`.
+    /// The two halves.
+    #[cfg(any(not(any(feature = "tune", feature = "texel")), test))]
     #[inline(always)]
-    pub(crate) fn remove(&mut self, color: Color, piece: Piece, sq: Square) {
-        self.0 -= params::MAN_VALUES[color as usize][piece as usize][sq.index()];
+    pub(super) fn score(self) -> Score {
+        crate::infra::split_i64(self.0).into()
     }
 
-    /// A man moved from `from` to the empty `to`.
+    /// The man of this code placed on `sq`.
     #[inline(always)]
-    pub(crate) fn relocate(&mut self, color: Color, piece: Piece, from: Square, to: Square) {
-        let men = &params::MAN_VALUES[color as usize][piece as usize];
-        self.0 += men[to.index()] - men[from.index()];
+    pub(crate) fn add(&mut self, code: usize, sq: Square) {
+        self.0 += params::MAN_VALUES[code & 15][sq.index()].0;
+    }
+
+    /// The man of this code lifted from `sq`.
+    #[inline(always)]
+    pub(crate) fn remove(&mut self, code: usize, sq: Square) {
+        self.0 -= params::MAN_VALUES[code & 15][sq.index()].0;
+    }
+
+    /// The sum after `moving` goes from `from` to `to`, taking `taken`
+    /// there; an empty square's code counts nothing.
+    #[inline(always)]
+    pub(crate) fn after(self, moving: usize, taken: usize, from: Square, to: Square) -> Self {
+        let men = &params::MAN_VALUES[moving & 15];
+        Self(
+            self.0 + men[to.index()].0
+                - men[from.index()].0
+                - params::MAN_VALUES[taken & 15][to.index()].0,
+        )
     }
 }
 
@@ -627,7 +646,7 @@ fn frontmost(color: Color, bb: Bitboard) -> Square {
 
 /// Both colours' men of a kind.
 fn pieces_of(board: &Board, piece: Piece) -> Bitboard {
-    board.pieces(Color::White, piece) | board.pieces(Color::Black, piece)
+    board.pieces_of(piece)
 }
 
 fn count(board: &Board, color: Color, piece: Piece) -> i32 {
@@ -678,7 +697,7 @@ mod tests {
     /// after each unmake; the number of positions checked.
     fn walk(board: &mut Board, tables: &PsqTables, depth: u32) -> u64 {
         assert_eq!(
-            board.psq_sum().0,
+            board.psq_sum().score(),
             psq_score(board, tables),
             "{}",
             board.to_fen()
@@ -692,7 +711,11 @@ mod tests {
             board.make_move(mv);
             positions += walk(board, tables, depth - 1);
             board.unmake_move(mv);
-            assert_eq!(board.psq_sum().0, psq_score(board, tables), "after {mv}");
+            assert_eq!(
+                board.psq_sum().score(),
+                psq_score(board, tables),
+                "after {mv}"
+            );
         }
         positions
     }
