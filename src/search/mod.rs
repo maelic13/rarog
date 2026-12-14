@@ -1,9 +1,8 @@
 //! The search. The engine's shell talks to it through [`Searcher`], the
 //! options in [`options`] and the reports in [`interface`].
 //!
-//! Where it comes from is said in README's acknowledgements. Its arithmetic
-//! is kept to the bit, so a change here that is not meant to change the tree
-//! must not.
+//! The arithmetic is kept to the bit: a change here that is not meant to
+//! change the tree must not.
 
 pub(crate) mod driver;
 // The tests read some items that the search does not (sizes, the kinds of

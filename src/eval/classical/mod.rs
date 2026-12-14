@@ -1,7 +1,6 @@
 //! The classical evaluation.
 //!
-//! Where its form and start weights come from is said in README's
-//! acknowledgements. At those weights it gives its reference's values, which
+//! At its start weights it gives its reference's values, which
 //! `tests/classical_parity.rs` holds.
 //!
 //! [`ClassicalEvaluator::value`] returns the value in evaluation units (a
