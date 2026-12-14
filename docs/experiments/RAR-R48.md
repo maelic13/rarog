@@ -85,7 +85,9 @@ which is what a read that misses the cache looks like. 52 ms past the maximum is
 whole of a 60 ms clock, and 58 ms is where the same walk lost RAR-S94's game. What it guards is
 the displayed line alone. Under a clock the walk now starts only with ten times `Move Overhead`
 left (`WALK_RESERVE` in `src/search/tb.rs`, RAR-S97's value); `bench 13` is exact, so by
-gating case 1 no strength match is owed. The old clock's other rule, the optimum as the limit
+gating case 1 no strength match is owed (`2b6492a`). Read 3 run again on it: at 60 ms at least
+55.7 ms are left, where 22.5 were, and the most any answer ran past its maximum is 20.4 ms. By
+then more of the tables were in the cache, so only the 60 ms figure is the guard's alone. The old clock's other rule, the optimum as the limit
 at a root ranked by DTZ, is not put back: nothing here asks for it, and RAR-S148 reads it.
 
 **4. Four threads beside the tables.** 144 searches, 10,930 lines, every one legal to its end;
