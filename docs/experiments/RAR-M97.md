@@ -73,6 +73,32 @@ lowest, and the arm with the reserve beside it says what is the host's.
 **What it can see:** D to about ±0.2; and a forfeit rate of 1.3% a game, the old defect's,
 with near certainty in either leg. None in 2,000 games bounds it under 0.15%.
 
+### First attempt at `threads`: void, 2026-12-14
+
+Started 12:04, stopped by the maintainer at 12:43 after 217 games. Another session on the
+host compiled and ran test suites meanwhile (12:13, 12:15 and, almost without a break,
+from 12:24:50), by its own log of commands.
+
+| Stretch, by the games' end | Games | 1 thread, M nodes/s | 4 threads | Longest wait beyond the engine's own clock | Time losses |
+|---|---:|---:|---:|---:|---:|
+| 12:04 to 12:13 | 47 | 2.78 | 11.41 | 1.2 ms | 0 |
+| 12:13 to 12:16:30 | 20 | 2.48 | 9.57 | 57 ms | 0 |
+| 12:16:30 to 12:24:50 | 47 | 2.80 | 11.23 | 3.7 ms | 0 |
+| 12:24:50 to the end | 103 | 1.44 | 5.56 | 480 ms | 6 |
+
+All six time losses, two by one thread and four by four, fall in the last stretch, where
+the engines had half their speed. They are the host's and say nothing on the reserve. Rule 2
+names installs, updates and scans and not a compile, so this is a judgment, made on the
+speeds and the other session's log and not on the score, which the progress lines had
+shown. The leg starts again from its first game at the same seed, and this is the one
+replay rule 2 allows.
+
+*Added before the replay:* the ratio of rule 1 does not see such a load (it read 3.9 in the
+last stretch), so a fifth of `threads` in which one thread searches under 2.4 million nodes
+a second, 85% of the clean stretches, is a loaded one and the leg is not read.
+
+The games are kept in `local/tools/results/rar-m97-threads-void-20261214/`.
+
 ## PRE-REGISTERED PREDICTION (frozen 2026-12-14)
 
 - No time loss at four threads: 0.85. No move past its clock: 0.8.
