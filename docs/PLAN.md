@@ -438,7 +438,7 @@ left the register; E.15.8, the board rebuilt, was added to it on
 | E.16.3 | RESEARCH | V | Threads: RAR-M83's four-thread read with its placement rule, `go depth` at four threads on bench position 15 (D.19), the PGO profile's coverage, large pages. Held here from E.16.1: the 30 ms reserve at several threads, which no one-thread match reads |
 | E.16.4 | RESEARCH | V | Tablebases: the activation read's tool rewritten and the read run, D.9.3's explosion read again, D.9's triggers. Held here from E.16.1: the tablebase box, which no match without tables reads |
 | E.16.5 | RESEARCH | V | Reporting: the WDL fit and the score's calibration refitted on the port's own games; `hashfull` and the info lines |
-| E.16.6 | RESEARCH | R2 | The decided-ending stall (RAR-R43's 788 endings) read on the port; whether `bench 13` keeps position 15 for the fingerprint and the PGO profile |
+| E.16.6 | RESEARCH | R2 | Read 2026-12-14 out of its order, zero games (RAR-R45): no stall, none of 788 endings unfinished. **Waits for the maintainer's answer** on the bench: a limit of 1 million nodes a position, recommended, which leaves the fingerprint; position 15 stays |
 | E.16.7 | RESEARCH | R2 | The port's node beside Stockfish 16 HCE's and the oracle's (RAR-P77's read on the port) and RAR-M92's price re-read; it owns the node-cost term E.7 owned |
 | E.17.1 | RESEARCH | R2 | E.17 added 2026-12-12 (maintainer decision: one fit of the evaluation-coupled margins after E.15, before the evaluation's steps). This leaf: the surface, the conversion fixed as its gauge, and the zero-game sweep; PROCESS's margin block restated on it |
 | E.17.2 | RESEARCH | V | The maintainer's one rule-7c run, on their go, and its gate against the seeds; a planning prior from RAR-S73, RAR-S128 and BAS-S23 |
@@ -2166,6 +2166,12 @@ E.16.2 (done 2026-12-14); no number changed.
       a bench position is wanted (RAR-R43). *Stop rule:* no stall and no
       runaway closes it with the read recorded; a stall on the port is
       carded here before E.17.
+      *Read 2026-12-14* (RAR-R45): none of the 788 endings unfinished at
+      depth 22, so the stall was the compact kernel's. `bench 13` has no
+      runaway; its dearest position is 15, 15.1% of the nodes, 2.7% at
+      depth 19, where position 9 takes 26.7%. Recommended: position 15
+      stays, and a limit of 1 million nodes a bench position, which leaves
+      today's fingerprint. The maintainer's answer closes the leaf.
     - **E.16.7 The node beside Stockfish 16 HCE's and the oracle's — `R2`, then `I2`/`V`.**
       E.7's surviving question, and the node-cost term outside the phase's
       old sum: the evaluation port's node in the compact kernel cost 1.25
