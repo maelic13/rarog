@@ -38,9 +38,10 @@ line below applies; when unsure, read it.
   nothing in Rarog is called another engine's (maintainer decision
   2026-12-13), and no other engine is named in the code at all: not in
   `src/`, `tests/`, `benches/` or `xtask/`, comments and fixtures included
-  (maintainer decision 2026-12-14). Where code and ideas come from is said,
-  with the licence, in README's *Acknowledgements*; where a test's expected
-  values come from, in the tool that made them or the ledger. Vendored code
+  (maintainer decision 2026-12-14). README's *Acknowledgements* holds the
+  credit, in the maintainer's words; PLAN and the ledger say what came from
+  where, and the tool that made a test's expected values, or the ledger,
+  where those come from. Vendored code
   and the tools that run another engine keep its name.
 
 ## Verification
