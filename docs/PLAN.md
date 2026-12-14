@@ -435,7 +435,7 @@ left the register; E.15.8, the board rebuilt, was added to it on
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E.17.1 | RESEARCH | R2 | E.17 added 2026-12-12 (maintainer decision: one fit of the evaluation-coupled margins after E.15, before the evaluation's steps). This leaf: the surface, the conversion fixed as its gauge, and the zero-game sweep; PROCESS's margin block restated on it |
+| E.17.1 | RESEARCH | R3 | Raised from `R2` by the maintainer, 2026-12-14: the one fit of a whole unfitted search, its surface and its design to be settled before tens of hours of games. E.17 added 2026-12-12 (maintainer decision: one fit of the evaluation-coupled margins after E.15, before the evaluation's steps). This leaf: the surface, the conversion fixed as its gauge, and the zero-game sweep; PROCESS's margin block restated on it |
 | E.17.2 | RESEARCH | V | The maintainer's one rule-7c run, on their go, and its gate against the seeds; a planning prior from RAR-S73, RAR-S128 and BAS-S23 |
 | E.4.4 | READY_FOR_IMPLEMENTATION | I2 | The evaluation rebuilt in `sf_11`'s form (E.4.0, 2026-11-24, `analysis/e40_donor_and_form_2026-11-24.md`). E.4.4.0 to E.4.4.3 done 2026-12-04: the port in place, +79.4 ± 10.3 unfitted over 2.8.0 inside the compact kernel (RAR-E77). E.4.4.4 closed 2026-12-12 with that kernel. It closes with E.4.4.5, worked after E.17 |
 | E.4.4.5 | RESEARCH | V | Rewritten 2026-12-12: after E.17, the gate of the rebuilt engine, evaluation and search together, against 2.8.0, with the read against `3e7e777` and the meter against Stockfish 16 HCE at `3+0.03`, `10+0.1` and four threads beside it; since 2026-12-14 also the price of speed (E.16.7's match), read only when E.6.1 or E.9.4.1 needs it |
@@ -2285,7 +2285,7 @@ E.16.2 (done 2026-12-14); no number changed.
       the rate feeds nothing before E.6 and E.9.4, and E.17 changes the
       tree it would be read on, so it moves to E.4.4.5's meter (its item
       4), where the meter's own read is its baseline.
-- **E.17 The margin fit: the evaluation-coupled constants fitted to Rarog's evaluation — `R2` sweep, then the maintainer's SPSA and `V`.**
+- **E.17 The margin fit: the evaluation-coupled constants fitted to Rarog's evaluation — `R3` card and sweep, then the maintainer's SPSA and `V`.**
   Added 2026-12-12 (maintainer decision of that day: one fit of the
   evaluation-coupled margins after E.15 and before the evaluation's steps,
   the maintainer's SPSA on their go; the closing fit stays at E.10).
@@ -2298,7 +2298,7 @@ E.16.2 (done 2026-12-14); no number changed.
   network's rate, the furthest of those rules, the LMR alpha-evaluation
   clamp at 0.67, reverse futility at 0.93 to 0.95, razoring and the
   futility rules within 0.95 to 1.07.
-    - **E.17.1 The surface and the sweep — `R2`.**
+    - **E.17.1 The surface and the sweep — `R3`.**
       Zero games. The port's evaluation-coupled constants, 77 of
       Stockfish's 331 by the inventory's census of `feb944e2`'s search,
       picker, histories, table and time manager: razoring; the futility
