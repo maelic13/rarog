@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.16.3** (`V`): Threads.
+**Now: E.16.4** (`V`): Tablebases.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -71,7 +71,7 @@ EBF 2.324.
 - [ ] **E.16** What the old search guaranteed, owed again on the port — **R2**
     - [x] **E.16.1** The guards and behaviours not carried: one decision each — DONE 2026-12-13
     - [x] **E.16.2** The clock at the rated controls — DONE 2026-12-14
-    - [ ] **E.16.3** Threads — **RESEARCH / V**
+    - [x] **E.16.3** Threads — DONE 2026-12-14
     - [ ] **E.16.4** Tablebases — **RESEARCH / V**
     - [ ] **E.16.5** Reporting — **RESEARCH / V**
     - [x] **E.16.6** The decided-ending stall and the bench — DONE 2026-12-14

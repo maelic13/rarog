@@ -5,7 +5,9 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Date / owner:** registered 2026-12-14, before any game. Part 1 is the agent's, read
   the same day; part 2 is the maintainer's, about four and a half hours.
 - **Kind:** observation, with two frozen uses. It accepts no change for strength.
-- Disposition: open — part 1 read 2026-12-14, nothing found; the three matches to come.
+- Disposition: observation — no stall, no time loss and no move past its clock at four
+  threads, so the 30 ms stay out; four threads are worth 1.40 doublings [1.26, 1.55], not
+  shown under the old search's 1.37.
 - **Use:** whether the port gets back the 30 ms the old clock kept in reserve at several
   threads (E.16.1, item 3b: without it about 1.3% of four-thread games were forfeited on
   the old engine); and whether the ported threads are worth less than the old ones were,
@@ -81,10 +83,10 @@ from 12:24:50), by its own log of commands.
 
 | Stretch, by the games' end | Games | 1 thread, M nodes/s | 4 threads | Longest wait beyond the engine's own clock | Time losses |
 |---|---:|---:|---:|---:|---:|
-| 12:04 to 12:13 | 47 | 2.78 | 11.41 | 1.2 ms | 0 |
-| 12:13 to 12:16:30 | 20 | 2.48 | 9.57 | 57 ms | 0 |
-| 12:16:30 to 12:24:50 | 47 | 2.80 | 11.23 | 3.7 ms | 0 |
-| 12:24:50 to the end | 103 | 1.44 | 5.56 | 480 ms | 6 |
+| 12:04 to 12:13 | 47 | 2.78 | 11.42 | 1.2 ms | 0 |
+| 12:13 to 12:16:30 | 20 | 2.48 | 9.59 | 57 ms | 0 |
+| 12:16:30 to 12:24:50 | 47 | 2.80 | 11.28 | 3.7 ms | 0 |
+| 12:24:50 to the end | 103 | 1.46 | 5.63 | 480 ms | 6 |
 
 All six time losses, two by one thread and four by four, fall in the last stretch, where
 the engines had half their speed. They are the host's and say nothing on the reserve. Rule 2
@@ -98,6 +100,54 @@ last stretch), so a fifth of `threads` in which one thread searches under 2.4 mi
 a second, 85% of the clean stretches, is a loaded one and the leg is not read.
 
 The games are kept in `local/tools/results/rar-m97-threads-void-20261214/`.
+
+### The result: no time loss, the reserve stays out, no finding — READ 2026-12-14
+
+Played 14:42 to 19:36 from the first game, the host idle at each start. `m97_read.txt`.
+
+| Leg, 1,000 games | Elo | Time losses | Lowest clock of a game, the port | Moves past their clock |
+|---|---:|---:|---:|---:|
+| `threads`, four threads over one | +171.5 ± 10.0 | 0 | 57 ms at four, 60 at one | 0 |
+| `odds`, double time over single | +122.2 ± 10.5 | 0 | 83 and 70 ms | 0 |
+| `4t`, the port over `e15base` | +8.0 ± 11.4 | 0 | 111 ms (`e15base` 34) | 0 |
+
+1. **The instrument is valid:** four threads search 4.09 times one thread's nodes a second,
+   4.08 to 4.09 in the fifths. One thread keeps 2.80 to 2.85 million a second in every
+   fifth, over the 2.4 added before the replay.
+2. **The reserve stays out:** no time loss and no move past its clock in 2,000 games of the
+   port at four threads, so a forfeit rate over 0.15% a game is excluded at 95%. A move ran
+   past its maximum by 1 ms at most at `10+0.1`. At `3+0.03` one ran 272 ms past it with 351
+   ms left (game 795, 19:25:04), at half the usual node rate; a move of game 798 four
+   seconds later was as slow, so it is read as the host's, an inference. The next was 6 ms,
+   that move of game 798.
+3. **Four threads are worth D = 1.40 doublings** [1.26, 1.55]. The upper bound is over 1.37,
+   so no finding: nothing says the port's threads are worth less than the old search's
+   (1.37 [1.18, 1.55]), and Stockfish 18's 1.54 is inside the interval too.
+4. `4t` decides nothing. It is not a gain of the threads: the rebuilt board has not been
+   read at one thread at this control.
+
+**A fault of the reader, repaired before this was written:** RAR-M81's pattern for a move's
+comment took no minus sign, and a hold is recorded as −1 ms where the engine's rounded time
+passes the arrival. 4.5% to 8.0% of the moves were dropped, so the first printing
+(`m97_read-dropped-moves.txt`) showed clocks at 0 and 15 moves past their clock, none of
+them real. With every move read, the rebuilt clocks agree with the runner's, and the
+verdicts of rules 1 and 3 are unchanged. RAR-M83's and RAR-M94's games have no such hold;
+RAR-M96's reader allowed it.
+
+| Prediction | Read | |
+|---|---|---|
+| No time loss at four threads, 0.85 | none | hit |
+| No move past its clock, 0.8 | none | hit |
+| Node rate 3.75 [3.55, 4.0] | 4.09 | miss, high |
+| Four threads +120 [+100, +140] | +171.5 | miss, high |
+| Double time +84 [+68, +100] | +122.2 | miss, high |
+| D 1.43 [1.2, 1.7] | 1.40 | hit |
+| `4t` −5 [−35, +25] | +8.0 | inside |
+
+*Calibration:* two misses of magnitude with one cause: Stockfish's +134 and +87 were taken as
+the port's scale, and the port gains about 1.4 times as much from both. The ratio, which is
+what the rule reads, held. Why the scale differs is not read. The node rate was taken from
+part 1's bench positions; RAR-M83's match form had read 4.02.
 
 ## PRE-REGISTERED PREDICTION (frozen 2026-12-14)
 
