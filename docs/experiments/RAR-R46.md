@@ -6,7 +6,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   part. The agent runs part 1; the maintainer runs part 2.
 - **Kind:** correctness read of the clock, in two parts: a timed probe without
   games, and two fixed matches. Evidence layer: time, and Elo of the whole engine.
-- Disposition: open — part 1 is the agent's, part 2 the maintainer's.
+- Disposition: open — part 1 read 2026-12-14: one ending runs to the maximum, so the fail-high stop is restored and RAR-R47 reads it; part 2 is the maintainer's.
 - **Use:** E.16.2's decisions, three of them held there by E.16.1
   (`analysis/e161_guards_2026-12-12.md` §3): whether the port gets back the
   reserve under `Move Overhead`, the rule that the first iteration finishes, and
@@ -69,6 +69,41 @@ twelve time losses on record there, nine and three by arm, and the recorded scor
 
 **What zero events says:** none in 1,000 and 2,000 games bounds the rate below
 0.3% and 0.15% of games, at 95%.
+
+## RESULT, part 1 — read 2026-12-14: the rule fires on rec3
+
+Each search twice, the two runs alike in depth and score but at rec3 `60000+600`:
+
+| Clock | Position | Time | × optimum | Share of the maximum |
+|---|---|---:|---:|---:|
+| `60000+600` | rec1 | 6.2 s | 1.11 | 16% |
+| | rec2 | 1.7 s | 0.31 | 4% |
+| | rec3 | 5.3 and 6.1 s | 1.01 and 1.16 | 15% and 17% |
+| `180000+2000` | rec1 | 55.1 s | 2.69 | 39% |
+| | rec2 | 3.5 s | 0.18 | 3% |
+| | **rec3** | **132.2 s** | **6.87** | **100%** |
+| `30000+300` | the won ending | 4.8 s | 1.92 | 28% |
+
+**What rec3 is** (`trace_rec3.txt`): a won rook ending whose score climbs 822 to
+1,487 over depths 37 to 45 on the move `a7a6`. At depth 45 it fails high at 22 s; the
+next window, 281 million nodes and 70 s, fails high again on `a7a5`, and two more
+windows reach the maximum at 132 s. Both moves push the passed pawn. It is not the
+kernel's explosion, where iteration after iteration ran away: the iterations before
+it grow by a fifth.
+
+**By the rule** the stop on a root that keeps failing high is restored. The old form
+looked only when a window returned: here it would have stopped at 93 s. The form
+restored looks during a window too, at twice the target, once the move has failed
+high (`4af5ac5`). Whether it stays is RAR-R47's.
+
+*The instrument:* the first attempts refused to start, because the old probe's idle
+check averages a Windows counter that read −1 to 28% a second while nothing ran. The
+harness's own check replaced it, 0.2% over ten seconds, before any search was timed.
+
+*Calibration:* "no search at its maximum", 0.85, missed. rec1 at 1.1 and 2.7 (2.2
+[0.6, 4]) and the won ending at 4.8 s (5 [2, 9]) inside; rec3 at 1.1 inside and 6.9
+outside (1.3 [0.4, 3]). The basis took the reference engine's times on a network's
+evaluation, whose score in this ending hardly moves; on ours it climbs.
 
 ## PRE-REGISTERED PREDICTION (frozen 2026-12-14)
 

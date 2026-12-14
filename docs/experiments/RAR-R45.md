@@ -99,6 +99,21 @@ ordinary positions, with the kernel and a hand-crafted reference beside the port
   [3, 35]; the reference (a) 1 [0, 5]. The port's growth a ply, depth 12 to 20,
   median 1.50 [1.40, 1.65].
 
+**Read the same day.** By the rule the port does not explode:
+
+| 280 positions, to depth 20 | (a) unfinished | (b) jumps | Nodes, dearest | Growth a ply, median: bench, games |
+|---|---:|---:|---:|---|
+| The port | **0** | **0** | 5.0 million | 1.53, 1.46 |
+| The compact kernel | 22 | 7 | 23.9 million, of the finished | 1.48, 1.44 |
+| Stockfish 16, hand-crafted evaluation | 0 | 0 | 9.7 million | 1.49, 1.45 |
+
+The growth a ply is about the same in all three, the kernel's taken over the
+positions it finished: what it had was not a wider tree but a few searches that ran
+away. The prediction held: the port 0 and 0, the kernel's 22 inside its band, the
+reference 0, the port's growth inside its band. Not covered: tables, where the
+kernel's search also exploded (D.9.3), which E.16.4 reads; depths past 22; and a
+single long re-search, one of which RAR-R46 found on a clock. File: `growth.json`.
+
 ## PREDICTION CALIBRATION
 
 | Prediction | Read | |
