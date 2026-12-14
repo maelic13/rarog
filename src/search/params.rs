@@ -499,9 +499,6 @@ search_params! {
     tm_max_time_share = 8097 / 10000.0, "TmMaxTimeShare", 5000..=9500;
     /// Pondering adds the optimum divided by this.
     tm_ponder_divisor = 4, "TmPonderDivisor", 2..=16;
-    /// How many times its target a move may think while it fails high at the
-    /// root.
-    tm_fail_high_target = 20 / 10.0, "TmFailHighTarget", 10..=1000;
 }
 
 #[cfg(test)]

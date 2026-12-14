@@ -341,35 +341,3 @@ fn a_new_game_resets_what_one_search_tells_the_next() {
     assert!((manager.previous_time_reduction - 0.85).abs() < f64::EPSILON);
     assert!((manager.original_time_adjust + 1.0).abs() < f64::EPSILON);
 }
-
-#[test]
-fn a_move_that_keeps_failing_high_stops_at_twice_its_target() {
-    // Nine seconds into a search whose maximum is far off.
-    let stops = |target: Option<f64>, failing_high: bool, ponder: bool| {
-        let mut rig = Rig::new(20);
-        rig.limits(clock(600_000, 0), 9_000);
-        assert!(rig.manager().tm.maximum() > 20_000);
-        let manager = rig.worker.manager.as_mut().unwrap();
-        manager.target = target;
-        manager.failing_high = failing_high;
-        manager.ponder.store(ponder, Ordering::Relaxed);
-        manager.calls_cnt = 0;
-        rig.with_search(SearchEvent::None, |s| s.check_time_manager());
-        rig.stopped()
-    };
-    assert!(stops(Some(4_000.0), true, false), "past twice 4 s");
-    assert!(!stops(Some(5_000.0), true, false), "short of twice 5 s");
-    assert!(!stops(Some(4_000.0), false, false), "no fail high open");
-    assert!(!stops(None, true, false), "no iteration has set a target");
-    assert!(!stops(Some(4_000.0), true, true), "pondering does not stop");
-}
-
-#[test]
-fn an_iteration_sets_the_target_the_next_one_is_held_to() {
-    let mut rig = Rig::new(20);
-    rig.limits(clock(600_000, 0), 0);
-    assert!(rig.manager().target.is_none());
-    decide(&mut rig, 0, 10);
-    let target = rig.manager().target.unwrap();
-    assert!(target > 0.0 && target < rig.manager().tm.maximum() as f64);
-}
