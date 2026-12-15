@@ -19,6 +19,7 @@
 75d38ad	GyatsoChess commit
 7cdd5e89	Stockfish master commit of 2026-11-06 (the promotion-generation reference of RAR-S108)
 8fa63cc	Colosseum cli-v0.5.0 revision (the pinned runner since 2026-11-01)
+566cca9	Colosseum CLI 0.6.0-dev revision, the pre-release build checked 2026-12-15 (E.18)
 91b56c2	Reckless commit of the binary RAR-M20 measured
 9587eeeb	Stockfish commit (the C.0 donor instrument)
 edb0d9db	Stockfish 19 commit (Basilisk's B.7.2 board harness, PLAN D.12.2)

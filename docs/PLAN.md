@@ -432,12 +432,18 @@ E.6 although numbered after it: here the register's order
 and the numbering differ. On 2026-12-14 E.4.4 closed and its gate, E.4.4.5, became E.17.3. E.15 was done on 2026-12-12 and its leaves
 left the register; E.15.8, the board rebuilt, was added to it on
 2026-12-13 and done on 2026-12-14. E.17.1 was done on 2026-12-14 and
-left it.
+left it. E.18, Colosseum CLI 0.6.0 verified before its release and then
+adopted, was added on 2026-12-15 (maintainer decision) and is worked after
+E.17 and before E.6, out of its number's place.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | E.17.2 | READY_FOR_IMPLEMENTATION | V | The maintainer's one rule-7c run, registered as RAR-S149 on E.17.1's card (done 2026-12-14): 159 constants of the ported search, the 65 evaluation-coupled margins and 94 reduction, history and ordering amounts, at `3+0.03`, ceiling 6,000 iterations; built, wire-read, swept and smoked, started 2026-12-14, its first checkpoint at 2,000 iterations. Then theta's audit, the explosion read, the gate against the seeds and 2,000 games at `10+0.1`. Frozen prediction +20 Elo [+6, +45]. Beside it and never during it, RAR-R50: the port's clock reshaped to the old head's spending, 4,000 games, 45 minutes (RAR-R49, the first try, reshaped too little and says nothing by its own wire) |
 | E.17.3 | RESEARCH | V | E.4.4.5 until 2026-12-14: the rebuilt engine's gate, evaluation and search together, after the fit. The fitted port against the pre-rebuild head `3e7e777` first, then the SPRT against 2.8.0 that lands it; beside it the meter against Stockfish 16 HCE at `3+0.03`, `10+0.1` and four threads, and the price of speed only when E.6.1 or E.9.4.1 needs it |
+| E.18.1 | READY_FOR_IMPLEMENTATION | V | Added 2026-12-15 (maintainer decision), worked after E.17: Colosseum CLI 0.6.0's pre-release verification, for the CLI project. The build `566cca9` passed every check of `analysis/colosseum_cli_060_2026-12-15.md` on 2026-12-15; owed, the recovery tune at the default overlap with its gate and a slot check, about 7.8 hours of the maintainer's host on their go, registered before its first game. It ends with the report to the CLI project, whose release of 0.6.0 follows (*Holds*) |
+| E.18.2 | RESEARCH | R2 | After 0.6.0's release (*Holds*): the adoption card, zero games, settling each Rarog-side change the record lists (`spsa_read.py` under overlap, the wrapper's overlap and rule 7c, period clocks, `loss_table.py`, the clock reads across the re-pin, node budgets, costs) |
+| E.18.3 | RESEARCH | I1 | The changes E.18.2 admits and the pin moved to the released 0.6.0; no engine input changes |
+| E.18.4 | RESEARCH | V | The re-pin's qualification, as every re-pin's |
 | E.6.1 | RESEARCH | R2 | Added 2026-12-04, begun out of its order (RAR-P77): on the compact kernel's node the evaluation's entry and set-up were 8.18% against Stockfish 16's 4.05%, +19 to +21 ns over it. Re-based 2026-12-12: the card reads the port's node after E.17.3, its price the meter's (E.17.3, item 4). On the ported search and the rebuilt board the excess is 4.6 ns (2026-12-14, RAR-P81), under the 10 ns below which RAR-P77's rule closes the step |
 | E.6.2 | RESEARCH | I2 | Added 2026-12-04. Opens on E.6.1's card: behaviour-neutral passes on the port's evaluation, the fingerprint and the parity fixture exact, each kept by the pooled read and no game; band 0 to +8 (E.0's lever 5) |
 | E.8 | RESEARCH | R2 | E.4.2 until 2026-12-03. Not started; structure before weights: the bound on the port's own games first, the donor's later terms by one bridge read of `9587eeeb`, the verdict repairs; band +3 to +10; re-based 2026-12-12 on E.17.3's games |
@@ -504,6 +510,8 @@ left it.
 | The re-planned order of Phase E (`analysis/e_replan_2026-12-04.md`) was approved by the maintainer on 2026-12-04, and the four-thread and longer-control reads bind E.11.2 by the same decision. Decided the same day as well: inside this phase a flagged evaluation unit that passes gate 1 lands on it and carries its margins to E.10, a unit that fails gate 1 keeping its block (PROCESS, *Evaluation change under a fitted search*, step 4); and, by a later decision of the same day, the evaluation keeps its one conversion from evaluation units into search units and the fits make its constants Rarog's own, so E.9.2's recalculation is dropped. And the margin block is E.4.4.4's one tune, the family scales at E.9.5. **One thing is left open on purpose:** the longer control E.11.2 binds. The maintainer decides it when the phase reaches E.11.1 and asked to be reminded then; the agent's proposal is `40+0.4`. *Since 2026-12-12:* the margin block named here is void until E.17.1 restates it (above); the evaluation's one tune before the gate is E.17's, and a flagged unit passing gate 1 still carries its margins to E.10 | The agent that reaches E.11.1 asks the maintainer for the control before anything of that step is registered | E.11.1's registration |
 | Later phases' text written for the compact kernel (2026-12-12): F.4.1 (the margin block on the kernel's seeds), F.6 (the kernel's wrapper, its whole-unit seeds, the carry of D.9.3, D.19 and RAR-P75's tail), G.1 (the thread spreads), G.3 (the depth thresholds D.7.11 held), H.2 to H.5 (leads read on a Reckless-shaped search, the old clock's constants, the eager threat maps, sharing already Stockfish's form), and section 2's rules 8 (the ablation sweep) and 10 (the deficit meters against the oracle hybrids and Reckless's search) | Rewritten when each is reached, on the port as it then stands; not now | Each step's opening |
 | Disclosure of the port (2026-12-12): the search, the picker, the histories, the transposition table, the time management and the threads are a port of Stockfish's development tree at `feb944e2`, with its constants as seeds. By maintainer decision 2026-12-14 README credits Stockfish for ideas and inspiration, the credits of Reckless, Triumviratus and Basilisk left it, and no other engine is named in the code (`docs/rules/engine.md`, *Names*). So neither README nor the source says that the search is a port, whose it is or under which licence, which GPL-3.0 (sections 4 and 5) asks of a modified version when it is passed on; the agent recommends a notice before the branch is pushed. D.11's disclosure does not say it either, and README's *Highlights* describe the old engine's fitted evaluation | Both reread against the release's head | The phase's release (E.12.3) |
+| Colosseum CLI 0.6.0's release by its project, after E.18.1's report (maintainer decision 2026-12-15: the pre-release build verified first, then the release, then Rarog's adoption of the release) | The release is published, its tag, asset and digest known | E.18.2 |
+| E.17's runs end on Colosseum CLI 0.5.0: RAR-S149 is paused at 1,529 of 6,000 iterations, and 0.6.0 refuses to resume a 0.5.0 run directory from the EPD book (exit 2 on its configuration hash, no game played; `analysis/colosseum_cli_060_2026-12-15.md`) | E.17 closed, each of its runs on the pinned 0.5.0 | E.18.3's re-pin |
 
 Follow the earliest unblocked leaf in the register's order, which the board's Now shows.
 
@@ -537,6 +545,10 @@ E.17.3 (E.4.4.5 until 2026-12-14) gates the rebuilt engine, then E.6, E.8, E.9, 
 closed. E.15 was done the same day: the port at one-thread parity with the oracle, the old
 kernel removed, unfitted −50.7 ± 9.1 against the pre-rebuild head (RAR-M96). E.16.1 was worked the same day and closed on 2026-12-13
 on the maintainer's two answers; E.16.2 to E.16.7 closed on 2026-12-14, and E.16 with them; E.17.1 was done the same day (its card, RAR-S149's reads and the hand-over). E.17.2, the maintainer's run, is next, with RAR-R50's match beside it (RAR-R49's, played 2026-12-14, says nothing by its wire).
+
+*2026-12-15* (maintainer decision): E.18, Colosseum CLI 0.6.0, follows E.17 and precedes E.6: the
+pre-release build verified (E.18.1, the CLI project's check before its release), the release, then
+Rarog's adoption of it (E.18.2 to E.18.4).
 
 ## Phase E — The classical line: the evaluation rebuilt, then first among hand-crafted engines
 
@@ -617,6 +629,12 @@ interaction maps), and then the bands:
   much of E.6 to E.10 is done: each step's band and hours are set against
   what is left to E.11.2's line, and a step that is not worth them is left
   out with its reason.
+- The harness's next release (E.18, added 2026-12-15, maintainer
+  decision) after E.17, whose tune and gates end on Colosseum CLI 0.5.0,
+  the runner their run directories resume under. E.18 changes no engine
+  input and could stand anywhere after that; its long run (E.18.1) is the
+  CLI project's verification before its release, and Rarog adopts the
+  release, not a pre-release build.
 - The neutral pass on the port's evaluation (E.6). It changes no value, so
   it needs no game and stacks with everything, and it rewrites code the
   tuner's trace must then follow.
@@ -731,6 +749,8 @@ numbers' place.
 E.16.2 (done 2026-12-14); no number changed.
 *2026-12-14* (maintainer decision): E.4.4 is closed and its gate, E.4.4.5,
 is E.17.3.
+*2026-12-15* (maintainer decision): E.18 is new, with E.18.1 to E.18.4, and is
+worked after E.17.3, out of its number's place; no number changed.
 
 - **E.0 Where the remaining strength is: speed, search, evaluation and how they fit each other, against the strongest hand-crafted engines — `R3`, DONE 2026-11-23.** Added
   2026-11-22 (maintainer request, after RAR-M91). Research only: zero
@@ -2396,6 +2416,75 @@ is E.17.3.
       The gate's and the meter's games are kept: E.8 reads its bound
       and the decided-ending tail on them, and E.9.1 its admissibility
       test.
+- **E.18 Colosseum CLI 0.6.0: verified before its release, then adopted — `V` first, then `R2` card, `I1` and `V`.**
+  Added 2026-12-15 (maintainer decision): worked after E.17, whose tune
+  (RAR-S149) and gates end on CLI 0.5.0, since 0.6.0 refuses to resume a
+  0.5.0 run directory from the EPD book; and before E.6. It changes no
+  engine input. The CLI's next release overlaps SPSA iterations by default
+  (about 1.24 times the games an hour at 30 games on 15 slots, by the
+  CLI's own check) and brings moves-per-period clocks, `spsa read`, a
+  match's paired score, node-budget compliance, `winc` and `binc` from
+  each side's own control and an EPD opening's move counters, with the
+  rest of its changelog. Its pre-release build `566cca9` was checked
+  against Rarog on 2026-12-15 and each change checked worked as Rarog
+  expects: `analysis/colosseum_cli_060_2026-12-15.md`, which names what
+  was not checked, lists what adoption changes in Rarog and holds the
+  prepared recovery tune. The order: E.18.1 on a candidate build; the Colosseum CLI project
+  releases 0.6.0 (*Holds*); E.18.2 to E.18.4 adopt the release, never a
+  pre-release build.
+    - **E.18.1 The pre-release verification, for the Colosseum CLI project — `V`.**
+      Passed on `566cca9` (the record's table): 95 of 95 guard cases; a
+      match, a fixed-node match, an SPRT, a gauntlet and an SPSA smoke
+      played through the wrapper; the overlap's default, plan and journal
+      rule; abandon, grace, a second interrupt and resume; `spsa read`
+      equal to `tools/spsa_read.py`; `movestogo` on every move of a period
+      clock. *Owed:* Colosseum's recovery tune at the default overlap, its
+      Phase 10 qualification section 4 run again with nothing changed but
+      the runner (overlap 1 at 30 games on 15 slots), gated by
+      `sprt --apply` on the recorded design, after a 10-minute slot check
+      at 8 games on 15 slots (overlap 4). It can show a gross failure of an
+      overlapped tune, not rank two healthy ones. About 7.8 hours of the
+      maintainer's host on their go, from the chain the record names; the
+      read against the engine's defaults, 25 minutes, is optional.
+      Registered as a RAR-M row before its first game, with its prediction
+      and the record's proposed lines frozen: the tune complete with no fault and its
+      journal rule clean, the gate at H1 (the synchronous tune's accepted
+      at 252 pairs, +57.7 ± 22.4 Elo), slot fill at least 0.95 and at
+      least 1.15 times the synchronous run's 4,913 games an hour. If the
+      CLI has moved past `566cca9`, the record's cheap checks run again on
+      the candidate first, about half an hour, and the registration names
+      its revision and SHA-256. *It ends with a report to the Colosseum CLI
+      project:* what was verified, how, and the figures. A failure goes to
+      them with its evidence; by their own decision record a cost found
+      there returns the default to no overlap.
+    - **E.18.2 The adoption card — `R2`.** After the release (*Holds*),
+      zero games. It checks the released binary against the verified build
+      (its revision, or the changes since it named and checked) and settles
+      each Rarog-side change the record lists, with its test:
+      `spsa_read.py`'s clamp share on the centres the arms stood on; the
+      overlap in the wrapper's manifest and policy, and rule 7c restated
+      (its overlap stated, and whether 30 games on 15 slots stays now that
+      no wave needs filling); a period-clock mode in the wrapper, if
+      CCRL-shaped `40/x` reads are wanted on Colosseum; `loss_table.py`'s
+      new tag forms; `-CliPath` and `-PinPath` for `datagen.ps1` and the
+      guards suite; which clock reads are re-based, since the port's time
+      manager reads the game ply and the book's move counters now reach it
+      (a figure read on 0.5.0, RAR-R49, RAR-R50 and E.17.3's meter among
+      them, is not comparable with one read on 0.6.0); RAR-O09's
+      node-budget rule against Rarog's overshoot of up to 100 nodes; the
+      tune hours re-priced (E.10's blocks); the request list's status. The
+      release's own notes may add items.
+    - **E.18.3 The adoption — `I1`.** The changes the card admits, each
+      with its test, in tooling and documentation commits; the pin moved
+      to the released 0.6.0 (`tools/colosseum/colosseum.pin.json`, both
+      digests through `setup_tools.ps1`); `tools/colosseum/README.md` and
+      PROCESS's *Harness* restated. No engine input changes.
+    - **E.18.4 The re-pin's qualification — `V`.** As every re-pin's:
+      `setup_tools.ps1`'s two digests, the guards suite, the wrapper's dry
+      runs of every mode, a real match, SPRT and tune smoke through it with
+      their recounts, a `datagen.ps1` run. No null pair (maintainer
+      decision 2026-10-22) unless the card argues one for the move
+      counters. The checkpoint names the new runner.
 - **E.6 The port's evaluation at the donor's cost: the node read against Stockfish 16's, then behaviour-neutral passes — `R2` card, then `I2`/`V`.**
   Added 2026-12-04 (maintainer direction: speed is one of the phase's
   three programmes; `analysis/e_replan_2026-12-04.md`), on the number

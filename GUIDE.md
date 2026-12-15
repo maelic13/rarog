@@ -79,6 +79,11 @@ EBF 2.324.
     - [x] **E.17.1** The surface and the sweep — DONE 2026-12-14
     - [ ] **E.17.2** The tune and its gate — **READY_FOR_IMPLEMENTATION / V**
     - [ ] **E.17.3** The rebuilt engine's gate — **RESEARCH / V**
+- [ ] **E.18** Colosseum CLI 0.6.0: verified before its release, then adopted — **V**
+    - [ ] **E.18.1** The pre-release verification, for the Colosseum CLI project — **READY_FOR_IMPLEMENTATION / V**
+    - [ ] **E.18.2** The adoption card — **RESEARCH / R2**
+    - [ ] **E.18.3** The adoption — **RESEARCH / I1**
+    - [ ] **E.18.4** The re-pin's qualification — **RESEARCH / V**
 - [ ] **E.6** The port's evaluation at the donor's cost: the node read against Stockfish 16's, then behaviour-neutral passes — **R2**
     - [ ] **E.6.1** The read and the card — **RESEARCH / R2**
     - [ ] **E.6.2** The passes — **RESEARCH / I2**
