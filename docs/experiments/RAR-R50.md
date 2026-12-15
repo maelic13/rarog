@@ -1,11 +1,11 @@
-# RAR-R50 — The port's clock reshaped to the pre-rebuild head's spending, a second time and on values checked by a smoke, against the port's own clock: 4,000 games at `3+0.03` on one tune build — REGISTERED 2026-12-15, before any game
+# RAR-R50 — The port's clock reshaped to the pre-rebuild head's spending, a second time and on values checked by a smoke, against the port's own clock: 4,000 games at `3+0.03` on one tune build — REGISTERED 2026-12-15, before any game; PLAYED 2026-12-15: +17.6 ± 6.1 Elo, the port's clock is misfit at `3+0.03`
 
 Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
 - **Date / owner:** registered 2026-12-15, before any game of the match.
   The match is the maintainer's, one command, about 45 minutes on an idle
   host. It is not played while RAR-S149's tune runs.
-- Disposition: open — registered; not played.
+- Disposition: observation — played 2026-12-15 without a fault or a time loss; the wire holds (1.285 times the seeds' time through move 20 against the 1.22 asked) and the reshaped clock reads +17.6 ± 6.1 Elo over the port's own, the interval wholly above zero: the port's clock is misfit at `3+0.03`. Nothing is baked. By the frozen use the agent recommends the clock's fit before E.17.3's gate; the maintainer decides.
 - **Kind:** a diagnostic fixed match. It accepts nothing and bakes nothing:
   the reshaped values come from a model and are never the engine's.
 - **Why:** RAR-R49 asked this question and says nothing: its reshaped
@@ -80,3 +80,44 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   gives back in endings what it gains in the opening.
 - **Evidence layer:** games, on a tune build without PGO, both sides
   alike. It says nothing of `10+0.1`.
+
+## RESULT — read 2026-12-15: the wire holds, +17.6 ± 6.1 Elo, the port's clock is misfit at `3+0.03`
+
+- **Run:** the registered command, 4,000 games in 45 minutes,
+  `local/tools/results/rar-r50-clock`; seed 2026121503, the binary's
+  SHA-256 read again and the same; `faults: none`, `time losses: none`
+  (its `results.txt`). Only `e17clock2` carried the three options (its
+  `resolved-config.json`).
+- **The wire, read first** (`clock_read.py` on the games;
+  `local/analysis/artifacts/e171-2026-12-14/r50_clock_read.txt`):
+  `e17clock2`'s mean time through move 20 is 2,373 ms against `e17seed`'s
+  1,847, **1.285 times, over the 1.22 the rule asks.** By ten-move bands
+  `e17clock2` spends 129, 108, 78, 53, 40, 34 ms a move and `e17seed` 95,
+  89, 77, 61, 50, 42. Through move 40 it is 3,694 ms against 3,242, 1.139
+  times.
+- **The score:** `e17clock2` 1,083 wins, 2,037 draws, 880 losses,
+  pentanomial [29, 409, 939, 576, 47], **+17.6 ± 6.1 Elo** (the harness's
+  line at 4,000 games).
+- **By the frozen use,** the interval is wholly above zero: the port's
+  clock is misfit at `3+0.03`. The agent recommends that the clock's fit,
+  a block of E.10's, is brought forward to before E.17.3's gate, and that
+  E.17.3 reads the old head with this in view; the maintainer decides.
+  Nothing is baked: the three values are a model's.
+- **What the match does not say:**
+  - Nothing of `10+0.1`; a fit brought forward owes its own read there.
+  - Not earlier against more: over a whole game `e17clock2` uses 4,783 ms
+    against 4,524, 5.7% more of its clock, beside using it earlier.
+  - Not the share of the port's 28.4 ± 9.0 Elo below the old head
+    (RAR-S148): this is the port against itself, and a difference in
+    self-play is not the difference against another search.
+  - Whether the reshaped arm gave anything back in endings, the failure
+    named above, was not read; the whole-game score is the net.
+- **RAR-S149's tune** plays the seeds' clock on both sides of every pair
+  and is not changed by this result.
+- **PREDICTION CALIBRATION:** +6 Elo, band [−5, +17]: **missed high**,
+  +17.6 lies 0.6 over the band's end. The interval wholly above zero
+  (0.5): happened. No time loss by either arm (0.8): held. The wire
+  holding (0.95): held, 1.285 against the smoke's 1.320. *Why low:*
+  RAR-R49's +1.7 ± 8.3 took the forecast down from +12 to +6; by this
+  result its reshape, 44% of the distance, was worth about +8, inside
+  its own interval, and the first forecast was the nearer.
