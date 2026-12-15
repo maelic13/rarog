@@ -5,7 +5,7 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
 - **Date / owner:** registered 2026-12-14, before the tune build exists and
   before any reading. The zero-game reads and a smoke of 120 games (read for
   faults only) are the agent's; the tune is the maintainer's, on their go.
-- Disposition: open — the reads are done (2026-12-14): 159 coordinates live, rule 8's sweep opens the tune, the smoke clean; the tune is handed to the maintainer and not yet played.
+- Disposition: open — the reads are done (2026-12-14): 159 coordinates live, rule 8's sweep opens the tune, the smoke clean; the tune started 2026-12-14, the maintainer's, and has reached no checkpoint yet.
 - **Kind:** PLAN E.17.1's reads and E.17.2's one tune (rule 7b: a fit before
   the gate, argued below). It accepts nothing: theta is gated against the
   seeds (PROCESS, *SPSA go/no-go procedure*, step 9) under a registration
