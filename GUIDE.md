@@ -79,6 +79,8 @@ EBF 2.324.
     - [x] **E.17.1** The surface and the sweep — DONE 2026-12-14
     - [ ] **E.17.2** The tune and its gate — **READY_FOR_IMPLEMENTATION / V**
     - [ ] **E.17.3** The rebuilt engine's gate — **RESEARCH / V**
+    - [ ] **E.17.4** The clock's fit: its card — **RESEARCH / R2**
+    - [ ] **E.17.5** The clock's tune and its gate — **RESEARCH / V**
 - [ ] **E.18** Colosseum CLI 0.6.0: verified before its release, then adopted — **V**
     - [ ] **E.18.1** The pre-release verification, for the Colosseum CLI project — **READY_FOR_IMPLEMENTATION / V**
     - [ ] **E.18.2** The adoption card — **RESEARCH / R2**
