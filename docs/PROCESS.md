@@ -312,7 +312,10 @@ did: `setup_tools.ps1`'s two digests; the guards suite, whose `-CliPath` and
 `-PinPath` (and `datagen.ps1`'s) also qualify a candidate before its release
 without editing the tree; the wrapper's dry run of every mode; a real match,
 fixed-node match, SPRT, gauntlet and tune smoke through it with their
-recounts; and a `datagen.ps1` run. A scheduler or CPU-topology change on this
+recounts; a one-thread against four-thread match, whose four-thread side's
+speed over the one-thread side's (near 4.0) checks the placement; and a
+`datagen.ps1` run (the 4T match added 2026-12-17, from Basilisk's list, on
+the maintainer's direction to unify the two projects' tooling). A scheduler or CPU-topology change on this
 host owes a null pair (RAR-M03); a re-pin does not (maintainer decision
 2026-10-22).
 
