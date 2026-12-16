@@ -5,7 +5,7 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
 - **Date / owner:** registered 2026-12-14, before the tune build exists and
   before any reading. The zero-game reads and a smoke of 120 games (read for
   faults only) are the agent's; the tune is the maintainer's, on their go.
-- Disposition: open — the reads are done (2026-12-14): 159 coordinates live, rule 8's sweep opens the tune, the smoke clean; the tune started 2026-12-14, the maintainer's, and has reached no checkpoint yet.
+- Disposition: open — the reads are done (2026-12-14): 159 coordinates live, rule 8's sweep opens the tune, the smoke clean; the tune started 2026-12-14, the maintainer's, and stopped quiet at its first checkpoint, 2,000 iterations, on 2026-12-16 (no fault, no rail; its own read of its gain +30.0 Elo, null SD 7.2, which is not a gate). Theta's audit, the explosion read and the gate are owed (E.17.2).
 - **Kind:** PLAN E.17.1's reads and E.17.2's one tune (rule 7b: a fit before
   the gate, argued below). It accepts nothing: theta is gated against the
   seeds (PROCESS, *SPSA go/no-go procedure*, step 9) under a registration
@@ -518,3 +518,43 @@ plays to the 2,000 checkpoint and reads there (`tools/spsa_read.py`);
 the same command goes on, or resumes after one Ctrl+C.
 
 `pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e171-2026-12-14\run_s149.ps1`
+
+## The tune's first checkpoint: stopped quiet at 2,000 iterations (read 2026-12-16)
+
+The maintainer paused the tune on 2026-12-15 at 1,529 iterations and
+resumed it that evening (a first start at 22:54 local time was
+interrupted after two iterations; the start of 22:56 ran to the
+checkpoint, reached at 01:54 on 2026-12-16). The driver's manifest
+(`local/tools/results/colosseum_spsa_rar-s149-fit_20261215_225633.manifest.txt`):
+
+`checkpoint  2000:  STOP_QUIET; max |z| 3.2391 (line 3.5965); excess 1.412 SD; gain 29.96 (null SD 7.16); forecast 4.79 +/- 3.4`
+
+- **The ruling, by the frozen test:** quiet, so the tune stops and theta
+  is this checkpoint's rounded centres,
+  `local/tools/results/rar-s149-fit/theta-2000.txt`. No coordinate of the
+  159 is over the familywise line; the largest are `QsFutilityMargin`
+  (z −3.24), `LmrTtPvBase` (+3.14) and `FutImproving` (−2.93). The summed
+  excess is +25.2 against a line of 35.7.
+- **The run:** 60,000 games in 12.69 hours of play by the runner's
+  elapsed time; no fault, no time loss, no rail, no rail candidate, no arm clamped on
+  over 1% of iterations.
+- **The floor:** no coordinate above 4.1 Elo across a perturbation; the
+  forecast for iterations 2,000 to 4,000 is at most +4.8 ± 3.4 Elo.
+- **The tune's own read of its gain since iteration 0:** +30.0 Elo, null
+  SD 7.2. It is the tune's cross-fitted estimate, not a match, and
+  accepts nothing.
+- **What it chooses, by the frozen rule of *How theta is gated*:** the
+  read is +10 Elo or more, so the gate is 6,000 games of theta against
+  the seeds, passing when the 95% interval excludes zero. The agent's
+  stop recommendation (a quiet read at 2,000 with the tune's own gain
+  under +4) did not fire.
+- **Prediction, scored so far.** Live at 2,000 (0.75): no, quiet, a miss.
+  Stopped by 4,000 (0.5): yes. A rail stop (0.2): no. `NmpBase` ends
+  below 368 (0.65): no, 383. `EvalMaterialDiv` ends below 90,649 (0.55):
+  no, 92,840. The named failure was a quiet stop at 2,000 with a gain the
+  gate cannot bank: the stop happened; whether the gain banks is the
+  gate's. The counts of full-step movers are the audit's.
+
+Owed, in the registered order (E.17.2): theta's audit, the explosion
+read before any gate game, the gate's registration and its 6,000 games,
+then 2,000 games at `10+0.1`.

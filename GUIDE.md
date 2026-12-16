@@ -82,7 +82,7 @@ EBF 2.324.
     - [ ] **E.17.4** The clock's fit: its card — **RESEARCH / R2**
     - [ ] **E.17.5** The clock's tune and its gate — **RESEARCH / V**
 - [ ] **E.18** Colosseum CLI 0.6.0: verified before its release, then adopted — **V**
-    - [ ] **E.18.1** The pre-release verification, for the Colosseum CLI project — **READY_FOR_IMPLEMENTATION / V**
+    - [x] **E.18.1** The pre-release verification, for the Colosseum CLI project — DONE 2026-12-16
     - [ ] **E.18.2** The adoption card — **RESEARCH / R2**
     - [ ] **E.18.3** The adoption — **RESEARCH / I1**
     - [ ] **E.18.4** The re-pin's qualification — **RESEARCH / V**
