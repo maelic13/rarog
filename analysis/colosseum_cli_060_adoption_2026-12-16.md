@@ -229,3 +229,61 @@ The re-pin's qualification:
 - a `datagen.ps1` run.
 
 No null pair: item 7 gives the reason. The checkpoint names the new runner.
+
+## Addendum, 2026-12-16: the maintainer widened the retirement
+
+The same evening the maintainer directed that every tool Colosseum CLI 0.6.0
+can replace be replaced, fastchess and weather-factory included, keeping the
+better approach where Rarog's and the runner's differ. E.18.3 therefore also
+made these changes, beyond item 15 above:
+
+- **The backup runners are retired:** `tools/sprt.ps1`, `tools/spsa.ps1`,
+  `tools/gauntlet.ps1`, `tools/watch.ps1`, `tools/diag/colosseum_parity.py`
+  with its test and fixture, `tools/diag/test_sprt_limits.ps1`, and
+  `datagen.ps1 -Runner fastchess` with the `datagen-v1` and `datagen-v3`
+  contracts that only it ran. `setup_tools.ps1` stages the runner and the
+  book alone, and `pyproject.toml` loses weather-factory's group. The
+  runners' working folders moved to `local/tools/weather-factory/` and
+  `local/tools/bin/fastchess.exe`, kept and not deleted: they hold old tune
+  archives, and the old engines that RAR-M98's record names. Nothing open
+  needed either runner. Their one remaining role was a second opinion on a
+  surprising result, which is now a replay on a fresh seed (PROCESS,
+  *Harness*).
+- **The idle check reads the host through the runner.** It calls
+  `colosseum-cli host-load` in place of Rarog's own GetSystemTimes reading.
+  The wire was proved live: eight spinning processes on 32 logical CPUs read
+  25.5% against 25% expected, and the idle host read 0.6%. The wrapper's
+  refusal of a busy host stays its own, since the runner never refuses.
+- **`spsa_read.py` takes its statistics from the runner:** `spsa read --json`
+  for the window and for each scored forecast's segment, and `spsa history`
+  for the centres and clamp counts. Rarog's sign regeneration, gradient,
+  cross-fitted gain, null and move check are gone; the runner checks the
+  journal's replay instead.
+  - *Parity at 2,000 on the eleven recorded tunes on disk:* every verdict,
+    max |z|, excess, gain, coordinate's z, theta, rail, floor and forecast is
+    identical. Only the null SDs differ, because the runner draws its own
+    signs for them.
+  - *Overlapped runs:* the clamp shares are the runner's.
+  - *Not changed:* the rail rule keeps Rarog's reading of a centre near both
+    bounds of a narrow range (either push outward), so it is not the
+    runner's `outward_z`.
+- **`loss_table.py` reads the runner's `c=`** where the PGN has it.
+  Rebuilding the clock from `t=` drifts up to 76 ms over a game, the rounding
+  of `t=` to whole milliseconds. Period refills were checked against `c=` on
+  a 10-moves-in-3-seconds run.
+- **Stale rows of `tools/README.md` go:** 34 rows named tools no longer in
+  the tree. The retired ones are among them, and the rest left at earlier
+  prunes.
+- **Kept, with the reason:**
+  - `nps_read.py`'s pooled `bench 13 3` read, because the runner cannot run
+    an engine's `bench`;
+  - `tools/diag/colosseum_recount.py`, which checks the runner and is not
+    replaced by it;
+  - `spsa_read.py`'s rule-7c layer, since the runner states no verdict;
+  - `spsa_theta_audit.py` and `spsa_config_to_colosseum.py`, whose jobs the
+    runner does not do;
+  - the wrapper's guards.
+- **The resume control in the guards suite:** it used a directory holding a
+  seed and nothing else. 0.6.0's dry run reports such a directory refused, so
+  the control now checks that the seed is carried before the runner refuses,
+  and a new case requires that refusal.

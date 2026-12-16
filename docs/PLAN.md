@@ -155,9 +155,10 @@ order and acceptance in this roadmap.
 6. **Two rejected clusters in one programme stop it** and force a new evidence
    audit before a third is built.
 7. **Every strength A/B runs with adjudication off**, at `3+0.03`, 1T, Hash 64,
-   paired UHO, `fastchess -use-affinity`, concurrency 14, unless the
-   registration states otherwise and why. Multi-thread gates drop affinity and
-   calibrate a null pair first.
+   paired UHO on Colosseum CLI under `--placement auto` with a core of
+   headroom, concurrency 14, unless the registration states otherwise and
+   why. Multi-thread gates take one logical CPU per core (0.6.0's auto rule,
+   which the wrapper requires) and calibrate a null pair first.
 7b. **A cluster may be fitted before its gate, with an argument.** B.2 read
    +65.09 ± 23.26 Elo unfitted and +138.60 ± 30.66 fitted (RAR-S73), so donor
    constants can understate a mechanism by more than its whole margin and a
@@ -180,11 +181,18 @@ order and acceptance in this roadmap.
      otherwise the largest from one to two steps the room allows; a
      coordinate with under one step of room keeps one step and is named at
      registration. `r_end` is 0.00155. `tools/spsa_config_to_colosseum.py
-     <group> --rule7c --ceiling N` writes the files.
+     <group> --rule7c --ceiling N` writes the files. The tune runs at the
+     runner's default overlap, 1 at this shape (Colosseum CLI 0.6.0; E.18.2's
+     card): iteration k's arms stand on the centres after k − 1 updates, z is
+     unchanged because the signs are drawn apart from the centres, theta is
+     still a checkpoint's centres and a stop at K still ends at K.
+     `colosseum.ps1` refuses another overlap unless the registration names
+     it (`-Overlap`).
    - *Checkpoints.* Iteration 2,000, then every 1,000.
      `tools/colosseum.ps1 -Mode spsa -Ceiling N` plays to each with the
-     runner's `--stop-after-iteration`, and `tools/spsa_read.py` reads the
-     last 1,000 iterations there.
+     runner's `--stop-after-iteration`; the runner's `spsa read` reads the
+     last 1,000 iterations there and `tools/spsa_read.py` gives this rule's
+     verdict on its figures.
    - *The test.* For each coordinate, `z = Σ δ·D / √(Σ D²)`: δ is its
      perturbation's sign at an iteration, regenerated from the run's seed,
      and D the plus side's wins less its losses. With no gradient z has
@@ -437,12 +445,10 @@ adopted, was added on 2026-12-15 (maintainer decision) and is worked after
 E.17.2 and before E.17.4, out of its number's place. E.17.4 and E.17.5,
 the clock's fit, were added the same day (maintainer decision, on RAR-R50)
 and are worked after E.18.4 and before E.17.3. E.18.1 was done on
-2026-12-16 and left it, and E.17.2 and E.18.2 the same day.
+2026-12-16 and left it, and E.17.2 and E.18.2 to E.18.4 the same day.
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E.18.3 | RESEARCH | I1 | The changes E.18.2 admits and the pin moved to the released 0.6.0; no engine input changes |
-| E.18.4 | RESEARCH | V | The re-pin's qualification, as every re-pin's |
 | E.17.4 | RESEARCH | R2 | Added 2026-12-15 (maintainer decision, on RAR-R50's +17.6 ± 6.1 Elo for the old head's spending at `3+0.03`): the card for the clock's fit, a block of E.10's brought forward, worked after E.18.4 on Colosseum CLI 0.6.0 and on E.17.2's baked theta. It reads the port's spending again first, since under 0.6.0 the book's move number reaches the time manager; then the surface, the control and its read at the other control, rule 8's sweep and the registration |
 | E.17.5 | RESEARCH | V | The clock's tune by rule 7c and its gate, the maintainer's run on E.17.4's registration; its bake is in the candidate E.17.3 gates |
 | E.17.3 | RESEARCH | V | E.4.4.5 until 2026-12-14: the rebuilt engine's gate, evaluation and search together, after the two fits (the search's, E.17.2, and the clock's, E.17.5) and on Colosseum CLI 0.6.0 (maintainer decision 2026-12-15). The fitted port against the pre-rebuild head `3e7e777` first, then the SPRT against 2.8.0 that lands it; beside it the meter against Stockfish 16 HCE at `3+0.03`, `10+0.1` and four threads, and the price of speed only when E.6.1 or E.9.4.1 needs it |
@@ -480,6 +486,7 @@ and are worked after E.18.4 and before E.17.3. E.18.1 was done on
 | Evaluation deficit | **+99.2 ± 16.6 Elo at equal nodes** (RAR-O07, 2026-10-21): Stockfish's classical HCE over Rarog's frozen evaluation inside Stockfish's search, from +181.7 ± 19.0 at Phase C's start (RAR-O05), 82.5 ± 25.2 closed. The donor's remaining king signal is the index's structure (RAR-E72, RAR-E73); Phase F supersedes the classical evaluation, and an evaluation change under a fitted search follows PROCESS |
 | Speed | *2026-12-14:* the rebuilt board (E.15.8) reads **+17.19%** [+16.69, +17.69] nodes a second on pooled PGO `pext` builds, 2.75 M to 3.23 M on `bench 13`, and +18.74% on `avx2` (RAR-P80); this is the port's first PGO read. On game positions its node takes 334.0 ns, 1.087 times Stockfish 16 HCE's 307.3 in the same session (RAR-P81). *2026-12-12:* every figure below is the compact kernel's or an older search's. E.15.7's tree-neutral pass made the port's `bench 13` **19.6%** faster, 1.342 s to 1.122 s or 467 ns to 390 ns a node (plain `pext` builds without PGO, best of 15 interleaved rounds on an idle host, the ranges disjoint), the tree unchanged. In RAR-M96's games, 14 at a time and not a timed read, the port ran 2.23 M nodes a second against the pre-rebuild head's 2.12 M at `3+0.03`, 1.2 plies deeper without mate scores (18.10 against 16.91) on 6.0% less time a move. Before: the adopted kernel in games at `3+0.03` 1T (RAR-M90, Colosseum CLI 0.5.0): **1.92 M** nodes a second against 2.7.0's 1.96 M in the same games (−2.5%, another build), 2.2 plies deeper (16.33 against 14.14 without mate scores) at the same 66 ms a move. Against `d7classic` (RAR-S136): level at `3+0.03` (1.83 M against 1.82 M), −3% at `10+0.1` (1.91 M against 1.97 M), +3% at four threads (8.26 M against 8.00 M). No pooled bench read across the two kernels, whose bench trees differ (D.7.14); D.7.8.12's speed pass +2.71% pooled NPS before the fit. Earlier: the C head +28.92% pooled-PGO bench NPS over the B.9 head (RAR-P39) |
 | Conversion | The adopted kernel **20.6 draws and 2.8 losses per 1,000 games** after a persistent piece-up (161 and 22 of 7,800, Poisson 95% 17.6–24.1 and 1.8–4.3; RAR-M90), against 2.7.0's 15.4 and 3.2 in RAR-M89's games; most of the rise is in the ending (131 draws against 82). The kernel also wins more (3,487 games against 3,103) and the count is a game, not a chance, so a worse rate is not shown: unresolved. Earlier: the C head 13.8 and 0.0 (RAR-M73), 2.4.0 24.4 and 5.3 |
+| Harness | **Colosseum CLI 0.6.0** (`v0.6.0`, `3ae2fd2`; executable SHA-256 8D24E00E…C3E8E5), pinned 2026-12-16 (E.18.3, qualified by E.18.4); fastchess and weather-factory retired the same day (maintainer direction). A tune runs at the runner's default overlap (rule 7c), and a clock figure read on 0.5.0 is not compared with one read on 0.6.0 |
 | Active experiment | **RAR-S150** (E.17.2), registered and played 2026-12-16: RAR-S149's theta against the port's seeds on one tune build, **+29.3 ± 4.9 Elo** at `3+0.03` over 6,000 games (nElo +52.3 ± 8.8; predicted +20 [+6, +45], inside), so the gate passes, and **+30.7 ± 7.6** at `10+0.1` over 2,000 (nElo +61.6 ± 15.2, above the harm line −13); no fault or time loss in either; theta baked (`d47bfec`), the fingerprint 1,951,663 / EBF 2.216, and E.17's fit of the search is done. Before it: **RAR-S149** (E.17), registered and read 2026-12-14, its tune started that night and **stopped quiet at its first checkpoint, 2,000 iterations, on 2026-12-16** (60,000 games; no fault, time loss, rail or clamped arm; the largest z 3.24 in size against the line 3.60; the tune's own read of its gain +30.0 Elo, null SD 7.2, which is not a gate), and theta's audit and explosion read followed on 2026-12-16 (seven full-step movers, no rail; nothing unfinished, two iteration jumps by the contract's clause (b) that the seeds make a ply later), which the maintainer ruled not an explosion, so the gate of 6,000 games and the `10+0.1` read are registered as **RAR-S150** and read above: one rule 7c run over 159 constants of the ported search at `3+0.03`; of its zero-game reads the wire found 159 of 160 coordinates live and no runaway tree, rule 8's sweep opened the tune (floor 9; `LmrTableScale` curved), a move-quality sweep found no point better than a seed and was not the better instrument by its frozen criterion, and the smoke of 120 games was clean. **RAR-M98** (E.18.1), registered 2026-12-15 and played 2026-12-16: Colosseum CLI 0.6.0's pre-release build `566cca9` on Colosseum's recovery tune at the default overlap met every frozen line: 45,000 games with no fault and the journal rule clean, the gate at H1 after 289 pairs (+45.9 ± 18.8 Elo over the detuned start; the synchronous tune's read +57.7 ± 22.4, and the two cannot be ranked), slot fill 0.9998 and 6,154 games an hour, 1.25 times the synchronous run's; it accepts nothing for Rarog and is reported to the CLI project as verified. **RAR-R50**, registered and played 2026-12-15: RAR-S149's read of 4,000 earlier games found the port spending 21% and 24% less time than the pre-rebuild head through move 20 (0.61 to 0.63 of the base against 0.80; RAR-R34 read a like contrast at +30.0 ± 8.8 on the old kernel), so the port's clock reshaped to the head's spending played the port's own, 4,000 games at `3+0.03`, and reads **+17.6 ± 6.1 Elo** with no fault and no time loss, its wire holding at 1.285 times the seeds' time through move 20 against the 1.22 asked: the port's clock is misfit at `3+0.03`, nothing is baked, and by the frozen use the agent recommended the clock's fit before E.17.3's gate, which the maintainer decided the same day (E.17.4, E.17.5, on Colosseum CLI 0.6.0); RAR-R49 played it first on 2026-12-14 and says nothing, its reshaped clock spending 1.138 times the seeds' time through move 20 against the 1.15 its wire asks (+1.7 ± 8.3 Elo, not used). Before them: **RAR-E79** (E.16.5), read 2026-12-14, no new game: the printed score refitted to the port. Before it: **RAR-S148** (E.16.4), read 2026-12-14: the port with tables passes, every clean tablebase win won and no time loss in 5,000 games; −28.4 ± 9.0 Elo against the pre-rebuild head in whole games at `3+0.03`, context. Before it: **RAR-R48**, read the same day, zero games, the port with tables. **RAR-M97** (E.16.3), read 2026-12-14: the port at four threads loses no game on time and keeps no reserve; four threads +171.5 ± 10.0 Elo, 1.40 doublings [1.26, 1.55]. Before it: **RAR-R46** and **RAR-R47** (E.16.2), read 2026-12-14: no time loss on the cyclic controls, the first iteration's guard restored, the fail-high stop rejected. Before them: **RAR-P80**, read 2026-12-14 (E.15.8), zero games: the rebuilt board accepted at +17.19% on `pext` and +18.74% on `avx2`, the tree identical, 1.04 times Basilisk's board's time on one recorded search. RAR-P79 closed unread 2026-12-13. **RAR-R44**, read 2026-12-12 (E.16.1), zero games: two draw rules the port does not carry, each behind a switch on 240 positions, 305 drawn roots at four depths, 1,588 endings at 100,000 nodes and 400 elementary mates; dead material as a draw is confined and keeps the tables' result on 13 positions against 3 without it (p = 0.021), and is restored; the draw verdict without a correction reads 8 to 7 and stays out. **RAR-M96**, played 2026-12-12 (E.15.6): the rebuilt search unfitted (`2eba1da`, 2,875,125) against the pre-rebuild head (`3e7e777`, 4,391,755), both PGO, one thread: **−50.7 ± 9.1** Elo at `3+0.03` over 2,000 games (nElo −86.2 ± 15.2; predicted −85 [−140, −30], inside) and **−33.5 ± 11.3** at `10+0.1` over 1,000 (nElo −64.0 ± 21.5; predicted −70 [−130, −15], inside); no time loss or fault; it accepts nothing and sizes E.17's fit. **RAR-O15**, played 2026-12-12 (E.15.5): the evaluation's scale into Stockfish master's search, `HceScale` arms against 1024 on the oracle at 100,000 nodes a move: 512 **−62.5 ± 14.1** Elo, 724 −12.2 ± 14.5, 861 −4.0 ± 9.8, 1218 −0.0 ± 9.7, 1448 −4.2 ± 13.9, 2048 **−53.6 ± 15.0** (861 and 1218 over 2,000 games, the others 1,000); no arm reads above 1024, so **the scale is 1024**. A zero-game read on the oracle at depth 13 (`local/analysis/artifacts/e15-scale-2026-12-12/`): the scales nearest the network's population by rule rates and residual widths are 1024 to 1448; at 1024 the null move's entry condition holds at 0.43 of the network's rate, the furthest of the evaluation-coupled rules, the LMR alpha-evaluation clamp 0.67, reverse futility 0.93 to 0.95, razoring and the futility rules 0.95 to 1.07. **E.15's parity**, 2026-12-12: at one thread `nodes_at_depth 12` on the 200 game positions equal to the oracle's on 200 of 200 in node count, best move and score (8,417,410 nodes), the 40 bench positions at depth 13 on 40 of 40 (2,350,061), and the two sequential runs without clearing between positions (8,722,327 and 1,935,164); no divergence after the three dependency branches were merged. RAR-S145 to RAR-S147, RAR-R42 and RAR-R43 below read the compact kernel; E.4.4.4 closed with it 2026-12-12, and E.16.6 reads the stall again on the port. Before: **RAR-S147**, H0 2026-12-06: the extensions' reach (`c1a7fc9`) against none, both under theta, `[-5,5]` on one tune build, **Elo −2.3 ± 4.1** (nElo −4.1 ± 7.3) after 8,698 games, no fault or time loss; predicted 0 nElo [−4, +4], a narrow miss on the harm side; reverted by `61618da`, the fingerprint 4,391,755 again. **RAR-R42**, read 2026-12-05: E.4.4.4's stall card, zero games; the two caps past twice the depth end the decided-ending stalls and are not confined; no repair chosen. **RAR-S146**, H1 2026-12-05: RAR-S145's theta against its seeds, the `[0,3]` SPRT on one tune build, **+5.9 ± 3.4 Elo** after 14,156 games, no fault, predicted +3 [−1, +8]; the fit is kept. **RAR-S145**, stopped quiet at 2,000 iterations 2026-12-05: E.4.4.4's margin block over 69 coordinates, the tune's own gain +6.4 Elo (null SD 4.0), 48 time losses of one burst accepted by the maintainer; theta baked would make `bench 13` 900,908,018, nearly all of it bench position 15. **RAR-E78**, read 2026-12-04: the Syzygy screen on the port, no family handed to E.8, 4.4% of RAR-E77's games reaching a drawn position the port reads beyond ±100. **RAR-P77**, registered 2026-12-04 and closed the same day as an observation: the port's node beside Stockfish 16 HCE's, block by block, zero games. Read 1 done 2026-12-04, shares of the port's samples: the search side 46.89%, the evaluation 23.85%, the table 7.26%, the board 21.04%; the evaluation's excess over Stockfish 16's sits in its entry and set-up (8.18% of the node against 4.05%), not in a term. Its timed passes ran twice on 2026-12-04 and both runs tripped the read's stop rule (a pair of passes 1.6% to 3.6% apart in each), so its figures are ranges over four readings: the port's node **1.25 to 1.27** times Stockfish 16 HCE's (402 to 406 ns against 319 to 325), 41 to 45 Elo at RAR-M92's price, inferred; the evaluation +19 to +21 ns over Stockfish 16's, all in its entry and set-up, its terms level; the search side +78 to +81. **Phase E re-planned** 2026-12-04 (`analysis/e_replan_2026-12-04.md`), the order approved by the maintainer the same day with the gate's four-thread and longer-control reads binding it; the gate's longer control is decided at E.11.1 (*Holds*). **RAR-E77**, played 2026-12-04: rule 8's unfitted paired run, the port of `sf_11`'s evaluation in the compact kernel against Rarog 2.8.0 at `3+0.03`, 2,000 games, **+79.4 ± 10.3 Elo** (nElo +121.3 ± 15.2; predicted +85 [+72, +98], a hit), no fault or time loss, the port 4.1% faster in the games and 0.32 plies deeper; the unit is cleared for its fit and +79.4 is the unfitted figure E.17.3 re-bases on. **RAR-O14**, played 2026-12-04: `sf_11`'s evaluation at halfmove clock 0 inside the kernel (the function E.4.4.1 ports) against the head at 186,000 nodes a move, 2,000 games, **+79.0 ± 10.8 Elo** (predicted +78 [+62, +94], a hit), so the port is written and +79.0 is its equal-node prior until rule 8's paired run (E.4.4.4). **RAR-P75**, read 2026-12-04: the port's node rate +15.4% against the `clock0` bridge and +2.4% against the head's on a tree 1.164 times its size; one repair before the tune, the piece-square sum kept on the board, **RAR-P76** +1.91% on `bench 13`, kept (E.4.4.3). The 2.8.0 release reads, RAR-S144 and RAR-M94, passed 2026-12-04. Phase D closed 2026-12-03; what it carried forward is in the open retry map of `docs/EXPERIMENTS.md`: D.19's and D.9.3's search explosion at F.6, D.23.2 and D.23.1's retry at H.5, D.14's vote at a read at eight threads or more |
 
 ### Holds and obligations
@@ -547,7 +554,7 @@ decisions of that day; Phase E's *The order*): E.15, E.16 and E.17, whose last l
 E.17.3 (E.4.4.5 until 2026-12-14) gates the rebuilt engine, then E.6, E.8, E.9, E.10, E.11 and E.12. E.4.4.4, E.7, E.13 and E.14
 closed. E.15 was done the same day: the port at one-thread parity with the oracle, the old
 kernel removed, unfitted −50.7 ± 9.1 against the pre-rebuild head (RAR-M96). E.16.1 was worked the same day and closed on 2026-12-13
-on the maintainer's two answers; E.16.2 to E.16.7 closed on 2026-12-14, and E.16 with them; E.17.1 was done the same day (its card, RAR-S149's reads and the hand-over). E.17.2 was done on 2026-12-16: its tune stopped quiet at its first checkpoint, 2,000 iterations, theta's audit and explosion read followed, the maintainer ruled its finding not an explosion, and RAR-S150's gate (+29.3 ± 4.9 Elo at `3+0.03`) and `10+0.1` read (+61.6 nElo against −13) passed, so theta is baked (`d47bfec`, `bench 13` 1,951,663). RAR-R50's match beside it was played 2026-12-15 and reads the port's clock misfit at `3+0.03` (RAR-R49's, played 2026-12-14, says nothing by its wire); the maintainer decided the same day that the clock is fitted before E.17.3's gate, on Colosseum CLI 0.6.0. E.18.1 was done on 2026-12-16 (RAR-M98, every frozen line met), the CLI released 0.6.0 the same day, and E.18.2's card followed. The order is E.18.3 and E.18.4, E.17.4 and E.17.5, then E.17.3.
+on the maintainer's two answers; E.16.2 to E.16.7 closed on 2026-12-14, and E.16 with them; E.17.1 was done the same day (its card, RAR-S149's reads and the hand-over). E.17.2 was done on 2026-12-16: its tune stopped quiet at its first checkpoint, 2,000 iterations, theta's audit and explosion read followed, the maintainer ruled its finding not an explosion, and RAR-S150's gate (+29.3 ± 4.9 Elo at `3+0.03`) and `10+0.1` read (+61.6 nElo against −13) passed, so theta is baked (`d47bfec`, `bench 13` 1,951,663). RAR-R50's match beside it was played 2026-12-15 and reads the port's clock misfit at `3+0.03` (RAR-R49's, played 2026-12-14, says nothing by its wire); the maintainer decided the same day that the clock is fitted before E.17.3's gate, on Colosseum CLI 0.6.0. E.18.1 was done on 2026-12-16 (RAR-M98, every frozen line met), the CLI released 0.6.0 the same day, and E.18.2 to E.18.4 adopted it, so E.18 is done. The order is E.17.4 and E.17.5, then E.17.3.
 
 *2026-12-15* (maintainer decision): E.18, Colosseum CLI 0.6.0, follows E.17.2 (amended the same day; first after E.17) and precedes the clock's fit (E.17.4, E.17.5) and E.17.3, which play on the released 0.6.0: the
 pre-release build verified (E.18.1, the CLI project's check before its release), the release, then
@@ -2513,7 +2520,7 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       gate against the baked search under the seeds' clock, the read at
       the other control, and the bake. Its bake is in the candidate
       E.17.3 gates.
-- **E.18 Colosseum CLI 0.6.0: verified before its release, then adopted — `V` first, then `R2` card, `I1` and `V`.**
+- **E.18 Colosseum CLI 0.6.0: verified before its release, then adopted — `V` first, then `R2` card, `I1` and `V`, DONE 2026-12-16.**
   Added 2026-12-15 (maintainer decision): worked after E.17.2, whose tune
   (RAR-S149) and gate end on CLI 0.5.0, since 0.6.0 refuses to resume a
   0.5.0 run directory from the EPD book; and before the clock's fit
@@ -2586,7 +2593,8 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       RAR-R49's and RAR-R50's clock figures are not compared across the
       re-pin, no null pair, a segment of 1,000 iterations about 4.9 hours.
       Held for the maintainer: the backup runners (fastchess and
-      weather-factory). What follows is the step as it stood.
+      weather-factory), retired the same day by the maintainer's direction
+      (E.18.3). What follows is the step as it stood.
       After the release (*Holds*),
       zero games. It checks the released binary against the verified build
       (its revision, or the changes since it named and checked) and settles
@@ -2604,12 +2612,37 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       node-budget rule against Rarog's overshoot of up to 100 nodes; the
       tune hours re-priced (E.10's blocks); the request list's status. The
       release's own notes may add items.
-    - **E.18.3 The adoption — `I1`.** The changes the card admits, each
+    - **E.18.3 The adoption — `I1`, DONE 2026-12-16.**
+      *Done 2026-12-16 (`d68dcd7`, tooling; the documents beside it):* the
+      pin is `v0.6.0`; the card's changes are made, each with its test, and
+      the maintainer widened them the same day to every tool 0.6.0 can
+      replace (the card's addendum): fastchess and weather-factory with
+      their scripts retired, `spsa_read.py`'s figures and the idle check's
+      reading of the host taken from the runner, the game-position read
+      moved to `colosseum-cli nps`. The new reader matched the retired one
+      on eleven recorded tunes (verdict, max |z|, excess, gain, every z,
+      theta, rails, floor and forecast; the null SDs are the runner's own
+      draws). `tools/colosseum/README.md`, `tools/README.md`, PROCESS's
+      *Harness* and the measurement rule restated. No engine input changed.
+      What follows is the step as it stood.
+      The changes the card admits, each
       with its test, in tooling and documentation commits; the pin moved
       to the released 0.6.0 (`tools/colosseum/colosseum.pin.json`, both
       digests through `setup_tools.ps1`); `tools/colosseum/README.md` and
       PROCESS's *Harness* restated. No engine input changes.
-    - **E.18.4 The re-pin's qualification — `V`.** As every re-pin's:
+    - **E.18.4 The re-pin's qualification — `V`, DONE 2026-12-16.**
+      *Done 2026-12-16 (`local/tools/results/e18-repin/`):* both digests
+      through `setup_tools.ps1`; the guards suite 100/100, with the overlap
+      and refused-directory cases; the wrapper's dry run of every mode
+      resolving to policy (the production tune at overlap 1, four threads on
+      one logical CPU a core); a real `3+0.03` match, a 20,000-node match
+      (largest reports 1.0039 and 1.0054 times the budget, under the 1.01
+      line), a capped SPRT (exit 4) and a gauntlet through the wrapper, each
+      recount agreeing and no fault; a tune smoke at overlap 2 read at its
+      checkpoint through the runner (STOP_QUIET, theta written); a 64-game
+      `datagen.ps1` run. No null pair: the card argues none. The checkpoint
+      names the new runner. What follows is the step as it stood.
+      As every re-pin's:
       `setup_tools.ps1`'s two digests, the guards suite, the wrapper's dry
       runs of every mode, a real match, SPRT and tune smoke through it with
       their recounts, a `datagen.ps1` run. No null pair (maintainer
@@ -4600,7 +4633,7 @@ labels H1–H45.
 |---|---|---|
 | Pool score | Colosseum, fixed pool with Houdini 3, `3+0.03`, UHO, no adjudication, 400 games per pair, 1T and 4T | A.5, B.9, C.11, E.12.2 |
 | Hand-crafted meter | RAR-M89's protocol (Colosseum, `3+0.03`, one thread, UHO, no adjudication, no tablebases): the head against Stockfish 16 with `Use NNUE=false`, RAR-M89's binary and options, head to head, and its rating in RAR-M89's field pinned at that record's ratings; at `10+0.1` as well from E.17.3 on | E.17.3, E.11 |
-| Search deficit G(0) | `tools/sprt.ps1` paired, head against the frozen `hybrid` oracle, 3,000 games, equal time, no adjudication | A.8.3, B.9 |
+| Search deficit G(0) | `tools/colosseum.ps1 -Mode match` paired, head against the frozen `hybrid` oracle, 3,000 games, equal time, no adjudication | A.8.3, B.9 |
 | Evaluation deficit | Hybrid at the current head against Stockfish-HCE hybrid, same search, 2,400 games | C.11 |
 | Cluster acceptance | Registered final-PGO SPRT, brackets per rule 5, `[0,10]` for B.2 | every cluster |
 | Neutral change | Exact fingerprint on magic and PEXT, debug and release suites, `nps_multibuild.ps1` pooled PGO | B.1, B.7, C.1, F.1 |

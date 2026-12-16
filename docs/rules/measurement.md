@@ -22,14 +22,14 @@ line below applies; when unsure, read it.
 
 ## Measurement
 
-- Colosseum CLI is the main harness for gates, fixed matches, tunes, null pairs,
-  gauntlets and datagen; `tools/colosseum.ps1` and `tools/datagen.ps1` drive it
-  and carry every guard. fastchess and weather-factory (`tools/sprt.ps1`,
-  `tools/spsa.ps1`, `tools/gauntlet.ps1`, `datagen.ps1 -Runner fastchess`)
-  stay installed and working as backup only, the second opinion. They retire
-  only on a maintainer decision recorded here (kept on review 2026-10-04 and
-  again 2026-10-14). PROCESS's *Harness* section names the cross-check
-  triggers.
+- Colosseum CLI is the one harness for gates, fixed matches, tunes, null
+  pairs, gauntlets, datagen and the game-position and thread-scaling speed
+  reads; `tools/colosseum.ps1` and `tools/datagen.ps1` drive it and carry
+  every guard. fastchess and weather-factory, the backup runners kept on
+  review 2026-10-04 and 2026-10-14, were retired by maintainer decision on
+  2026-12-16, when Colosseum CLI 0.6.0 did every job they did. PROCESS's
+  *Harness* section says how a surprising result and a re-pin are checked
+  without a second runner.
 - Never measure a `--all-features` binary: it enables `texel`, which bypasses
   the eval and pawn caches. If a number you are not changing changes, check
   the binary.

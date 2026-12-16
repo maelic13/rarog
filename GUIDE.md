@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.18.3** (`I1`): The adoption.
+**Now: E.17.4** (`R2`): The clock's fit: its card.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -81,11 +81,11 @@ EBF 2.324.
     - [ ] **E.17.3** The rebuilt engine's gate — **RESEARCH / V**
     - [ ] **E.17.4** The clock's fit: its card — **RESEARCH / R2**
     - [ ] **E.17.5** The clock's tune and its gate — **RESEARCH / V**
-- [ ] **E.18** Colosseum CLI 0.6.0: verified before its release, then adopted — **V**
+- [x] **E.18** Colosseum CLI 0.6.0: verified before its release, then adopted — DONE 2026-12-16
     - [x] **E.18.1** The pre-release verification, for the Colosseum CLI project — DONE 2026-12-16
     - [x] **E.18.2** The adoption card — DONE 2026-12-16
-    - [ ] **E.18.3** The adoption — **RESEARCH / I1**
-    - [ ] **E.18.4** The re-pin's qualification — **RESEARCH / V**
+    - [x] **E.18.3** The adoption — DONE 2026-12-16
+    - [x] **E.18.4** The re-pin's qualification — DONE 2026-12-16
 - [ ] **E.6** The port's evaluation at the donor's cost: the node read against Stockfish 16's, then behaviour-neutral passes — **R2**
     - [ ] **E.6.1** The read and the card — **RESEARCH / R2**
     - [ ] **E.6.2** The passes — **RESEARCH / I2**
