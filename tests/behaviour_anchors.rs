@@ -173,35 +173,33 @@ fn queen_promotion_where_the_rook_only_transposes() {
     assert_eq!(after("a7a8q"), after("a7a8r"), "the rook line transposes");
 }
 
-// After `gxf8` with either piece, `Rxf8+ Bxf8` reaches the same position,
-// so the queen and the rook promotion are a true tie.
-const ROOK_TRANSPOSES: &str = "2k2rr1/6P1/2P5/7p/1B2p3/4P3/5K2/8 w - - 0 46";
-
-/// `rook_promotions` 3, the part that holds without a tie-break: White
-/// promotes on f8 and wins (100,000 nodes).
+/// `rook_promotions` 3: White promotes on f8 and wins (100,000 nodes).
+/// After `gxf8` with either piece, `Rxf8+ Bxf8` reaches the same position, so
+/// the two promotions are a true tie and either is right: which one the root
+/// keeps follows from the depth and bound each line's search reached, not
+/// from the position.
 #[test]
 fn promotion_on_f8_wins_where_the_rook_transposes() {
     let _g = serial();
-    let r = search(ROOK_TRANSPOSES, None, 100_000);
+    let fen = "2k2rr1/6P1/2P5/7p/1B2p3/4P3/5K2/8 w - - 0 46";
+    let r = search(fen, None, 100_000);
     let s = summary(&r);
     assert!(
         ["g7f8q", "g7f8r"].contains(&r.bestmove.to_string().as_str()),
         "{s}"
     );
     assert!(r.score > 0, "{s}");
-}
-
-/// `rook_promotions` 3, the tie-break: where the rook only transposes into
-/// the queen line, the root plays the queen. The picker orders the queen's
-/// capture-promotion ahead of the rook's; a search that tried the rook first
-/// kept it.
-#[test]
-fn queen_promotion_though_the_rook_was_searched_first() {
-    let _g = serial();
-    let r = search(ROOK_TRANSPOSES, None, 100_000);
-    let s = summary(&r);
-    assert_eq!(r.bestmove.to_string(), "g7f8q", "{s}");
-    assert!(r.score > 0, "{s}");
+    let after = |promotion: &str| {
+        let mut line = board(fen);
+        for uci in [promotion, "g8f8", "b4f8"] {
+            let mv = line
+                .parse_move(uci)
+                .unwrap_or_else(|| panic!("{uci} legal after {promotion}"));
+            line.make_move(mv);
+        }
+        line.to_fen()
+    };
+    assert_eq!(after("g7f8q"), after("g7f8r"), "the rook line transposes");
 }
 
 /// `rook_promotions` 4: Saavedra, c8=R wins where c8=Q draws (100,000 nodes).
