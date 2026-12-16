@@ -376,7 +376,8 @@ function Get-HarnessHostBusyPercent {
     $text = & $cli.Path host-load --json --window "$WindowSeconds" 2>$null
     if ($LASTEXITCODE -ne 0) { throw "colosseum-cli host-load exited $LASTEXITCODE." }
     $cpus = @((($text -join "`n") | ConvertFrom-Json).report.cpus)
-    if ($cpus.Count -eq 0) { return $null }
+    # A report with no CPU is a broken reading, never an idle host.
+    if ($cpus.Count -eq 0) { throw "colosseum-cli host-load reported no CPU; the host's load is unread." }
     100.0 * ($cpus | Measure-Object -Property mean -Average).Average
 }
 
