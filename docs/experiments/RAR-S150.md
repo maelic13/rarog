@@ -1,11 +1,14 @@
-# RAR-S150 — E.17.2: RAR-S149's theta against its seeds on one tune build, the gate of 6,000 games at `3+0.03` (PROCESS, SPSA step 9) and the long control of 2,000 at `10+0.1` — REGISTERED 2026-12-16, before any game
+# RAR-S150 — E.17.2: RAR-S149's theta against its seeds on one tune build, the gate of 6,000 games at `3+0.03` (PROCESS, SPSA step 9) and the long control of 2,000 at `10+0.1` — REGISTERED 2026-12-16, before any game; READ 2026-12-16
 
 Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
 - **Date / owner:** registered 2026-12-16, before any game of these arms;
   both matches are the maintainer's, one command, about 2.4 hours on an
   idle host.
-- Disposition: open — registered 2026-12-16; nothing played.
+- Disposition: accepted — read 2026-12-16: the gate +29.3 ± 4.9 Elo
+  over 6,000 games at `3+0.03`, the long control +61.6 ± 15.2 nElo over
+  2,000 at `10+0.1` against its line of −13; no fault or time loss;
+  theta baked (`d47bfec`, `bench 13` 1,951,663).
 - **Kind:** the fit's gate, as RAR-S149's *How theta is gated* froze it
   and PROCESS's *SPSA go/no-go procedure* step 9 states it: theta against
   the seeds on the tune binary; and beside it the long control RAR-S149
@@ -127,3 +130,80 @@ Threads, arm B Hash and Threads only, one executable, `3000+30` and
 `10000+100` on both sides, 6,000 and 2,000 games, seeds 2026121604 and
 2026121605, no adjudication. The maintainer's command:
 `pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e172-2026-12-16\run_s150.ps1`.
+
+## The readings (2026-12-16): the gate passes, the long control is above its line, theta is baked
+
+Played by the maintainer with the registered command on 2026-12-16,
+the gate first and the long control after it, both to their full count.
+Read by the frozen lines above; nothing was changed after a game.
+
+**Identity, checked from the run records before the read:** both runs
+`completed`, one executable on both sides,
+`tools/test_engines/rarog-e17fit-tune.exe`, whose SHA-256 still reads
+`513798D8…CE866859`, theta's file still `51EF53BB…3EC68E607`. Arm A's
+options in both resolved configurations are theta's 159 values exactly
+plus Hash 64 and Threads 1, arm B's Hash and Threads only; seeds
+2026121604 and 2026121605; `3000+30` and `10000+100` with a 20 ms margin
+on both sides; 14 at a time; no adjudication.
+
+### The gate: RAR-S149's theta (`e17theta`) against the port's seeds (`e17seed`), 6,000 games at `3+0.03`
+
+The runner's final line (`run.log`, `local/tools/results/rar-s150-gate`):
+`Elo +29.3 +/- 4.9`, `nElo +52.3 +/- 8.8`, W/D/L 1787/2930/1283,
+pentanomial `[29, 550, 1397, 936, 88]`, score 3252/6000 (54.2%), 6,000
+paired. `results.txt`: `faults: none`, `time losses: none`.
+
+- **Passes:** the interval's lower end is +24.4, above zero.
+- **Prediction** (+20 Elo, 80% band [+6, +45]): +29.3 is inside the band
+  and above the point; "+10 or more" (0.75) and "the gate passes" (0.8)
+  held, "under +5" (0.12) did not occur. The tune's own read at its stop,
+  +30.0 (null SD 7.2), sits beside it; competing hypothesis (1), that the
+  tune's read overstates, is not supported at this size.
+- **Context, not read:** e17theta searched 124,447 nodes a move against
+  129,481 (0.961 times) at 2.08 M against 2.16 M nodes a second, the
+  same 59.8 ms against 60.0 ms a move; non-mate depth 19.72 against 19.66
+  mean, 16 median both.
+
+### The long control: the same pair, 2,000 games at `10+0.1`
+
+The runner's final line (`local/tools/results/rar-s150-ltc`):
+`Elo +30.7 +/- 7.6`, `nElo +61.6 +/- 15.2`, W/D/L 571/1034/395,
+pentanomial `[5, 144, 536, 300, 15]`, score 1088/2000 (54.4%), 2,000
+paired; `faults: none`, `time losses: none`.
+
+- **Above the harm line:** +61.6 nElo against −13. Competing hypothesis
+  (2), that the fit pays short and costs long, is refuted at this size:
+  the long control reads as large as the gate.
+- **Prediction** ("`10+0.1` reads above −13 nElo", 0.8): held.
+- **Context, not read:** 435,969 nodes a move against 450,485 (0.968),
+  205.4 ms against 205.9 ms a move.
+
+### Use, by the frozen rule 1
+
+The gate passes and the long control reads at or above −13 nElo, so
+theta is baked: an engine commit of its own, ``d47bfec``, setting the
+159 seeds in `src/search/params.rs` to theta (142 values move; 17 round
+to their seeds), and a fresh clean PGO build from it whose `bench 13`
+reads **1,951,663 / EBF 2.216**, as registered (`tools/test_engines/rarog-e17bake-pext-pgo.exe`, SHA-256 `A4513BBE…E2F38870`, built 2026-12-16 from the clean tree at `d47bfec`; the count read again on the copied file). That count becomes the development head's
+fingerprint. Two tests changed with it, each for its own cause:
+
+- *Before the bake, in its own commit* (`c8b6115`): the anchor that the root
+  promotes to a queen in `2k2rr1/6P1/2P5/7p/1B2p3/4P3/5K2/8 w` failed under
+  theta, which keeps `g7f8r` on a depth-16 fail-high (+381 lower bound)
+  where `g7f8q` alone reaches depth 19 at +311. Both lines reach one
+  position after `Rxf8+ Bxf8`, so it is noise between two transposing
+  lines, not the try-order defect the anchor was written for; it was folded
+  into its sister anchor (either promotion, a win), which now also asserts
+  the transposition. It passes at the seeds (a throwaway worktree at
+  `c8b6115`) and under theta.
+- *In the bake:* the nine pinned trees at depth 9 were the reference
+  search's, which cannot take theta, so they pin the fitted search's own
+  trees now; the oracle's node-for-node equality holds at the seeds, at
+  `c8b6115` and before. The reduction table's test reads the new scale,
+  3010 (2872 before), its values computed independently.
+
+E.17's fit of the search is done; the clock's fit (E.17.4,
+E.17.5) and E.17.3's gate follow on Colosseum CLI 0.6.0.
+
+**Evidence layer:** Elo in games on the clock, both arms on one tune
+build without PGO; the baked PGO build has played no game.

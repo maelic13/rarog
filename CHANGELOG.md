@@ -21,6 +21,8 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
 
 - **A new search.** The search has been rebuilt on Stockfish's design, and
   its time management and multi-threaded search with it.
+- **A tuned search.** The new search's settings have been tuned to
+  Rarog's own evaluation, which makes it play clearly stronger.
 - **Faster.** The part that keeps the board and generates moves has been
   written again, and the engine looks at clearly more positions in the same
   time.

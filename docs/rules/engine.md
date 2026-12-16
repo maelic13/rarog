@@ -58,7 +58,7 @@ line below applies; when unsure, read it.
   `#[allow(...)]` only for a lint that fires in one feature configuration and
   not another, with its reason written.
 - A behaviour-neutral engine change reproduces the immediate development
-  fingerprint (currently **2,817,446 / EBF 2.264**) plus targeted checks
+  fingerprint (currently **1,951,663 / EBF 2.216**) plus targeted checks
   for behaviour the suite does not reach: an identical bench does not prove a
   narrow feature neutral (RAR-E10). Investigate a cross-platform mismatch
   (RAR-P14, RAR-P16). The comparison fingerprint is revision-specific: a
