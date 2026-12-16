@@ -5,7 +5,7 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
 - **Date / owner:** registered 2026-12-14, before the tune build exists and
   before any reading. The zero-game reads and a smoke of 120 games (read for
   faults only) are the agent's; the tune is the maintainer's, on their go.
-- Disposition: open — the reads are done (2026-12-14): 159 coordinates live, rule 8's sweep opens the tune, the smoke clean; the tune started 2026-12-14, the maintainer's, and stopped quiet at its first checkpoint, 2,000 iterations, on 2026-12-16 (no fault, no rail; its own read of its gain +30.0 Elo, null SD 7.2, which is not a gate). Theta's audit, the explosion read and the gate are owed (E.17.2).
+- Disposition: open — the reads are done (2026-12-14): 159 coordinates live, rule 8's sweep opens the tune, the smoke clean; the tune started 2026-12-14, the maintainer's, and stopped quiet at its first checkpoint, 2,000 iterations, on 2026-12-16 (no fault, no rail; its own read of its gain +30.0 Elo, null SD 7.2, which is not a gate). Theta's audit and the explosion read were read on 2026-12-16: seven full-step movers, no rail; nothing unfinished but two iteration jumps by clause (b) of PLAN's contract, which the seeds make a ply later, so the gate waits for the maintainer's ruling (E.17.2).
 - **Kind:** PLAN E.17.1's reads and E.17.2's one tune (rule 7b: a fit before
   the gate, argued below). It accepts nothing: theta is gated against the
   seeds (PROCESS, *SPSA go/no-go procedure*, step 9) under a registration
@@ -558,3 +558,117 @@ checkpoint, reached at 01:54 on 2026-12-16). The driver's manifest
 Owed, in the registered order (E.17.2): theta's audit, the explosion
 read before any gate game, the gate's registration and its 6,000 games,
 then 2,000 games at `10+0.1`.
+
+## Theta's audit and the explosion read (2026-12-16): a finding, carded before any gate game
+
+Zero games, the agent's, on an idle host. The tune binary read again
+before either read: SHA-256 `513798D8…CE866859`, and its 40 bench
+positions at depth 13 under the seeds sum to 2,817,446 (the explosion
+read's own check). Theta, `local/tools/results/rar-s149-fit/theta-2000.txt`
+(SHA-256 `51EF53BB…3EC68E607`): 159 options, every one accepted by the
+binary; the same check refuses an option the binary does not list. The
+runner is the pinned 0.5.0 (`81EA6CBA…`). Files:
+`local/analysis/artifacts/e172-2026-12-16/` (`audit.txt`, `audit.json`,
+`explosion.py`, `explosion.log`, `explosion.json`, `jump_follow.py`,
+`jump_follow.log`, `jump_follow.json`).
+
+### The audit
+
+`tools/spsa_theta_audit.py local/tools/results/rar-s149-fit tools/spsa_configs/config_e17fit.json --at 2000`,
+exit 0: 159 coordinates over 2,000 iterations, no clamped arm; **seven
+full-step movers, no rail, no reversal**; mean z² 1.624 against its
+sign-redraw null's 1.002 (95% point 1.196, p 0.0005); 16 coordinates at
+|z| ≥ 2. The audit's z is net travel over the root sum of the squared
+steps, not the reader's z of the checkpoint above: `QsFutilityMargin`,
+the reader's largest, travelled 0.61 of a step. Each line says what the
+move shows; none is tested, and the audit changes nothing in theta
+(PROCESS, *SPSA go/no-go procedure*, step 9).
+
+| Mover | Group | Seed → theta | Steps | z | What it shows |
+|---|---|---:|---:|---:|---|
+| `EvalDiffOffset` | margins: quiet ordering from the evaluation's swing | 60 → 51 | −1.65 | −4.33 | The offset added to the swing of the static evaluation before the previous quiet move's main and pawn histories take it falls by 15%; `EvalDiffMin` beside it moves in by 0.75 of a step (−191 → −178). The hand-crafted evaluation's swing is centred elsewhere than the network's: a margin compensating for an input on another scale. |
+| `StatsQuietMalusDecay` | history updates | 922 → 1,050 | +1.48 | +3.90 | The malus on each further quiet tried before the best move decayed by 922/1024 a move; theta takes it past 1024, so a quiet tried later is punished more than one tried earlier, up to 1.025^31, about 2.2 times, over the list's 32. A term tuned through its neutral point, not toward off: the mechanism's direction turns. Each update stays bounded by the history's gravity. |
+| `StatsPrevMalus` | history updates | 704 → 791 | +1.31 | +3.46 | The penalty on the previous ply's early quiet when it is refuted grows by an eighth. With `StatsMalusMax` (+0.79 of a step) and `QuietPawnMalus` (+0.91) the maluses rise together: refuted quiets are punished harder on this evaluation. |
+| `LmrTtPvBase` | reductions | 3,188 → 3,580 | +1.31 | +3.46 | Less reduction for a move at a node that was on a principal variation. `LmrCutNode` (−0.91) and `LmrOffset` (−0.86) move the same way, less reduction at cut nodes and overall: three terms that reduce less, none cancelling another. |
+| `FutImproving` | margins: reverse futility | 2,790 → 2,438 | −1.34 | −3.54 | The margin's cut for an improving position shrinks by an eighth, so an improving node is pruned less readily; `FutOppWorsening` stays (−0.12). The fit trusts the hand-crafted evaluation's improving flag less than the network's: a margin compensating for an input whose meaning moved. |
+| `CorrUpdateBestMove` | correction updates | 12 → 13 | +1.22 | +3.21 | One unit, a twelfth: the correction learns faster from a fail high with a best move. |
+| `CorrCont6Weight` | correction weights | 6,237 → 6,893 | +1.12 | +2.95 | The continuation correction six plies back weighs more, `CorrCont4Weight` beside it (+0.89). The keyed weights do not move as one (pawn −0.19, minor −0.37, non-pawn +0.64), so this is not the fixed gauge `CorrEvalDiv` leaking. With `CorrUpdateBestMove`, the correction is trusted more on this evaluation. |
+
+*The frozen "Movers" predictions, scored:* `NmpBase` ends below 368
+(0.65): no, 383, +0.45 of a step. `EvalMaterialDiv` ends below 90,649
+(0.55): no, 92,840, +0.26 of a step; by rule 2's figure the
+evaluation's size moves −0.3% at middle material and −0.5% with every
+piece on, inside RAR-O15's flat span. At least four of the seventeen
+correction coordinates move a full step (0.5): no, two. More full-step
+movers outside the 65 margins than among them (0.55): no, three outside
+(`LmrTtPvBase`, `StatsQuietMalusDecay`, `StatsPrevMalus`) against four
+among them. All four missed.
+
+### The explosion read
+
+PLAN's standing contract, by RAR-R45's frozen method: `explosion.py`
+runs RAR-R45's `growth.py` search loop unchanged on the same 280
+positions, read from its `growth.json` rather than drawn again, for one
+arm, the tune binary under theta. The first attempt hung before any
+search, every engine idle: theta's 159 options were written before the
+engine's option listing was read, and the pipes filled. It was stopped;
+the listing is now read to `uciok` first. Nothing else changed.
+
+| 280 positions to depth 20 | (a) unfinished | (b) jumps | Dearest | Growth a ply, median: bench, games |
+|---|---:|---:|---|---|
+| Theta | **0** | **2** | 10.0 million, bench position 9 | 1.508, 1.465 |
+| The seeds (RAR-R45's row) | 0 | 0 | 5.0 million | 1.526, 1.457 |
+
+- **The two jumps.** Bench position 9
+  (`5k2/5p1p/p3B1p1/Pp6/1P6/5P1P/4K1P1/8 b - - 0 1`, RAR-R45's pawn
+  ending with a bishop): depth 18 costs 3,356,683 nodes after depth 17's
+  13,770, 244 times. Game position 85
+  (`3N2k1/5p2/3Q2p1/8/6q1/7p/8/1K6 w - - 0 59`): depth 20 costs
+  4,736,638 after depth 19's 70,643, 67 times.
+- **`bench 13`'s positions under theta,** in one process as RAR-R45 read
+  them: at depth 13 they sum to **1,951,663** (the seeds 2,817,446), the
+  dearest position 15 at 197,936, **10.1%** (15.1% at the seeds); at
+  depth 16 9,371,837, the dearest position 9 at 10.4%; at depth 19
+  25,503,901, position 9 at 13.7% (26.7% at the seeds). No position
+  near a quarter at any depth, nothing like RAR-S145's 900 million.
+- **By the contract's words,** "no iteration that jumps", the two jumps
+  are a finding: no gate is registered and no game played; the
+  maintainer decides. **By RAR-R45's addendum's own rule,** no more of
+  either than the reference within three positions of 280, theta does
+  not explode. The two frozen texts disagree; neither is changed here,
+  after the reading.
+
+**What the jumps are,** read beside the finding (`jump_follow.py`, the
+same search to depth 22, both arms, the tune binary). The seeds' rows to
+depth 20 equal RAR-R45's stored ones exactly.
+
+| Nodes at depth | 20 | 21 | 22 |
+|---|---:|---:|---:|
+| Position 9, the seeds | 4,031,163 | 22,520,178 | 22,576,871 |
+| Position 9, theta | 10,027,796 | 10,030,490 | 10,039,858 |
+| Position 85, the seeds | 919,059 | 6,734,555 | 7,176,232 |
+| Position 85, theta | 6,767,102 | 6,828,466 | 6,839,132 |
+
+The seeds make the same jump one iteration later: position 9's depth 21
+costs 18.5 million after 617,463, 30 times, and position 85's 5.8
+million after 28,773, 200 times, both over the rule's lines. At depth 22
+theta's tree is the smaller on both. On these two positions theta meets
+the ending's expensive iteration a ply sooner and then levels off; it
+does not run away. Clause (b) reads an iteration against the one before
+it, and one made nearly free, 13,770 nodes at depth 17, puts the next
+over twenty times; a cut-off at depth 20 then counts whichever arm meets
+that iteration first. Untested: whether the seeds trip (b) on other
+positions at depth 21 or 22.
+
+**The agent's recommendation.** No runaway is found: nothing
+unfinished, the dearest tree a third of the 30 million cap, the seeds
+making the same iterations a ply deeper and larger, `bench 13` 31%
+smaller with its dearest position at 10.1%. I recommend that the
+maintainer rule the finding not an explosion and that the gate is
+registered and played as frozen (6,000 games at `3+0.03`, then 2,000 at
+`10+0.1`), and that clause (b) is restated prospectively, before E.9's
+or E.10's next read, so that it counts only a jump the seeds do not make
+within a ply. By the contract a finding also opens the bench node limit
+again: the bench under theta gives no reason for one, and I recommend
+none. If the maintainer rules it an explosion, theta is not gated as it
+stands and the card goes on to what in theta moves these two endings.
