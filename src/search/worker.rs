@@ -283,7 +283,7 @@ pub struct Worker {
     pub hce_scale: i32,
     pub evaluator: Evaluator,
     /// The late-move reduction of a depth or move count, in 1/1024 plies
-    /// before scaling: `2872 / 128 * ln(i)`, truncated.
+    /// before scaling: `LmrTableScale / 128 * ln(i)`, truncated.
     pub reductions: [i32; MAX_MOVES],
     /// The variation buffers, one per ply: a node at ply `i` writes its
     /// variation into `pvs[i]` and keeps its children's in `pvs[i + 1]`.

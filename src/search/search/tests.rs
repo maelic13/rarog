@@ -81,15 +81,15 @@ fn root_averages_floor_as_the_unsigned_arithmetic_does() {
 
 #[test]
 fn the_reduction_table_is_its_formula() {
-    // `2872 / 128.0 * ln(i)` truncated, for the first entries and the last,
+    // `3010 / 128.0 * ln(i)` truncated, for the first entries and the last,
     // computed independently.
     let table = reductions_table();
     assert_eq!(
         &table[..12],
-        &[0, 0, 15, 24, 31, 36, 40, 43, 46, 49, 51, 53]
+        &[0, 0, 16, 25, 32, 37, 42, 45, 48, 51, 54, 56]
     );
-    assert_eq!(table[255], 124);
-    assert_eq!(table[100], 103);
+    assert_eq!(table[255], 130);
+    assert_eq!(table[100], 108);
 }
 
 #[test]
