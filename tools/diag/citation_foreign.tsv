@@ -20,6 +20,13 @@
 7cdd5e89	Stockfish master commit of 2026-11-06 (the promotion-generation reference of RAR-S108)
 8fa63cc	Colosseum cli-v0.5.0 revision (the pinned runner since 2026-11-01)
 566cca9	Colosseum CLI 0.6.0-dev revision, the pre-release build checked 2026-12-15 (E.18)
+3f0adae	Colosseum CLI 0.6.0's first release candidate, checked 2026-12-16 (E.18)
+0ca334d	Colosseum CLI fix of a gauntlet run file's options, between the 0.6.0 candidates (E.18)
+7b9d803	Colosseum CLI 0.6.0's release candidate, approved 2026-12-16 (E.18)
+7b9d8031972de60258ae4314cd78ec2386f1fb66	Colosseum CLI 0.6.0's release candidate, approved 2026-12-16 (E.18)
+3ae2fd2	Colosseum CLI v0.6.0 release commit (E.18)
+3ae2fd2d0b4365dbc201c4a4fa17160f45f9ec90	Colosseum CLI v0.6.0 release commit (E.18)
+086e6b8760d36be9a5e055ae2d1f6cc013b7893b	Colosseum CLI v0.6.0's tree, the candidate's (E.18)
 91b56c2	Reckless commit of the binary RAR-M20 measured
 9587eeeb	Stockfish commit (the C.0 donor instrument)
 edb0d9db	Stockfish 19 commit (Basilisk's B.7.2 board harness, PLAN D.12.2)
