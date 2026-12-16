@@ -2684,6 +2684,10 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       incremental attack tables kept with vector instructions are
       an idea for the evaluation's entry cost, should a pass be
       needed past E.6.1's 10 ns rule. Ideas only (AGPL).
+      *Basilisk's kill read for it* (relayed 2026-12-16): one
+      profile's share of node time spent building the attack maps;
+      the ceiling is that share at RAR-M92's price, less what keeping
+      the tables through make and unmake costs.
       *Re-based 2026-12-12:* `bench 13` exact means the port's fingerprint
       (E.15.4), the pool is the port's, and `port-check` runs the bridge's
       `bench 13` through the port's search once E.15.4 re-points it.
@@ -3018,6 +3022,16 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       phases (E.9.3), a start from the seeds rather than from zero,
       Adam with a decaying rate. Their Elo is other engines' and
       orders nothing here.
+      *Basilisk's evidence* (relayed 2026-12-16): its king-danger
+      knobs, like E.4.4's table's, came from a game tune, and a static
+      joint fit can move them from what games chose; its plan makes
+      freezing or freeing them a categorical switch settled by a
+      paired run, never an SPSA coordinate. Its kill read for the
+      joint fit as a method: joint against the alternating stages,
+      from one start over one free set, the validation gain with a
+      bootstrap over games. Against easy static gains: a second refit
+      cycle on unchanged forms lowered validation loss by 0.057%
+      (BAS-O24) and read −0.5 ± 1.9 Elo over 40,000 games (BAS-E71).
     - **E.9.2 The tuner before any fit — `I1`.** E.4.1 until 2026-12-03.
       Since E.4.0's decision (2026-11-24) the rebuild fits by games, so
       these checks bind the first static fit, E.9.3's, not E.4.4. The
@@ -3109,6 +3123,16 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       choice read on held-out loss before the fit; in the engine
       that ran it, its own-data corpus read −0.2 ± 1.6 at 8+0.08 and
       +7.0 ± 3.6 at 40+0.4 against public data, a prior.
+      *Basilisk's extractor* (relayed 2026-12-16; `tools/texel/extract.py`
+      in its tree, contract `basilisk-texel-rows-v1`) balances phases
+      at extraction instead of resampling a finished corpus: result
+      labels only from games ended by the rules, quiet rows (none
+      with an immediately profitable capture), five equal
+      material-phase reservoirs filled inside each game and
+      published only when every quota is met, splits by the start's
+      hash. A design, not evidence: Basilisk never read it against
+      natural rows, so this step's held-out read stays the
+      measurement; it may be the cheaper way to the same rows.
       *The corpus (the maintainer's run).* Games the gated port plays
       against itself by the standing recipe (`tools/datagen.ps1`,
       8,000 nodes a move, the phase book, `datagen-v2`), about 600,000
@@ -3246,6 +3270,34 @@ and are worked after E.18.4 and before E.17.3; no number changed.
           attack; passed pawns graded by how much of their path is
           covered. Ideas only: two of the three sources are AGPL or
           unlicensed.
+          *Basilisk's evidence on these* (relayed 2026-12-16):
+          - *Passers by path:* the port already grades the path,
+            `passed_free` over four classes (the whole span safe, the
+            path to queen safe, the block square safe, none) and
+            `passed_defended`, added to a rank-weighted bonus;
+            Basilisk fits the same classes as a table by rank, class
+            and whether the block square is held. The family is held:
+            open are that finer table and whether the five seeds are
+            fitted, not a new family.
+          - *Typed blockers:* the untyped blocker weight in king
+            danger sat on its floor of 0 in both of Basilisk's fits,
+            static (BAS-O17) and by games; the port's
+            `danger_blockers` is 98. The cheapest read splits the
+            count by blocker and slider type, pinned against
+            discovered, inside the danger sum, every other value held.
+          - *The imbalance table:* in Basilisk's static fit (BAS-O17)
+            the queen-with-rook cross term settled at −937 in one arm
+            and +878 in the other, and its neighbours ran onto ±600
+            bounds: the cross terms are near-collinear with the
+            queen's piece-square level and the phase, so a fuller
+            table needs a regulariser or anchors.
+          - *Cost:* of fifteen families screened in tools (BAS-O26)
+            five were admitted and gated together at +1.5 ± 3.1 over
+            8,000 pairs for −2.07% nodes a second, and not kept
+            (BAS-E72); two king-pawn tables passed the static screen
+            and missed a 5 ns budget. So each family gets a
+            nanosecond budget, set before the screen at RAR-M92's
+            price (1.67 Elo a percent), and one over it is not gated.
         - **E.9.4.2 The forms behind a switch — `I2`.** The admitted
           families behind one switch, off by default, with their tuner
           slots in `tools/texel-tuner` and the surface file. Off, the
