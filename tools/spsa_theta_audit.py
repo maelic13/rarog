@@ -4,9 +4,9 @@
                                      [--out audit.json] [--draws 2000]
 
 A rule 7c tune (PLAN rule 7c) is read with `--at K`, the checkpoint where it
-stopped: the centres the runner recorded up to K, every move checked against
-its regenerated signs by tools/spsa_read.py, and theta the rounded centres at
-K, as the reader writes them to theta-<K>.txt. Without `--at` it reads a
+stopped: the centres the runner recorded up to K (`spsa history`, whose
+journal replay `spsa read` checks before every checkpoint's read), and theta
+the rounded centres at K, as tools/spsa_read.py writes them to theta-<K>.txt. Without `--at` it reads a
 finished block run's `result.json`, as the tunes before rule 7c left them.
 Either way it reads the registered config the run used (seeds and steps). Every coordinate in one of three lists gets a line in
 the tune's written analysis before theta is baked, saying what it shows about
@@ -75,7 +75,9 @@ def load_checkpoint(run_dir: pathlib.Path, config: dict, at: int, cli: pathlib.P
     assert np.all(c0 >= step * (1 - 1e-3)) and np.all(c0 <= 2 * step * (1 + 1e-6)), \
         "c0 is not one to two registered steps"
     path = np.array(run.centres[: at + 1], dtype=float)
-    clamped = sum(run.arm_clamped(k, i) for k in range(at) for i in range(run.n))
+    # The runner's count of iterations on which an arm was clamped, on the
+    # centres the arms stood on (an overlapped tune's arms stand on older ones).
+    clamped = sum(run.clamps[at])
     return {
         "names": names, "path": path, "steps": np.diff(path, axis=0), "c0": c0, "horizon": at,
         "tuned": np.array([float(sr.round_half_away(x)) for x in path[-1]]),

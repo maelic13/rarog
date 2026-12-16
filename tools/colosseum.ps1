@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Run a Rarog gate, fixed match, null pair, tune or gauntlet on Colosseum CLI,
-    with every guard the fastchess path enforces.
+    Rarog's one harness, with every guard its measurements need.
 
 .DESCRIPTION
     A thin wrapper. The conditions live in the committed run files under
@@ -27,16 +27,22 @@
         no adjudication, the registered clock and margin, Hash and Threads, the
         UHO book in random order, placement automatic with a core of headroom
         or an explicit list of game cores (one logical CPU per physical core,
-        no SMT sibling, a game core left free), never CPU 0, and the
-        registered concurrency;
+        no SMT sibling, a game core left free), never CPU 0, one logical CPU
+        per core under auto at more than one thread, the registered
+        concurrency, and a tune's overlap at the runner's default for its
+        shape unless -Overlap registers another;
+      - a run directory the runner would refuse to resume is refused before
+        anything runs, with the fields that differ;
       - the run directory is described by a manifest that hashes every input,
         and by the dry run that produced the configuration;
       - after the run, the CLI's own record shows no fault and no excess time
-        loss, and the outputs are hashed into the manifest.
+        loss, the outputs are hashed into the manifest, and the manifest
+        quotes the run's host load and, for a fixed-node read, each side's
+        node-budget figures.
 
-    fastchess, weather-factory, tools/sprt.ps1 and tools/spsa.ps1 remain
-    installed and working as the backup and second opinion. They are the
-    cross-check, not the main path (PROCESS.md, "Harness").
+    fastchess and weather-factory, the backup runners, and their scripts
+    were retired on 2026-12-16 (PLAN E.18.3): Colosseum CLI 0.6.0 does every
+    job they did (PROCESS.md, "Harness").
 
 .PARAMETER Mode
     sprt      -> a registered gate. Needs -MaxPairs (the cap from RAR-M10).
@@ -170,6 +176,12 @@ param(
     [int]$CheckpointEvery = 1000,
     [int]$Window = 1000,
     [int]$GamesPerIteration = 30,
+    # The tune's overlap (the runner's --overlap, Colosseum CLI 0.6.0), -Mode
+    # spsa only. Left out, the runner's default for the shape is required:
+    # max(1, ceil(2 x slots / games an iteration)), 1 at rule 7c's 30 games on
+    # 15 slots. Given, it is passed and required; 0 is the synchronous tune,
+    # which a run directory started before 0.6.0 keeps on resume.
+    [ValidateRange(0, 1000)][int]$Overlap = 0,
     [switch]$AllowShortRun,
     [int]$Seed = 0,
     [string[]]$OptionsA = @(),
@@ -239,7 +251,8 @@ $modeIgnores = switch ($Mode) {
                      CheckpointEvery = "-CheckpointEvery is a tune's"
                      Window = "-Window is a tune's read"
                      GamesPerIteration = "-GamesPerIteration is a tune's"
-                     AllowShortRun = "-AllowShortRun is a tune smoke's" } }
+                     AllowShortRun = "-AllowShortRun is a tune smoke's"
+                     Overlap = "-Overlap is a tune's" } }
     "match"     { @{ MaxPairs = "-MaxPairs caps an SPRT; a fixed match is sized by -Games"
                      Bracket = "-Bracket selects SPRT bounds; a fixed match has none"
                      ConfigGroup = "-ConfigGroup names a tune surface"
@@ -248,7 +261,8 @@ $modeIgnores = switch ($Mode) {
                      CheckpointEvery = "-CheckpointEvery is a tune's"
                      Window = "-Window is a tune's read"
                      GamesPerIteration = "-GamesPerIteration is a tune's"
-                     AllowShortRun = "-AllowShortRun is a tune smoke's" } }
+                     AllowShortRun = "-AllowShortRun is a tune smoke's"
+                     Overlap = "-Overlap is a tune's" } }
     "calibrate" { @{ MaxPairs = "-MaxPairs caps an SPRT; a null pair is sized by -Games"
                      Bracket = "-Bracket selects SPRT bounds; a null pair has none"
                      ThreadsB = "-ThreadsB gives arm B its own thread count; a null pair's arms are identical"
@@ -260,7 +274,8 @@ $modeIgnores = switch ($Mode) {
                      CheckpointEvery = "-CheckpointEvery is a tune's"
                      Window = "-Window is a tune's read"
                      GamesPerIteration = "-GamesPerIteration is a tune's"
-                     AllowShortRun = "-AllowShortRun is a tune smoke's" } }
+                     AllowShortRun = "-AllowShortRun is a tune smoke's"
+                     Overlap = "-Overlap is a tune's" } }
     "spsa"      { @{ MaxPairs = "-MaxPairs caps an SPRT; a tune is sized by -Ceiling"
                      Games = "-Games sizes a fixed match; a tune is sized by -Ceiling"
                      Bracket = "-Bracket selects SPRT bounds; a tune has none"
@@ -278,6 +293,7 @@ $modeIgnores = switch ($Mode) {
                      Window = "-Window is a tune's read"
                      GamesPerIteration = "-GamesPerIteration is a tune's"
                      AllowShortRun = "-AllowShortRun is a tune smoke's"
+                     Overlap = "-Overlap is a tune's"
                      EngineA = "gauntlet participants are passed in -ExtraArgs"
                      EngineB = "gauntlet participants are passed in -ExtraArgs"
                      ThreadsB = "-ThreadsB gives arm B its own thread count; gauntlet participants carry their own"
@@ -356,7 +372,7 @@ if ($Mode -eq "gauntlet" -and $ExtraArgs.Count -eq 0) {
 # ─── Guard 1: an idle host ────────────────────────────────────────────────
 Write-Host ""
 Write-Host "Preflight:"
-$hostState = Assert-HarnessHostIdle -MaxBusyPercent $MaxHostBusyPercent -Allow:$AllowBusyHost
+$hostState = Assert-HarnessHostIdle -MaxBusyPercent $MaxHostBusyPercent -Allow:$AllowBusyHost -CliPath $CliPath -PinPath $PinPath
 
 # ─── Guard 2: the pinned runner ───────────────────────────────────────────
 $cli = Assert-ColosseumCli -Path $CliPath -PinPath $PinPath
@@ -577,6 +593,7 @@ if ($Mode -ne "spsa" -and $Mode -ne "gauntlet") {
     foreach ($option in (Get-SideOptions $OptionsB $threadsB)) { $commandArgs += @('--b-option', $option) }
 }
 if ($Concurrency -gt 0) { $commandArgs += @('--concurrency', "$Concurrency") }
+if ($Mode -eq 'spsa' -and $PSBoundParameters.ContainsKey('Overlap')) { $commandArgs += @('--overlap', "$Overlap") }
 if ($Nodes -gt 0) { $commandArgs += @('--a-nodes', "$Nodes", '--b-nodes', "$armBNodes") }
 if ($MoveTimeMs -gt 0) { $commandArgs += @('--a-movetime-ms', "$MoveTimeMs", '--b-movetime-ms', "$armBMoveTimeMs") }
 if ($clockOdds) { $commandArgs += @('--b-base-ms', "$baseMsB", '--b-increment-ms', "$incrementMsB") }
@@ -609,6 +626,15 @@ if ($LASTEXITCODE -ne 0) {
 }
 $dry = Get-Content -LiteralPath $dryPath -Raw | ConvertFrom-Json
 $resolved = $dry.resolved_configuration
+# Since 0.6.0 the dry run says what the run directory would do (start,
+# resume, restart or refused). A refused resume names every field that
+# differs; it is refused here, before the live run would refuse it.
+$runDirectoryAction = "$($dry.run_directory.outcome)"
+if ($runDirectoryAction -eq 'refused') {
+    $differences = @($dry.run_directory.differences | ForEach-Object { $_.pointer }) -join ', '
+    throw ("colosseum-cli would refuse $Dir`: $($dry.run_directory.reason)" +
+           $(if ($differences) { " Fields that differ: $differences." } else { "" }) + " Nothing was played.")
+}
 
 $violations = [System.Collections.Generic.List[string]]::new()
 function Add-Violation { param([string]$Text) $violations.Add($Text) }
@@ -762,6 +788,16 @@ if ($Mode -eq "spsa") {
     if ([int]$resolved.settings.games_per_iteration -ne $GamesPerIteration) {
         Add-Violation "games per iteration is $($resolved.settings.games_per_iteration), expected $GamesPerIteration"
     }
+    # The overlap (0.6.0): the runner's default for the shape unless -Overlap
+    # registers another. A synchronous run's configuration has no overlap field.
+    $resolvedOverlap = if ($resolved.settings.PSObject.Properties.Name -contains 'overlap') { [int]$resolved.settings.overlap } else { 0 }
+    $overlapSlots = [int]$resolved.execution.concurrency
+    $defaultOverlap = [Math]::Max(1, [int][Math]::Ceiling(2.0 * $overlapSlots / $GamesPerIteration))
+    $expectedOverlap = if ($PSBoundParameters.ContainsKey('Overlap')) { $Overlap } else { $defaultOverlap }
+    if ($resolvedOverlap -ne $expectedOverlap) {
+        Add-Violation ("tune overlap is $resolvedOverlap, expected $expectedOverlap" + $(if ($PSBoundParameters.ContainsKey('Overlap')) {
+            " (-Overlap)" } else { " (the runner's default for $GamesPerIteration games on $overlapSlots slots; -Overlap registers another)" }))
+    }
     # PLAN rule 7c's gain ratio, which the rule 7c run file sets.
     if ([Math]::Abs([double]$resolved.r_end - 0.00155) -gt 1e-12) {
         Add-Violation "r_end is $($resolved.r_end), expected PLAN rule 7c's 0.00155"
@@ -810,6 +846,13 @@ switch ("$($placement.mode)") {
         if ([int]$placement.headroom_physical_cores -lt 1) {
             Add-Violation "placement leaves no physical core of headroom"
         }
+        # Since 0.6.0 auto gives a multi-thread engine one logical CPU per
+        # physical core (RAR-M82's fix); an older runner packs its threads on
+        # SMT siblings, so the resolved rule is required, not assumed.
+        if ($maxThreads -gt 1 -and "$($placement.siblings)" -ne 'one-logical-cpu-per-core') {
+            Add-Violation ("auto placement at Threads $maxThreads resolves siblings '$($placement.siblings)', " +
+                "expected one-logical-cpu-per-core (RAR-M82: threads on SMT siblings)")
+        }
     }
     'explicit' {
         $listed = @($placement.cpus | ForEach-Object { [int]$_.number } | Sort-Object -Unique)
@@ -846,7 +889,7 @@ $lines = [System.Collections.Generic.List[string]]::new()
 $lines.Add("mode:             $Mode$(if ($Mode -eq 'sprt') { " ($Bracket bracket)" })")
 $lines.Add("run_file:         $RunFile")
 $lines.Add("run_file_sha256:  $(Get-HarnessSha256 $RunFile)")
-$lines.Add("run_directory:    $Dir")
+$lines.Add("run_directory:    $Dir ($runDirectoryAction)")
 foreach ($arm in $engines) {
     $manifest = $manifests[$arm.Label]
     $lines.Add("engine_$($arm.Label):  $($arm.Path)")
@@ -894,7 +937,8 @@ $lines.Add("concurrency:      $($resolved.execution.concurrency)")
 $placementText = if ("$($placement.mode)" -eq 'explicit') {
     "explicit (" + (@($placement.cpus | ForEach-Object { [int]$_.number }) -join ',') + "), one logical CPU per physical core"
 } else {
-    "$($placement.mode), headroom $($placement.headroom_physical_cores) physical core(s)"
+    "$($placement.mode), headroom $($placement.headroom_physical_cores) physical core(s)" +
+        $(if ("$($placement.siblings)") { ", $($placement.siblings)" } else { "" })
 }
 $lines.Add("placement:        $placementText")
 $lines.Add("slot_cpus:        $($slotCpus -join ',')")
@@ -907,6 +951,9 @@ if ($Mode -eq "spsa") {
     $lines.Add("tune_surface:     $ConfigGroup, $($resolved.tune.parameters.Count) coordinates")
     $lines.Add("tune_ceiling:     $($resolved.settings.iterations) iterations x $($resolved.settings.games_per_iteration) games = $([int64]$resolved.settings.iterations * [int64]$resolved.settings.games_per_iteration) games at most")
     $lines.Add("tune_r_end:       $($resolved.r_end)")
+    $shape = $dry.overlap_shape
+    $lines.Add("tune_overlap:     $resolvedOverlap$(if ($PSBoundParameters.ContainsKey('Overlap')) { ' (-Overlap)' } else { " (the runner's default)" })" +
+        $(if ($shape) { "; $($shape.iterations_in_flight) iterations, $($shape.games_in_flight) games in flight on $($shape.slots) slots" } else { "" }))
     $lines.Add("tune_checkpoints: $($checkpoints -join ', ') (window $Window; tools/spsa_read.py, PLAN rule 7c)$(if ($AllowShortRun) { '; SHORT RUN, an instrument smoke' })")
     $lines.Add((Format-ColosseumRailWarnings -Warnings @($dry.rail_warnings)))
 }
@@ -1039,6 +1086,10 @@ if ($Mode -eq "spsa") {
         $completion.Add("theta:            $(Join-Path $Dir "theta-$($read.at).txt")")
     }
     $completion.Add("read:             $(Join-Path $Dir 'spsa-read.txt')")
+    $tuneRecordPath = Join-Path $Dir "run-record.json"
+    if (Test-Path -LiteralPath $tuneRecordPath) {
+        $completion.Add((Format-ColosseumHostLoad -Record (Get-Content -LiteralPath $tuneRecordPath -Raw | ConvertFrom-Json)))
+    }
     $resultPath = Join-Path $Dir "result.json"
     if (Test-Path -LiteralPath $resultPath) {
         $completion.Add((Format-ColosseumClampWarnings -Result (Get-Content -LiteralPath $resultPath -Raw | ConvertFrom-Json)))
@@ -1138,8 +1189,11 @@ $completion.Add("exit_code:        $runExit ($(if ($exit.Verdict) { $exit.Verdic
 $completion.Add("run_status:       $($record.status)")
 $completion.Add("scored_games:     $scored")
 $completion.Add("completed_pairs:  $($record.official_sample.completed_pairs) ($([int]$record.official_sample.completed_pairs * 2) paired games)")
-$completion.Add("pentanomial:      $pentanomial")
+# A tournament keeps its pentanomials per pair, so a gauntlet has no one line.
+if ($Mode -ne 'gauntlet') { $completion.Add("pentanomial:      $pentanomial") }
 $completion.Add("faults:           $faults")
+$completion.Add((Format-ColosseumHostLoad -Record $record))
+if ($Nodes -gt 0) { foreach ($line in (Format-ColosseumNodeBudget -Record $record)) { $completion.Add($line) } }
 if ($Mode -eq 'spsa') {
     $resultPath = Join-Path $Dir "result.json"
     $tuneResult = if (Test-Path -LiteralPath $resultPath) { Get-Content -LiteralPath $resultPath -Raw | ConvertFrom-Json }

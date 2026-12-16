@@ -1,6 +1,6 @@
-# Shared preflight for clock-based fastchess harnesses.
+# Shared preflight for Rarog's harness wrappers, which drive Colosseum CLI
+# (fastchess and weather-factory retired 2026-12-16, PLAN E.18.3).
 
-$script:MinimumAffinityFastchessVersion = [version]"1.7.0"
 $script:HarnessIsWindows = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
 
 # The Python every driver runs, so no tool runs on whatever `python` the PATH
@@ -22,66 +22,8 @@ function Get-RarogPython {
            "(tools/README.md, Python), or activate an environment of your own.")
 }
 
-# One named source of truth for result adjudication in strength measurements.
-#
-# Both profiles are 600/3 TWO-SIDED as of 2026-08-18, by maintainer decision:
-# one rule everywhere is worth more than the small saving one-sided bought.
-# Two-sided requires both engines to agree before a game is called, so this is
-# the CONSERVATIVE direction -- fewer adjudications, more games played out,
-# marginally more wall time.
-#
-# The 2026-08-02 calibration that had split them is retained here as evidence,
-# not as policy: over 69,350 Rarog games completed under two-sided 600/3,
-# one-sided 600/3 produced no chess-result reversals (three apparent reversals
-# were later time forfeits) and changed 71 results to wins that later drew,
-# 0.20% of its 35,486 triggers. That is what makes unifying cheap -- the two
-# rules were measured to differ on 0.20% of triggers and never on a final
-# chess result -- and it is also why unifying is safe rather than merely tidy.
-#
-# Historical note for anyone reading old ledger rows: strength results before
-# 2026-08-18 were adjudicated one-sided. The 0.20% figure above is the measured
-# size of that discontinuity.
-function Get-StrengthTestProfile {
-    [pscustomobject]@{
-        Name               = "strength-v2"
-        ResignMoveCount    = 3
-        ResignScore        = 600
-        ResignTwoSided     = $true
-        DrawMoveNumber     = 40
-        DrawMoveCount      = 8
-        DrawScore          = 10
-    }
-}
-
-function Get-StrengthTestResignArgs {
-    $profile = Get-StrengthTestProfile
-    $args = @(
-        '-resign'
-        "movecount=$($profile.ResignMoveCount)"
-        "score=$($profile.ResignScore)"
-    )
-    if ($profile.ResignTwoSided) { $args += 'twosided=true' }
-    $args
-}
-
-# Datagen keeps its own named profile even though the values now match
-# strength-v2 exactly. The reason is ownership, not arithmetic: a false
-# resignation assigns the wrong target to every position sampled from that
-# game, so if strength adjudication is ever loosened again, labels must not
-# follow it silently. Same numbers today, different owner and different
-# justification.
-function Get-DatagenProfile {
-    [pscustomobject]@{
-        Name               = "datagen-v1"
-        ResignMoveCount    = 3
-        ResignScore        = 600
-        ResignTwoSided     = $true
-        DrawMoveNumber     = 40
-        DrawMoveCount      = 8
-        DrawScore          = 10
-    }
-}
-
+# datagen-v1 (adjudicated) and datagen-v3 (Syzygy truth at six men) ran on
+# fastchess, retired 2026-12-16 (PLAN E.18.3); their corpora keep their manifests.
 # datagen-v2: no adjudication (PROCESS.md "Adjudication", RAR-M17); datagen-v1 stays by name for its manifests.
 function Get-DatagenProfileV2 {
     [pscustomobject]@{
@@ -94,37 +36,6 @@ function Get-DatagenProfileV2 {
         DrawMoveCount      = $null
         DrawScore          = $null
     }
-}
-
-# datagen-v3: no eval adjudication, Syzygy truth at 6 men with the fifty-move rule kept (RAR-M18).
-# DATAGEN ONLY: a strength gate measures realized conversion, which tablebase adjudication would erase.
-function Get-DatagenProfileV3 {
-    param([Parameter(Mandatory)][string]$SyzygyPath, [int]$Pieces = 6)
-    [pscustomobject]@{
-        Name               = "datagen-v3"
-        Adjudication       = $false
-        TablebaseAdjudication = $true
-        TablebasePath      = $SyzygyPath
-        TablebasePieces    = $Pieces
-        TablebaseIgnore50  = $false
-        ResignMoveCount    = $null
-        ResignScore        = $null
-        ResignTwoSided     = $false
-        DrawMoveNumber     = $null
-        DrawMoveCount      = $null
-        DrawScore          = $null
-    }
-}
-
-function Get-DatagenResignArgs {
-    $profile = Get-DatagenProfile
-    $args = @(
-        '-resign'
-        "movecount=$($profile.ResignMoveCount)"
-        "score=$($profile.ResignScore)"
-    )
-    if ($profile.ResignTwoSided) { $args += 'twosided=true' }
-    $args
 }
 
 function Get-HarnessPhysicalCpus {
@@ -226,38 +137,6 @@ namespace RarogHarness {
         ForEach-Object { [pscustomobject]@{ Cpu = $_; EfficiencyClass = 0 } })
 }
 
-function Get-FastchessVersion {
-    param([Parameter(Mandatory)][string]$Path)
-
-    if (-not (Test-Path -LiteralPath $Path)) { throw "fastchess not found: $Path" }
-
-    $line = (& $Path --version 2>&1 | Select-Object -First 1)
-    if (-not $line) { throw "Could not query fastchess version at '$Path'." }
-
-    $match = [regex]::Match("$line", '(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)')
-    if (-not $match.Success) { throw "Unrecognized fastchess version string: '$line'." }
-
-    [pscustomobject]@{
-        Text    = "$line".Trim()
-        Version = [version]::new(
-            [int]$match.Groups['major'].Value,
-            [int]$match.Groups['minor'].Value,
-            [int]$match.Groups['patch'].Value)
-    }
-}
-
-function Assert-AffinityFastchess {
-    param([Parameter(Mandatory)][string]$Path)
-
-    $info = Get-FastchessVersion -Path $Path
-    if ($script:HarnessIsWindows -and $info.Version -lt $script:MinimumAffinityFastchessVersion) {
-        throw "fastchess $($info.Version) is too old for reliable Windows affinity. " +
-              "Version 1.7.0 contains the process-affinity fix; run tools/setup_tools.ps1 " +
-              "to install the pinned runner. Found: $($info.Text)"
-    }
-    $info
-}
-
 function Get-HarnessGameCpus {
     # The cores a TIMED game may be pinned to: every physical core except the
     # lowest-numbered one. Windows services most device interrupts and their
@@ -313,21 +192,6 @@ function Resolve-HarnessConcurrency {
         ThreadsPerGame = [int]$ThreadsPerGame
         AutoSelected  = ($Requested -le 0)
     }
-}
-
-function Get-HarnessAffinityCpuList {
-    # The pinned set must cover EVERY core the games will use, i.e.
-    # Concurrency x ThreadsPerGame — not one core per game. Under-sizing this
-    # list silently oversubscribes cores and reintroduces exactly the hidden
-    # per-run offset the affinity pinning exists to remove.
-    param([Parameter(Mandatory)][int]$Concurrency, [int]$ThreadsPerGame = 1)
-
-    $cores = @(Get-HarnessGameCpus)
-    $needed = $Concurrency * $ThreadsPerGame
-    if ($needed -gt $cores.Count) {
-        throw "Concurrency $Concurrency x Threads $ThreadsPerGame = $needed exceeds $($cores.Count) game cores (physical cores except CPU 0)."
-    }
-    (($cores | Select-Object -First $needed).Cpu -join ',')
 }
 
 function New-HarnessSeed {
@@ -461,83 +325,10 @@ function Write-JsonAtomic {
     }
 }
 
-function Assert-NoMatchAnomaly {
-    param(
-        [Parameter(Mandatory)][string]$LogPath,
-        [double]$TimeoutRateCeiling = 0.5
-    )
-
-    # ZERO TOLERANCE. A crash, an illegal move, a dropped engine or a protocol
-    # error is never normal on this harness: across every stored gate log in
-    # local/tools/results, not one Rarog match has produced any of them. If one
-    # appears, the match is describing a broken engine or a broken runner.
-    $hard = Select-String -LiteralPath $LogPath `
-        -Pattern '(?i)(crashed:\s*[1-9]|disconnect|illegal move|protocol error)' `
-        -ErrorAction SilentlyContinue
-    if ($hard) {
-        throw ("Match contained a crash/illegal-move/disconnect/protocol anomaly " +
-               "and is invalid. See '$LogPath'.")
-    }
-
-    # RATE-LIMITED. Time forfeits are different: a small background rate is a
-    # property of running 14 concurrent games on 14 physical cores, not of the
-    # candidate. Measured across the stored logs, healthy matches -- including
-    # two null calibrations running the SAME binary on both sides -- sit at
-    # 0.03%-0.33%, while the two genuinely poisoned runs sit at 5.52%
-    # (p810-mopup, 423/7,665) and 34.85% (VarA-pooled at Threads=4, starved by
-    # fastchess 1.8.0 affinity pinning, 184/528). Two orders of magnitude
-    # separate them, so a ceiling discriminates and zero tolerance does not.
-    #
-    # This threshold replaces a zero-tolerance test added earlier that no
-    # match had ever run under. RAR-E06 was the first to reach it: it hit H1
-    # at 3,914 games with 3 forfeits (0.077%) and was declared invalid, even
-    # though all three flagged sides were already lost by 5-9 pawns and the
-    # worst-case reversal of all three moves the estimate ~0.3 Elo against a
-    # +22.04 result. Applied to history the old test voided nearly every
-    # accepted gate in the project.
-    #
-    # The count is taken from the per-game 'loses on time' lines rather than
-    # the 'Timeouts:' summary, because the summary is per player and would
-    # double-count the denominator.
-    $forfeits = @(Select-String -LiteralPath $LogPath -Pattern '(?i)loses on time' `
-        -ErrorAction SilentlyContinue).Count
-    $games = @(Select-String -LiteralPath $LogPath -Pattern '^Finished game \d' `
-        -ErrorAction SilentlyContinue).Count
-    if ($games -le 0) {
-        if ($forfeits -gt 0) {
-            throw "Match log records $forfeits time forfeit(s) but no finished games. See '$LogPath'."
-        }
-        return
-    }
-    $rate = 100.0 * $forfeits / $games
-    if ($rate -gt $TimeoutRateCeiling) {
-        # One format string, not a concatenation: `+` binds tighter than `-f`,
-        # so "a" + "b" -f $x formats only "b" and throws the placeholders.
-        $template = "Time-forfeit rate {0:N3}% ({1}/{2}) exceeds the {3}% ceiling; " +
-                    "the match is invalid. See '{4}'."
-        throw ($template -f $rate, $forfeits, $games, $TimeoutRateCeiling, $LogPath)
-    }
-    if ($forfeits -gt 0) {
-        Write-Host ("  Time forfeits: {0}/{1} = {2:N3}% (under the {3}% ceiling; recorded, not fatal)" `
-            -f $forfeits, $games, $rate, $TimeoutRateCeiling) -ForegroundColor Yellow
-    }
-}
-
-function Assert-NoAffinityFailure {
-    param([Parameter(Mandatory)][string]$LogPath)
-
-    $failure = Select-String -LiteralPath $LogPath `
-        -Pattern '(?i)(failed to set cpu affinity|no cores available)' `
-        -ErrorAction SilentlyContinue
-    if ($failure) {
-        throw "fastchess reported an affinity failure; the match is invalid. See '$LogPath'."
-    }
-}
-
 # ─── Guards shared by every game-playing instrument ────────────────────────
-# One implementation each, so the fastchess path (`sprt.ps1`, `spsa.ps1`) and
-# the Colosseum path (`colosseum.ps1`) cannot drift into disagreeing about what
-# a measurable binary is. Each function keeps the refusal that produced it.
+# One implementation each, so `colosseum.ps1` and `datagen.ps1` cannot drift
+# into disagreeing about what a measurable binary is. Each function keeps the
+# refusal that produced it.
 
 function Get-HarnessBusyProcess {
     # Processes whose presence makes a timed measurement meaningless: another
@@ -565,44 +356,28 @@ function Get-HarnessBusyProcess {
 }
 
 function Get-HarnessHostBusyPercent {
-    # Sustained load of everything except this process, from the kernel's own
-    # counters: GetSystemTimes returns idle, kernel and user time summed over
-    # every logical CPU in one call, and busy = 1 - idle / (kernel + user) over
-    # one window. WMI's raw processor counters are not used: their idle count is
-    # not sampled with their timestamp, and on this host they reported 1.6 to
-    # 2.7 s of idle in a 2 s window, a load of -35% to +23% on a quiet box
-    # (Basilisk, 2026-10-29). The window opens only after a settle pause, and
-    # the wrapper's own CPU over the window is subtracted, so the check measures
-    # the host, never its own start-up.
-    param([double]$WindowSeconds = 2.0, [double]$SettleSeconds = 1.0)
+    # The host's load, read by the pinned runner: Colosseum CLI 0.6.0's
+    # `host-load` reads each logical CPU's busy share in 500 ms intervals over
+    # the window, the reading every run of it records for its game CPUs. The
+    # figure is the mean over every logical CPU, as a percentage of the whole
+    # machine. Read after a settle pause, so the caller's own start-up is not
+    # in it. Retired 2026-12-16 (PLAN E.18.3): Rarog's own GetSystemTimes
+    # reading, which this replaces.
+    param(
+        [double]$WindowSeconds = 3.0,
+        [double]$SettleSeconds = 1.0,
+        [string]$CliPath = (Join-Path $PSScriptRoot "bin\colosseum-cli.exe"),
+        [string]$PinPath = (Join-Path $PSScriptRoot "colosseum\colosseum.pin.json")
+    )
 
     if (-not $script:HarnessIsWindows) { return $null }
-    if (-not ('Harness.Kernel32' -as [type])) {
-        Add-Type -Namespace Harness -Name Kernel32 -MemberDefinition @'
-[DllImport("kernel32.dll", SetLastError = true)]
-public static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
-'@
-    }
-    $read = {
-        $idle = 0L; $kernel = 0L; $user = 0L
-        if (-not [Harness.Kernel32]::GetSystemTimes([ref]$idle, [ref]$kernel, [ref]$user)) { return $null }
-        [pscustomobject]@{
-            Idle  = [double]$idle
-            Total = [double]($kernel + $user)    # kernel time includes idle time
-            Self  = (Get-Process -Id $PID).TotalProcessorTime.TotalSeconds
-        }
-    }
+    $cli = Assert-ColosseumCli -Path $CliPath -PinPath $PinPath -Quiet
     Start-Sleep -Milliseconds ([int](1000 * $SettleSeconds))
-    $first = & $read
-    Start-Sleep -Milliseconds ([int](1000 * $WindowSeconds))
-    $second = & $read
-    if (-not $first -or -not $second) { return $null }
-    $total = $second.Total - $first.Total
-    if ($total -le 0) { return $null }
-    $busy = 100.0 * (1.0 - ($second.Idle - $first.Idle) / $total)
-    # This process's share of the whole machine over the same window.
-    $self = 100.0 * 1e7 * ($second.Self - $first.Self) / $total
-    [Math]::Max(0.0, $busy - $self)
+    $text = & $cli.Path host-load --json --window "$WindowSeconds" 2>$null
+    if ($LASTEXITCODE -ne 0) { throw "colosseum-cli host-load exited $LASTEXITCODE." }
+    $cpus = @((($text -join "`n") | ConvertFrom-Json).report.cpus)
+    if ($cpus.Count -eq 0) { return $null }
+    100.0 * ($cpus | Measure-Object -Property mean -Average).Average
 }
 
 function Assert-HarnessHostIdle {
@@ -613,11 +388,13 @@ function Assert-HarnessHostIdle {
     param(
         [double]$MaxBusyPercent = 15,
         [switch]$Allow,
-        [switch]$Quiet
+        [switch]$Quiet,
+        [string]$CliPath = (Join-Path $PSScriptRoot "bin\colosseum-cli.exe"),
+        [string]$PinPath = (Join-Path $PSScriptRoot "colosseum\colosseum.pin.json")
     )
 
     $busy = @(Get-HarnessBusyProcess)
-    $percent = Get-HarnessHostBusyPercent
+    $percent = Get-HarnessHostBusyPercent -CliPath $CliPath -PinPath $PinPath
     $reasons = @()
     if ($busy.Count -gt 0) {
         $listed = ($busy | ForEach-Object { "$($_.ProcessName) ($($_.Id))" }) -join ', '
@@ -1111,6 +888,41 @@ function Format-ColosseumResults {
     if ($results.analysis_unavailable) {
         $lines.Add("results_note:     $($results.analysis_unavailable)")
     }
+    $lines
+}
+
+function Format-ColosseumHostLoad {
+    # Colosseum CLI 0.6.0 reads, every 500 ms, how much of each slot's CPU time
+    # went to work that is not the run's engines. It records and never refuses;
+    # the manifest quotes the run's worst slot so a busy run is visible in it.
+    param([Parameter(Mandatory)]$Record)
+    $groups = @($Record.host_load.groups)
+    if (-not $Record.host_load -or $groups.Count -eq 0) { return "host_load:        (not recorded)" }
+    $mean = ($groups | Measure-Object -Property mean -Maximum).Maximum
+    $p95 = ($groups | Measure-Object -Property p95 -Maximum).Maximum
+    $max = ($groups | Measure-Object -Property max -Maximum).Maximum
+    $unreadable = [int]$Record.host_load.unreadable_intervals
+    "host_load:        share of a slot's CPU time outside the run's engines, worst slot: mean {0:N3}, 95th percentile {1:N3}, highest {2:N3}; {3} slot group(s){4}" -f
+        $mean, $p95, $max, $groups.Count, $(if ($unreadable) { ", $unreadable unreadable interval(s)" } else { "" })
+}
+
+function Format-ColosseumNodeBudget {
+    # Colosseum CLI 0.6.0 counts each side's moves that report more nodes than
+    # its budget. Rarog's port stops on a poll every min(512, budget / 1024)
+    # calls, so a move may run over by about one interval: a fixed-node read's
+    # line for it is 1.01 times the budget (E.18.2's card, item 8). The line is
+    # flagged here and judged by the read's registration.
+    param([Parameter(Mandatory)]$Record, [double]$Line = 1.01)
+    $lines = @()
+    foreach ($engine in @($Record.results.telemetry.engines)) {
+        $budget = $engine.node_budget
+        if (-not $budget) { continue }
+        $ratio = if ([double]$budget.budget -gt 0) { [double]$budget.max_nodes / [double]$budget.budget } else { 0 }
+        $flag = if ($ratio -gt $Line) { " OVER the {0:N2} line" -f $Line } else { "" }
+        $lines += ("node_budget:      {0} budget {1}, largest {2} ({3:N4} x), {4} of {5} moves over{6}" -f
+            $engine.engine, $budget.budget, $budget.max_nodes, $ratio, $budget.over_budget, $budget.moves_with_budget, $flag)
+    }
+    if ($lines.Count -eq 0) { $lines = @("node_budget:      (not reported)") }
     $lines
 }
 

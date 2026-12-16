@@ -1,8 +1,8 @@
 # SPSA surfaces
 
 This directory holds the SPSA surface of a **registered** tune, one
-`config_<group>.json` per group, read by `tools/spsa.ps1` and checked by
-`tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling <N> --check`
+`config_<group>.json` per group, converted to the tune's Colosseum files and
+checked by `tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling <N> --check`
 (`tools/audit_spsa_coverage.ps1` left the tree at D.18's prune,
 2026-12-03). An optional `fixed_<group>.json` holds UCI options applied
 to both sides at fixed values. **The live group is `e17fit`** (PLAN
@@ -169,15 +169,17 @@ or, for the compact kernel's seeds, the tune build's options.
 
 ## Opening book and match conditions
 
-The harness uses `tools/books/UHO_Lichess_4852_v1.epd` at `3+0.03`, Hash 64,
-one engine thread and 32 games per iteration, the same book and time control as
-the default SPRT path, so the tuner is less likely to learn an opening or
-time-control artifact that disappears in confirmation.
+A tune plays on Colosseum CLI with `tools/books/UHO_Lichess_4852_v1.epd` at
+`3+0.03`, Hash 64 and one engine thread, the gates' book and time control, so
+the tuner is less likely to learn an opening or time-control artifact that
+disappears in confirmation. Rule 7c's shape is 30 games an iteration on 15
+slots at the runner's default overlap, 1, which keeps every slot busy across
+iterations (PLAN rule 7c; Colosseum CLI 0.6.0).
 
 Once PLAN names the experiment, its surface and gates:
 
 ```powershell
 ./tools/build_test.ps1 -Suffix <name> -Tune
-./tools/spsa.ps1 -ConfigGroup <group> -EngineSuffix <name> -SetupOnly -Iterations <registered-N>
-./tools/spsa.ps1 -ConfigGroup <group> -LaunchOnly -Iterations <registered-N>
+python tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling <N>
+./tools/colosseum.ps1 -Mode spsa -Engine tools/test_engines/<tune build>.exe -ConfigGroup <group> -Ceiling <N> -Seed <n> -Dir local/tools/results/<experiment> -DryRun
 ```
