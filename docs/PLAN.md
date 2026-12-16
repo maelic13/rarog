@@ -2669,6 +2669,10 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       reads under its registered floor is reverted. The step closes
       with one pooled read of the whole against the head it started
       from, the figure the phase's speed line carries.
+      *From the survey of 2026-12-16* (`analysis/hce_field_survey_2026-12-16.md`, F6):
+      incremental attack tables kept with vector instructions are
+      an idea for the evaluation's entry cost, should a pass be
+      needed past E.6.1's 10 ns rule. Ideas only (AGPL).
       *Re-based 2026-12-12:* `bench 13` exact means the port's fingerprint
       (E.15.4), the pool is the port's, and `port-check` runs the bridge's
       `bench 13` through the port's search once E.15.4 re-points it.
@@ -2797,6 +2801,16 @@ and are worked after E.18.4 and before E.17.3; no number changed.
     port's dump and ports them as one cluster, gated as an evaluation
     change. Planning prior for the cluster, frozen at its
     registration: 0 to +12 Elo.
+  *From the survey of 2026-12-16* (`analysis/hce_field_survey_2026-12-16.md`, F3): a
+  structure beside the donor's for king safety, its linear inputs
+  (the king's two rings attacked by attacker type, the flank's
+  squares attacked and defended once and twice, shelter and storm)
+  summed and passed through a bounded S-curve fitted per phase in
+  place of Stockfish's unbounded square with fixed weights. A prior
+  only: +9.6 ± 4.5 at 8+0.08 and +9.8 ± 4.4 at 40+0.4 in its source
+  engine, over a weaker form than the port's. Read first as a static
+  signal on the port's corpus, before any code; it is fitted only by
+  a joint fit (E.9.1, F1). Ideas only.
 
   E.4.2 until 2026-12-03. Consolidated 2026-11-22 (maintainer decision)
   from D.6's review on the compact kernel: D.6.9 (the endgame scale's
@@ -2975,6 +2989,24 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       ran it and not the test; its gate decides either way. Labels
       are game results. No search score enters the target (RAR-E67
       lost 13.0 ± 5.7) and nothing is distilled (RAR-E03 lost 17.1).
+      *From the survey of 2026-12-16* (`analysis/hce_field_survey_2026-12-16.md`, F1 and
+      F2): a candidate beside the objective, the joint fit. Two of
+      the surveyed engines write the evaluation once and
+      differentiate through all of it, so king danger's inputs and its
+      curve, the imbalance, the winnable term and the scale factors
+      are fitted in one pass with the linear surface; one other fits
+      king safety's weights inside its square with the exact
+      derivative. Rarog's handbook alternates a king-safety pass with
+      the linear pass, and E.4.4's table (`analysis/e_replan_2026-12-04.md`)
+      leaves king danger's inputs and threshold to games (E.9.5). Stockfish's classical constants
+      came from hand tuning and game tests, never from a static fit
+      over positions, which is the opening this step can use. The same test reads it: the joint fit is admitted
+      only if it orders known evaluations as play does. The recipe's
+      other parts are candidates too: labels by result alone and quiet
+      positions only (as here), resampling to a set spread of game
+      phases (E.9.3), a start from the seeds rather than from zero,
+      Adam with a decaying rate. Their Elo is other engines' and
+      orders nothing here.
     - **E.9.2 The tuner before any fit — `I1`.** E.4.1 until 2026-12-03.
       Since E.4.0's decision (2026-11-24) the rebuild fits by games, so
       these checks bind the first static fit, E.9.3's, not E.4.4. The
@@ -3043,6 +3075,10 @@ and are worked after E.18.4 and before E.17.3; no number changed.
          as Basilisk's row contract does. No row of `hce-v4` changes (612,745
          normal endings, 2 adjudicated draws, no forfeit), so this binds only
          a new corpus.
+      *From the survey of 2026-12-16* (`analysis/hce_field_survey_2026-12-16.md`, F1): the
+      port's trace carries the derivative through king danger, the
+      winnable term and the scale factors, or this step records why
+      a term stays out of the fit and which step fits it instead.
     - **E.9.3 The static cycles: the corpus, the fit and its gate — `V`.** Added
       2026-12-03; until 2026-12-04 it opened only on E.9.1's
       `READY_FOR_IMPLEMENTATION` and closed with it on `NO_CHANGE`.
@@ -3057,6 +3093,11 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       flagged cycle that passes gate 1 carries its margins to E.10),
       each registered before any game, the candidate against the
       seeds, the evaluation's values before the cycle.
+      *From the survey of 2026-12-16* (`analysis/hce_field_survey_2026-12-16.md`, F2): the
+      cycle's rows resampled to a set spread of game phases, a
+      choice read on held-out loss before the fit; in the engine
+      that ran it, its own-data corpus read −0.2 ± 1.6 at 8+0.08 and
+      +7.0 ± 3.6 at 40+0.4 against public data, a prior.
       *The corpus (the maintainer's run).* Games the gated port plays
       against itself by the standing recipe (`tools/datagen.ps1`,
       8,000 nodes a move, the phase book, `datagen-v2`), about 600,000
@@ -3182,6 +3223,18 @@ and are worked after E.18.4 and before E.17.3; no number changed.
           An independent review is recorded as an amendment before any
           read. It closes with a handoff to E.9.4.2, or `NO_CHANGE`,
           which drops E.9.4.2 and E.9.4.3.
+          *Candidates from the survey of 2026-12-16* (`analysis/hce_field_survey_2026-12-16.md`,
+          F4), each a family for this card's kill read, priors only
+          from other engines' own tests: threats by attacker and
+          victim split by whether the victim is defended; pinned
+          pieces and discovered-check blockers by their type and the
+          slider's, inside king safety; the imbalance as a fully
+          fitted table over count differences and totals; threats
+          priced by side to move; a second mobility table for rooks
+          and queens over an area that excludes squares lesser pieces
+          attack; passed pawns graded by how much of their path is
+          covered. Ideas only: two of the three sources are AGPL or
+          unlicensed.
         - **E.9.4.2 The forms behind a switch — `I2`.** The admitted
           families behind one switch, off by default, with their tuner
           slots in `tools/texel-tuner` and the surface file. Off, the
@@ -3341,6 +3394,11 @@ and are worked after E.18.4 and before E.17.3; no number changed.
   independent tester. The maintainer bound the first two into the gate
   on 2026-12-04, as a read at four threads and a read at one longer
   control (E.11.2, item 4); E.12.4 asks for the last.
+  *TCEC Season 30* (July 2026, read 2026-12-16) held a division for
+  hand-crafted engines, 21 engines and 40 games each: its July 2020
+  Stockfish won, about 70 above Ethereal 14.40 HCE, where Stockfish
+  11 stands in Rarog's field, and neither Stockfish 16 HCE nor
+  Berserk HCE played (`analysis/hce_field_survey_2026-12-16.md`, section 1).
     - **E.11.1 The last meter, and what it opens — `V`, then `R2`.** Added
       2026-12-04. After E.10: the head against Stockfish 16 HCE at
       `3+0.03`, at `10+0.1` and at four threads, as E.17.3's meter
@@ -3411,7 +3469,13 @@ and are worked after E.18.4 and before E.17.3; no number changed.
          Stockfish 15.1 with `Use NNUE` off, in the library and
          unrated (2026-11-13). The field is fixed in the
          registration, a candidate screened into it before any gate
-         game.
+         game. Four more are named 2026-12-16 (maintainer decision): TCEC
+         Season 30's leading hand-crafted engines at newer versions,
+         Weiss, Lynx, Clockwork and Sirius, built and in Colosseum's
+         library (`analysis/hce_field_survey_2026-12-16.md`, section 2);
+         Ginkgo's hand-crafted build is not public. Their screen is a
+         round robin with RAR-M95's bridges (Ethereal 14.40 HCE,
+         Berserk 4.7.0 HCE, Stockfish 11), the maintainer's run.
       4. *Four threads and a longer control (added 2026-12-04; they
          bind the gate by maintainer decision of that day):* the pair
          at `3+0.03` on four threads with the explicit placement list
@@ -3935,6 +3999,14 @@ carries the architecture (F.6).
       admitted objective and E.9.2's checks. E.9 closing `NO_CHANGE` is
       a prior against this step and not its verdict, since F.4's labels
       are deeper.
+      *From the survey of 2026-12-16* (`analysis/hce_field_survey_2026-12-16.md`, F5): a
+      candidate structure for this refit, piece-square tables priced
+      by the bucket of each king (23 each, piece values bucketed too),
+      the largest evaluation gain of the engine that has it (+38.7
+      for the enemy king's buckets, from a base without them). It is
+      close to a linear network and needs F.4's volume of data, so it
+      is placed here and not in Phase E. E.9's joint fit (F1), if
+      admitted there, is this step's method too.
 - **F.5 Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — `I2`, then `V`.** Same-net incremental parity
   on every move type, SIMD tiers (AVX2, PEXT builds, ARM NEON), scalar
   reference retained, pooled-PGO NPS attribution. Priors against (H36,
