@@ -5,7 +5,7 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
 - **Date / owner:** registered 2026-12-14, before the tune build exists and
   before any reading. The zero-game reads and a smoke of 120 games (read for
   faults only) are the agent's; the tune is the maintainer's, on their go.
-- Disposition: open — the reads are done (2026-12-14): 159 coordinates live, rule 8's sweep opens the tune, the smoke clean; the tune started 2026-12-14, the maintainer's, and stopped quiet at its first checkpoint, 2,000 iterations, on 2026-12-16 (no fault, no rail; its own read of its gain +30.0 Elo, null SD 7.2, which is not a gate). Theta's audit and the explosion read were read on 2026-12-16: seven full-step movers, no rail; nothing unfinished but two iteration jumps by clause (b) of PLAN's contract, which the seeds make a ply later, so the gate waits for the maintainer's ruling (E.17.2).
+- Disposition: open — the reads are done (2026-12-14): 159 coordinates live, rule 8's sweep opens the tune, the smoke clean; the tune started 2026-12-14, the maintainer's, and stopped quiet at its first checkpoint, 2,000 iterations, on 2026-12-16 (no fault, no rail; its own read of its gain +30.0 Elo, null SD 7.2, which is not a gate). Theta's audit and the explosion read were read on 2026-12-16: seven full-step movers, no rail; nothing unfinished but two iteration jumps by clause (b) of PLAN's contract, which the seeds make a ply later, ruled not an explosion by the maintainer the same day; the gate and the `10+0.1` read are RAR-S150 (E.17.2).
 - **Kind:** PLAN E.17.1's reads and E.17.2's one tune (rule 7b: a fit before
   the gate, argued below). It accepts nothing: theta is gated against the
   seeds (PROCESS, *SPSA go/no-go procedure*, step 9) under a registration
@@ -672,3 +672,9 @@ within a ply. By the contract a finding also opens the bench node limit
 again: the bench under theta gives no reason for one, and I recommend
 none. If the maintainer rules it an explosion, theta is not gated as it
 stands and the card goes on to what in theta moves these two endings.
+
+**Ruled by the maintainer, 2026-12-16:** not an explosion; the gate and
+the `10+0.1` read go ahead as frozen, registered as RAR-S150 before any
+game. Whether clause (b) stays or is restated is a separate question for
+later reads, open with the maintainer (PLAN, *Holds*); nothing here
+changes with it.
