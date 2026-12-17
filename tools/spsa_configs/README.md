@@ -5,9 +5,10 @@ This directory holds the SPSA surface of a **registered** tune, one
 checked by `tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling <N> --check`
 (`tools/audit_spsa_coverage.ps1` left the tree at D.18's prune,
 2026-12-03). An optional `fixed_<group>.json` holds UCI options applied
-to both sides at fixed values. **The live group is `e17fit`** (PLAN
-E.17, the fit of the ported search, registered by RAR-S149).
-`e444block` (PLAN E.4.4.4, the margin block on the compact kernel,
+to both sides at fixed values. **The live group is `e174clock`** (PLAN
+E.17.4 and E.17.5, the fit of the ported clock, registered by RAR-R51).
+`e17fit` (PLAN E.17, the fit of the ported search, registered by
+RAR-S149 and baked at E.17.2), `e444block` (PLAN E.4.4.4, the margin block on the compact kernel,
 registered by RAR-S145; its options left with that kernel at E.15.4),
 `d711fit` and its pilot (PLAN D.7.11, the finishing fit, registered by
 RAR-S135), `d76fit` and its pilot (PLAN D.7.6, the compact
@@ -27,7 +28,29 @@ local/tools/results/<run>` plays it to each checkpoint and reads it there with
 `-Iterations` and `-TotalGames` lines are history, and its committed files
 still `--check` in the block form (`--iterations`).
 
+## `e174clock` — the fit of the ported clock, registered by RAR-R51
+
+- **Surface:** 23 coordinates, RAR-R51's *Surface*: nine of the time
+  budget's constants and fourteen of the search's own stops (the
+  factors `check_iteration_time` multiplies the optimum by). `value` is
+  `rarog-e174clock-tune.exe`'s default, `min_value` and `max_value` the
+  listing's range, `step` range/16. Generated from the record's two
+  lists and the binary's listing by
+  `local/analysis/artifacts/e174-2026-12-17/gen_surface.py`, which
+  fails unless every clock option the binary lists (`Tm*`, 50) is on
+  the surface or among the record's 27 fixed constants.
+- **`fixed_e174clock.json`:** Hash 64, Threads 1, MultiPV 1. No
+  `clock_e174clock.json`: the tune plays the policy's `3+0.03`.
+- **Run:** `python tools/spsa_config_to_colosseum.py e174clock --rule7c
+  --ceiling 6000` wrote the Colosseum files; RAR-R51's driver
+  `local/analysis/artifacts/e174-2026-12-17/run_r51.ps1` plays it
+  (seed 2026121701, `local/tools/results/rar-r51-clock`).
+
 ## `e17fit` — E.17's fit of the ported search, registered by RAR-S149
+
+A record: E.17.2 (2026-12-16) baked this tune's centres at 2,000 as the
+search's seeds, so its `value`s are the registration's, no longer the
+engine's defaults.
 
 - **Surface:** 159 coordinates, the list of RAR-S149's *Surface* less
   `MpCheckSee`, which its wire read dropped: the 65 evaluation-coupled
