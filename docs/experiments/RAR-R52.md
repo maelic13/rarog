@@ -1,11 +1,11 @@
-# RAR-R52 — Where the clock's tune starts: two candidate starts against the seeds on Colosseum CLI 0.6.0, 4,000 games each at `3+0.03` on one tune build — REGISTERED 2026-12-17, before any game of either match
+# RAR-R52 — Where the clock's tune starts: two candidate starts against the seeds on Colosseum CLI 0.6.0, 4,000 games each at `3+0.03` on one tune build — REGISTERED 2026-12-17, before any game of either match; PLAYED 2026-12-17: A +9.7 ± 5.9 Elo, B +2.8 ± 6.1, the tune starts at A
 
 Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
 - **Date / owner:** registered 2026-12-17, before any game of either
   match. The matches are the maintainer's, one command, about 90 minutes
   on an idle host, alone or as the head of RAR-R51's chain.
-- Disposition: open — registered 2026-12-17; the two matches are to play.
+- Disposition: observation — played 2026-12-17 without a fault or a time loss, both wires holding: A, RAR-R50's spending profile carried to 0.6.0, reads +9.7 ± 5.9 Elo over the seeds and is eligible; B, RAR-R50's numbers as they were, +2.8 ± 6.1 and is not. By the frozen rule RAR-R51's tune starts at A; it started the same evening. The figure is carried nowhere: theta's gate is played against the seeds.
 - **Kind:** a pair of diagnostic fixed matches with one use, the start of
   RAR-R51's tune. It accepts nothing and bakes nothing: whatever starts
   the tune, theta is gated against the engine's seeds.
@@ -123,3 +123,52 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
 - **Evidence layer:** games at `3+0.03`, on a tune build without PGO,
   both sides alike. It says nothing of `10+0.1`: RAR-R51's read there is
   theta's.
+
+## RESULT — read 2026-12-17: A +9.7 ± 5.9 Elo, B +2.8 ± 6.1; the tune starts at A
+
+- **Run:** the registered command as the head of RAR-R51's chain, both
+  matches on an idle host (no waiver in either manifest), exit 0 and
+  4,000 games each: A from 15:38 to 16:23 UTC in
+  `local/tools/results/rar-r52-profile`, seed 2026121702; B from 16:23
+  in `local/tools/results/rar-r52-r50`, seed 2026121703. Both sides of
+  both matches are `rarog-e174clock-tune.exe`, SHA-256 `1D5CDAEF…0E9631A5`
+  as registered, and only the candidate carries the three options (each
+  manifest). `faults: none`, `time losses: none` in each `results.txt`;
+  the runner's recount of `games.pgn` agrees with its pentanomial.
+- **The wire, read first** (`clock_read.py` on the games;
+  `local/analysis/artifacts/e174-2026-12-17/r52_clock_read_A.txt` and
+  `_B.txt`):
+
+  | | First ten moves | 11–20 | 21–30 | 31–40 | Through move 20 | Of the seeds' | Line |
+  |---|---:|---:|---:|---:|---:|---:|---:|
+  | A, `e174profile` | 129 | 103 | 77 | 55 | 2,316 | **1.118** | 1.07 |
+  | The seeds beside A | 113 | 94 | 76 | 57 | 2,071 | | |
+  | B, `e174r50` | 160 | 109 | 67 | 44 | 2,684 | **1.278** | 1.18 |
+  | The seeds beside B | 115 | 95 | 74 | 56 | 2,099 | | |
+
+  Both wires hold. A's bands are RAR-R50's profile (129, 108, 78, 53)
+  within 5 ms a band. Over a whole game A uses 4,703 ms against the
+  seeds' 4,543, and B 4,773 against 4,537.
+- **The score** (each `results.txt`):
+  - A: pentanomial [30, 426, 984, 522, 38], **+9.7 ± 5.9 Elo**, nElo
+    +17.7 ± 10.8; its interval lies wholly above zero.
+  - B: pentanomial [41, 462, 970, 478, 49], **+2.8 ± 6.1 Elo**, nElo
+    +4.9 ± 10.8; its interval straddles zero.
+- **By the frozen use** (`check_verdict.py`,
+  `local/tools/results/rar-r52-verdict.json`): A is eligible, B is not
+  (its interval), so **the tune starts at A**. RAR-R51's chain started it
+  at 17:08 UTC on `rarog-e174startA-tune.exe` (SHA-256 `C4553463…CCF8CF6C`
+  in its manifest, as registered) with surface `e174clockA`.
+- **What the matches do not say:**
+  - A's +9.7 is the higher of two noisy readings and overstates A (the
+    named weakness). It is carried nowhere: theta's gate is played
+    against the seeds and reads the whole distance.
+  - Not that spending earlier pays without limit: B spends 1.28 times
+    the seeds' time through move 20 and reads less than A, but the two
+    intervals overlap, and the matches rank nothing beyond the rule.
+  - Nothing of `10+0.1`.
+- **PREDICTION CALIBRATION:** A +7, band [−3, +17]: **hit**, +9.7. A's
+  interval wholly above zero (0.45): happened. B +5, band [−9, +19]:
+  **hit**, +2.8; wholly above zero (0.35): did not happen; a time loss by
+  B (0.1): none. Both wires hold (0.9): held. At least one candidate
+  eligible (0.55): happened. The start A (0.35): happened.
