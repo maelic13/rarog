@@ -4481,7 +4481,7 @@ measurement-integrity reads are never small gains: they go to the leaf that
 consumes them. Every item here is a prior, never acceptance: it enters at
 `RESEARCH`, crosses `READY_FOR_IMPLEMENTATION` only on a local screen, and is
 gated as `docs/rules/gating.md` requires, clustered where it shares a signal (rule
-3). The step numbers H.1–H.5 are unrelated to the Basilisk cross-check's item
+3). The step numbers H.1–H.6 are unrelated to the Basilisk cross-check's item
 labels H1–H45.
 
 - **H.1 Triage: every deferred small gain re-ranked on the network head — `R2`.**
@@ -4679,6 +4679,47 @@ labels H1–H45.
   - the continuation correction, only if the continuation history gains.
   Each matters only above one thread; each is gated at the thread count
   of the rating list it aims at, registered before any game.
+- **H.6 The tune's length: what rule 7c's quiet stop leaves — `R2` card, then `I1`/`V`.**
+  Added 2026-12-17 (maintainer decision, at E.17.5's registration: the
+  method stays as it is through the big gains; a few Elo for twice a
+  tune's hours is a refinement and waits here, although it is a method
+  and not a mechanism).
+  *What is settled.* The tunes rule 7c stopped were gated by matches of
+  their own: +56.8 ± 9.5 Elo (RAR-S128), +29.3 ± 4.9 at `3+0.03` and
+  +30.7 ± 7.6 at `10+0.1` (RAR-S150), +5.9 ± 3.4 (RAR-S146); and the
+  runner recovered a detuned engine (RAR-M98). Its steps and gain are
+  the common ones, read 2026-12-17: a final perturbation of about a
+  twentieth of a parameter's range and a gain ratio near 0.002, on the
+  usual schedule (OpenBench's documented rule,
+  `github.com/AndyGrant/OpenBench/wiki/SPSA-Tuning-Workloads`; Fishtest's
+  schedule is the same family,
+  `github.com/official-stockfish/fishtest/wiki/Creating-my-first-test`).
+  *What is not measured.* What a quiet stop leaves. Quiet is no gradient
+  above the floor, about 3.5 Elo between a coordinate's two arms at 23
+  coordinates, and not convergence (rule 7c); a gain spread thinly over
+  many coordinates reads quiet. Elsewhere a tune runs a fixed budget with
+  no statistical stop: 35,000 to 120,000 games at long controls for
+  Stockfish's search and clock tunes, 400,000 on public OpenBench tunes
+  of 42 to 52 parameters, 155,000 to 219,000 for Clockwork, 9,000 to
+  48,000 for Sirius and Lynx, where rule 7c's recent tunes stopped at
+  60,000. One engine tested one tune at growing lengths and read +5.5,
+  +1.5 and +3.0 Elo for the longer run (Weiss's commit messages, its
+  pull requests 687 and 768). Another engine's figures: a prior, and no
+  evidence about Rarog.
+  *The experiment,* registered before the tune it rides on: the tune
+  runs to 4,000 iterations whatever it reads at 2,000, with the centres
+  at 2,000 kept; then theta at 4,000 plays theta at 2,000, 4,000 games
+  at the tune's control. The interval wholly above zero re-opens rule
+  7c's stop, the maintainer's to decide; otherwise the stop stands with
+  its price measured. First the wrapper learns to play past a quiet read
+  on a registered exception (`I1`): `colosseum.ps1` holds rule 7c's
+  shape and refuses another first read. Its cost is the tune's hours
+  again, about 11 at 23 coordinates.
+  *Beside it, priors of the same reading:* projects retune from their
+  last result every few months; most tune at a long control, and two
+  report tunes fitted long that read flat or negative at a short one,
+  which is why a fit is read at the control it did not play (E.17.2,
+  E.17.5).
 
 ## 3. Measurement protocols
 

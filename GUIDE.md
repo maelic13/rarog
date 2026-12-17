@@ -142,4 +142,5 @@ EBF 2.324.
 - [ ] **H.3** Time-management refinements — **R2**
 - [ ] **H.4** Throughput at an identical tree on the network head — **R2**
 - [ ] **H.5** More of the search's tables shared between threads — **R2**
+- [ ] **H.6** The tune's length: what rule 7c's quiet stop leaves — **R2**
 <!-- end of generated board -->
