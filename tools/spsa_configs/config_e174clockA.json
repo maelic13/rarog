@@ -1,0 +1,140 @@
+{
+  "TmMtgCap": {
+    "value": 50,
+    "min_value": 10,
+    "max_value": 100,
+    "step": 5.625
+  },
+  "TmShortMtgRate": {
+    "value": 500,
+    "min_value": 250,
+    "max_value": 1000,
+    "step": 46.875
+  },
+  "TmOptConstBase": {
+    "value": 27000,
+    "min_value": 15000,
+    "max_value": 60000,
+    "step": 2812.5
+  },
+  "TmOptScaleBase": {
+    "value": 11000,
+    "min_value": 6000,
+    "max_value": 24000,
+    "step": 1125.0
+  },
+  "TmOptScalePlyOffset": {
+    "value": 322713,
+    "min_value": 100000,
+    "max_value": 600000,
+    "step": 31250.0
+  },
+  "TmOptScalePlyExp": {
+    "value": 62500,
+    "min_value": 25000,
+    "max_value": 90000,
+    "step": 4062.5
+  },
+  "TmMaxConstBase": {
+    "value": 33744,
+    "min_value": 15000,
+    "max_value": 70000,
+    "step": 3437.5
+  },
+  "TmMaxScaleCap": {
+    "value": 6873,
+    "min_value": 3500,
+    "max_value": 14000,
+    "step": 656.25
+  },
+  "TmTimeAdvantageMul": {
+    "value": 900,
+    "min_value": 450,
+    "max_value": 1800,
+    "step": 84.375
+  },
+  "TmFallingEvalPrev": {
+    "value": 230,
+    "min_value": 115,
+    "max_value": 460,
+    "step": 21.5625
+  },
+  "TmFallingEvalIter": {
+    "value": 110,
+    "min_value": 55,
+    "max_value": 220,
+    "step": 10.3125
+  },
+  "TmFallingEvalMin": {
+    "value": 576,
+    "min_value": 288,
+    "max_value": 1000,
+    "step": 44.5
+  },
+  "TmFallingEvalMax": {
+    "value": 1728,
+    "min_value": 1000,
+    "max_value": 3456,
+    "step": 153.5
+  },
+  "TmStableAtLow": {
+    "value": 639,
+    "min_value": 320,
+    "max_value": 1278,
+    "step": 59.875
+  },
+  "TmStableAtHigh": {
+    "value": 1712,
+    "min_value": 856,
+    "max_value": 3424,
+    "step": 160.5
+  },
+  "TmStableMin": {
+    "value": 629,
+    "min_value": 314,
+    "max_value": 1000,
+    "step": 42.875
+  },
+  "TmStableMax": {
+    "value": 1544,
+    "min_value": 1000,
+    "max_value": 3088,
+    "step": 130.5
+  },
+  "TmReductionDiv": {
+    "value": 2284,
+    "min_value": 1142,
+    "max_value": 4568,
+    "step": 214.125
+  },
+  "TmChangesKeep": {
+    "value": 500,
+    "min_value": 250,
+    "max_value": 1000,
+    "step": 46.875
+  },
+  "TmInstabilityPerChange": {
+    "value": 2229,
+    "min_value": 1114,
+    "max_value": 4458,
+    "step": 209.0
+  },
+  "TmEffortAtHigh": {
+    "value": 714,
+    "min_value": 357,
+    "max_value": 1428,
+    "step": 66.9375
+  },
+  "TmEffortMax": {
+    "value": 838,
+    "min_value": 766,
+    "max_value": 1200,
+    "step": 27.125
+  },
+  "TmIncreaseDepthShare": {
+    "value": 500,
+    "min_value": 250,
+    "max_value": 1000,
+    "step": 46.875
+  }
+}

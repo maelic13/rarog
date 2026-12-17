@@ -41,6 +41,13 @@ still `--check` in the block form (`--iterations`).
   the surface or among the record's 27 fixed constants.
 - **`fixed_e174clock.json`:** Hash 64, Threads 1, MultiPV 1. No
   `clock_e174clock.json`: the tune plays the policy's `3+0.03`.
+- **`e174clockA`, `e174clockB`:** the same surface on RAR-R52's two
+  start arms (`rarog-e174startA-tune.exe`, `rarog-e174startB-tune.exe`),
+  tune builds whose defaults for `TmOptScaleBase`, `TmOptConstBase` and
+  `TmOptScalePlyExp` are that start, since a surface starts at its
+  binary's own defaults. They differ from `e174clock` in those three
+  values only (`gen_surface.py --group`). The tune plays exactly one of
+  the three groups, the one RAR-R52's rule names.
 - **Run:** `python tools/spsa_config_to_colosseum.py e174clock --rule7c
   --ceiling 6000` wrote the Colosseum files; RAR-R51's driver
   `local/analysis/artifacts/e174-2026-12-17/run_r51.ps1` plays it
