@@ -420,3 +420,40 @@ spsa -Engine tools/test_engines/rarog-e174clock-tune.exe -ConfigGroup
 e174clock -Ceiling 6000 -Seed 2026121701 -ExpectBench 1951663
 -ExpectRevision 0c1ba01 -Dir local/tools/results/rar-r51-clock`, retrying
 once a minute only while the harness refuses a busy host.
+## Amendment 1 (2026-12-17, before any game of the tune): the tune starts at RAR-R52's verdict
+
+- **The decision** (maintainer direction 2026-12-17): a tune starts from
+  the best state known. [RAR-R52](RAR-R52.md) plays two candidate starts
+  against the seeds first, 4,000 games each, and names the start by its
+  frozen rule: the eligible candidate with the higher Elo, else the
+  seeds.
+- **What changes:** the starting values of three coordinates.
+
+  | Start | `TmOptScaleBase` | `TmOptConstBase` | `TmOptScalePlyExp` | Binary | Surface |
+  |---|---:|---:|---:|---|---|
+  | The seeds | 12,112 | 29,869 | 46,866 | `rarog-e174clock-tune.exe` | `e174clock` |
+  | A, RAR-R50's profile on 0.6.0 | 11,000 | 27,000 | 62,500 | `rarog-e174startA-tune.exe` | `e174clockA` |
+  | B, RAR-R50's numbers | 21,000 | 33,000 | 62,500 | `rarog-e174startB-tune.exe` | `e174clockB` |
+
+- **What does not:** the 23 coordinates, their ranges and steps, the 27
+  fixed constants, the shape, the checkpoints, the stop, the fault rule,
+  the seed 2026121701 and the directory.
+- **The gate, whatever the start:** theta against the engine's seeds on
+  `rarog-e174clock-tune.exe`, every one of the 23 values set as an
+  option, so that it measures what a bake would change. PROCESS's choice
+  of the instrument reads theta's whole distance from the seeds: the
+  start's Elo in RAR-R52 plus the tune's own read of its gain.
+- **The prediction above is not rewritten.** It stands for theta over the
+  seeds from any start.
+- **The command** (the maintainer's, on their go; it replaces the one
+  above): the check, about 90 minutes, then the tune from the start the
+  rule names. One Ctrl+C pauses the tune at a whole iteration and the
+  same command resumes it, the finished matches not played again.
+
+  ```powershell
+  pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e174-2026-12-17\run_r51.ps1 -Run chain
+  ```
+
+  `-Run check` plays the matches alone and `-Run tune` the tune alone,
+  from the verdict's start or from `-Start seeds`, `A` or `B`. Every path
+  resolves in a dry run.
