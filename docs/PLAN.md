@@ -3396,6 +3396,22 @@ and are worked after E.18.4 and before E.17.3; no number changed.
             and missed a 5 ns budget. So each family gets a
             nanosecond budget, set before the screen at RAR-M92's
             price (1.67 Elo a percent), and one over it is not gated.
+          *Overload, from the field survey of 2026-12-17:* a defender
+          priced by its duties, one piece guarding two or more attacked
+          pieces, as one GPL-3.0 hand-crafted engine prices it
+          (Tensegrity 4.1 at `f89e93d5`, its gains read only with other
+          changes bundled). Stockfish's own try is the prior: `Overload`
+          came in at `759d129e` (2018-04-07) and, as Stockfish 10 held
+          it, paid S(12, 6) for each attacked non-pawn enemy piece
+          defended but not strongly; `79e3710f` (2018-12-01) removed it
+          by non-regression SPRTs at STC and LTC (`[-3, 1]`, 62,107 and
+          86,406 games) and widened Hanging to weak non-pawn pieces
+          attacked twice. Stockfish 11 and the port keep that widening
+          (`hanging` in `src/eval/classical/pieces.rs`). What was
+          removed counted defended targets, not a defender's duties, so
+          it does not refute the duty count; the kill read must show the
+          duty count adding to `hanging` and the threat terms on
+          held-out rows before any engine code.
         - **E.9.4.2 The forms behind a switch — `I2`.** The admitted
           families behind one switch, off by default, with their tuner
           slots in `tools/texel-tuner` and the surface file. Off, the
