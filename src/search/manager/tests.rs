@@ -252,8 +252,15 @@ fn an_iteration_past_its_time_stops_or_waits_for_ponderhit() {
     rig.limits(clock(10_000, 0), 9_000);
     let (reduction, _) = decide(&mut rig, 0, 10);
     assert!(rig.stopped());
-    // interpolate(10 - 1, 4.96, 18.79, 0.639, 1.712), inside the clamp.
-    let expected = 0.639 + (1.712 - 0.639) * (9.0 - 4.96) / (18.79 - 4.96);
+    // Nine iterations unchanged lie on the line, inside its bounds.
+    let expected = interpolate(
+        9.0,
+        P.tm_stable_plies_low(),
+        P.tm_stable_plies_high(),
+        P.tm_stable_at_low(),
+        P.tm_stable_at_high(),
+    );
+    assert!(expected > P.tm_stable_min() && expected < P.tm_stable_max());
     assert!((reduction - expected).abs() < 1e-12);
 
     let mut rig = Rig::new(20);
@@ -340,7 +347,7 @@ fn a_new_game_resets_what_one_search_tells_the_next() {
     assert_eq!(manager.calls_cnt, 0);
     assert_eq!(manager.best_previous_score, VALUE_INFINITE);
     assert_eq!(manager.best_previous_average_score, VALUE_INFINITE);
-    assert!((manager.previous_time_reduction - 0.85).abs() < f64::EPSILON);
+    assert!((manager.previous_time_reduction - P.tm_stable_start()).abs() < f64::EPSILON);
     assert!((manager.original_time_adjust + 1.0).abs() < f64::EPSILON);
 }
 

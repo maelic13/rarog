@@ -461,7 +461,7 @@ search_params! {
     /// Below this many milliseconds a sudden-death clock shortens the horizon.
     tm_short_clock_ms = 1000, "TmShortClockMs", 100..=5000;
     /// The horizon a short clock gives, per millisecond left.
-    tm_short_mtg_rate = 5 / 100.0, "TmShortMtgRate", 1..=20;
+    tm_short_mtg_rate = 500 / 10000.0, "TmShortMtgRate", 250..=1000;
     /// The moves' overheads reserved beyond the horizon's own.
     tm_overhead_moves = 2, "TmOverheadMoves", 0..=10;
     /// The game's time adjustment: `mul * log10(time left) - offset`.
@@ -494,11 +494,56 @@ search_params! {
     tm_mtg_max_base = 13 / 10.0, "TmMtgMaxBase", 5..=30;
     tm_mtg_max_per_move = 11 / 100.0, "TmMtgMaxPerMove", 0..=40;
     /// How much of a clock deficit's share the optimum gives up.
-    tm_time_advantage_mul = 9 / 10.0, "TmTimeAdvantageMul", 0..=20;
+    tm_time_advantage_mul = 900 / 1000.0, "TmTimeAdvantageMul", 450..=1800;
     /// The share of the clock the maximum never exceeds.
     tm_max_time_share = 8097 / 10000.0, "TmMaxTimeShare", 5000..=9500;
     /// Pondering adds the optimum divided by this.
     tm_ponder_divisor = 4, "TmPonderDivisor", 2..=16;
+
+    // ── The time an iteration may end at ────────────────────────────────────
+    // After each iteration the optimum is multiplied by the four factors
+    // below. A range never lets a factor's lower end pass its upper one, or
+    // a line's first point its second.
+    /// A falling score lengthens the move: `(base + prev * (the last move's
+    /// average score - the score) + iter * (the score four iterations back -
+    /// the score)) / 100`, held between `min` and `max`.
+    tm_falling_eval_base = 1148 / 100.0, "TmFallingEvalBase", 574..=2296;
+    tm_falling_eval_prev = 230 / 100.0, "TmFallingEvalPrev", 115..=460;
+    tm_falling_eval_iter = 110 / 100.0, "TmFallingEvalIter", 55..=220;
+    tm_falling_eval_min = 576 / 1000.0, "TmFallingEvalMin", 288..=1000;
+    tm_falling_eval_max = 1728 / 1000.0, "TmFallingEvalMax", 1000..=3456;
+    /// A best move unchanged for some iterations shortens the move. Its
+    /// stability is the line through `at_low` at `plies_low` iterations
+    /// unchanged and `at_high` at `plies_high`, held between `min` and `max`.
+    tm_stable_plies_low = 496 / 100.0, "TmStablePliesLow", 248..=992;
+    tm_stable_plies_high = 1879 / 100.0, "TmStablePliesHigh", 1000..=3758;
+    tm_stable_at_low = 639 / 1000.0, "TmStableAtLow", 320..=1278;
+    tm_stable_at_high = 1712 / 1000.0, "TmStableAtHigh", 856..=3424;
+    tm_stable_min = 629 / 1000.0, "TmStableMin", 314..=1000;
+    tm_stable_max = 1544 / 1000.0, "TmStableMax", 1000..=3088;
+    /// The stability a game's first move takes as the move before it.
+    tm_stable_start = 85 / 100.0, "TmStableStart", 42..=170;
+    /// The factor: `(base + the last move's stability) / (div * this move's)`.
+    tm_reduction_base = 1468 / 1000.0, "TmReductionBase", 734..=2936;
+    tm_reduction_div = 2284 / 1000.0, "TmReductionDiv", 1142..=4568;
+    /// A best move that keeps changing lengthens the move:
+    /// `base + per_change * changes / threads`. An iteration keeps `keep` of
+    /// the changes counted before it.
+    tm_changes_keep = 500 / 1000.0, "TmChangesKeep", 250..=1000;
+    tm_instability_base = 1077 / 1000.0, "TmInstabilityBase", 538..=2154;
+    tm_instability_per_change = 2229 / 1000.0, "TmInstabilityPerChange", 1114..=4458;
+    /// A best move that took most of the nodes shortens the move: the line
+    /// through `at_low` at a share of `low` and `at_high` at `high`, the
+    /// share in 100,000ths, held between `min` and `max`.
+    tm_effort_low = 75800, "TmEffortLow", 37900..=90000;
+    tm_effort_high = 104_510, "TmEffortHigh", 90001..=209_020;
+    tm_effort_at_low = 969 / 1000.0, "TmEffortAtLow", 484..=1938;
+    tm_effort_at_high = 714 / 1000.0, "TmEffortAtHigh", 357..=1428;
+    tm_effort_min = 693 / 1000.0, "TmEffortMin", 346..=765;
+    tm_effort_max = 838 / 1000.0, "TmEffortMax", 766..=1200;
+    /// Past this share of the iteration's time the next iteration repeats
+    /// the depth.
+    tm_increase_depth_share = 500 / 1000.0, "TmIncreaseDepthShare", 250..=1000;
 }
 
 #[cfg(test)]

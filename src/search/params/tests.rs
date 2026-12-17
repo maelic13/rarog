@@ -28,7 +28,7 @@ fn uci_names_are_unique() {
 #[test]
 fn scaled_defaults_equal_their_literals() {
     let p = Params::defaults();
-    let pairs: [(f64, f64); 22] = [
+    let pairs: [(f64, f64); 44] = [
         (p.tm_short_mtg_rate(), 0.05),
         (p.tm_adjust_log_mul(), 0.3272),
         (p.tm_adjust_offset(), 0.4141),
@@ -51,7 +51,37 @@ fn scaled_defaults_equal_their_literals() {
         (p.tm_mtg_max_per_move(), 0.11),
         (p.tm_time_advantage_mul(), 0.9),
         (p.tm_max_time_share(), 0.8097),
+        (p.tm_falling_eval_base(), 11.48),
+        (p.tm_falling_eval_prev(), 2.30),
+        (p.tm_falling_eval_iter(), 1.1),
+        (p.tm_falling_eval_min(), 0.576),
+        (p.tm_falling_eval_max(), 1.728),
+        (p.tm_stable_plies_low(), 4.96),
+        (p.tm_stable_plies_high(), 18.79),
+        (p.tm_stable_at_low(), 0.639),
+        (p.tm_stable_at_high(), 1.712),
+        (p.tm_stable_min(), 0.629),
+        (p.tm_stable_max(), 1.544),
+        (p.tm_stable_start(), 0.85),
+        (p.tm_reduction_base(), 1.468),
+        (p.tm_reduction_div(), 2.284),
+        (p.tm_changes_keep(), 0.5),
+        (p.tm_instability_base(), 1.077),
+        (p.tm_instability_per_change(), 2.229),
+        (p.tm_effort_at_low(), 0.969),
+        (p.tm_effort_at_high(), 0.714),
+        (p.tm_effort_min(), 0.693),
+        (p.tm_effort_max(), 0.838),
+        (p.tm_increase_depth_share(), 0.50),
     ];
+    assert_eq!(
+        f64::from(p.tm_effort_low()).to_bits(),
+        75800.0_f64.to_bits()
+    );
+    assert_eq!(
+        f64::from(p.tm_effort_high()).to_bits(),
+        104_510.0_f64.to_bits()
+    );
     for (i, (read, literal)) in pairs.into_iter().enumerate() {
         assert_eq!(
             read.to_bits(),
