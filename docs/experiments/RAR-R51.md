@@ -6,7 +6,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   before any reading of it. The zero-game reads and two runs of 120 games
   (read for time and faults only) are the agent's; the tune is the
   maintainer's, on their go.
-- Disposition: open — registered 2026-12-17; the reads and the tune are to come.
+- Disposition: open — the reads are done (2026-12-17): 22 of the 22 surface coordinates the wire can read are live and the 23rd on the real clock, the ten constants named dead read dead, no disaster, both runs of 120 games clean; the surface stands at 23 and the command is dry-run. The tune is the maintainer's, on their go (E.17.5).
 - **Kind:** PLAN E.17.4's reads and E.17.5's one tune (rule 7b: a fit
   before the gate, argued below). It accepts nothing: theta is gated
   against the seeds (PROCESS, *SPSA go/no-go procedure*, step 9) under a
@@ -284,3 +284,139 @@ In this order:
 | Read 3, the seeds' spending | 11 | `local/analysis/artifacts/e174-2026-12-17/seeds` |
 | Read 4, the smoke | 7 | `local/analysis/artifacts/e174-2026-12-17/smoke` |
 | The tune | 2026121701 | `local/tools/results/rar-r51-clock` |
+## RESULTS — the reads, 2026-12-17 (before any game of the tune)
+
+**The binary.** `tools/test_engines/rarog-e174clock-tune.exe`, built by
+`./tools/build_test.ps1 -Suffix e174clock -Tune` from the clean tree at
+`0c1ba01` (this registration's commit; engine source `27bcd1b`), `cargo
+xtask build --tier pext --nopgo --features tune`; `id name Rarog
+dev-20261217-0c1ba019`; SHA-256
+`1D5CDAEF7B9941A59B57D8E38A57BF035776D43659AE8BCB1AED63C80E9631A5`; its
+sidecar records `bench 13` **1,951,663**; 50 clock options listed.
+
+**`27bcd1b`'s checks.** `bench 13` 1,951,663 on a plain build of its tree;
+`tm_probe.py run` (298 clock searches, nodes as time, no compensation) the
+same node, depth and move on every search as `rarog-e17bake-pext-pgo.exe`
+(`d47bfec`), for the plain build and for the tune build at its defaults;
+debug 405 and release 406 tests, the tune and texel library tests 177 and
+175, fmt and clippy clean.
+
+**Read 1, the wire** (`wire/sweep.json`, `wire_summary.txt`; 201 runs of
+298 searches, 135.6 ms a search at the seeds, none over its clock).
+Searches whose node count changes at two steps below and above the seed,
+and the nodes spent against the seeds':
+
+| Surface coordinate | Minus | Plus | | Surface coordinate | Minus | Plus |
+|---|---|---|---|---|---|---|
+| `TmMtgCap` | 174, ×0.96 | 166, ×1.09 | | `TmStableAtLow` | 69, ×1.02 | 100, ×0.98 |
+| `TmShortMtgRate` | 48, ×0.99 | 51, ×1.01 | | `TmStableAtHigh` | 110, ×1.04 | 91, ×1.02 |
+| `TmOptConstBase` | 233, ×0.90 | 209, ×1.14 | | `TmStableMin` | 105, ×1.02 | 173, ×0.97 |
+| `TmOptScaleBase` | 165, ×0.98 | 176, ×1.09 | | `TmStableMax` | 46, ×1.01 | 19, ×1.00 |
+| `TmOptScalePlyOffset` | 55, ×1.01 | 55, ×1.01 | | `TmReductionDiv` | 241, ×1.15 | 250, ×0.87 |
+| `TmOptScalePlyExp` | 265, ×0.87 | 270, ×1.19 | | `TmChangesKeep` | 126, ×0.93 | 139, ×1.03 |
+| `TmMaxConstBase` | 12, ×0.99 | 8, ×1.00 | | `TmInstabilityPerChange` | 83, ×0.95 | 92, ×1.03 |
+| `TmMaxScaleCap` | 70, ×0.96 | 39, ×1.01 | | `TmEffortAtHigh` | 74, ×1.02 | 40, ×1.03 |
+| `TmFallingEvalPrev` | 14, ×0.99 | 12, ×1.01 | | `TmEffortMax` | 108, ×1.01 | 99, ×1.01 |
+| `TmFallingEvalIter` | 5, ×1.00 | 8, ×1.00 | | `TmIncreaseDepthShare` | 216, ×0.94 | 144, ×1.04 |
+| `TmFallingEvalMin` | 101, ×0.93 | 93, ×1.03 | | `TmTimeAdvantageMul` | 0 | 0 (read 2) |
+| `TmFallingEvalMax` | 227, ×0.91 | 175, ×1.05 | | | | |
+
+- **Live:** all 22 surface coordinates the mode can read. **Dead at two
+  steps and at both range ends:** `TmOptScaleTimeCap`, `TmMaxTimeShare`,
+  the five `TmMtg*`, `TmPonderDivisor`; `TmOptConstMax` and `TmEffortMin`
+  at two steps (the first binds only at its range's low end, the second
+  on 1 search at its high end); and `TmMaxConstMin`, fixed for another
+  cause. The gauges and anchors read live, as gauges do. **No disaster**
+  at any of the 200 settings. The surface stands at 23.
+- **A caution on the counts.** A probe game's first search has no last
+  move, and the falling-score factor then stands at its upper bound,
+  1.728 against 0.576 at a steady score, as on a real game's first move.
+  A third of the probe's searches are such, one in about 75 of a game's.
+  `TmFallingEvalMax` moves 57 to 66 of the 100 first searches and, where
+  the first is unchanged, a later search in 4 games of 100
+  (`wire_later_moves.txt`); the two slopes move no first search and a
+  later one in 4 to 10 games. So in a game `TmFallingEvalMax` is mostly
+  the time of the first move out of the book, three times a steady
+  move's share, and the tune fits it as that and as the answer to a
+  collapsing score together.
+- **Nodes-as-time's adjustment**, compensated as registered: uncompensated
+  the probe's searches take 249 ms each, 1.84 times as many nodes.
+
+**Read 2, the cut for the side behind** (`advantage.txt`): the mean
+search takes 962 ms at 450, 346 ms at the seed and 4.9 ms at 1,350;
+**2.78 times** between the first two, so the coordinate is live. *Found
+beside it:* above 1,000 the cut can pass the whole optimum, since the
+factor is `1 − mul × share`: at 1,350 and a deficit's share of 0.935 the
+optimum is its floor of 1 ms. Not a disaster by the frozen rule, and the
+first arms reach 1,069, where it takes a share over 0.935. The range
+stays; theta's audit reads this coordinate against 1,000.
+
+**Read 3, the seeds' spending on 0.6.0** (`seeds/`, 120 games, no fault
+or time loss, `seeds_clock_read.txt`; one side carried
+`TmPonderDivisor=5`, which no search reads, because the wrapper asks the
+sides of a tune build to differ by an option):
+
+| | First ten moves | 11–20 | 21–30 | 31–40 | 41–50 | 51–60 | Through move 20 | Whole game |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| The seeds on 0.6.0, two sides | 114, 114 | 87, 91 | 75, 76 | 57, 58 | 49, 47 | 40, 40 | 2,008, 2,053 | 4,623, 4,646 |
+| The seeds on 0.5.0 (RAR-S150) | 95 | 88 | 75 | 62 | 51 | 41 | 1,830 | 4,483 |
+| RAR-R50's reshaped arm, 0.5.0 | 129 | 108 | 78 | 53 | 40 | 34 | 2,373 | 4,783 |
+| The pre-rebuild head, 0.5.0 (RAR-R49, in RAR-S148's games) | 126 | 113 | 79 | 55 | 40 | 30 | 2,392 | |
+
+(The head's bands quoted in read 3's rule above, 129 and 111 onward, are
+RAR-R50's model of them; these are the measured ones.) On 0.6.0 the seeds
+spend 20% more in their first ten moves and 11% more through move 20
+than on 0.5.0: of the 560 ms between the port and the head through move
+20, 360 are left, and of the 31 ms a move in the first ten, 12. A side's lowest clock is 350 ms at the median (479 on 0.5.0);
+53.6% of moves are made under one second; a move takes its maximum on
+0.74% of moves, 4.9% of the time, and on 0.41% the maximum was set by
+its constant and not the cap (`seeds_budget_activation.txt`). **RAR-R50's
++17.6 is a 0.5.0 figure and is not the size of what is left**; the
+frozen prediction already stands at half of it. The score of the 120
+games is not read, by the rule; for the record the two identical sides
+stand 41–29 with 50 draws, an interval of +34.9 ± 31.3 Elo around a
+difference that is zero by construction.
+
+**Read 4, the smoke** (`smoke/`, 4 iterations, 120 games): every option
+accepted, no fault, no time loss, no arm clamped, no rail; 5,465 games an
+hour by its fourth iteration. **Hours, restated:** about 11 to the first
+checkpoint, 5.5 for each further 1,000 iterations, 33 to the ceiling.
+
+**The files.** `gen_surface.py` wrote `config_e174clock.json` from this
+record's lists and the binary's listing (50 clock options: 23 on the
+surface, 27 fixed, none in neither); the conversion's room report is
+empty, so every coordinate plays two full steps; `--check` passes; the
+tune's command resolves in a dry run (15 slots, `3+0.03`, 23 coordinates,
+the fingerprint and the revision matching).
+
+**Corrected, 2026-12-17:** the budget's activation figures quoted in
+*Fixed* and in the card were first computed with every game starting at
+ply 0; a game whose book line leaves Black to move starts at ply 1.
+Recomputed with the ply from each game's FEN: `TmOptScaleTimeCap` decides
+0.0% at `3+0.03` and 27.2% at `10+0.1` (27.1% before), `TmMaxTimeShare`
+0.0% and 35.2%, the maximum's cap 78.6% and 95.6% (78.2%, 95.2%), a move
+at its maximum 1.10% and 0.29% of moves (1.24%, 0.38%). No cause in
+*Fixed* changes.
+
+**PREDICTION CALIBRATION, the reads:** read 1's three (0.8, 0.85, 0.8):
+all held, and neither bound named as the likely miss read dead. Read 2
+(0.85): held, 2.78. Read 3: the first ten moves (0.75) held, 114; through
+move 20 (0.7) **missed high** by 10 ms, 2,030 against a band ending at
+2,020. Read 4 (0.9, 0.7): held, 5,465 by the last iteration. The tune's
+and the gate's are scored at E.17.5.
+
+## The command (the maintainer's, on their go)
+
+One command; one Ctrl+C pauses it at a whole iteration and the same
+command resumes it; a file named `STOP` in
+`local/tools/results/rar-r51-clock` stops it at the next checkpoint.
+
+```powershell
+pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e174-2026-12-17\run_r51.ps1 -Run tune
+```
+
+It checks the binary's SHA-256, then calls `./tools/colosseum.ps1 -Mode
+spsa -Engine tools/test_engines/rarog-e174clock-tune.exe -ConfigGroup
+e174clock -Ceiling 6000 -Seed 2026121701 -ExpectBench 1951663
+-ExpectRevision 0c1ba01 -Dir local/tools/results/rar-r51-clock`, retrying
+once a minute only while the harness refuses a busy host.

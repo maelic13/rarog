@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.17.4** (`R2`): The clock's fit: its card.
+**Now: E.17.5** (`V`): The clock's tune and its gate.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -79,7 +79,7 @@ EBF 2.324.
     - [x] **E.17.1** The surface and the sweep — DONE 2026-12-14
     - [x] **E.17.2** The tune and its gate — DONE 2026-12-16
     - [ ] **E.17.3** The rebuilt engine's gate — **RESEARCH / V**
-    - [ ] **E.17.4** The clock's fit: its card — **RESEARCH / R2**
+    - [x] **E.17.4** The clock's fit: its card — DONE 2026-12-17
     - [ ] **E.17.5** The clock's tune and its gate — **RESEARCH / V**
 - [x] **E.18** Colosseum CLI 0.6.0: verified before its release, then adopted — DONE 2026-12-16
     - [x] **E.18.1** The pre-release verification, for the Colosseum CLI project — DONE 2026-12-16
