@@ -247,8 +247,10 @@ made these changes, beyond item 15 above:
   `local/tools/bin/fastchess.exe`, kept and not deleted: they hold old tune
   archives, and the old engines that RAR-M98's record names. Nothing open
   needed either runner. Their one remaining role was a second opinion on a
-  surprising result, which is now a replay on a fresh seed (PROCESS,
-  *Harness*).
+  surprising result, which is now brought to the maintainer and decided
+  together, with no forced re-run (maintainer decision 2026-12-17; PROCESS,
+  *Harness*). Basilisk's ponder-match tool is not adopted: no Rarog rated
+  configuration plays ponder (maintainer decision 2026-12-17).
 - **The idle check reads the host through the runner.** It calls
   `colosseum-cli host-load` in place of Rarog's own GetSystemTimes reading.
   The wire was proved live: eight spinning processes on 32 logical CPUs read

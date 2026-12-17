@@ -303,9 +303,10 @@ arms both reached H1 under `[0,10]` in about the same number of games
 
 There is no second runner now. A surprising result (a sign nobody predicted,
 a magnitude well outside the registered band, or a gate that resolves far
-faster or slower than RAR-M10 predicts for its bounds) is played again on the
-same arms with a fresh seed, read as "do the two runs agree inside their
-intervals" and never as a second chance at acceptance. The wrapper's recount
+faster or slower than RAR-M10 predicts for its bounds) is brought to the
+maintainer, and what to do about it is decided together; nothing is re-run
+by rule, and a result is never given a second chance at acceptance
+(maintainer decision 2026-12-17). The wrapper's recount
 of every `games.pgn` (`tools/diag/colosseum_recount.py`) stays the independent
 check of the runner's report. A re-pin of the runner is qualified as E.18.4
 did: `setup_tools.ps1`'s two digests; the guards suite, whose `-CliPath` and
