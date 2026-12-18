@@ -76,11 +76,20 @@ line below applies; when unsure, read it.
 
 ## Comments
 
-- Comments explain the problem or the invariant, briefly: no roadmap step
-  numbers, no ledger IDs as the explanation, no narration of earlier versions.
-  A measured reason to keep a shape stays, in one sentence. Rewrite a
-  mechanism's comments when you rewrite the mechanism.
-- A comment is short and plain: it names the mechanism and says what it does
-  or why. It never says where the code came from ("the donor's form", "as the
-  reference does", "the port") and never repeats another engine's wording
-  (maintainer decision 2026-12-18).
+(Maintainer decision 2026-12-18.)
+
+- A comment is one to three short, plain sentences: the mechanism by its
+  usual name, then what it does here or why. "Late move pruning: after enough
+  moves for this depth, no more quiets." Where the code already says it,
+  write none.
+- It explains the problem or the invariant. A measured reason to keep a shape
+  stays, in one sentence.
+- It never holds a roadmap, ledger or review number, a numbered step, who
+  decided, an earlier version's story, where the code came from ("the donor's
+  form", "as the reference does", "the port"), or another engine's wording.
+  The same goes for a test's `#[ignore]` reason and a fixture's header. The
+  ledger and PLAN hold all of that.
+- Rewrite a mechanism's comments when you rewrite the mechanism.
+- `python tools/diag/check_comments.py` checks this, in CI too. After work
+  with another engine's source open, run it with `--against
+  <clone>@<revision>`: it finds copied sentences, which a name search misses.

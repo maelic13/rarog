@@ -72,6 +72,7 @@ holds the procedures.
 | `diag/check_guide.py` | GUIDE's board against PLAN, PLAN's fingerprint against the rules, GUIDE holding the board only | `docs/rules/documents.md` |
 | `diag/plan_leaf.py` | PLAN's register, the current leaf and the lines of any step: how an agent orients | AGENTS "Token-efficient execution" |
 | `diag/check_rules.py` | The agent rules' budgets, module index, headers and imports; `--triggered` names the modules the changed paths require | AGENTS "Keeping these rules small"; CI |
+| `diag/check_comments.py` | The source's comments: no engine names, roadmap numbers, numbered steps or dead file names; `--against <clone>@<revision>` finds sentences shared with another project | `docs/rules/engine.md`, *Comments*; CI |
 
 ## Board and SEE
 

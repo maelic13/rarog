@@ -16,9 +16,8 @@ a chess GUI or an engine-testing tool.
   reductions, history and correction tables, and a quiescence search.
 - **Multi-threaded** — parallel search that scales across cores, enabled with
   the standard `Threads` option; `MultiPV` for analysis.
-- **Tuned evaluation** — a tapered evaluation fitted to millions of positions,
-  covering king safety, mobility, threats, pawn structure and passed pawns,
-  material imbalance and endgame knowledge.
+- **Detailed evaluation** — king safety, mobility, threats, pawn structure and
+  passed pawns, space, material imbalance and endgame knowledge.
 - **Syzygy tablebases** — optional endgame tablebase probing, both in-search and
   at the root.
 - **Careful time management** — handles increments, `movestogo` and GUI latency,
@@ -273,8 +272,9 @@ bench
 
 ## Acknowledgements
 
-- [Stockfish](https://github.com/official-stockfish/Stockfish), for ideas and
-  inspiration
+- [Stockfish](https://github.com/official-stockfish/Stockfish): Rarog's search
+  and evaluation started as a Rust rewrite of it and are developed and tuned
+  further on their own
 - [Fathom](https://github.com/jdart1/Fathom), for Syzygy tablebase probing
 - The [Chess Programming Wiki](https://www.chessprogramming.org)
 

@@ -376,6 +376,9 @@ jobs:
       - name: check_rules.py
         run: python tools/diag/check_rules.py
 
+      - name: check_comments.py
+        run: python tools/diag/check_comments.py
+
       - name: check_citations.py
         run: python tools/diag/check_citations.py
 
