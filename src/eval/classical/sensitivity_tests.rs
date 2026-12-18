@@ -165,10 +165,9 @@ fn unpinned(
 /// the first position of `RAROG_WITNESS_FROM` whose value the change moves,
 /// written as FENs to `RAROG_WITNESS_OUT`, and the changes no position
 /// there pins. A row is `FEN` or `FEN<TAB>value`: the pool's table carries
-/// the reference's value, which the evaluation must equal, and a list of
+/// the expected value, which the evaluation must equal, and a list of
 /// positions written by hand carries none. A witness's value enters the
-/// fixture from the reference's tables through
-/// `tools/donor-eval/parity/write_fixture.py`, never from here.
+/// fixture from that table, never from here.
 #[test]
 #[ignore = "reads the candidates named by RAROG_WITNESS_FROM"]
 fn find_witnesses() {
@@ -185,13 +184,12 @@ fn find_witnesses() {
             let mut fields = line.split('\t');
             let fen = fields.next().expect("a FEN").to_string();
             let board = Board::from_fen(&fen).expect("a candidate FEN");
-            let port = evaluator.value(&board).value;
-            // The reference's value (`tests/classical_parity.rs`).
+            let ours = evaluator.value(&board).value;
             if let Some(value) = fields.next() {
                 let value: i32 = value.parse().expect("an integer");
-                assert_eq!(port, value, "not the reference's value at {fen}");
+                assert_eq!(ours, value, "not the expected value at {fen}");
             }
-            (fen, board, port)
+            (fen, board, ours)
         })
         .collect();
 

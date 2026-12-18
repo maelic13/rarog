@@ -1,4 +1,4 @@
-//! The `foreign-eval` hook (E.4.0.1): an installed evaluation replaces the
+//! The `foreign-eval` hook: an installed evaluation replaces the
 //! engine's own in the search. The search hands it no root score.
 #![cfg(feature = "foreign-eval")]
 

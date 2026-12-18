@@ -1,8 +1,8 @@
 use super::*;
 
 /// One `go` of a game: the side to move, the game ply, the clocks
-/// `[white, black]`, the increments, `movestogo`, `movetime`, and what
-/// the reference computed: optimum, maximum and the `movetime` after `init`.
+/// `[white, black]`, the increments, `movestogo`, `movetime`, and
+/// what `init` must give: optimum, maximum and the `movetime` after it.
 struct Go {
     us: Color,
     ply: i32,
@@ -53,21 +53,13 @@ const fn options(nodestime: TimePoint, move_overhead: TimePoint, ponder: bool) -
 const DEFAULT: TimeOptions = options(0, 10, false);
 const NB: TimePoint = TimeManagement::NO_BOUND;
 
-/// The nodes each reference search searched (`go ... depth 1` from the
-/// starting position), which nodes-as-time mode charges after each move.
+/// The nodes each move's search spends, which nodes-as-time mode charges
+/// after it.
 const NODES_SEARCHED: i64 = 22;
 
-/// The reference: every row was produced by the reference search, built for
-/// x86-64-bmi2 with MinGW-w64 GCC, with a debug print of `optimum()`,
-/// `maximum()` and `limits.movetime` after `tm.init`. Each game began with
-/// `ucinewgame` (a fresh `TimeManagement` and `originalTimeAdjust = -1`);
-/// the moves of one game followed each other without it. The ply is the
-/// position's `game_ply()`, set by the FEN's side to move and move number.
-///
-/// Those rows were the reference's constants'. Since the clock was fitted on
-/// Rarog (RAR-R53) they are the fitted constants', recomputed by a replay of
-/// `init` written apart from this one, which reproduces every reference row
-/// at the reference's constants; 16 of the 28 rows moved.
+/// The bounds of 28 moves under every kind of clock, computed by a replay of
+/// the formulas written apart from `init`. Each game starts with a fresh
+/// `TimeManagement` and no time adjustment yet; its moves follow each other.
 fn games() -> Vec<(&'static str, TimeOptions, Vec<Go>)> {
     vec![
         (
@@ -260,7 +252,7 @@ fn games() -> Vec<(&'static str, TimeOptions, Vec<Go>)> {
 }
 
 #[test]
-fn the_bounds_equal_the_reference() {
+fn the_bounds_equal_the_replay() {
     let mut rows = 0;
     for (name, options, moves) in games() {
         let mut tm = TimeManagement::default();

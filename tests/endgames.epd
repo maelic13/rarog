@@ -51,7 +51,7 @@ k7/8/8/8/8/8/P7/K7 w - - 0 1 ; draw KPK rook pawn, defender holds the corner
 # Generated once against the 6-man tables with seed 0xC0FFEE and FROZEN here,
 # so the suite needs no tablebases at run time. The audit's warning about the
 # hand-picked cases above -- "it tests direction and local mate recognition,
-# not class-wide conversion" -- is why these span the reference families
+# not class-wide conversion" -- is why these span the endgame families
 # instead of one KBNK mate-in-one.
 8/8/8/8/8/6K1/7Q/2k5 w - - 0 1 ; tb-win KQ-K dtz=7 (Syzygy-verified)
 8/6K1/8/6Q1/k7/8/8/8 w - - 0 1 ; tb-win KQ-K dtz=15 (Syzygy-verified)

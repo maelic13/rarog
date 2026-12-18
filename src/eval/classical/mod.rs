@@ -1,7 +1,6 @@
 //! The classical evaluation.
 //!
-//! At its start weights it gives its reference's values, which
-//! `tests/classical_parity.rs` holds.
+//! `tests/classical_parity.rs` pins its values.
 //!
 //! [`ClassicalEvaluator::value`] returns the value in evaluation units (a
 //! pawn is 128 in the middlegame and 213 in the endgame) from the side to

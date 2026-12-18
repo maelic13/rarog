@@ -328,12 +328,12 @@ impl<'a> Search<'a> {
                 i32::from(pos.checkers().any()),
                 trace_move(excluded)
             );
-            let saved = self.st[ss].oracle_best;
-            self.st[ss].oracle_best = MOVE_NONE;
+            let saved = self.st[ss].trace_best;
+            self.st[ss].trace_best = MOVE_NONE;
             let v = self.search_node::<NT>(pos, ss, alpha, beta, depth, cut_node);
-            let best = self.st[ss].oracle_best;
+            let best = self.st[ss].trace_best;
             trace!(self, "X {} {} {}", self.st[ss].ply, v, trace_move(best));
-            self.st[ss].oracle_best = saved;
+            self.st[ss].trace_best = saved;
             return v;
         }
         self.search_node::<NT>(pos, ss, alpha, beta, depth, cut_node)
@@ -362,12 +362,12 @@ impl<'a> Search<'a> {
                 if PV_NODE { 'Q' } else { 'q' },
                 i32::from(pos.checkers().any())
             );
-            let saved = self.st[ss].oracle_best;
-            self.st[ss].oracle_best = MOVE_NONE;
+            let saved = self.st[ss].trace_best;
+            self.st[ss].trace_best = MOVE_NONE;
             let v = self.qsearch_node::<PV_NODE>(pos, ss, alpha, beta);
-            let best = self.st[ss].oracle_best;
+            let best = self.st[ss].trace_best;
             trace!(self, "X {} {} {}", self.st[ss].ply, v, trace_move(best));
-            self.st[ss].oracle_best = saved;
+            self.st[ss].trace_best = saved;
             return v;
         }
         self.qsearch_node::<PV_NODE>(pos, ss, alpha, beta)
@@ -390,7 +390,7 @@ impl<'a> Search<'a> {
         let root_node = NT == ROOT;
         let all_node = !(pv_node || cut_node);
 
-        // Dive into quiescence search when the depth reaches zero
+        // No depth left: quiescence settles the captures.
         if depth <= 0 {
             return if pv_node {
                 self.qsearch::<true>(pos, ss, alpha, beta)
@@ -399,12 +399,13 @@ impl<'a> Search<'a> {
             };
         }
 
-        // Limit the depth if extensions made it too large
+        // Extensions must not carry the depth past the stack and the tables.
         depth = depth.min(MAX_PLY - 1);
 
         let ply = self.st[ss].ply;
 
-        // Check if we have an upcoming move that draws by repetition
+        // A move back into an earlier position is there to play, so the side to
+        // move has at least a draw.
         if !root_node && alpha < VALUE_DRAW && pos.upcoming_repetition(ply) {
             alpha = value_draw(self.nodes());
             if alpha >= beta {
@@ -420,7 +421,6 @@ impl<'a> Search<'a> {
         let mut captures_searched = SearchedList::new();
         let mut quiets_searched = SearchedList::new();
 
-        // Step 1. Initialize node
         self.st[ss].in_check = pos.checkers().any();
         let in_check = self.st[ss].in_check;
         let prior_capture = pos.captured_man() != NO_MAN;
@@ -437,21 +437,19 @@ impl<'a> Search<'a> {
                         == self.w.last_iteration_idx_pv.as_slice()
                             [crate::infra::to_usize(ply - 1)]));
 
-        // Check for the available remaining time
+        // The main thread checks the clock for every thread.
         if self.w.is_mainthread() {
             self.check_time();
         }
 
-        // Used to send selDepth info to GUI (selDepth counts from 1, ply from 0)
+        // The deepest ply of a PV line, which the info line's `seldepth` shows.
         if pv_node && self.w.sel_depth < ply + 1 {
             self.w.sel_depth = ply + 1;
         }
 
         if !root_node {
-            // Step 2. Check for aborted search or immediate draw. Dead
-            // material is a draw here and in quiescence, and not left to the
-            // evaluation, which reads the tempo there with the correction on
-            // top.
+            // Dead material is a draw here and in quiescence: the evaluation
+            // would still add the tempo and the correction.
             if self.stopped() || pos.is_draw(ply) || pos.is_dead_material() || ply >= MAX_PLY {
                 return if ply >= MAX_PLY && !in_check {
                     self.evaluate(pos)
@@ -460,7 +458,8 @@ impl<'a> Search<'a> {
                 };
             }
 
-            // Step 3. Mate distance pruning
+            // Mate distance pruning: a mate already found nearer the root is
+            // better than any this node could find.
             alpha = mated_in(ply).max(alpha);
             beta = mate_in(ply + 1).min(beta);
             if alpha >= beta {
@@ -479,7 +478,7 @@ impl<'a> Search<'a> {
 
         let correction_value = self.correction_value(pos, ss);
 
-        // Step 4. Transposition table lookup
+        // The transposition table's entry for this position.
         let excluded_move = self.st[ss].excluded_move;
         let pos_key = pos.key();
         let tt = self.tt;
@@ -508,7 +507,8 @@ impl<'a> Search<'a> {
         };
         let tt_capture = !tt_data.mv.is_null() && pos.capture_stage(tt_data.mv);
 
-        // Step 5. Static evaluation of the position
+        // The static evaluation. In check it is the one of two plies ago; in a
+        // singular search, the one this frame already holds.
         let mut unadjusted_static_eval = VALUE_NONE;
         let mut eval;
 
@@ -526,7 +526,8 @@ impl<'a> Search<'a> {
             eval = to_corrected_static_eval(unadjusted_static_eval, correction_value);
             self.st[ss].static_eval = eval;
 
-            // ttValue can be used as a better position evaluation
+            // A searched value beats a static one when its bound points the
+            // right way.
             if is_valid(tt_data.value)
                 && tt_data.bound.includes(if tt_data.value > eval {
                     Bound::Lower
@@ -541,7 +542,8 @@ impl<'a> Search<'a> {
             eval = to_corrected_static_eval(unadjusted_static_eval, correction_value);
             self.st[ss].static_eval = eval;
 
-            // Static evaluation is saved as it was before adjustment by correction history
+            // Stored without the correction, which will have changed by the
+            // next visit.
             tt_writer.write(
                 pos_key,
                 VALUE_NONE,
@@ -563,7 +565,9 @@ impl<'a> Search<'a> {
         let mut improving = static_eval > self.st[ss - 2].static_eval;
         let opponent_worsening = static_eval > -self.st[ss - 1].static_eval;
 
-        // Hindsight adjustment of reductions based on static evaluation difference
+        // The parent reduced this move before its evaluation was known. A move
+        // that cost its side nothing gets a ply back; one that clearly did
+        // loses another.
         if prior_reduction >= P.hindsight_extend_reduction() && !opponent_worsening {
             depth += 1;
         }
@@ -574,13 +578,14 @@ impl<'a> Search<'a> {
             depth -= 1;
         }
 
-        // Step 6. Early TT cutoff at non-PV nodes
+        // Transposition cutoff, off the PV only: a stored value of enough depth
+        // answers for the node.
         if !pv_node
             && excluded_move.is_null()
             && is_valid(tt_data.value)
             && tt_data.depth > depth - i32::from(tt_data.value <= beta)
         {
-            // Case A: TT entry can produce a cutoff
+            // The stored bound proves a fail high or a fail low.
             if tt_data.bound.includes(if tt_data.value >= beta {
                 Bound::Lower
             } else {
@@ -588,7 +593,7 @@ impl<'a> Search<'a> {
             }) && (cut_node == (tt_data.value >= beta) || depth > P.tt_cutoff_any_node_depth())
             {
                 if !tt_data.mv.is_null() && tt_data.value >= beta {
-                    // Bonus for a quiet ttMove that fails high
+                    // The stored move cuts again.
                     if !tt_capture {
                         self.update_quiet_histories(
                             pos,
@@ -598,7 +603,7 @@ impl<'a> Search<'a> {
                         );
                     }
 
-                    // Extra penalty for early quiet moves of the previous ply
+                    // It also refutes a quiet move the parent tried early.
                     if let Some(prev_sq) = prev_sq
                         && self.st[ss - 1].move_count < P.tt_cutoff_prev_move_count()
                         && !prior_capture
@@ -612,7 +617,8 @@ impl<'a> Search<'a> {
                     }
                 }
 
-                // Partial workaround for the graph history interaction problem.
+                // The entry knows nothing of the fifty-move counter, so it is
+                // not used when the counter is high.
                 if pos.rule50_count() < P.tt_cutoff_max_rule50() {
                     if depth >= P.tt_cutoff_verify_depth()
                         && !tt_data.mv.is_null()
@@ -624,7 +630,8 @@ impl<'a> Search<'a> {
                         let (_, tt_data_next, _) = tt.probe(next_pos_key);
                         pos.undo_move(tt_data.mv);
 
-                        // Check that the ttValue after the tt move would also trigger a cutoff
+                        // At high depth the entry after the stored move must
+                        // agree on the side of beta.
                         if !is_valid(tt_data_next.value) {
                             return tt_data.value;
                         }
@@ -636,13 +643,14 @@ impl<'a> Search<'a> {
                     }
                 }
             }
-            // Case B: No cutoff, but depth was sufficient, so the bound points the wrong way.
+            // Deep enough, but its bound proves nothing here: lower the entry's
+            // depth, so that it is replaced sooner.
             else if depth > P.tt_penalize_min_depth() {
                 tt_writer.penalize(1);
             }
         }
 
-        // Step 7. Tablebases probe
+        // A position in the tablebases.
         if !root_node
             && excluded_move.is_null()
             && self.w.tb_config.cardinality != 0
@@ -666,7 +674,8 @@ impl<'a> Search<'a> {
                 break 'moves_loop;
             }
 
-            // Use static evaluation difference to improve quiet move ordering
+            // How far the last quiet move shifted the evaluation is a first
+            // hint of its worth.
             if is_ok(prev_move) && !self.st[ss - 1].in_check && !prior_capture {
                 let eval_diff = (-(self.st[ss - 1].static_eval + static_eval))
                     .clamp(P.eval_diff_min(), P.eval_diff_max())
@@ -683,12 +692,13 @@ impl<'a> Search<'a> {
                 }
             }
 
-            // Step 8. Razoring
+            // Razoring: so far below alpha that only captures can help.
             if all_node && eval < alpha - P.razor_margin() * depth && !self.w.seek_mate {
                 return self.qsearch::<false>(pos, ss, alpha, beta);
             }
 
-            // Step 9. Futility pruning: child node
+            // Reverse futility: so far above beta that the opponent is not
+            // expected to make it up.
             if !self.st[ss].tt_pv
                 && depth < (if self.w.seek_mate { 6 } else { 19 })
                 && eval >= beta
@@ -712,7 +722,7 @@ impl<'a> Search<'a> {
                 }
             }
 
-            // Step 10. Null move search with verification search
+            // Null move: if passing still holds beta, a real move will too.
             if cut_node
                 && static_eval + P.nmp_fail_high_bonus() * self.st[ss].prior_nmp_fail_high
                     >= beta - P.nmp_depth_mul() * depth - P.nmp_improving() * i32::from(improving)
@@ -724,7 +734,8 @@ impl<'a> Search<'a> {
             {
                 debug_assert!(prev_move != MOVE_NULL);
 
-                // Null move dynamic reduction based on depth; odd threads reduce one ply less
+                // Deeper nodes and wider margins reduce more. Every other
+                // thread reduces a ply less, so that the threads' trees differ.
                 let mut r = P.nmp_r_base()
                     + depth / P.nmp_r_depth_div()
                     + ((static_eval - beta) / P.nmp_r_eval_div()).clamp(0, ply / 2)
@@ -737,7 +748,7 @@ impl<'a> Search<'a> {
 
                 pos.undo_null_move();
 
-                // Do not return unproven mate or TB scores
+                // A win found after passing the turn is not a proven win.
                 if null_value >= beta && !is_win(null_value) {
                     if self.w.nmp_min_ply != 0 || depth < P.nmp_verify_depth() {
                         self.st[ss].prior_nmp_fail_high += 1;
@@ -746,8 +757,9 @@ impl<'a> Search<'a> {
 
                     debug_assert!(self.w.nmp_min_ply == 0);
 
-                    // Do verification search at high depths, with null move pruning
-                    // disabled until ply exceeds nmpMinPly.
+                    // Verification: in zugzwang passing is better than any
+                    // move, so at high depth a search with the null move off
+                    // must confirm the cutoff.
                     self.w.nmp_min_ply = ply + 3 * (depth - r) / 4;
 
                     let v = self.search::<NON_PV>(pos, ss, beta - 1, beta, depth - r, false);
@@ -759,8 +771,8 @@ impl<'a> Search<'a> {
                         return null_value;
                     }
                 }
-                // If the null move search only just failed low, search the
-                // rest of the node one ply shallower.
+                // The null move only just failed: this node will probably fail
+                // high, so search it a ply shallower.
                 else if null_value < beta && null_value >= beta - P.nmp_near_miss() && depth >= 2
                 {
                     depth -= 1;
@@ -769,7 +781,8 @@ impl<'a> Search<'a> {
 
             improving |= self.st[ss].static_eval >= beta;
 
-            // Step 11. Internal iterative reductions
+            // Internal iterative reduction: with no stored move to try first,
+            // search shallower and leave one for the next visit.
             if !self.st[ss].follow_pv
                 && !all_node
                 && depth >= P.iir_min_depth()
@@ -778,7 +791,8 @@ impl<'a> Search<'a> {
                 depth -= 1;
             }
 
-            // Step 12. ProbCut
+            // ProbCut: a capture that beats beta by a margin at a reduced depth
+            // is taken to beat it at the full one.
             let prob_cut_beta =
                 beta + P.probcut_margin() - P.probcut_improving() * i32::from(improving);
             if depth >= P.probcut_min_depth()
@@ -818,11 +832,10 @@ impl<'a> Search<'a> {
 
                     self.do_move(pos, m, capture, ss);
 
-                    // Perform a preliminary qsearch to verify that the move holds
+                    // Quiescence first: it is cheap and rejects most captures.
                     let mut value =
                         -self.qsearch::<false>(pos, ss + 1, -prob_cut_beta, -prob_cut_beta + 1);
 
-                    // If the qsearch held, perform the regular search
                     if value >= prob_cut_beta && prob_cut_depth > 0 {
                         value = -self.search::<NON_PV>(
                             pos,
@@ -837,7 +850,6 @@ impl<'a> Search<'a> {
                     Self::undo_move(pos, m);
 
                     if value >= prob_cut_beta {
-                        // Save ProbCut data into transposition table
                         tt_writer.write(
                             pos_key,
                             value_to_tt(value, ply),
@@ -857,9 +869,10 @@ impl<'a> Search<'a> {
             }
         }
 
-        // moves_loop: when in check, search starts here
+        // A node in check skips all the pruning above.
 
-        // Step 13. A small ProbCut idea
+        // ProbCut from the table alone: a stored lower bound well above beta
+        // and nearly deep enough.
         let prob_cut_beta = beta + P.small_probcut_margin();
         if tt_data.bound.includes(Bound::Lower)
             && tt_data.depth >= depth - P.small_probcut_depth()
@@ -886,7 +899,6 @@ impl<'a> Search<'a> {
         let mut value = best_value;
         let mut move_count = 0;
 
-        // Step 14. Loop through all legal moves until no moves remain or a beta cutoff occurs.
         loop {
             let m = mp.next_move(pos, &self.picker_tables());
             if m.is_null() {
@@ -898,9 +910,9 @@ impl<'a> Search<'a> {
                 continue;
             }
 
-            // At root obey the "searchmoves" option and skip moves not listed in Root
-            // Move List. In MultiPV mode we also skip PV moves that have been already
-            // searched and those of lower "TB rank" if we are in a TB root position.
+            // The root searches its own list: without the moves `searchmoves`
+            // leaves out, the lines already searched and the moves the
+            // tablebases rank lower.
             if root_node
                 && !self.w.root_moves[self.w.pv_idx..self.w.pv_last]
                     .iter()
@@ -923,31 +935,31 @@ impl<'a> Search<'a> {
             let to = m.to_sq();
             let toi = to.index();
 
-            // Calculate new depth for this move
             let mut new_depth = depth - 1;
 
             let mut r = self.reduction(improving, depth, move_count);
 
-            // Decrease reduction for PvNodes
             if pv_node {
                 r -= P.lmr_pv_node();
             }
 
-            // Increase reduction for ttPv nodes
+            // A position that was once on the PV is reduced more here, for the
+            // pruning, and less in the late move reduction below.
             if self.st[ss].tt_pv {
                 r += P.lmr_tt_pv();
             }
 
-            // Step 15. Pruning at shallow depths.
+            // Pruning of single moves, once one is known not to lose.
             if !root_node && pos.has_officer(us) && !is_loss(best_value) {
-                // Skip quiet moves if movecount exceeds our threshold
+                // Late move pruning: after enough moves for this depth, no more
+                // quiets.
                 if move_count
                     >= (P.mcp_base() + depth * depth) / (P.mcp_divisor() - i32::from(improving))
                 {
                     mp.skip_quiet_moves();
                 }
 
-                // Reduced depth of the next LMR search
+                // The depth this move would be searched to.
                 let mut lmr_depth = new_depth - r / 1024;
 
                 if capture || gives_check {
@@ -955,7 +967,8 @@ impl<'a> Search<'a> {
                     let (a, b, c, d) = capture_index(pos, m, pos.attacked(AttackedBy::Anything));
                     let capt_hist = self.w.capture_history[a][b][c][d].get();
 
-                    // Futility pruning for captures
+                    // Futility pruning: even with the captured piece the
+                    // evaluation stays below alpha.
                     if !gives_check && lmr_depth < P.cap_fut_max_lmr_depth() {
                         let futility_value = self.st[ss].static_eval
                             + P.cap_fut_base()
@@ -968,7 +981,9 @@ impl<'a> Search<'a> {
                         }
                     }
 
-                    // SEE based pruning for captures and checks.
+                    // SEE pruning: the exchange loses too much. Below a draw
+                    // score the side's last piece may still be given up, since
+                    // that can force stalemate.
                     let margin = P.cap_see_depth() * depth + capt_hist * P.cap_see_hist() / 1024;
                     if (alpha >= VALUE_DRAW || !pos.is_only_officer(us, m.from_sq()))
                         && !pos.see_ge(m, -margin)
@@ -982,7 +997,8 @@ impl<'a> Search<'a> {
                             * self.shared.pawn_entry(pos.pawn_key())[moved_piece][toi].get())
                         / 1024;
 
-                    // Continuation history based pruning
+                    // History pruning: the move has done badly after the moves
+                    // before it.
                     if history < P.quiet_cont_prune() * depth {
                         continue;
                     }
@@ -998,7 +1014,8 @@ impl<'a> Search<'a> {
                         + P.quiet_fut_above_alpha() * i32::from(self.st[ss].static_eval > alpha)
                         + P.quiet_fut_base();
 
-                    // Futility pruning: parent node
+                    // Futility pruning: the evaluation plus what a quiet move
+                    // may gain stays below alpha.
                     if !in_check
                         && lmr_depth < P.quiet_fut_max_lmr_depth()
                         && futility_value <= alpha
@@ -1011,14 +1028,15 @@ impl<'a> Search<'a> {
 
                     lmr_depth = lmr_depth.max(0);
 
-                    // Prune moves with negative SEE
+                    // SEE pruning: the move loses material.
                     if !pos.see_ge(m, -P.quiet_see() * lmr_depth * lmr_depth) {
                         continue;
                     }
                 }
             }
 
-            // Step 16. Singular Extensions
+            // Singular extension: if every other move falls well short of the
+            // stored one, that one is searched deeper.
             if !root_node
                 && m == tt_data.mv
                 && excluded_move.is_null()
@@ -1066,7 +1084,8 @@ impl<'a> Search<'a> {
 
                     depth += 1;
                 }
-                // Multi-cut pruning
+                // Multi-cut: another move beats beta as well, so the node fails
+                // high.
                 else if value >= beta && !is_decisive(value) {
                     self.w.tt_move_history.update(
                         P.multicut_tt_move_hist() - P.multicut_tt_move_hist_depth() * depth,
@@ -1084,7 +1103,8 @@ impl<'a> Search<'a> {
 
                     return value;
                 }
-                // Negative extensions
+                // Negative extension: the move is not singular, so it is
+                // searched shallower.
                 else if tt_data.value >= beta || cut_node {
                     extension = P.se_negative_extension();
                 }
@@ -1092,15 +1112,14 @@ impl<'a> Search<'a> {
 
             let node_count = if root_node { self.nodes() } else { 0 };
 
-            // Step 17. Make the move
             self.do_move(pos, m, capture, ss);
 
-            // Add extension to new depth
             new_depth += extension;
 
-            // Step 18. Late moves reduction / extension (LMR)
+            // The late move reduction `r`, in 1024ths of a ply.
             if pv_node || depth > 1 {
-                // Decrease reduction for PvNodes
+                // Less for a position once on the PV, and less still when its
+                // entry is good.
                 if self.st[ss].tt_pv {
                     r -= P.lmr_tt_pv_base()
                         + i32::from(pv_node) * P.lmr_tt_pv_pv_node()
@@ -1111,30 +1130,31 @@ impl<'a> Search<'a> {
                                 + i32::from(cut_node) * P.lmr_tt_pv_deep_tt_cut());
                 }
 
-                // Base reduction offset to compensate for other tweaks
+                // A constant the fit balances the other terms with.
                 r += P.lmr_offset();
 
                 r -= move_count * P.lmr_move_count();
                 r -= correction_value.abs() / P.lmr_corr_div();
 
-                // Increase reduction for cut nodes
+                // A cut node should be over after its first moves.
                 if cut_node {
                     r += P.lmr_cut_node()
                         + P.lmr_cut_node_no_tt_move() * i32::from(tt_data.mv.is_null());
                 }
 
-                // Increase reduction if ttMove is a capture
+                // The stored move is a capture, so a quiet move is less likely
+                // to be best.
                 if tt_capture {
                     r += P.lmr_tt_capture();
                 }
 
-                // Increase reduction if next ply has a lot of fail high
+                // The moves tried before this one were mostly refuted.
                 if self.st[ss + 1].cutoff_cnt > 1 {
                     r += P.lmr_cutoff_cnt()
                         + P.lmr_cutoff_cnt_many() * i32::from(self.st[ss + 1].cutoff_cnt > 2)
                         + P.lmr_cutoff_cnt_all_node() * i32::from(all_node);
                 }
-                // For first picked move (ttMove) reduce reduction
+                // The stored move is the likeliest to be best.
                 else if m == tt_data.mv {
                     r -= P.lmr_tt_move();
                 }
@@ -1153,7 +1173,7 @@ impl<'a> Search<'a> {
                         / 1024;
                 }
 
-                // Decrease/increase reduction for moves with a good/bad history
+                // A good history reduces less, a bad one more.
                 r -= self.st[ss].stat_score * P.lmr_stat_score() / 4096;
 
                 if !capture && !is_decisive(alpha) {
@@ -1161,13 +1181,13 @@ impl<'a> Search<'a> {
                         * (alpha - eval).clamp(P.lmr_alpha_eval_min(), P.lmr_alpha_eval_max());
                 }
 
-                // Scale up reductions for expected ALL nodes
+                // An all-node expects every move to fail low.
                 if all_node {
                     r += r * P.lmr_all_node_mul()
                         / (P.lmr_all_node_depth_mul() * depth + P.lmr_all_node_base());
                 }
 
-                // When seeking a mate, reduce non-checking moves more and checking moves less
+                // Looking for a mate, checks come first.
                 if self.w.seek_mate && r > 0 {
                     r += (if gives_check { -r } else { r }) / 4;
                 }
@@ -1184,7 +1204,7 @@ impl<'a> Search<'a> {
                 new_depth
             );
 
-            // Apply the computed LMR
+            // The reduced search, with a null window.
             if depth >= 2 && move_count > 1 {
                 let d = (new_depth
                     + (-r / 1024).min(if ply < 2 * self.w.root_depth {
@@ -1199,7 +1219,8 @@ impl<'a> Search<'a> {
                 value = -self.search::<NON_PV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
                 self.st[ss].reduction = 0;
 
-                // Do a full-depth search when reduced LMR search fails high
+                // It beat alpha, so search again unreduced: a ply deeper if it
+                // did very well, a ply shallower if only just.
                 if value > alpha {
                     let do_deeper_search =
                         d < new_depth && value > best_value + P.lmr_deeper_margin();
@@ -1218,13 +1239,12 @@ impl<'a> Search<'a> {
                         );
                     }
 
-                    // Post LMR continuation history updates
                     self.update_continuation_histories(ss, moved_piece, toi, P.lmr_cont_bonus());
                 }
             }
-            // Step 19. Full-depth search when LMR is skipped
+            // Moves the reduction does not apply to, outside the PV's first: a
+            // null window, a ply or two shallower when `r` is large.
             else if !pv_node || move_count > 1 {
-                // Increase reduction if ttMove is not present
                 if tt_data.mv.is_null() {
                     r += P.full_no_tt_move();
                 }
@@ -1241,14 +1261,14 @@ impl<'a> Search<'a> {
                 );
             }
 
-            // Step 20. For PV nodes only, do a full PV search on the first move or after
-            // a fail high.
+            // On the PV the first move, and any that beats alpha, gets the full
+            // window.
             if pv_node && (move_count == 1 || value > alpha) {
                 self.st[ss + 1].pv_set = true;
                 self.w.pvs[crate::infra::to_usize(ply) + 1].clear();
 
-                // Extend 1-move PVs and moves from transposition table if we are
-                // about to dive into qsearch.
+                // At least a ply for a root move and for a stored move of some
+                // depth, so the line does not end in quiescence.
                 if root_node
                     || (m == tt_data.mv
                         && ((is_valid(tt_data.value)
@@ -1262,12 +1282,11 @@ impl<'a> Search<'a> {
                 value = -self.search::<PV>(pos, ss + 1, -beta, -alpha, new_depth, false);
             }
 
-            // Step 21. Undo move
             Self::undo_move(pos, m);
 
             debug_assert!(value > -VALUE_INFINITE && value < VALUE_INFINITE);
 
-            // Step 22. Check for a new best move
+            // A stopped search has no value to use.
             if self.stopped() {
                 return VALUE_ZERO;
             }
@@ -1276,8 +1295,8 @@ impl<'a> Search<'a> {
                 self.update_root_move(m, value, alpha, beta, move_count, node_count, ss);
             }
 
-            // If we have an alternative move equal in value to the current bestmove,
-            // we sometimes promote it to bestmove.
+            // Near the horizon a move that ties the best one sometimes replaces
+            // it, chosen by the node count.
             let inc = i32::from(
                 value == best_value
                     && ply + 2 >= self.w.root_depth
@@ -1292,10 +1311,10 @@ impl<'a> Search<'a> {
                     best_move = m;
                     #[cfg(feature = "search-trace")]
                     {
-                        self.st[ss].oracle_best = m;
+                        self.st[ss].trace_best = m;
                     }
 
-                    // Update PV even in fail-high case
+                    // Before the cutoff, so a line that fails high is kept too.
                     if pv_node && !root_node {
                         self.update_pv(ply, m);
                     }
@@ -1305,7 +1324,7 @@ impl<'a> Search<'a> {
                         break;
                     }
 
-                    // Reduce other moves if we have found at least one score improvement
+                    // One move has raised alpha; the rest are less likely to.
                     if depth > P.alpha_raise_min_depth()
                         && depth < P.alpha_raise_max_depth()
                         && !is_decisive(value)
@@ -1318,7 +1337,7 @@ impl<'a> Search<'a> {
                 }
             }
 
-            // If the move is worse than some previously searched move, remember it.
+            // Tried and not best, for the statistics below.
             if m != best_move && crate::infra::to_usize(move_count) <= SEARCHEDLIST_CAPACITY {
                 if capture {
                     captures_searched.push(m);
@@ -1328,9 +1347,7 @@ impl<'a> Search<'a> {
             }
         }
 
-        // Step 23. Check for mate and stalemate
-
-        // Adjust best value for fail high cases
+        // A value above beta is pulled toward beta, more at low depth.
         if best_value >= beta && !is_decisive(best_value) && !is_decisive(alpha) {
             best_value = (best_value * depth + beta) / (depth + 1);
         }
@@ -1363,7 +1380,8 @@ impl<'a> Search<'a> {
                 });
             }
         }
-        // Bonus for the prior quiet move that caused the fail low
+        // Every move here failed low, so the quiet move that led here was good:
+        // raise its histories, by more the less it was expected.
         else if !prior_capture && let Some(prev_sq) = prev_sq {
             let mut bonus_scale = P.fl_base();
             bonus_scale -= self.st[ss - 1].stat_score / P.fl_stat_div();
@@ -1402,7 +1420,7 @@ impl<'a> Search<'a> {
                     .update(scaled_bonus * P.fl_pawn() / 8192);
             }
         }
-        // Bonus for the prior capture that caused the fail low
+        // The same for a capture.
         else if prev_sq.is_some() {
             debug_assert!(prior_capture);
             let (a, b, c, d) = self.st[ss - 1].capture_entry;
@@ -1413,13 +1431,14 @@ impl<'a> Search<'a> {
             best_value = best_value.min(max_value);
         }
 
-        // If no good move is found and the previous position was ttPv, then the previous
-        // opponent move is probably good and the new position is added to the search tree.
+        // A fail low below a position once on the PV means the move into this
+        // one was good, so this one counts as PV too.
         if best_value <= alpha {
             self.st[ss].tt_pv = self.st[ss].tt_pv || self.st[ss - 1].tt_pv;
         }
 
-        // Step 24. Write gathered information in transposition table.
+        // Neither a singular search nor a later MultiPV line may overwrite the
+        // entry.
         if excluded_move.is_null() && !(root_node && self.w.pv_idx != 0) {
             let bound = if best_value >= beta {
                 Bound::Lower
@@ -1444,8 +1463,8 @@ impl<'a> Search<'a> {
             );
         }
 
-        // Adjust correction history if the best move is not a capture and
-        // the error direction matches whether we are above/below bounds.
+        // The value corrects the static evaluation where it bounds it: above it
+        // with a best move, below it without one, and never through a capture.
         if !in_check
             && !(!best_move.is_null() && pos.capture(best_move))
             && (best_value > self.st[ss].static_eval) == !best_move.is_null()
@@ -1488,7 +1507,8 @@ impl<'a> Search<'a> {
 
         let ply = self.st[ss].ply;
 
-        // Check if we have an upcoming move that draws by repetition
+        // A move back into an earlier position is there to play, so the side to
+        // move has at least a draw.
         if alpha < VALUE_DRAW && pos.upcoming_repetition(ply) {
             alpha = value_draw(self.nodes());
             if alpha >= beta {
@@ -1496,7 +1516,6 @@ impl<'a> Search<'a> {
             }
         }
 
-        // Step 1. Initialize node
         if PV_NODE {
             self.st[ss + 1].pv_set = true;
             self.w.pvs[crate::infra::to_usize(ply)].clear();
@@ -1507,12 +1526,11 @@ impl<'a> Search<'a> {
         let in_check = self.st[ss].in_check;
         let mut move_count = 0;
 
-        // Used to send selDepth info to GUI (selDepth counts from 1, ply from 0)
+        // The deepest ply of a PV line, which the info line's `seldepth` shows.
         if PV_NODE && self.w.sel_depth < ply + 1 {
             self.w.sel_depth = ply + 1;
         }
 
-        // Step 2. Check for an immediate draw or maximum ply reached
         if pos.is_draw(ply) || pos.is_dead_material() || ply >= MAX_PLY {
             return if ply >= MAX_PLY && !in_check {
                 self.evaluate(pos)
@@ -1521,7 +1539,6 @@ impl<'a> Search<'a> {
             };
         }
 
-        // Step 3. Transposition table lookup
         let pos_key = pos.key();
         let tt = self.tt;
         let (tt_hit, mut tt_data, tt_writer) = tt.probe(pos_key);
@@ -1540,7 +1557,7 @@ impl<'a> Search<'a> {
         };
         let pv_hit = tt_hit && tt_data.is_pv;
 
-        // At non-PV nodes we check for an early TT cutoff
+        // Transposition cutoff, off the PV only.
         if !PV_NODE
             && tt_data.depth >= DEPTH_QS
             && is_valid(tt_data.value)
@@ -1553,7 +1570,6 @@ impl<'a> Search<'a> {
             return tt_data.value;
         }
 
-        // Step 4. Static evaluation of the position
         let mut unadjusted_static_eval = VALUE_NONE;
         let mut best_value;
         let futility_base;
@@ -1571,7 +1587,8 @@ impl<'a> Search<'a> {
                 best_value = to_corrected_static_eval(unadjusted_static_eval, correction_value);
                 self.st[ss].static_eval = best_value;
 
-                // ttValue can be used as a better position evaluation
+                // A searched value beats a static one when its bound points the
+                // right way.
                 if is_valid(tt_data.value)
                     && !is_decisive(tt_data.value)
                     && tt_data.bound.includes(if tt_data.value > best_value {
@@ -1593,7 +1610,8 @@ impl<'a> Search<'a> {
                 "E {} {} {}", ply, self.st[ss].static_eval, unadjusted_static_eval
             );
 
-            // Stand pat. Return immediately if static value is at least beta
+            // Stand pat: nobody has to capture, so an evaluation at beta
+            // already cuts.
             if best_value >= beta {
                 debug_assert!(!is_decisive(best_value));
                 best_value =
@@ -1628,7 +1646,6 @@ impl<'a> Search<'a> {
 
         let mut mp = MovePicker::new(pos, tt_data.mv, tt_legal, DEPTH_QS, cont, ply);
 
-        // Step 5. Loop through all legal moves until no moves remain or a beta cutoff occurs.
         loop {
             let m = mp.next_move(pos, &self.picker_tables());
             if m.is_null() {
@@ -1641,9 +1658,10 @@ impl<'a> Search<'a> {
 
             move_count += 1;
 
-            // Step 6. Pruning
+            // Pruning of single moves, once one is known not to lose.
             if !is_loss(best_value) {
-                // Futility pruning and moveCount pruning
+                // Neither a check nor a recapture: only the first few are
+                // tried, and only if they can reach alpha.
                 if !gives_check && Some(m.to_sq()) != prev_sq && !is_loss(futility_base) {
                     if move_count > P.qs_move_count() {
                         continue;
@@ -1651,32 +1669,31 @@ impl<'a> Search<'a> {
 
                     let futility_value = futility_base + PIECE_VALUE[pos.man_on(m.to_sq())];
 
-                    // If static eval + value of piece we are going to capture is
-                    // much lower than alpha, we can prune this move.
+                    // Futility pruning: the captured piece does not bring the
+                    // evaluation to alpha.
                     if futility_value <= alpha {
                         best_value = best_value.max(futility_value);
                         continue;
                     }
 
-                    // If static exchange evaluation is low enough, we can prune
+                    // SEE pruning: nor does the exchange as a whole.
                     if !pos.see_ge(m, alpha - futility_base) {
                         best_value = best_value.max(alpha.min(futility_base));
                         continue;
                     }
                 }
 
-                // Skip non-captures
+                // A quiet evasion, when another already avoids the loss.
                 if !capture {
                     continue;
                 }
 
-                // Do not search moves with bad enough SEE values
+                // SEE pruning: the capture loses material.
                 if !pos.see_ge(m, P.qs_see()) {
                     continue;
                 }
             }
 
-            // Step 7. Make and search the move
             trace!(self, "Q {} {} {}", ply, trace_move(m), move_count);
 
             self.do_move(pos, m, capture, ss);
@@ -1685,7 +1702,6 @@ impl<'a> Search<'a> {
 
             debug_assert!(value > -VALUE_INFINITE && value < VALUE_INFINITE);
 
-            // Step 8. Check for a new best move
             if value > best_value {
                 best_value = value;
 
@@ -1693,10 +1709,10 @@ impl<'a> Search<'a> {
                     best_move = m;
                     #[cfg(feature = "search-trace")]
                     {
-                        self.st[ss].oracle_best = m;
+                        self.st[ss].trace_best = m;
                     }
 
-                    // Update pv even in fail-high case
+                    // Before the cutoff, so a line that fails high is kept too.
                     if PV_NODE {
                         self.update_pv(ply, m);
                     }
@@ -1710,13 +1726,14 @@ impl<'a> Search<'a> {
             }
         }
 
-        // Step 9. Check for mate and stalemate
         if move_count == 0 {
             if in_check {
                 return mated_in(ply);
             }
 
-            // Only check for stalemate under specific conditions
+            // Proving stalemate needs the quiet moves, so it is tried only
+            // where it is likely: a piece was just taken, and the side has
+            // pawns alone with none free to push.
             let us = pos.side_to_move();
             let pawns = pos.pawns(us);
             let pushes = if us == Color::White {
@@ -1738,7 +1755,6 @@ impl<'a> Search<'a> {
                 (P.qs_fail_high_value() * best_value + P.qs_fail_high_beta() * beta) / 1024;
         }
 
-        // Step 10. Save gathered info in transposition table.
         tt_writer.write(
             pos_key,
             value_to_tt(best_value, ply),
@@ -1786,20 +1802,20 @@ impl<'a> Search<'a> {
         if !pos.capture_stage(best_move) {
             self.update_quiet_histories(pos, ss, best_move, bonus * P.stats_quiet_bonus() / 1024);
 
-            // Decrease stats for all non-best quiet moves
+            // The other quiets tried are marked down, by an amount rescaled
+            // from move to move.
             let mut actual_malus = malus * P.stats_quiet_malus() / 1024;
             for &m in quiets_searched.as_slice() {
                 actual_malus = actual_malus * P.stats_quiet_malus_decay() / 1024;
                 self.update_quiet_histories(pos, ss, m, -actual_malus);
             }
         } else {
-            // Increase stats for the best move in case it was a capture move
             let (a, b, c, d) = capture_index(pos, best_move, threats);
             self.w.capture_history[a][b][c][d].update(bonus * P.stats_capture_bonus() / 1024);
         }
 
-        // Extra penalty for a quiet early move that was not a TT move in
-        // previous ply when it gets refuted.
+        // The move refuted was quiet and the parent's first after its stored
+        // one: it was ordered too high.
         if self.st[ss - 1].move_count == 1 + i32::from(self.st[ss - 1].tt_hit)
             && pos.captured_man() == NO_MAN
         {
@@ -1815,7 +1831,7 @@ impl<'a> Search<'a> {
             }
         }
 
-        // Decrease stats for all non-best capture moves
+        // The other captures tried are marked down, whatever the best move was.
         for &m in captures_searched.as_slice() {
             let (a, b, c, d) = capture_index(pos, m, threats);
             self.w.capture_history[a][b][c][d].update(-malus * P.stats_capture_malus() / 1024);
@@ -1832,7 +1848,7 @@ impl<'a> Search<'a> {
             (4, P.cont_weight4()),
             (6, P.cont_weight6()),
         ];
-        // Multipliers for positive history consistency
+        // The weight by how many of the histories so far are positive.
         let cmhc_multipliers: [i32; 6] = [
             P.cmhc0(),
             P.cmhc1(),
@@ -1844,7 +1860,7 @@ impl<'a> Search<'a> {
         let mut positive_count = 0;
 
         for (i, weight) in conthist_bonuses {
-            // Only update the first 2 continuation histories if we are in check
+            // In check only the two nearest moves count.
             if self.st[ss].in_check && i > 2 {
                 break;
             }
@@ -1906,10 +1922,10 @@ pub fn scale_evaluation(raw: Value, pos: &Position) -> Value {
     v.clamp(VALUE_TB_LOSS_IN_MAX_PLY + 1, VALUE_TB_WIN_IN_MAX_PLY - 1)
 }
 
-/// A move as the trace writes it: UCI, `0000` for none.
 #[cfg(test)]
 mod tests;
 
+/// A move as the trace writes it: UCI, `0000` for none.
 #[cfg(feature = "search-trace")]
 pub fn trace_move(m: Move) -> String {
     if is_ok(m) {

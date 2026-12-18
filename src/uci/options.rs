@@ -185,7 +185,7 @@ fn table() -> Vec<UciOption> {
     options.push(spin("nodestime", 0, 0..=10_000, |engine, value, range| {
         store(&mut engine.nodestime, clamped(value, range))
     }));
-    // The search's trace, in the oracle's line format.
+    // The search's trace, a line an event.
     #[cfg(feature = "search-trace")]
     options.push(UciOption {
         name: "TraceFile",

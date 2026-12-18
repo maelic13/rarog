@@ -63,7 +63,6 @@ impl Search<'_> {
 
         self.w.age_histories();
 
-        // Iterative deepening loop until requested to stop or the target depth is reached
         while self.w.root_depth + 1 < MAX_PLY
             && !self.signals.stop.load(Ordering::Relaxed)
             && !(self.w.limits.depth != 0 && main && self.w.root_depth >= self.w.limits.depth)
@@ -71,14 +70,15 @@ impl Search<'_> {
             self.w.root_depth += 1;
             let root_depth = self.w.root_depth;
 
-            // Not intended for playing strength.
+            // Past this score the search looks for a mate, the sooner the
+            // deeper it is. It is for solving mates, not for strength.
             let seek_mate_threshold = 750 + 220_000 / (root_depth * root_depth);
 
             if main {
                 uci_pv_sent = false;
             }
 
-            // Save the last iteration's scores before the first PV line is searched.
+            // The last iteration's results, before this one overwrites them.
             for (i, rm) in self.w.root_moves.iter_mut().enumerate() {
                 rm.previous_score = rm.score;
                 rm.previous_pv.clone_from(&rm.pv);
@@ -92,7 +92,8 @@ impl Search<'_> {
                 search_again_counter += 1;
             }
 
-            // MultiPV loop: we perform a full root search for each PV line
+            // One root search for each line, over the moves the earlier lines
+            // left.
             self.w.pv_idx = 0;
             while self.w.pv_idx < multi_pv {
                 let pv_idx = self.w.pv_idx;
@@ -112,10 +113,11 @@ impl Search<'_> {
                 let previous_pv = &self.w.root_moves[pv_idx].previous_pv;
                 self.w.last_iteration_idx_pv.assign(previous_pv);
 
-                // Reset UCI info selDepth for each depth and each PV line
+                // Each line has its own `seldepth`.
                 self.w.sel_depth = 0;
 
-                // Reset aspiration window starting size
+                // A window around the move's average score, wider when its
+                // scores are large.
                 let mut delta = P.asp_delta()
                     + crate::infra::to_i32(self.w.thread_idx % 8)
                     + self.w.root_moves[pv_idx].mean_squared_score.abs() / P.asp_delta_mss_div();
@@ -127,18 +129,18 @@ impl Search<'_> {
                 self.w.seek_mate = previous_score != -VALUE_INFINITE
                     && previous_score.abs() >= seek_mate_threshold;
 
-                // Start with a small aspiration window and, in the case of a fail
-                // high/low, enlarge the window progressively.
+                // A value outside the window moves and widens it, until one
+                // falls inside.
                 let mut failed_high_cnt = 0;
                 loop {
-                    // Ensure at least one effective increment for every four
-                    // searchAgain steps.
+                    // While the clock holds the depth back, it still grows by a
+                    // ply every fourth time.
                     let adjusted_depth =
                         (root_depth - failed_high_cnt - 3 * (search_again_counter + 1) / 4).max(1);
                     let best_value =
                         self.search::<ROOT>(pos, STACK_OFFSET, alpha, beta, adjusted_depth, false);
 
-                    // Bring the best move to the front, stably.
+                    // The best move first, the others in their order.
                     let pv_last = self.w.pv_last;
                     stable_sort_root_moves(&mut self.w.root_moves[pv_idx..pv_last]);
 
@@ -146,7 +148,7 @@ impl Search<'_> {
                         break;
                     }
 
-                    // When failing high/low give some update before a re-search.
+                    // A long search reports the bound before it searches again.
                     if main
                         && multi_pv == 1
                         && (best_value <= alpha || best_value >= beta)
@@ -188,7 +190,7 @@ impl Search<'_> {
                     }
                 }
 
-                // Having sorted the PV lines searched so far, we update the GUI
+                // The lines so far, in order.
                 if main
                     && !self.signals.stop.load(Ordering::Relaxed)
                     && (pv_idx + 1 == multi_pv || self.w.nodes() > NODES_LIMIT_OUTPUT)
@@ -218,7 +220,7 @@ impl Search<'_> {
                     last_best_move_depth = root_depth;
                 }
 
-                // Do not replace (shorter) mate scores from a previous iteration
+                // A mate found earlier stays until one as short replaces it.
                 if !forgotten_mate {
                     last_best_move_pv.clone_from(&rm0.pv);
                     last_best_move_score = rm0.score;
@@ -227,8 +229,8 @@ impl Search<'_> {
 
             let aborted_loss_search = stopped && self.w.pv_idx == 0 && rm0.is_exact_loss();
 
-            // An exact mated-in or tablebase-loss score from an aborted search,
-            // or a mate a completed iteration lost, rolls back to the last one.
+            // A loss an interrupted search did not finish proving, or a known
+            // mate that an iteration lost: back to the last good line.
             if aborted_loss_search || (rm0.score != -VALUE_INFINITE && forgotten_mate) {
                 if !last_best_move_pv.is_empty() {
                     let first = last_best_move_pv[0];
@@ -249,7 +251,7 @@ impl Search<'_> {
                 }
             }
 
-            // Have we found a "mate in x" after a completed iteration?
+            // `go mate` has its answer.
             let score0 = self.w.root_moves[0].score;
             if self.w.limits.mate != 0
                 && !self.signals.stop.load(Ordering::Relaxed)
@@ -263,7 +265,6 @@ impl Search<'_> {
                 continue;
             }
 
-            // Do we have time for the next iteration? Can we stop searching now?
             self.check_iteration_time(
                 total_effort,
                 last_best_move_depth,
@@ -323,7 +324,7 @@ impl Search<'_> {
             }
         }
 
-        // Finally, we mark all loss scores from partially searched moves as inexact.
+        // The lines not reached prove no loss either.
         for rm in &mut self.w.root_moves[pv_idx + 1..multi_pv] {
             if rm.is_exact_loss() {
                 rm.inexact_lower = true;
@@ -360,7 +361,8 @@ impl Search<'_> {
         let n = nodes - node_count;
         let e_prev = (rm.effort - n).max(1);
 
-        // Exponential moving average parameters for root move
+        // The running averages: a new score weighs more the more nodes it took
+        // against the move's earlier ones.
         const SCALE: u64 = 32;
         const CHI_NUMERATOR: u64 = 3;
         const CHI_DENOMINATOR: u64 = 2;
@@ -389,7 +391,6 @@ impl Search<'_> {
             weighted_average(v2, i64::from(rm.mean_squared_score), w_mss, scale)
         };
 
-        // PV move or new best move?
         if move_count == 1 || value > alpha {
             rm.score = value;
             rm.uci_score = value;
@@ -418,8 +419,8 @@ impl Search<'_> {
                     .store(changes + 1, Ordering::Relaxed);
             }
         } else {
-            // All other moves but the PV are set to the lowest value; the
-            // stable sort keeps their order.
+            // Not a new best: it sinks below the line and keeps its place among
+            // the rest.
             rm.score = -VALUE_INFINITE;
         }
     }

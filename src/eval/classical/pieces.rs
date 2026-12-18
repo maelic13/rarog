@@ -98,7 +98,7 @@ impl Maps {
             let our_pawns = board.pieces(us, Piece::Pawn);
             let double_pawn = pawn_double_attacks(us, our_pawns);
 
-            // Our pawns that are blocked or on the first two ranks.
+            // Pawns with no move, or not yet past the third rank.
             let low_ranks = match us {
                 Color::White => rank_mask(1) | rank_mask(2),
                 Color::Black => rank_mask(6) | rank_mask(5),

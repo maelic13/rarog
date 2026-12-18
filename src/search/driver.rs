@@ -517,7 +517,7 @@ impl Searcher {
 
     /// `nodes_at_depth <depth> <fen-file>`: each position searched to
     /// `depth` from cleared tables, one line `index nodes bestmove score`
-    /// each, then the total; the oracle's command, so the two outputs diff.
+    /// each, then the total.
     pub fn nodes_at_depth(&mut self, depth: u32, path: &str, engine: &EngineOptions) {
         let text = match std::fs::read_to_string(path) {
             Ok(text) => text,

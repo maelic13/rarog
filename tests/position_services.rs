@@ -1,7 +1,6 @@
-//! What the board answers about a position, against an independent engine.
+//! What the board answers about a position, against an independent dump.
 //!
-//! A reference build (another engine with a dump command) prints,
-//! for every state of a set of playouts, what does not depend on the keys'
+//! The dump has, for every state of a set of playouts, what does not depend on the keys'
 //! values: clocks, the repetition window and rules, the captured man,
 //! checkers, blockers, pinners, check squares, attacks, material, and per
 //! legal move the moved man, check, capture, capture stage and the exchange
@@ -9,7 +8,7 @@
 //! 16-bit moves. This file prints the same text from the board.
 //!
 //! The tracked fixture holds a subset of the playouts with a hash of the
-//! reference's text per state. The ignored tests generate the playouts,
+//! dump's text per state. The ignored tests generate the playouts,
 //! compare a full dump line by line, write the fixture and print one
 //! position's text for diagnosis:
 //!
@@ -148,7 +147,7 @@ fn attacks_by_type(board: &Board) -> [Bitboard; 6] {
     sets
 }
 
-/// One state's text, exactly as the reference build prints it. `game_ply`
+/// One state's text, exactly as the dump has it. `game_ply`
 /// counts the line's real moves. Along the way it asserts what the text does
 /// not show: the graded attack sets, and that a move the board calls legal is
 /// one it generates.
@@ -306,8 +305,8 @@ fn services_match_the_fixture() {
         assert_eq!(
             fnv1a(text),
             hash,
-            "line {line} state {state} differs from the reference's; print it with \
-             SVC_LINE=\"{}\" and compare with the reference dump:\n{text}",
+            "line {line} state {state} differs from the fixture; print it with \
+             SVC_LINE=\"{}\" and compare with the full dump:\n{text}",
             inputs[&line]
         );
     }
@@ -319,7 +318,7 @@ fn env_path(name: &str) -> String {
 }
 
 #[test]
-#[ignore = "writes the playout input for the reference dump"]
+#[ignore = "writes the playout input for the dump"]
 fn generate_playouts() {
     let manifest = env!("CARGO_MANIFEST_DIR");
     let positions = std::fs::read_to_string(format!("{manifest}/tools/nps_positions_v1.jsonl"))
@@ -406,7 +405,7 @@ fn generate_playouts() {
 }
 
 #[test]
-#[ignore = "compares a full reference dump"]
+#[ignore = "compares a full dump"]
 fn differential() {
     let input = std::fs::read_to_string(env_path("SVC_INPUT")).expect("input");
     let dump = std::fs::read_to_string(env_path("SVC_REFERENCE")).expect("reference dump");
@@ -415,7 +414,7 @@ fn differential() {
         .filter(|row| !row.is_empty() && !row.starts_with('#'))
         .collect();
 
-    // The reference dump, one block of text per state.
+    // The dump, one block of text per state.
     let mut reference: Vec<Vec<String>> = vec![Vec::new(); lines.len()];
     let mut current: Option<(usize, usize)> = None;
     for row in dump.lines() {
@@ -434,8 +433,8 @@ fn differential() {
 
     let (mut states, mut move_rows, mut legal_rows, mut mismatches) = (0, 0, 0, 0);
     let mut fixture = String::from(
-        "# Position answers of the reference build: playout lines (I) and, per state,\n\
-         # the FNV-1a 64 hash of the reference build's text (H). tests/position_services.rs\n",
+        "# Position answers: playout lines (I) and, per state,\n\
+         # the FNV-1a 64 hash of the state's text (H). tests/position_services.rs\n",
     );
     for (index, text) in lines.iter().enumerate() {
         let ours = line_texts(text, index);

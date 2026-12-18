@@ -6,22 +6,19 @@
 //! assumed.
 //!
 //! Every generating workload writes into a caller-owned `MoveList` built
-//! before timing starts, which is what the peer harnesses do and what the
-//! search itself does. The by-value form returns a 520-byte aggregate that the
+//! before timing starts, as the search itself does. The by-value form returns a 520-byte aggregate that the
 //! fat-LTO build copies on the normal return path; inside the timed region
 //! that copy cost +11.2% on legal generation and +40.5% on captures, reported
 //! as move generation. `see_captures` and `perft` keep their own delivery, so
 //! their numbers stay comparable across sessions.
 //!
-//! The profile is shared with other engines' board benches, so corpus, order,
-//! work quanta, estimator (150 ms warm-up, 11 x 150 ms samples, median +- MAD)
-//! and batch calibration stay as they are.
+//! Corpus, order, work quanta, estimator (150 ms warm-up, 11 x 150 ms samples,
+//! median +- MAD) and batch calibration stay as they are, so that results
+//! compare across versions.
 //!
-//! Threshold SEE asks the engine's own exchange test, with its own values.
-//! The profile's common values, P/N/B/R/Q/K = 100/300/300/500/900/20000, went
-//! with the test that took them as an argument (E.15.8), so the workload
-//! compares the cost of the question, not the answers. Preflight prints the
-//! exact move/verdict set.
+//! Threshold SEE asks the engine's own exchange test, with its own values, so
+//! the workload measures the cost of the question, not the answers. Preflight
+//! prints the exact move/verdict set.
 
 use std::hint::black_box;
 use std::time::{Duration, Instant};

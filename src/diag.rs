@@ -80,7 +80,7 @@ pub mod counters {
     );
 }
 
-/// Count one evaluation against the reference-family table.
+/// Count one evaluation by its endgame family.
 ///
 /// Called from `evaluate()` and compiled out entirely without `--features
 /// diag`, so the production fingerprint is untouched -- which is this feature's
@@ -99,7 +99,7 @@ pub(crate) fn record_endgame_family(w: [u32; 5], b: [u32; 5]) {
     crate::diag_count!(eg_classified);
 
     // Each arm is (strong, weak) as (P, N, B, R, Q). `None` in a slot means
-    // "one or more", used by the families whose reference name carries `Ps`.
+    // "one or more".
     let hit = |s: [u32; 5], k: [Option<u32>; 5]| -> bool {
         (0..5).all(|i| match k[i] {
             Some(n) => s[i] == n,

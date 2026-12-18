@@ -98,8 +98,8 @@ pub struct SearchOutcome {
 }
 
 impl Search<'_> {
-    /// The time elapsed since the search started, or in nodes-as-time mode
-    /// the nodes searched by every thread.
+    /// How long the search has run; in nodes-as-time mode, every thread's
+    /// nodes.
     pub(super) fn elapsed(&self) -> i64 {
         self.w.manager.as_ref().map_or(0, |manager| {
             manager.tm.elapsed(|| manager.threads.nodes_searched())
@@ -139,7 +139,8 @@ impl Search<'_> {
             return;
         }
 
-        // When using nodes, ensure checking rate is not lower than 0.1% of nodes
+        // A small node limit is checked more often, so that it is not overrun
+        // by much.
         manager.calls_cnt = if limits_nodes != 0 {
             512.min(i32::try_from(limits_nodes / 1024).unwrap_or(i32::MAX))
         } else {
@@ -154,7 +155,7 @@ impl Search<'_> {
         let nodes_searched = manager.threads.nodes_searched();
         let elapsed = manager.tm.elapsed(|| nodes_searched);
 
-        // We should not stop pondering until told so by the GUI
+        // Only the GUI ends pondering.
         if manager.ponder.load(Ordering::Relaxed) {
             return;
         }
@@ -208,7 +209,7 @@ impl Search<'_> {
             / 100.0)
             .clamp(P.tm_falling_eval_min(), P.tm_falling_eval_max());
 
-        // If the bestMove is stable over several iterations, reduce time accordingly
+        // A best move that has held for some iterations needs less time.
         *time_reduction = interpolate(
             f64::from(root_depth - last_best_move_depth),
             P.tm_stable_plies_low(),
@@ -221,7 +222,7 @@ impl Search<'_> {
         let reduction = (P.tm_reduction_base() + manager.previous_time_reduction)
             / (P.tm_reduction_div() * *time_reduction);
 
-        // Age out and update PV variability metric
+        // How often the best move changed, old changes fading.
         *tot_best_move_changes *= P.tm_changes_keep();
         *tot_best_move_changes += manager.threads.take_best_move_changes() as f64;
 
@@ -245,21 +246,19 @@ impl Search<'_> {
             * high_best_move_effort;
 
         if root_moves.len() == 1 {
-            // Cap used time to 0.5s for a better viewer experience
+            // Nothing to choose: half a second, enough for a score to show.
             total_time = (500.0 * npmsec.max(1) as f64).min(total_time);
         }
 
         let elapsed = elapsed_time as f64;
         let ponder = manager.ponder.load(Ordering::Relaxed);
 
-        // Stop the search if we have exceeded totalTime or maximum time,
-        // or if we know that there are no better moves in the analysed line(s).
+        // Out of time, or a mate so short that searching on changes nothing.
         if elapsed > total_time.min(manager.tm.maximum() as f64)
             || root_moves[multi_pv - 1].score >= mate_in(3)
             || root_moves[0].score == mated_in(2)
         {
-            // If we are allowed to ponder do not stop the search now but
-            // keep pondering until the GUI sends "ponderhit" or "stop".
+            // While pondering the stop waits for `ponderhit`.
             if ponder {
                 manager.stop_on_ponderhit = true;
             } else {
@@ -331,7 +330,6 @@ impl Search<'_> {
             };
         }
 
-        // Main thread starts non-main threads, and begins own search
         pool.run_on_helpers(|_| helper_search(Arc::clone(shared)));
         let mut uci_pv_sent = self.iterative_deepening(pos);
         #[cfg(feature = "search-trace")]
@@ -340,20 +338,16 @@ impl Search<'_> {
             let _ = out.flush();
         }
 
-        // When we reach the maximum depth, we can arrive here without a raise
-        // of the stop; pondering or in an infinite search, wait for "stop" or
-        // "ponderhit" first.
+        // The depth can run out before the GUI has ended a ponder or infinite
+        // search.
         self.wait_for_stop_or_ponderhit();
 
-        // Stop the threads if not already stopped (also raise the stop if
-        // "ponderhit" just reset the ponder flag).
+        // The helpers search until told to stop.
         self.signals.stop.store(true, Ordering::Relaxed);
 
-        // Wait until all threads have finished
         pool.wait_for_search_finished();
 
-        // In 'nodes as time' mode, subtract the searched nodes from the
-        // available ones before exiting.
+        // In nodes-as-time mode the game's budget pays for the nodes searched.
         if self.w.limits.npmsec != 0
             && let Some(manager) = self.w.manager.as_mut()
         {
@@ -395,7 +389,7 @@ impl Search<'_> {
             uci_pv_sent = false;
         }
 
-        // Send PV info if it has changed since last output in iterative_deepening()
+        // The last line printed is not the one about to be played.
         if !uci_pv_sent || best_is_helper {
             self.output_pv(pos, depth);
         }

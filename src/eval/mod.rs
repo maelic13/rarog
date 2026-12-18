@@ -1,10 +1,9 @@
-//! Static evaluation: the classical evaluation (`classical`, whose head says
-//! where it comes from), with the KPK bitbase its pawn endings read
-//! (`endgame`).
+//! Static evaluation: the classical evaluation (`classical`) and the KPK
+//! bitbase its pawn endings read (`endgame`).
 //!
 //! `Evaluator` is what a searching thread holds: the evaluation's tables,
-//! its lazy threshold, and in the diagnostic bridge's build a foreign
-//! evaluation installed in its place.
+//! its lazy threshold, and in a `foreign-eval` build the evaluation
+//! installed in its place.
 
 pub mod classical;
 pub(crate) mod endgame;
@@ -14,17 +13,17 @@ use crate::board::Piece;
 use crate::board::{Board, Color, GameResult};
 use classical::ClassicalEvaluator;
 
-/// A foreign evaluation called in place of this one, from the side to
-/// move's point of view: the board, and the root's last score this search
+/// An evaluation called in place of this one, for diagnostics, from the side
+/// to move's point of view: the board, and the root's last score this search
 /// in this evaluation's units, which the search does not hand over, so it
-/// is always `None`. The diagnostic bridge's hook (E.4.0.1).
+/// is always `None`.
 #[cfg(feature = "foreign-eval")]
 pub type ForeignEval = fn(&Board, Option<i32>) -> i32;
 
 #[cfg(feature = "foreign-eval")]
 static FOREIGN: std::sync::OnceLock<ForeignEval> = std::sync::OnceLock::new();
 
-/// Install the foreign evaluation every evaluator made afterwards calls.
+/// Install the evaluation every evaluator made afterwards calls.
 /// False when one is installed already.
 #[cfg(feature = "foreign-eval")]
 pub fn install_foreign_eval(eval: ForeignEval) -> bool {
@@ -36,14 +35,13 @@ pub fn install_foreign_eval(eval: ForeignEval) -> bool {
 pub struct Evaluator {
     /// The evaluation the engine plays, with its pawn and material tables.
     classical: ClassicalEvaluator,
-    /// The installed foreign evaluation, read once when the evaluator is
+    /// The installed evaluation, read once when the evaluator is
     /// made, so a node reads a field and no shared state.
     #[cfg(feature = "foreign-eval")]
     foreign: Option<ForeignEval>,
 }
 
-/// The bridge's evaluator reads the installed foreign evaluation when it is
-/// made.
+/// An evaluator reads the installed evaluation when it is made.
 #[cfg(feature = "foreign-eval")]
 impl Default for Evaluator {
     fn default() -> Self {

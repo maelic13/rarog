@@ -87,9 +87,9 @@ impl Search<'_> {
                 v = rm.tb_score;
             }
 
-            // Potentially correct and extend the PV, and in exceptional cases
-            // v. Previous PVs have already been extended. Inexact flags
-            // indicate an unreliable PV.
+            // A tablebase win or loss: the line is checked against the tables
+            // and played on to the mate. The last iteration's line already was,
+            // and a bound's line is not reliable.
             if is_decisive(v)
                 && !is_mate_or_mated(v)
                 && !use_previous_score
@@ -106,10 +106,10 @@ impl Search<'_> {
             }
 
             let rm = &self.w.root_moves[i];
-            // Scores cannot be both exact and inexact
+            // A score is open on one side at most.
             debug_assert!(!(rm.inexact_lower && rm.inexact_upper));
-            // TB and previous scores are exact, even though their flags may
-            // say otherwise
+            // The tables' score and the last iteration's are exact, whatever
+            // this iteration's flags say.
             let bound = if is_tb_score || use_previous_score {
                 ScoreBound::Exact
             } else if rm.inexact_lower {

@@ -6,7 +6,7 @@
 //! drops, repeats or invents a move would pass it and show up only as an
 //! unexplained loss in games. Here every node rebuilds the board's derived
 //! fields after each make and unmake, every emitted move must be legal and
-//! emitted once, and the leaf count must equal the reference count.
+//! emitted once, and the leaf count must equal the published count.
 
 use crate::board::{Board, Move, MoveList, Square};
 

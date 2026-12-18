@@ -41,13 +41,12 @@ diag = []
 # production or `tune` builds, and never used for playing strength.
 texel = []
 
-# A foreign evaluation called in place of Rarog's, installed by the
-# diagnostic bridge in tools/donor-eval (E.4.0.1). Instrument-only, never
+# Lets a diagnostic program install an evaluation in place of Rarog's. Never
 # in a shipped build; without an installed evaluation nothing changes.
 foreign-eval = []
 
 # The search's line trace (`TraceFile`) and the `nodes_at_depth`
-# diagnostic's trace lines, in the oracle's format. Instrument-only.
+# diagnostic's trace lines. Instrument-only.
 search-trace = []
 
 # ─── Lint wall ───────────────────────────────────────────────────────────────

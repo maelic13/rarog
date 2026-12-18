@@ -102,7 +102,7 @@ pub struct Stack<'a> {
     pub prior_nmp_fail_high: i32,
     /// The trace's record of the node's best move so far.
     #[cfg(feature = "search-trace")]
-    pub oracle_best: Move,
+    pub trace_best: Move,
 }
 
 impl<'a> Stack<'a> {
@@ -127,7 +127,7 @@ impl<'a> Stack<'a> {
             reduction: 0,
             prior_nmp_fail_high: 0,
             #[cfg(feature = "search-trace")]
-            oracle_best: Move::NULL,
+            trace_best: Move::NULL,
         }
     }
 }

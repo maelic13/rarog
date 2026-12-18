@@ -369,7 +369,7 @@ pub fn get_best_thread(threads: &[Candidate]) -> usize {
         let new_vote = vote_of(new.best_move);
 
         if current.decisive() {
-            // Make sure we pick the shortest mate / TB conversion.
+            // Between two decided scores, the quicker one.
             if new.decisive() && new.score.abs() > current.score.abs() {
                 debug_assert!(
                     (is_win(current.score) && is_win(new.score))

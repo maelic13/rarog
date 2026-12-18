@@ -25,7 +25,7 @@ def reference_games():
     """(name, Move Overhead, ponder, rows) for each game of the engine's table
     that runs on a clock; nodes-as-time games are left out."""
     text = (ROOT / "src" / "search" / "timeman" / "tests.rs").read_text(encoding="utf-8")
-    table = text[text.index("fn games()"):text.index("fn the_bounds_equal_the_reference")]
+    table = text[text.index("fn games()"):text.index("fn the_bounds_equal_the_replay")]
     table = re.sub(r"\s+", "", table).replace("_", "")
     games = []
     for name, options, rows in re.findall(

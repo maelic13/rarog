@@ -310,10 +310,10 @@ fn rook_vs_pawn(board: &Board, p: &ClassicalParams, strong: Color) -> i32 {
     let below_pawn = Square(pawn.0 - 8);
 
     if forward_file(Color::White, strong_king).contains(pawn) {
-        // The strong king is in front of the pawn.
+        // The strong king stands in the pawn's way.
         rook_value - distance(strong_king, pawn)
     } else if distance(weak_king, pawn) >= 3 + weak_to_move && distance(weak_king, rook) >= 3 {
-        // The weak king is too far from the pawn and the rook.
+        // The weak king reaches neither the pawn nor the rook.
         rook_value - distance(strong_king, pawn)
     } else if rank_of(weak_king) <= 2
         && distance(weak_king, pawn) == 1
@@ -429,7 +429,7 @@ fn rook_pawn_vs_rook(board: &Board, p: &ClassicalParams, strong: Color) -> Optio
     {
         return Some(DRAW);
     }
-    // The weak king blocks the pawn and the strong king is far.
+    // The weak king stands in the pawn's way, the strong one far off.
     if rank <= 4 && bk == ahead && distance(wk, wp) - tempo >= 2 && distance(wk, br) - tempo >= 2 {
         return Some(DRAW);
     }

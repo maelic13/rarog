@@ -18,11 +18,10 @@ impl Board {
         Self::from_fen(STARTING_FEN).expect("starting FEN is valid")
     }
 
-    /// A position from its piece placement, as another engine's search hands
-    /// it over: twelve bitboards in `[WP..WK, BP..BK]` order, the side to
-    /// move, the castling rights and the rule-50 clock, with no en-passant
-    /// square and move number 1. It applies [`Board::from_fen`]'s checks
-    /// without writing or parsing text.
+    /// A position from its piece placement: twelve bitboards in
+    /// `[WP..WK, BP..BK]` order, the side to move, the castling rights and the
+    /// rule-50 clock, with no en-passant square and move number 1. It applies
+    /// [`Board::from_fen`]'s checks without writing or parsing text.
     pub fn from_placement(
         pieces: [Bitboard; 12],
         side_to_move: Color,
