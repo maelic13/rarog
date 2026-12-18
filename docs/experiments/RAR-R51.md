@@ -6,7 +6,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   before any reading of it. The zero-game reads and two runs of 120 games
   (read for time and faults only) are the agent's; the tune is the
   maintainer's, on their go.
-- Disposition: open — the reads are done (2026-12-17): 22 of the 22 surface coordinates the wire can read are live and the 23rd on the real clock, the ten constants named dead read dead, no disaster, both runs of 120 games clean; the surface stands at 23 and the command is dry-run. The tune is the maintainer's, on their go (E.17.5).
+- Disposition: accepted — the reads are done (2026-12-17): 22 of the 22 surface coordinates the wire can read are live and the 23rd on the real clock, the ten constants named dead read dead, no disaster, both runs of 120 games clean; the surface stands at 23. The tune started 2026-12-17 from RAR-R52's start A and stopped quiet at its first checkpoint, 2,000 iterations, on 2026-12-18 (no fault, time loss, rail or clamped arm; its own read of its gain +3.8 Elo); theta's audit found no full-step mover, rail or reversal; its gate and `10+0.1` read, RAR-R53 (E.17.5), passed on 2026-12-18 (+10.6 ± 4.8 Elo at `3+0.03`, +2.7 nElo at `10+0.1` against −9), and theta is baked (`7f8d772`).
 - **Kind:** PLAN E.17.4's reads and E.17.5's one tune (rule 7b: a fit
   before the gate, argued below). It accepts nothing: theta is gated
   against the seeds (PROCESS, *SPSA go/no-go procedure*, step 9) under a

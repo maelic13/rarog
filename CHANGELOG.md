@@ -23,6 +23,9 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
   its time management and multi-threaded search with it.
 - **A tuned search.** The new search's settings have been tuned to
   Rarog's own evaluation, which makes it play clearly stronger.
+- **Tuned time management.** The new time management has been tuned to
+  Rarog too. It spends more time on the opening moves and plays stronger
+  at short time controls.
 - **Faster.** The part that keeps the board and generates moves has been
   written again, and the engine looks at clearly more positions in the same
   time.
