@@ -1,11 +1,11 @@
-# RAR-M99 — E.17.3's meter: the fitted port against Stockfish 16 HCE at `3+0.03` (4,000 games), `10+0.1` (2,000) and four threads (1,000), and against Basilisk 1.12.0 at `3+0.03` (2,000) — REGISTERED 2026-12-18, before any game
+# RAR-M99 — E.17.3's meter: the fitted port against Stockfish 16 HCE at `3+0.03` (4,000 games), `10+0.1` (2,000) and four threads (1,000), and against Basilisk 1.12.0 at `3+0.03` (2,000) — REGISTERED 2026-12-18, before any game; AMENDED 2026-12-18, before any game: no four-thread read, `10+0.1` at 1,000 games and last
 
 Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
 - **Date / owner:** registered 2026-12-18, before any game of these arms,
   with E.17.3's gate ([RAR-S151](RAR-S151.md)), whose command plays it
   after the gate's four reads. The maintainer's to play.
-- Disposition: open — registered 2026-12-18, before any game.
+- Disposition: open — registered 2026-12-18, before any game; amended the same day, before any game, to three reads (amendment 1).
 - **Kind:** the meter registered with E.17.3's gate (PLAN, *E.17.3*,
   rules 1 to 3), head to head against Stockfish 16 HCE, Phase E's target;
   and, by the maintainer's request of 2026-12-18, one read against
@@ -146,3 +146,27 @@ both sides, `Use NNUE=false` and `Move Overhead=10` on Stockfish 16 HCE,
 sides, the games and seeds above, 14 slots (three of four cores for
 read 3, `one-logical-cpu-per-core`), no adjudication. The meter's reads
 take about 3.4 hours of the command's 6.5.
+
+## Amendment 1 (2026-12-18, before any game): the reads pruned to what decides something
+
+- **The decision** (maintainer, 2026-12-18): the meter keeps three reads.
+
+  | Read | Now | Why |
+  |---|---|---|
+  | 1, Stockfish 16 HCE at `3+0.03` | unchanged, 4,000 games, first | Rule 1. |
+  | 4, Basilisk 1.12.0 at `3+0.03` | unchanged, 2,000 games, second | The maintainer's question. |
+  | 2, Stockfish 16 HCE at `10+0.1` | **1,000 games** (was 2,000), seed 2026121815, **played last** | The maintainer needs the scaling to longer controls. At 1,000 games its 95% interval is about ±13 Elo, so rule 2's combined interval with read 1 is about ±15. |
+  | 3, Stockfish 16 HCE on four threads | **dropped** | Rule 3 could only bring the threads' question forward; E.11.1's own four-thread read decides it and already binds E.11.2 (maintainer decision 2026-12-04). |
+
+- **What does not change:** the arms, the harness (Hash 128, the 2,000 ms
+  margin), the seeds and directories of the reads kept, rules 1, 2 and 4,
+  and their predictions. Rule 3 and read 3's prediction are void, never
+  scored.
+- **The command** is RAR-S151's, amended the same way (`run_e173.ps1`,
+  SHA-256 `A0CCED00…03C8B79B`): the gate's two reads, then this
+  meter's, Stockfish 16 HCE at `10+0.1` last; `-Only
+  sf16-stc,basilisk,sf16-ltc` plays them alone.
+
+```powershell
+pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e173-2026-12-18\run_e173.ps1
+```

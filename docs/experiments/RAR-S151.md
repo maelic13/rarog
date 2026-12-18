@@ -1,11 +1,11 @@
-# RAR-S151 — E.17.3: the rebuilt engine's gate, the fitted port against the pre-rebuild head `3e7e777` (4,000 games at `3+0.03`, 2,000 at `10+0.1`), then the `[0,3]` SPRT against Rarog 2.8.0 that lands it and its `10+0.1` direction read — REGISTERED 2026-12-18, before any game
+# RAR-S151 — E.17.3: the rebuilt engine's gate, the fitted port against the pre-rebuild head `3e7e777` (4,000 games at `3+0.03`, 2,000 at `10+0.1`), then the `[0,3]` SPRT against Rarog 2.8.0 that lands it and its `10+0.1` direction read — REGISTERED 2026-12-18, before any game; AMENDED 2026-12-18, before any game: the head at `3+0.03` only, 2,000 games, and the SPRT
 
 Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
 - **Date / owner:** registered 2026-12-18, before any game of these arms.
   The maintainer's to play, one command with the meter beside it
   ([RAR-M99](RAR-M99.md)), about 6.5 hours on an idle host.
-- Disposition: open — registered 2026-12-18, before any game.
+- Disposition: open — registered 2026-12-18, before any game; amended the same day, before any game, to two reads (amendment 1).
 - **Kind:** E.17.3's gate (PLAN, *E.17.3 The rebuilt engine's gate*):
   the unit is the evaluation and the search rebuilt together, after both
   fits (the search's, E.17.2, and the clock's, E.17.5), and nothing of
@@ -178,3 +178,34 @@ pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e173-2026-12-18\run
 
 `-Only head-stc,v280` (any of the keys) plays the named reads alone; the
 order of reads in one command is fixed by the driver.
+
+## Amendment 1 (2026-12-18, before any game): the reads pruned to what decides something
+
+- **The decision** (maintainer, 2026-12-18, on the agent's list of what
+  each read decides): the gate keeps two reads; reads 2 and 4 are
+  dropped.
+
+  | Read | Now | Why |
+  |---|---|---|
+  | 1, the head at `3+0.03` | **2,000 games** (was 4,000), seed 2026121811, first | It feeds one decision, whether the port stands below the head; at 2,000 games its 95% interval is about ±8.5 Elo, enough to tell a port 10 above or below from zero. |
+  | 2, the head at `10+0.1` | **dropped** | It decides nothing beyond read 1's frozen use; the meter's `10+0.1` read (RAR-M99) carries the longer control. |
+  | 3, the SPRT against 2.8.0 | unchanged, second | It lands the engine. |
+  | 4, 2.8.0 at `10+0.1` | **dropped**: PROCESS's direction read (*Longer control*, item 6) waived for this unit by the maintainer | It catches a unit whose gain at `3+0.03` is a loss at `10+0.1`. Here its answer is known: at a predicted +88 its negative read was under 0.01, and every part read at `10+0.1` was positive (RAR-M96's port 17 better there than at `3+0.03`, the search fit +30.7, the clock fit +1.4). The meter's `10+0.1` read would show a scaling problem against Stockfish 16 HCE. |
+
+- **What does not change:** the arms, read 1's and read 3's instruments,
+  seeds, directories and harness, the predictions for reads 1 and 3, and
+  the use of the readings for them (uses 1, 2, 3 and 5; use 3 now reads
+  read 1 alone). Read 2's and read 4's predictions and use 4 are void,
+  never scored.
+- **The command:** one run of five reads, the gate's two first and the
+  meter's three after them, about 2 hours 20 minutes (up to 4 if read 3
+  ran to its cap). The driver `run_e173.ps1` is cut to them (SHA-256
+  `A0CCED00…03C8B79B`); its `-DryRun` passed for all five
+  (`dryrun_e173.log`), and `check_dryrun_e173.py` read the five resolved
+  configurations as registered here and in RAR-M99's amendment
+  (`check_dryrun_e173.txt`); the first dry run of eight reads is kept in
+  `dryrun-8reads/` beside them.
+
+```powershell
+pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e173-2026-12-18\run_e173.ps1
+```
