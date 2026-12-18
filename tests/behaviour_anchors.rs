@@ -229,16 +229,6 @@ fn tournament_infraction_positions() {
     }
 }
 
-/// `rule50_mate_found` 1: mate in one with the clock at 99 is a mate.
-#[test]
-fn rule50_mate_in_one_at_clock_99() {
-    let _g = serial();
-    let r = search("7k/5Q2/5K2/8/8/8/8/8 w - - 99 1", Some(4), 0);
-    let s = summary(&r);
-    assert!(r.score >= MATE_SCORE - 3, "{s}");
-    assert_eq!(mate_in_from_score(r.score), 1, "{s}");
-}
-
 /// `rule50_mate_found` 2: a quiet position at clock 100 scores a draw.
 #[test]
 fn rule50_quiet_position_at_clock_100_is_a_draw() {

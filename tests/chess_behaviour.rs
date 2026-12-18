@@ -8,10 +8,12 @@
 //! not move lists or scores a fit can move.
 #![cfg(not(feature = "texel"))]
 
+use std::sync::LazyLock;
+
 use rarog::Searcher;
 use rarog::board::{Board, Color, Move, Piece};
 use rarog::score::MATE_SCORE;
-use rarog::search::options::SearchOptions;
+use rarog::search::options::{HashRequest, SearchOptions};
 use rarog::search::{SearchEvent, SearchResult};
 use rarog::tools::wac::wac_positions;
 
@@ -50,10 +52,16 @@ fn after(position: &Board, mv: Move) -> Board {
 
 /// The moves of the side to move that mate at once.
 fn mates_in_one(position: &Board) -> Vec<Move> {
+    let mut position = position.clone();
     position
         .generate_legal_moves()
         .into_iter()
-        .filter(|&mv| is_mate(&after(position, mv)))
+        .filter(|&mv| {
+            position.make_move(mv);
+            let mate = is_mate(&position);
+            position.unmake_move(mv);
+            mate
+        })
         .collect()
 }
 
@@ -280,17 +288,21 @@ fn tactical_positions() -> Vec<Board> {
     positions
 }
 
-/// Each tactical position searched at `depth` by one searcher, a new game
-/// each, with its result; every reported line is checked legal.
-fn searched_tactics(depth: u32) -> Vec<(Board, SearchResult)> {
+/// Each tactical position, as a FEN, searched to depth 3 by one searcher, a new
+/// game each, with its result; every reported line is checked legal. Searched once
+/// for every test that reads it, on a small table, which a new game clears.
+static SEARCHED_TACTICS: LazyLock<Vec<(String, SearchResult)>> = LazyLock::new(|| {
     let mut searcher = Searcher::default();
+    let mut engine = SearchOptions::default().engine;
+    engine.hash_mb = 1;
+    searcher.configure(&engine, HashRequest::Sent);
     let mut searched = Vec::new();
     for position in tactical_positions() {
         if position.generate_legal_moves().is_empty() {
             continue;
         }
         searcher.new_game();
-        let result = search_with(&mut searcher, &position, Some(depth), 0);
+        let result = search_with(&mut searcher, &position, Some(3), 0);
         let mut line = position.clone();
         for &mv in &result.pv {
             let fen = line.to_fen();
@@ -300,17 +312,17 @@ fn searched_tactics(depth: u32) -> Vec<(Board, SearchResult)> {
             );
             line.make_move(mv);
         }
-        searched.push((position, result));
+        searched.push((position.to_fen(), result));
     }
     searched
-}
+});
 
 #[test]
 fn no_mate_in_one_is_missed() {
     let mut mates = 0;
-    for (position, result) in searched_tactics(3) {
+    for (fen, result) in SEARCHED_TACTICS.iter() {
+        let position = board(fen);
         if !mates_in_one(&position).is_empty() {
-            let fen = position.to_fen();
             assert!(
                 is_mate(&after(&position, result.bestmove)),
                 "{fen}: played {}",
@@ -331,11 +343,11 @@ fn no_mate_in_one_is_missed() {
 #[test]
 fn no_mate_in_one_is_allowed() {
     let mut avoidable = 0;
-    for (position, result) in searched_tactics(3) {
+    for (fen, result) in SEARCHED_TACTICS.iter() {
+        let position = board(fen);
         let allows = |mv: Move| !mates_in_one(&after(&position, mv)).is_empty();
         let moves = position.generate_legal_moves();
         if moves.iter().any(|&mv| allows(mv)) && !moves.iter().all(|&mv| allows(mv)) {
-            let fen = position.to_fen();
             assert!(
                 !allows(result.bestmove),
                 "{fen}: {} allows a mate in one",

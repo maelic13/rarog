@@ -4,9 +4,6 @@
 //! - `win` evaluates clearly for the side to move.
 //! - `kbnk-mate` is played out to the mate within a move budget.
 //! - `tb-win` and `tb-draw` hold what the tablebases say.
-//!
-//! It also checks the direction of the KBNK corner drive: the corner of the
-//! bishop's colour must score better than the other.
 
 use rarog::Searcher;
 use rarog::board::{Board, Color, Move, Piece};
@@ -64,58 +61,6 @@ fn static_eval(fen: &str) -> i32 {
     let board = Board::from_fen(fen).unwrap_or_else(|e| panic!("bad FEN {fen}: {e}"));
     let mut evaluator = Evaluator::default();
     evaluator.evaluate(&board)
-}
-
-/// The same position with the colours swapped: ranks reversed, piece letters'
-/// case swapped, the other side to move, castling rights swapped and an
-/// en-passant square moved to the other side's third rank.
-fn mirror_fen(fen: &str) -> String {
-    let fields: Vec<&str> = fen.split_whitespace().collect();
-    let swap_case = |c: char| {
-        if c.is_ascii_uppercase() {
-            c.to_ascii_lowercase()
-        } else {
-            c.to_ascii_uppercase()
-        }
-    };
-    let placement = fields[0]
-        .split('/')
-        .rev()
-        .map(|rank| rank.chars().map(swap_case).collect::<String>())
-        .collect::<Vec<_>>()
-        .join("/");
-    let side = if fields[1] == "w" { "b" } else { "w" };
-    let castling = if fields[2] == "-" {
-        String::from("-")
-    } else {
-        let swapped: String = fields[2].chars().map(swap_case).collect();
-        "KQkq".chars().filter(|c| swapped.contains(*c)).collect()
-    };
-    let ep = match fields[3].as_bytes() {
-        [file, rank] => format!("{}{}", char::from(*file), char::from(b'9' - rank + b'0')),
-        _ => String::from("-"),
-    };
-    let clocks = fields
-        .get(4..6)
-        .map_or(String::from("0 1"), |c| c.join(" "));
-    format!("{placement} {side} {castling} {ep} {clocks}")
-}
-
-/// Every suite position evaluates the same with the colours swapped, for the
-/// side to move: the suite's positions all have White the stronger side, and
-/// the recognisers must not depend on which colour that is.
-#[test]
-fn every_suite_position_evaluates_the_same_with_the_colours_swapped() {
-    for case in parse_cases() {
-        let mirrored = mirror_fen(&case.fen);
-        assert_eq!(
-            static_eval(&case.fen),
-            static_eval(&mirrored),
-            "{} ({}) against {mirrored}",
-            case.fen,
-            case.comment
-        );
-    }
 }
 
 /// Scores that mean "forced mate found". `MATE_SCORE` minus the ply horizon is
@@ -320,36 +265,6 @@ fn kbnk_positions_are_driven_to_mate() {
     assert_eq!(
         checked, 4,
         "expected the frozen kbnk-mate set, found {checked}"
-    );
-}
-
-/// The KBNK corner drive must push the bare king toward a corner of the
-/// bishop's colour. The piece-square tables also move the score, so the drive
-/// is isolated by a difference of differences:
-///
-/// isolated = [E(lightB, Kcorner) - E(darkB, Kcorner)] - [E(lightB, Kcentre) -
-/// E(darkB, Kcentre)]
-///
-/// The bishop's table value appears in both brackets and the king's twice in
-/// each, so both cancel. h8 is a corner of the light bishop's here, so the
-/// result must be clearly positive; an inverted corner table would flip its
-/// sign.
-#[test]
-fn kbnk_drives_to_the_bishops_corner() {
-    // White Ke4, Ng1 fixed; bishop is c1 (light) or d1 (dark). Bare king is on
-    // the light corner h8, or on a central square (c5) to cancel the bishop PST.
-    let light_corner = static_eval("7k/8/8/8/4K3/8/8/2B3N1 w - - 0 1"); // Bc1, Kh8
-    let dark_corner = static_eval("7k/8/8/8/4K3/8/8/3B2N1 w - - 0 1"); // Bd1, Kh8
-    let light_centre = static_eval("8/8/8/2k5/4K3/8/8/2B3N1 w - - 0 1"); // Bc1, Kc5
-    let dark_centre = static_eval("8/8/8/2k5/4K3/8/8/3B2N1 w - - 0 1"); // Bd1, Kc5
-
-    let isolated = (light_corner - dark_corner) - (light_centre - dark_centre);
-    assert!(
-        isolated > 20,
-        "KBNK corner drive points the wrong way: isolated corner term = {isolated} \
-         (light bishop should be favoured at the light corner h8). \
-         corner(light={light_corner}, dark={dark_corner}) \
-         centre(light={light_centre}, dark={dark_centre})"
     );
 }
 

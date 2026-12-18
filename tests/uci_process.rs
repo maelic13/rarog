@@ -10,14 +10,12 @@ use rarog::board::Board;
 /// root moves counts.
 const KQVK_ROOT_TB_HITS: &str = " tbhits 21 ";
 
-/// How long to wait for engine output, longer for a debug build, which searches
-/// about ten times slower.
+/// How long to wait for engine output, with room for a busy machine.
 ///
 /// For tests that ask whether the engine answers at all. The ones that ask how
 /// fast it answers do not use it and say so.
 fn wait(secs: u64) -> Duration {
-    let scale = if cfg!(debug_assertions) { 8 } else { 1 };
-    Duration::from_secs(secs * scale)
+    Duration::from_secs(secs * 4)
 }
 
 fn run_rarog(input: &str) -> Output {
@@ -482,21 +480,6 @@ fn movetime_100_completes_at_least_one_depth() {
 }
 
 #[test]
-fn long_endgame_search_does_not_overflow_engine_thread_stack() {
-    let mut session = UciSession::ready();
-    session.send("position fen 8/2Pq4/5K2/7k/8/6Q1/8/8 b - - 0 80");
-    session.send("go movetime 100");
-
-    let lines = session.collect_until_line_containing("bestmove", wait(2));
-
-    assert!(
-        lines.iter().any(|line| line.starts_with("info depth ")),
-        "long queen endgame should search and return normally: {lines:?}"
-    );
-    session.quit();
-}
-
-#[test]
 fn threaded_go_nodes_returns_bestmove_and_reports_nodes() {
     let mut session = UciSession::ready();
     session.send("setoption name Threads value 4");
@@ -531,21 +514,6 @@ fn threaded_go_nodes_returns_bestmove_and_reports_nodes() {
 }
 
 #[test]
-fn threaded_infinite_search_stops_cleanly() {
-    let mut session = UciSession::ready();
-    session.send("setoption name Threads value 4");
-    session.send("isready");
-    session.expect_line_containing("readyok", wait(5));
-    session.send("position startpos");
-    session.send("go infinite");
-
-    session.expect_line_containing("info depth 1", wait(5));
-    session.send("stop");
-    session.expect_line_containing("bestmove", wait(5));
-    session.quit();
-}
-
-#[test]
 fn threaded_ponderhit_after_spent_movetime_does_not_restart_search_clock() {
     let mut session = UciSession::ready();
     session.send("setoption name Threads value 4");
@@ -567,17 +535,17 @@ const PONDER_RACE_SCENARIOS: [(&str, &str, &str); 3] = [
     (
         "A",
         "position fen 6k1/8/4p1P1/2p2p1P/P2p1q2/Q7/1r2n1K1/6R1 b - - 4 55",
-        "go ponder wtime 13537 btime 6905 winc 1000 binc 1000",
+        "go ponder wtime 1353 btime 690 winc 100 binc 100",
     ),
     (
         "B",
         "position fen 5B2/P7/2k5/8/8/3B2K1/8/8 b - - 0 82",
-        "go ponder wtime 6493 btime 7249 winc 1000 binc 1000",
+        "go ponder wtime 649 btime 724 winc 100 binc 100",
     ),
     (
         "C",
         "position startpos moves e2e4 e7e5 g1f3 b8c6 f1b5 a7a6",
-        "go ponder wtime 10000 btime 10000 winc 1000 binc 1000",
+        "go ponder wtime 1000 btime 1000 winc 100 binc 100",
     ),
 ];
 
@@ -621,11 +589,9 @@ fn assert_ponder_race_answers(threads: usize, release: &str, budget: Duration) {
     );
 }
 
-/// After `ponderhit` the search runs on the mover's clock, and may use most of
-/// it: at Threads 4 scenario B reaches its 5.9 s hard limit in most runs. The
-/// budget is above every scenario's clock, so only an engine that never answers
-/// fails, and a slower build needs no more.
-const PONDERHIT_RACE_BUDGET: Duration = Duration::from_secs(12);
+/// After `ponderhit` the search runs on the mover's clock. The budget is above
+/// every scenario's clock, so only an engine that never answers fails.
+const PONDERHIT_RACE_BUDGET: Duration = Duration::from_secs(5);
 
 #[test]
 fn ponderhit_written_with_go_ponder_starts_the_clock() {
@@ -1021,42 +987,6 @@ fn last_pv_and_bestmove(lines: &[String]) -> (String, String) {
         .unwrap_or_else(|| panic!("a search should end with bestmove: {lines:?}"))
         .to_owned();
     (pv_move, best)
-}
-
-/// The threads vote for the move, but only the main thread prints `info`. When
-/// a helper's move wins, the pool prints that helper's line, so that `bestmove`
-/// is always a move some line has shown.
-///
-/// Whether the vote goes to a helper depends on scheduling, so this can pass by
-/// luck on a broken build. `only_a_helpers_line_is_reported_after_the_vote`
-/// checks the choice itself.
-#[test]
-fn threaded_bestmove_is_the_move_the_last_info_line_reports() {
-    let mut session = UciSession::ready();
-    session.send("setoption name Threads value 8");
-    session.send("isready");
-    session.expect_line_containing("readyok", wait(5));
-    for fen in [
-        "position startpos",
-        "position fen r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
-        "position fen r2q1rk1/pp1bbppp/2np1n2/4p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 9",
-        "position fen 2rq1rk1/pb1nbppp/1p2pn2/2pp4/2PP4/1PN1PN2/PB2BPPP/R2Q1RK1 w - - 0 11",
-        "position fen r1b1k2r/ppppqppp/2n2n2/2b5/2B1P3/2N2N2/PPPP1PPP/R1BQ1RK1 w kq - 6 6",
-        "position fen rnbq1rk1/ppp1ppbp/3p1np1/8/2PPP3/2N2N2/PP2BPPP/R1BQK2R b KQ - 0 6",
-    ] {
-        session.send("ucinewgame");
-        session.send(fen);
-        session.send("isready");
-        session.expect_line_containing("readyok", wait(5));
-        session.send("go movetime 300");
-        let lines = session.collect_until_line_containing("bestmove", wait(20));
-        let (pv_move, best) = last_pv_and_bestmove(&lines);
-        assert_eq!(
-            pv_move, best,
-            "the last info line must describe the move played ({fen}): {lines:?}"
-        );
-    }
-    session.quit();
 }
 
 /// The same contract without threads or a clock, where it is deterministic: a

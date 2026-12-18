@@ -337,11 +337,7 @@ fn perft_matches_common_reference_counts() {
 }
 
 #[test]
-fn deeper_perft_reference_counts_in_release() {
-    if cfg!(debug_assertions) {
-        return;
-    }
-
+fn deeper_perft_reference_counts() {
     let cases = [
         (
             "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",

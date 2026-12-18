@@ -476,7 +476,7 @@ fn a_tablebase_root_answers_each_go_once_under_ponder_races() {
     use std::process::{Command, Stdio};
     use std::sync::mpsc;
 
-    let patience = Duration::from_secs(if cfg!(debug_assertions) { 60 } else { 10 });
+    let patience = Duration::from_secs(20);
     let fen = "4k3/8/8/8/8/8/8/3QK3 w - - 0 1";
     let mut root = Board::from_fen(fen).expect("valid FEN");
     for uci in ["e1e2", "e8e7"] {

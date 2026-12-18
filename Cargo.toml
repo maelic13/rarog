@@ -117,6 +117,13 @@ unused_dependencies = "deny"
 # together with a `verify-isa` pass on every tier.
 cc = "1.4"
 
+# The tests' build: optimised, since they search, with the debug assertions and
+# overflow checks a release leaves out. Unoptimised it runs ten times slower and
+# checks nothing more.
+[profile.dev]
+opt-level = 2
+debug = "line-tables-only"
+
 [profile.release]
 opt-level = 3
 lto = "fat"
