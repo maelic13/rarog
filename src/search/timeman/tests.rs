@@ -63,22 +63,27 @@ const NODES_SEARCHED: i64 = 22;
 /// `ucinewgame` (a fresh `TimeManagement` and `originalTimeAdjust = -1`);
 /// the moves of one game followed each other without it. The ply is the
 /// position's `game_ply()`, set by the FEN's side to move and move number.
+///
+/// Those rows were the reference's constants'. Since the clock was fitted on
+/// Rarog (RAR-R53) they are the fitted constants', recomputed by a replay of
+/// `init` written apart from this one, which reproduces every reference row
+/// at the reference's constants; 16 of the 28 rows moved.
 fn games() -> Vec<(&'static str, TimeOptions, Vec<Go>)> {
     vec![
         (
             "sudden death, white",
             DEFAULT,
-            vec![go(W, 0, [60_000, 60_000], [0, 0], 0, 0, 1250, 8591, 0)],
+            vec![go(W, 0, [60_000, 60_000], [0, 0], 0, 0, 1248, 8040, 0)],
         ),
         (
             "sudden death, black",
             DEFAULT,
-            vec![go(B, 1, [60_000, 60_000], [0, 0], 0, 0, 1307, 8983, 0)],
+            vec![go(B, 1, [60_000, 60_000], [0, 0], 0, 0, 1346, 8672, 0)],
         ),
         (
             "10+0.1",
             DEFAULT,
-            vec![go(W, 20, [10_000, 10_000], [100, 100], 0, 0, 362, 2488, 0)],
+            vec![go(W, 20, [10_000, 10_000], [100, 100], 0, 0, 483, 3111, 0)],
         ),
         (
             "180+1.8, black ahead",
@@ -90,8 +95,8 @@ fn games() -> Vec<(&'static str, TimeOptions, Vec<Go>)> {
                 [1800, 1800],
                 0,
                 0,
-                12053,
-                82840,
+                18867,
+                121_560,
                 0,
             )],
         ),
@@ -108,7 +113,7 @@ fn games() -> Vec<(&'static str, TimeOptions, Vec<Go>)> {
         (
             "half a second",
             DEFAULT,
-            vec![go(W, 60, [500, 600], [0, 0], 0, 0, 2, 13, 0)],
+            vec![go(W, 60, [500, 600], [0, 0], 0, 0, 3, 19, 0)],
         ),
         (
             "40 ms, black",
@@ -123,12 +128,12 @@ fn games() -> Vec<(&'static str, TimeOptions, Vec<Go>)> {
         (
             "behind on the clock",
             DEFAULT,
-            vec![go(W, 14, [30_000, 60_000], [500, 500], 0, 0, 1085, 7457, 0)],
+            vec![go(W, 14, [30_000, 60_000], [500, 500], 0, 0, 1366, 8801, 0)],
         ),
         (
             "Move Overhead 100",
             options(0, 100, false),
-            vec![go(W, 8, [20_000, 20_000], [200, 200], 0, 0, 572, 3931, 0)],
+            vec![go(W, 8, [20_000, 20_000], [200, 200], 0, 0, 672, 4329, 0)],
         ),
         (
             "ponder",
@@ -140,8 +145,8 @@ fn games() -> Vec<(&'static str, TimeOptions, Vec<Go>)> {
                 [1000, 1000],
                 0,
                 0,
-                3723,
-                20474,
+                4240,
+                21854,
                 0,
             )],
         ),
@@ -180,15 +185,15 @@ fn games() -> Vec<(&'static str, TimeOptions, Vec<Go>)> {
                 [0, 0],
                 0,
                 0,
-                1_623_849,
-                11_160_714,
+                1_762_032,
+                11_352_772,
                 0,
             )],
         ),
         (
             "ply 200",
             DEFAULT,
-            vec![go(W, 200, [3000, 3000], [30, 30], 0, 0, 150, 1030, 0)],
+            vec![go(W, 200, [3000, 3000], [30, 30], 0, 0, 325, 2093, 0)],
         ),
         (
             "no clock for the side to move",
@@ -199,9 +204,9 @@ fn games() -> Vec<(&'static str, TimeOptions, Vec<Go>)> {
             "three moves of one game",
             DEFAULT,
             vec![
-                go(W, 0, [60_000, 60_000], [600, 600], 0, 0, 1962, 13484, 0),
-                go(W, 2, [59_000, 59_500], [600, 600], 0, 0, 2098, 14419, 0),
-                go(W, 4, [58_100, 59_000], [600, 600], 0, 0, 2202, 15134, 0),
+                go(W, 0, [60_000, 60_000], [600, 600], 0, 0, 1943, 12518, 0),
+                go(W, 2, [59_000, 59_500], [600, 600], 0, 0, 2201, 14181, 0),
+                go(W, 4, [58_100, 59_000], [600, 600], 0, 0, 2418, 15579, 0),
             ],
         ),
         (
@@ -215,11 +220,11 @@ fn games() -> Vec<(&'static str, TimeOptions, Vec<Go>)> {
                     [100, 100],
                     0,
                     0,
-                    285_984,
-                    1_840_364,
+                    281_826,
+                    1_815_804,
                     0,
                 ),
-                go(W, 2, [9500, 9800], [100, 100], 0, 0, 311_541, 2_059_352, 0),
+                go(W, 2, [9500, 9800], [100, 100], 0, 0, 324_522, 2_090_895, 0),
             ],
         ),
         (
@@ -241,8 +246,8 @@ fn games() -> Vec<(&'static str, TimeOptions, Vec<Go>)> {
                 [0, 0],
                 0,
                 300,
-                11_372,
-                62_703,
+                11_284,
+                63_568,
                 30_000,
             )],
         ),
