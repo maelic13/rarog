@@ -1,34 +1,17 @@
-//! Startup advice about which released build this CPU should be running.
+//! Startup advice about which released build this CPU should run.
 //!
-//! Two user-visible problems motivate this, both measured:
+//! It speaks up in two cases: the CPU could run a faster build than this one,
+//! or it runs the `pext` build but executes `pdep`/`pext` in slow microcode
+//! (AMD Excavator, family 15h, and Zen to Zen 2, family 17h), where `avx2` is
+//! faster.
 //!
-//! 1. **Too conservative.** `avx2` measured **+4.59%** over `base`
-//!    and `pext` at **+2.45%** over `avx2` on an idle 5950X. A user who picks
-//!    `base` on a capable CPU gives up real strength for nothing.
-//! 2. **Too ambitious.** AMD Excavator (family 15h) and Zen/Zen+/Zen2 (17h)
-//!    implement `pdep`/`pext` in microcode, an order of magnitude slower than
-//!    the hardware path. On those parts our `pext` build — the one that looks
-//!    like the fast choice — is our *slowest* engine, and nothing said so.
+//! A runtime check for a feature the build itself requires always folds to
+//! `true`, so a build checks only the features above its own level. Whether
+//! PEXT is slow is read from `CPUID`, by vendor and family, which cannot be
+//! folded away. The tiers are `cpu_tier`'s, shared with `xtask`.
 //!
-//! **Why the obvious implementation does not work, and what this does instead.**
-//! `src/main.rs` explains why a startup CPU guard cannot fire in a shipped
-//! binary: `is_x86_feature_detected!` expands to
-//! `cfg!(target_feature = "...") || runtime_detect(...)`, so in a tier that
-//! *statically requires* the feature the macro folds to a compile-time `true`,
-//! the branch becomes dead code and the message string is stripped from the
-//! artifact. A runtime check for a feature the build statically requires is
-//! `true` by construction.
-//!
-//! Every check here is on the working side of that rule. A tier detects only
-//! the features above its own level, which are genuine runtime tests; the
-//! features of its own level fold to `true`, correctly, since a CPU running
-//! the build has them. "Is this PEXT slow?" is a vendor and family question,
-//! and `CPUID` cannot be folded away by `target-feature`, so it works in every
-//! tier, including the one that needs it most. The ladder itself is
-//! `cpu_tier`, shared with `xtask`.
-//!
-//! The advice is advice: it prints and continues. It never refuses to run,
-//! never changes search, and must never move the bench fingerprint.
+//! It prints and continues: it never refuses to run and never changes the
+//! search.
 
 use crate::cpu_tier::{self, Tier};
 
@@ -50,18 +33,11 @@ const fn built_tier() -> Tier {
 }
 
 /// Compile-time guard: `built_tier` must agree with what the compiler enabled.
+/// Testing `target_feature = "avx2"` before `rarog_pext`, for one, would make
+/// every PEXT build report itself as `avx2`.
 ///
-/// This is what catches `built_tier` drifting away from `xtask`'s `rustflags` —
-/// most plausibly by testing `target_feature = "avx2"` before `rarog_pext`,
-/// which would make every PEXT build report itself as `avx2`.
-///
-/// It is a `const` item rather than a `#[test]` so that a mismatch fails the
-/// **build**, in whatever configuration is being built, instead of waiting for
-/// a test run in one configuration. It is deliberately not a `const` block
-/// inside a `match` arm, which is the shape clippy's `assertions_on_constants`
-/// hint suggests: those are evaluated even in arms that are not selected, so the
-/// `Pext` assertion would fail every non-PEXT build. Here only the selected arm
-/// is const-evaluated, which is precisely what makes the guard expressible.
+/// A `const` item, so that a mismatch fails the build, and not a `const` block
+/// in a `match` arm, which is evaluated even in the arms not selected.
 const _: () = {
     let agrees = match built_tier() {
         Tier::Pext => cfg!(all(rarog_pext, target_arch = "x86_64")),

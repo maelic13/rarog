@@ -1,24 +1,11 @@
-//! WAC tactical-suite floor test — guards against gross tactical breakage.
+//! A floor and a ceiling under the WAC suite's solved count.
 //!
-//! Runs the full 300-position suite on a fixed node budget and asserts a
-//! conservative pass-count floor (SaberTooth's pattern: a floor, not
-//! all-pass, so normal search evolution doesn't flap the suite — only a
-//! collapse fails it). The floor sits well under the calibrated solved
-//! count; `wac [depth]` (the engine command) is the fine-grained per-step
-//! diagnostic, this test is only the tripwire.
+//! All 300 positions are searched on a fixed node budget. The band is wide, so
+//! ordinary search changes stay inside it and a tactical bug does not. `wac
+//! [depth]` lists the positions one by one.
 //!
-//! PRODUCTION-FEATURES ONLY. This suite asserts SHIPPED behaviour, so it is
-//! compiled out under `texel` (whose evaluator records a trace and bypasses
-//! the caches), and CI runs the engine suites on default features
-//! (`-p rarog`) for the same reason.
-//!
-//! The lazy gate matters here: when material, piece-square and pawn terms
-//! already decide a position by more than the margin, the positional block is
-//! skipped, so a build without the gate scores lopsided positions differently,
-//! searches a different tree and fails this floor. Verified by experiment:
-//! forcing `lazy = false` in a default-feature build fails it. The caches are
-//! not a factor: both are exact memoisations (`tests/eval_cache.rs` proves a
-//! hit equals a cold recompute).
+//! Not built with `texel`, whose evaluator bypasses the caches and the lazy
+//! exit and so searches another tree.
 #![cfg(not(feature = "texel"))]
 
 use rarog::Searcher;
@@ -30,14 +17,9 @@ use rarog::tools::wac::{move_matches_any, wac_positions};
 /// Nodes a position: a budget, not a depth, so the count reads tactics per
 /// unit of work, which a change of per-ply effort does not move by itself.
 const TEST_NODES: u64 = 50_000;
-/// A band around the calibrated count, not the count itself, so ordinary
-/// search changes do not flap it: about 8% each way. Below it a tactical
-/// regression has likely landed; above it the band is stale, and both bounds
-/// move to the new count, in the commit that moved it. Calibrated on the
-/// compact kernel with quiescence's stalemate rule at 218/300 on Rarog's own
-/// evaluation before E.4.4 and 196/300 on the present one (2026-12-04): the
-/// band holds both, from 8% under the lower to 8% over the higher, while the
-/// engine moves from one to the other.
+/// The solved count and the band around it, about 8% below and 20% above. Below
+/// the band a tactical bug is likely; above it the band is stale. A commit that
+/// moves the count out of the band moves all three.
 const CALIBRATED: usize = 196;
 const FLOOR: usize = 180;
 const CEILING: usize = 235;
@@ -72,7 +54,7 @@ fn aspiration_terminates_on_sudden_mate_scores() {
 }
 
 #[test]
-#[ignore = "long tier: 300-position tactics floor at fixed depth; run by name with --ignored in release (PROCESS, Common commands)"]
+#[ignore = "long tier: 300-position tactics floor at fixed depth; run by name with --ignored in release"]
 fn wac_solved_count_stays_in_its_band() {
     let positions = wac_positions();
     assert_eq!(positions.len(), 300);

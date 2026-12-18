@@ -446,7 +446,7 @@ pub fn syzygy_extend_pv(
         return true;
     }
 
-    // The walk plays on a copy.
+    // Play the line out on a copy of the position.
     let mut pos = root.clone();
 
     // The line keeps its first move, good or bad: it is the one being shown.
@@ -514,7 +514,7 @@ pub fn syzygy_extend_pv(
             pos.undo_move(m);
         }
 
-        // The line is complete.
+        // No legal move is left: the line is complete.
         if legal_moves.is_empty() {
             break;
         }

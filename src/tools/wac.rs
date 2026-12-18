@@ -1,17 +1,10 @@
-//! Win At Chess (WAC) tactical suite — a `bench`-style diagnostic, not a gate.
+//! The Win At Chess tactical suite: 300 positions with known best moves
+//! (`wac.epd`).
 //!
-//! 300 well-known tactical positions (`wac.epd`, standard public EPD with `bm`
-//! best moves in SAN). The `wac [depth]` engine command searches each position
-//! to a fixed depth and reports how many found an accepted best move, plus the
-//! ids of the failures. The solved count is a *tactical-regression telltale*
-//! for search-selectivity work (a sudden drop here localizes a tactical
-//! regression long before an SPRT can) — it is NOT a strength metric and never
-//! gates a change by itself (SPRT remains the only verdict).
-//!
-//! Like `bench`, runs are deterministic: state is reset per position, so the
-//! solved set is reproducible at a given depth and safe to compare across
-//! candidates. A `tests/wac.rs` floor test guards against gross tactical
-//! breakage in CI at a shallow depth.
+//! `wac [depth]` searches each to a fixed depth from a fresh state and reports
+//! how many it solves, and which it fails. A sudden drop points at a tactical
+//! bug; the count says nothing about playing strength. `tests/wac.rs` keeps a
+//! floor under it.
 
 use crate::board::{Board, Move, Piece, Square};
 

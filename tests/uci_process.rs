@@ -6,26 +6,15 @@ use std::time::{Duration, Instant};
 
 use rarog::board::Board;
 
-/// Budget for waiting on engine output, scaled for the build profile.
-///
-/// A debug build searches roughly an order of magnitude slower than release,
-/// and a CI runner is slower again than a dev box — so budgets calibrated
-/// against `cargo test --release` locally are not safe in the CI debug matrix.
-/// `long_endgame_search_does_not_overflow_engine_thread_stack` shows it:
-/// `go movetime 100` with a flat 2 s budget passes in release and fails in a
-/// CI debug run with `seen: []`, no output at all inside the window.
-///
-/// **This never weakens an assertion.** Every call site guarded by this helper
-/// asserts that the engine eventually *does* something — emits `bestmove`,
-/// reports `info depth` — never that it does so quickly. The two places that
-/// genuinely assert timing are deliberately NOT scaled and say so at their call
-/// site: `assert_no_line_containing` (where a longer window is stricter), and
-/// the two ponderhit budgets that must stay below the ~1 s a restarted
-/// `movetime` clock would take, since that is the bug they exist to detect.
 /// The `tbhits` of a search whose KQvK root the tables ranked: each of the 21
 /// root moves counts.
 const KQVK_ROOT_TB_HITS: &str = " tbhits 21 ";
 
+/// How long to wait for engine output, longer for a debug build, which searches
+/// about ten times slower.
+///
+/// For tests that ask whether the engine answers at all. The ones that ask how
+/// fast it answers do not use it and say so.
 fn wait(secs: u64) -> Duration {
     let scale = if cfg!(debug_assertions) { 8 } else { 1 };
     Duration::from_secs(secs * scale)
@@ -729,7 +718,7 @@ fn unknown_command_and_option_print_explicit_diagnostics() {
     assert!(output.status.success(), "status: {:?}", output.status);
     let out = stdout(&output);
     assert!(out.contains("No such option: Not A Real Option"));
-    assert!(out.contains("Unknown command: 'unknownthing'. Type help for more information."));
+    assert!(out.contains("Unknown command 'unknownthing'; type help for an introduction."));
 }
 
 #[test]
@@ -1034,15 +1023,13 @@ fn last_pv_and_bestmove(lines: &[String]) -> (String, String) {
     (pv_move, best)
 }
 
-/// A parallel search picks its move by vote across threads, but only the main
-/// thread prints `info`. When the vote chose a helper's move, `bestmove` named
-/// a move no printed line mentioned. The pool prints the winner's own line.
+/// The threads vote for the move, but only the main thread prints `info`. When
+/// a helper's move wins, the pool prints that helper's line, so that `bestmove`
+/// is always a move some line has shown.
 ///
-/// **A guard, not a proof.** Whether a given search's vote disagrees with the
-/// main thread is a scheduling matter, so this cannot fail deterministically
-/// on a broken build; it runs at the thread count and time control where
-/// disagreement was most frequent. The decision itself is pinned
-/// deterministically by `only_a_helpers_line_is_reported_after_the_vote`.
+/// Whether the vote goes to a helper depends on scheduling, so this can pass by
+/// luck on a broken build. `only_a_helpers_line_is_reported_after_the_vote`
+/// checks the choice itself.
 #[test]
 fn threaded_bestmove_is_the_move_the_last_info_line_reports() {
     let mut session = UciSession::ready();
@@ -1114,21 +1101,14 @@ fn kpk_search_ms(session: &mut UciSession) -> u64 {
         .unwrap_or_else(|| panic!("KPK search should report its time: {lines:?}"))
 }
 
-/// A fresh process's first search that reaches KPK must cost what the same
-/// search costs warm. A bitbase built on first probe would run inside that
-/// search and on its clock (about 20 ms in release, 670 in debug), which loses
-/// games on time late in fast games whenever a harness starts a fresh engine
-/// for every game.
+/// The first search of a fresh process that reaches KPK costs what a warm one
+/// does. A bitbase built on first use would run on that search's clock, about
+/// 20 ms in release, and lose fast games on time.
 ///
-/// A genuine timing assertion, deliberately NOT scaled by `wait`: the margin
-/// sits far above a depth-4 KPK search's noise in either profile and below
-/// the cost of building the table in either profile.
-///
-/// A table built inside the search costs every fresh process's first search;
-/// a delay from the scheduler costs one search, and on a loaded host one
-/// such delay put a single cold search past the margin as often as it put a
-/// warm one past another warm one. So the fastest cold search of several
-/// fresh processes is compared with the fastest warm search.
+/// The time limit is not scaled by `wait`: it lies above the search's own noise
+/// and below the cost of building the table, in both profiles. A loaded machine
+/// can delay any one search, so the fastest of several fresh processes is
+/// compared with the fastest warm search.
 #[test]
 fn first_kpk_search_in_a_fresh_process_costs_what_a_warm_one_does() {
     const PROCESSES: usize = 3;
@@ -1224,7 +1204,7 @@ fn empty_syzygy_path_is_not_cached_and_reloads_when_files_appear() {
     assert!(
         second
             .iter()
-            .any(|line| line.contains("Found 1 WDL and 1 DTZ tablebase files (up to 3-man).")),
+            .any(|line| line.contains("Syzygy tables loaded: 1 WDL and 1 DTZ files, up to 3 men.")),
         "retry after copying tables must load them: {second:?}"
     );
 
@@ -1242,7 +1222,7 @@ fn empty_syzygy_path_is_not_cached_and_reloads_when_files_appear() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// PROTO-24: Windows must open `SyzygyPath` directories containing non-ASCII
+/// Windows must open `SyzygyPath` directories containing non-ASCII
 /// characters that cannot round-trip through the process ANSI code page.
 #[test]
 fn non_ascii_syzygy_path_loads_tablebases() {
@@ -1265,7 +1245,7 @@ fn non_ascii_syzygy_path_loads_tablebases() {
     assert!(
         loaded
             .iter()
-            .any(|line| line.contains("Found 1 WDL and 1 DTZ tablebase files (up to 3-man).")),
+            .any(|line| line.contains("Syzygy tables loaded: 1 WDL and 1 DTZ files, up to 3 men.")),
         "non-ASCII SyzygyPath must load fixture tables: {loaded:?}"
     );
 

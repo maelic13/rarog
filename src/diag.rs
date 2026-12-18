@@ -1,13 +1,9 @@
-//! Search diagnostics — compile-time gated counters.
+//! Search diagnostics: counters compiled in only with `--features diag`.
 //!
-//! Enabled only with `--features diag`. The default build contains **no**
-//! counter code at all (`diag_count!` expands to nothing), so `bench` stays a
-//! stable fingerprint — the gate for this feature is *bench identical with diag
-//! off*. When enabled, counters are process-global atomics (the search may run
-//! several worker threads), reset at each search, and dumped as `info string
-//! diag <name> <value>` lines when the search completes: the endgame families
-//! the evaluation meets and the board's work. Every counter is exact and
-//! observational only: none may steer the search.
+//! Without the feature `diag_count!` expands to nothing. With it the counters
+//! are process-wide atomics, reset at each search and printed as `info string
+//! diag <name> <value>` lines when it ends: the endgame families the evaluation
+//! meets and the board's work. They only observe; none may steer the search.
 
 #[cfg(feature = "diag")]
 // Counter statics are deliberately lower_snake_case: the name is emitted
@@ -37,11 +33,9 @@ pub mod counters {
     }
 
     declare!(
-        // Endgame-family occurrence in the SEARCH TREE, which differs from
-        // occurrence on the board in real games: a bare-king minor mate drive
-        // can leave `bench 13` byte-identical (no bench tree reaches one at
-        // depth 13) while a rook-ending scale moves it by 14%. Counted on every
-        // evaluation call, a unit apart from the node count (moves made).
+        // How often each endgame family is evaluated inside the search, which
+        // is not how often it is reached in games. Counted per evaluation, not
+        // per node.
         eg_krpkr,
         eg_krpkb,
         eg_kpsk,

@@ -26,15 +26,9 @@ use std::time::{Duration, Instant};
 use rarog::board::{Board, EXCHANGE_VALUES, MoveList};
 
 const WARMUP: Duration = Duration::from_millis(150);
-// N shorter samples instead of one 750 ms shot. A single sample on a
-// desktop is hostage to whatever the OS scheduler did during those 750 ms —
-// we have measured several-percent swings on IDENTICAL binaries — so one
-// number cannot distinguish a real 2% change from noise. The median resists
-// scheduler outliers; the MAD is printed beside it so the output itself says
-// whether a difference between two runs is resolvable or inside the noise.
-//
-// Eleven samples, not nine: `cross-engine-board-v1` fixes the estimator so
-// that runs from different engines are comparable at the same resolution.
+// Several short samples instead of one long one, since the scheduler can move a
+// single sample by several percent. The median resists outliers, and the MAD
+// printed beside it says how small a difference two runs can show.
 const SAMPLES: usize = 11;
 const SAMPLE_TIME: Duration = Duration::from_millis(150);
 

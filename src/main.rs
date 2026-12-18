@@ -15,14 +15,10 @@ use rarog::uci::{CommandOutcome, UciProtocol};
 #[global_allocator]
 static ALLOCATOR: rarog::large_pages::PageAllocator = rarog::large_pages::PageAllocator;
 
-// No startup CPU guard. A runtime check for a feature the build STATICALLY
-// requires is `true` by construction: `std::is_x86_feature_detected!` expands
-// to `cfg!(target_feature = "…") || runtime_detect(…)`, so in the PEXT tier
-// (`-C target-feature=+bmi2`) it folds to `true` and the message is stripped.
-// A guard that fires needs raw `CPUID` from a translation unit compiled at the
-// baseline, which is a new FFI site against the frozen unsafe floor. Instead
-// `README` states each asset's CPU requirement and `cargo xtask verify-isa`
-// proves each asset matches it.
+// No startup check that the CPU can run this build: in a build that requires a
+// feature, `is_x86_feature_detected!` folds to `true` and the check disappears.
+// `README` states what each build needs, and `cargo xtask verify-isa` proves
+// that the build needs no more.
 fn main() {
     // FIRST, before any thread exists. A panic on the engine thread
     // is otherwise reported only on stderr, which the tournament harness
@@ -91,17 +87,12 @@ fn main() {
     }
 }
 
-/// Ask Windows for 1 ms scheduling granularity.
+/// Ask Windows for 1 ms timer ticks instead of 15.6 ms, so that the short
+/// sleeps of the ponder and infinite loops end on time and `ponderhit` and
+/// `stop` are answered promptly.
 ///
-/// This does not prevent time forfeits (the measured ~35 ms stalls are
-/// scheduler starvation under multi-thread contention, which the SMP time
-/// reserve in `search/time.rs` covers). What it does buy: the 1 ms
-/// `thread::sleep` in the ponder/infinite wait loop actually sleeps ~1 ms
-/// instead of a 15.6 ms tick, so `ponderhit`/`stop` are picked up promptly,
-/// and short timed waits across the engine stop being tick-quantised.
-///
-/// `timeBeginPeriod(1)` lasts for the lifetime of the process and Windows
-/// reverts it at exit, so no paired `timeEndPeriod` is needed.
+/// It lasts for the life of the process and Windows reverts it at exit, so no
+/// `timeEndPeriod` is needed.
 #[cfg(windows)]
 fn request_fine_grained_scheduling() {
     rarog::win32::timeBeginPeriod(1);

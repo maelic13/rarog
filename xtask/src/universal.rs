@@ -1,4 +1,4 @@
-//! The universal x86-64 binary (`analysis/universal_binary_2026-09.md`).
+//! The universal x86-64 binary.
 //!
 //! One executable holds four complete engines, one per tier, behind a
 //! dispatcher compiled for the baseline (`universal/dispatch.rs`):
@@ -48,8 +48,7 @@ const HOT_FUNCTIONS: [&str; 9] = [
 ];
 
 /// Code sections a tier object may leave below the line: the odd cold
-/// helper LLVM places in the object's plain `.text` (one, 132 bytes, the
-/// drop of a panic payload, on 2026-11-04).
+/// helper LLVM places in the object's plain `.text`.
 const UNALIGNED_ALLOWANCE: usize = 2;
 
 /// Build the four tiers, rename them and link them behind the dispatcher;
@@ -283,7 +282,7 @@ impl SharedInputs {
         // A static ELF link (`-static-pie`) carries the C runtime itself:
         // rustc links the same libraries for the dispatcher's std, inside
         // its own `-Bstatic` group. Passed again after that group they made
-        // a binary that crashed before `main` (2026-11-04), so they are left
+        // a binary that crashed before `main`, so they are left
         // to rustc. MSVC's `.lib` inputs and a dynamic link's `-l` are
         // order-insensitive and are passed.
         let static_elf = line

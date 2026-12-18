@@ -76,22 +76,14 @@ redundant_clone = "deny"
 uninlined_format_args = "deny"
 semicolon_if_nothing_returned = "deny"
 
-# ACCEPTED, permanently (maintainer decision): search kernels legitimately
-# take many parameters. The cohesive groups were already extracted -- `TtStore`
-# carries the nine TT-store fields, which was a real fix (six were i32/usize,
-# so a swapped pair compiled silently). What remains is search CONTROL FLOW:
-# negamax's (depth, alpha, beta, ply, is_pv, allow_null, excluded, cut_node)
-# are independent knobs, several mutated in place, not a noun. Bundling them
-# means either `&mut Ctx` aliasing in the hottest recursion in the engine or a
-# per-call copy -- real risk for a style lint whose default threshold of 7 is
-# calibrated for application code, not search kernels. Top Rust engines carry
-# the same suppression. Revisit only if a genuinely cohesive group appears.
+# The search's functions take many independent values (window, depth, ply,
+# node type), several changed in place. Bundling them would mean aliasing or a
+# copy on every call of the hottest recursion.
 too_many_arguments = "allow"
 
-# Adopted from the 2026-11-01 review (RUST-9, RUST-10): mechanical, the same
-# code. `suboptimal_flops` stays off: `mul_add` changes the clock's f64
-# results. `allow_attributes` keeps suppressions as `#[expect]`, which warns
-# when a suppression is no longer needed.
+# `suboptimal_flops` stays off: `mul_add` changes the clock's f64 results.
+# `allow_attributes` keeps suppressions as `#[expect]`, which warns when a
+# suppression is no longer needed.
 cast_lossless = "warn"
 borrow_as_ptr = "warn"
 checked_conversions = "warn"
@@ -105,7 +97,7 @@ allow_attributes_without_reason = "warn"
 # debug-asserted, tested, 64-bit-guarded), or sits under a scoped fn-level
 # `#[allow]` with its reason written down (const-evaluated init tables, the
 # TT entry's bit-exact pack/unpack where truncation IS the design, the LMR
-# table's intentional float floor, `key16_of`). DENY keeps it that way.
+# table's intentional float floor). DENY keeps it that way.
 cast_possible_truncation = "deny"
 cast_sign_loss = "deny"
 cast_possible_wrap = "deny"

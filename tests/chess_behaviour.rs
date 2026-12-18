@@ -1,8 +1,8 @@
 //! Chess behaviour of the search, read from what it plays and reports.
 //!
 //! Every position's premise is checked here or was measured: the mate
-//! distances are a strong engine's at depth 26, and a stalemating or mating
-//! move is confirmed on the board before a test relies on it. The tests
+//! distances come from a depth 26 search, and a stalemating or mating move is
+//! confirmed on the board before a test relies on it. The tests
 //! assert properties of play (exact mate distances, no stalemate when
 //! winning, no missed or allowed mate in one, conversion of won endings),
 //! not move lists or scores a fit can move.

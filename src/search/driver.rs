@@ -247,7 +247,7 @@ impl Searcher {
                 } else {
                     let (wdl, dtz) = crate::syzygy::tablebase_file_counts(&options.syzygy.path);
                     self.notice(format_args!(
-                        "Found {wdl} WDL and {dtz} DTZ tablebase files (up to {largest}-man)."
+                        "Syzygy tables loaded: {wdl} WDL and {dtz} DTZ files, up to {largest} men."
                     ));
                 }
             }

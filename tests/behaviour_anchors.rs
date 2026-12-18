@@ -433,7 +433,7 @@ const BI: &str = "1B3B2/8/8/2k2K2/8/8/8/8 b - - 0 77";
 
 /// `bare_king_material_is_monotone` 1: from KBP-K, Q > R > N and R > B.
 #[test]
-#[ignore = "D.6.25: two same-coloured bishops outscore a queen against a bare king"]
+#[ignore = "two same-coloured bishops outscore a queen against a bare king"]
 fn bare_king_promotion_order() {
     let _g = serial();
     let (q, r, n, bi) = (eval_white(Q), eval_white(R), eval_white(N), eval_white(BI));
@@ -445,7 +445,7 @@ fn bare_king_promotion_order() {
 /// never promote to a minor at any depth 1-12, in its move or in its line;
 /// it may move the bishop first and promote after.
 #[test]
-#[ignore = "E.8: the evaluation's KBN-K corner table outscores its bare-king rule for K+B+Q (9725 against 8999 after f8=N and f8=Q), so depths 1-3 promote to a knight"]
+#[ignore = "the evaluation's KBN-K corner table outscores its bare-king rule for K+B+Q (9725 against 8999 after f8=N and f8=Q), so depths 1-3 promote to a knight"]
 fn bare_king_promotion_choice_in_search() {
     let _g = serial();
     eprintln!(
@@ -469,7 +469,7 @@ fn bare_king_promotion_choice_in_search() {
 
 /// `bare_king_material_is_monotone` 2: shedding a pawn never raises the score.
 #[test]
-#[ignore = "E.8: the evaluation's KBN-K corner table outscores its bare-king rule for K+B+N+P (KBN 9725 against KBNP 7968)"]
+#[ignore = "the evaluation's KBN-K corner table outscores its bare-king rule for K+B+N+P (KBN 9725 against KBNP 7968)"]
 fn bare_king_shedding_a_pawn_never_raises_the_score() {
     let _g = serial();
     let with_n = eval_white("1B6/5P2/8/2k2K2/8/8/N7/8 w - - 0 77");
@@ -632,7 +632,7 @@ fn kq_against_two_minors_is_the_queens_win_at_depth_1() {
 /// between a scaled and an unscaled score); a Syzygy draw must not be claimed
 /// as one (|eval| < 150), and a scale-0 class must read within 25 cp.
 #[test]
-#[ignore = "D.6.26: KR-KB, KRB-KR and KRN-KR draws read as wins; needs RAROG_SYZYGY_PATH with 4- and 5-man tables"]
+#[ignore = "KR-KB, KRB-KR and KRN-KR draws read as wins; needs RAROG_SYZYGY_PATH with 4- and 5-man tables"]
 fn pawnless_scale_truth_table() {
     let _g = serial();
     let path = std::env::var("RAROG_SYZYGY_PATH").expect("RAROG_SYZYGY_PATH");

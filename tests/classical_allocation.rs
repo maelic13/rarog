@@ -1,6 +1,5 @@
-//! The classical evaluation allocates nothing once its evaluator is made
-//! (`docs/rules/engine.md`, *Per-node code*): its pawn and material tables
-//! are made with it.
+//! The classical evaluation allocates nothing once its evaluator is made: its
+//! pawn and material tables are made with it.
 //!
 //! This file holds a single test on purpose: the counter is process-wide.
 

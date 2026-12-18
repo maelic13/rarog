@@ -99,8 +99,8 @@ impl Search<'_> {
                 let rm = &mut self.w.root_moves[i];
                 if syzygy_extend_pv(&output.tb, move_overhead, limits, pos, rm, &mut v, multi_pv) {
                     sink.line(
-                        "info string Syzygy based PV extension requires more time, increase \
-                         Move Overhead as needed.",
+                        "info string Not enough time to show the full tablebase line; a higher \
+                         Move Overhead allows more.",
                     );
                 }
             }

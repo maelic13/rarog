@@ -1,39 +1,21 @@
-//! Route a panic onto the channel a tournament harness actually keeps.
+//! Reports a panic on stdout, as an `info string`.
 //!
-//! A tournament harness keeps the UCI transcript, the clocks and the position
-//! of a crashed game, but not its exit status or stderr, so a crash leaves no
-//! cause behind. Release builds set
-//! `panic = "abort"`, and the default hook writes the panic to **stderr** —
-//! which the harness drains on a background task that loses the race against a
-//! fast abort. The UCI transcript, in contrast, is recorded synchronously by
-//! the reader that then observes EOF, so anything Rarog puts on **stdout**
-//! before dying is retained by construction.
+//! Release builds abort on a panic, and a tournament harness often loses what
+//! was on stderr, but it keeps every line of the UCI output. After the report
+//! the previous hook runs, so stderr and `RUST_BACKTRACE` work as usual.
 //!
-//! So the hook mirrors the panic to stdout as an `info string`, then chains to
-//! the default hook so stderr and `RUST_BACKTRACE` keep working unchanged. A
-//! GUI must ignore `info string` lines it does not understand, so this is
-//! protocol-legal in the middle of a search.
+//! Only panics are seen. An access violation, an illegal instruction or a kill
+//! from outside never reaches the hook, so a crash without a report is one of
+//! those.
 //!
-//! **Scope, stated honestly.** This makes a *panic* diagnosable. It cannot see
-//! a death that never reaches the Rust runtime — an access violation, a
-//! `STATUS_ILLEGAL_INSTRUCTION`, or a kill from outside. Distinguishing those
-//! needs a structured-exception handler, which is a new FFI site against the
-//! frozen unsafe floor and therefore a deliberate decision. What this
-//! buys is the ability to tell the two classes apart the next time: a report on
-//! stdout means Rust panicked and names the line, and no report narrows the
-//! next search to the ways a process dies without the runtime noticing.
+//! Two rules for the writer:
 //!
-//! Two constraints shape the writer:
-//!
-//! * **No `println!`, no `info_string!`.** Both panic if the write fails, and a
-//!   panic inside the panic hook aborts immediately with nothing printed —
-//!   turning the instrument into the thing that hides the evidence. Every write
-//!   here is a discarded `Result`.
-//! * **One line, and a leading newline.** A panic can land halfway through an
-//!   `info depth …` line, and the stdout lock is reentrant, so the report can
-//!   interleave. The leading newline terminates whatever was in flight; the
-//!   message has its own newlines folded so the report cannot be split into
-//!   fragments a parser would read as separate UCI commands.
+//! - No `println!` and no `info_string!`: both panic when the write fails, and
+//!   a panic inside the hook aborts with nothing printed. Every write here
+//!   discards its `Result`.
+//! - One line after a leading newline: the panic can land in the middle of an
+//!   `info` line. Newlines inside the message are folded, so that no part of it
+//!   reads as a command.
 
 use std::io::{self, Write};
 use std::panic::{self, PanicHookInfo};
@@ -96,12 +78,9 @@ fn stdout_sink(line: &str) {
     let _ = out.flush();
 }
 
-/// Install the reporter, mirroring every panic to `sink` before the hook that
-/// was installed before it runs.
-///
-/// Public so the wire itself can be proved live in a test, per the standing
-/// rule that a harness wire is not trusted until it has been shown to fire;
-/// the binary calls [`install_stdout_reporter`].
+/// Install the reporter: every panic goes to `sink`, then to the hook that was
+/// installed before. The tests pass a sink of their own; the binary calls
+/// [`install_stdout_reporter`].
 fn install_with(sink: ReportSink) {
     let previous = panic::take_hook();
     panic::set_hook(Box::new(move |info| {

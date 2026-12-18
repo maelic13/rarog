@@ -593,7 +593,7 @@ impl<'a> Search<'a> {
             }) && (cut_node == (tt_data.value >= beta) || depth > P.tt_cutoff_any_node_depth())
             {
                 if !tt_data.mv.is_null() && tt_data.value >= beta {
-                    // The stored move cuts again.
+                    // Reward the stored quiet move for cutting again.
                     if !tt_capture {
                         self.update_quiet_histories(
                             pos,
@@ -603,7 +603,8 @@ impl<'a> Search<'a> {
                         );
                     }
 
-                    // It also refutes a quiet move the parent tried early.
+                    // Mark down the parent's quiet move that it refutes, if
+                    // tried early.
                     if let Some(prev_sq) = prev_sq
                         && self.st[ss - 1].move_count < P.tt_cutoff_prev_move_count()
                         && !prior_capture
@@ -1130,13 +1131,14 @@ impl<'a> Search<'a> {
                                 + i32::from(cut_node) * P.lmr_tt_pv_deep_tt_cut());
                 }
 
-                // A constant the fit balances the other terms with.
+                // A constant offset for all the terms.
                 r += P.lmr_offset();
 
                 r -= move_count * P.lmr_move_count();
                 r -= correction_value.abs() / P.lmr_corr_div();
 
-                // A cut node should be over after its first moves.
+                // A cut node should cut on its first moves, so later ones are
+                // reduced more.
                 if cut_node {
                     r += P.lmr_cut_node()
                         + P.lmr_cut_node_no_tt_move() * i32::from(tt_data.mv.is_null());
@@ -1148,13 +1150,15 @@ impl<'a> Search<'a> {
                     r += P.lmr_tt_capture();
                 }
 
-                // The moves tried before this one were mostly refuted.
+                // The moves before this one were mostly refuted, so this one
+                // probably is too.
                 if self.st[ss + 1].cutoff_cnt > 1 {
                     r += P.lmr_cutoff_cnt()
                         + P.lmr_cutoff_cnt_many() * i32::from(self.st[ss + 1].cutoff_cnt > 2)
                         + P.lmr_cutoff_cnt_all_node() * i32::from(all_node);
                 }
-                // The stored move is the likeliest to be best.
+                // The stored move is the most likely best, so it is reduced
+                // less.
                 else if m == tt_data.mv {
                     r -= P.lmr_tt_move();
                 }
@@ -1181,13 +1185,15 @@ impl<'a> Search<'a> {
                         * (alpha - eval).clamp(P.lmr_alpha_eval_min(), P.lmr_alpha_eval_max());
                 }
 
-                // An all-node expects every move to fail low.
+                // At an all-node every move should fail low, so all reductions
+                // grow.
                 if all_node {
                     r += r * P.lmr_all_node_mul()
                         / (P.lmr_all_node_depth_mul() * depth + P.lmr_all_node_base());
                 }
 
-                // Looking for a mate, checks come first.
+                // When looking for a mate, checks are reduced less and other
+                // moves more.
                 if self.w.seek_mate && r > 0 {
                     r += (if gives_check { -r } else { r }) / 4;
                 }
@@ -1420,7 +1426,7 @@ impl<'a> Search<'a> {
                     .update(scaled_bonus * P.fl_pawn() / 8192);
             }
         }
-        // The same for a capture.
+        // The same for a capture that led here.
         else if prev_sq.is_some() {
             debug_assert!(prior_capture);
             let (a, b, c, d) = self.st[ss - 1].capture_entry;

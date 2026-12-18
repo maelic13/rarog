@@ -1,15 +1,9 @@
-//! Test-data integrity canary: an illegal position (side-not-to-move in
-//! check, say) can "pass by coincidence" and make its eval or playout
-//! meaningless.
+//! Every position packaged with the engine is legal: the `bench` suite, the WAC
+//! suite and the endgame EPD.
 //!
-//! `Board::from_fen` already rejects illegal positions (side-not-to-move in
-//! check, adjacent kings, bad pawn counts), and every position set is loaded
-//! through it. This test makes that invariant **explicit and consolidated**: a
-//! single gate that sweeps every packaged FEN — the `bench` fingerprint suite,
-//! the WAC tactical suite, and the endgame regression EPD — so a future data
-//! edit that slips in an illegal position fails here with a clear message,
-//! naming the source and the FEN, instead of surfacing as a confusing
-//! incidental panic in whichever test happens to touch it first.
+//! `Board::from_fen` rejects an illegal position, so a bad edit of the data
+//! fails here, naming its source and FEN, and not in whichever test loads it
+//! first.
 
 use rarog::board::Board;
 use rarog::tools::bench::BENCH_FENS;

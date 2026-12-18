@@ -113,7 +113,7 @@ impl Search<'_> {
                 let previous_pv = &self.w.root_moves[pv_idx].previous_pv;
                 self.w.last_iteration_idx_pv.assign(previous_pv);
 
-                // Each line has its own `seldepth`.
+                // `seldepth` is counted for each line.
                 self.w.sel_depth = 0;
 
                 // A window around the move's average score, wider when its
@@ -190,7 +190,7 @@ impl Search<'_> {
                     }
                 }
 
-                // The lines so far, in order.
+                // Report every line finished so far.
                 if main
                     && !self.signals.stop.load(Ordering::Relaxed)
                     && (pv_idx + 1 == multi_pv || self.w.nodes() > NODES_LIMIT_OUTPUT)
@@ -251,7 +251,7 @@ impl Search<'_> {
                 }
             }
 
-            // `go mate` has its answer.
+            // `go mate`: a mate short enough has been found.
             let score0 = self.w.root_moves[0].score;
             if self.w.limits.mate != 0
                 && !self.signals.stop.load(Ordering::Relaxed)
@@ -324,7 +324,7 @@ impl Search<'_> {
             }
         }
 
-        // The lines not reached prove no loss either.
+        // Lines the stop left unsearched have proved no loss either.
         for rm in &mut self.w.root_moves[pv_idx + 1..multi_pv] {
             if rm.is_exact_loss() {
                 rm.inexact_lower = true;

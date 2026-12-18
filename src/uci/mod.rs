@@ -94,13 +94,8 @@ impl UciProtocol {
 
     /// Run one command line and shut down, as `rarog bench 13` does.
     ///
-    /// The shutdown deliberately mirrors **stdin EOF** and not the
-    /// interactive `quit`, and the difference is not cosmetic: `quit` calls
-    /// `control.request_quit()` and `push_priority`, which jumps the queue and
-    /// cuts short work already dispatched to the engine thread, while EOF
-    /// pushes an ordinary FIFO `quit` that a running `bench` completes ahead
-    /// of. That asymmetry is exactly why feeding `bench 13\nquit` on stdin
-    /// benches nothing while `bench 13` alone works.
+    /// It ends as the end of stdin does, not as `quit` does: `quit` jumps the
+    /// queue and cuts running work short, so `bench` would report nothing.
     pub fn run_once(&mut self, command_line: &str) -> CommandOutcome {
         let outcome = self.handle_command(command_line);
         if outcome != CommandOutcome::Quit {
@@ -337,7 +332,7 @@ impl UciProtocol {
         if command_line.is_empty() || command_line.starts_with('#') {
             return;
         }
-        crate::uci_println!("Unknown command: '{command_line}'. Type help for more information.");
+        crate::uci_println!("Unknown command '{command_line}'; type help for an introduction.");
         flush_stdout();
     }
 }

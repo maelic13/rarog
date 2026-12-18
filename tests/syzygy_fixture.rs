@@ -316,7 +316,7 @@ fn multi_threaded_multipv_reports_distinct_legal_lines() {
     assert!(firsts.contains(&bestmove.to_string()));
 }
 
-/// PROTO-9: the fixture loads up to 4-man tables (`KRvKR`), yet lowering
+/// The fixture loads up to 4-man tables (`KRvKR`), yet lowering
 /// `SyzygyProbeLimit` to 3 keeps root ranking and in-search probing off 4-man
 /// positions, while still extending once the line enters 3-man `KRvK`; limit 0
 /// disables probing and extension completely.
@@ -375,7 +375,7 @@ fn syzygy_probe_limit_caps_root_and_extension_below_loaded_tables() {
     );
 }
 
-/// PROTO-14: `SyzygyProbeDepth` gates only probes at the largest usable size
+/// `SyzygyProbeDepth` gates only probes at the largest usable size
 /// (`pieces == largest`) and is zeroed when `SyzygyProbeLimit` exceeds the
 /// loaded tables (`4` here).
 fn syzygy_probe_depth_gates_only_the_largest_usable_size() {
@@ -420,7 +420,7 @@ fn syzygy_probe_depth_gates_only_the_largest_usable_size() {
     );
 }
 
-/// PROTO-15: a threaded no-clock search on a 4-man root that captures into
+/// A threaded no-clock search on a 4-man root that captures into
 /// the 3-man KQvK fixture extends the PV on the main thread at every iteration
 /// while helper threads probe WDL concurrently. Restricting the probe limit to
 /// 3 keeps the root outside the tables so helpers keep probing alongside the

@@ -211,10 +211,8 @@ impl fmt::Display for UciMove {
     }
 }
 
-// KEEP-UNSAFE (measured): a plain `[Move; 256]` with `Move::NULL` init
-// (and the analogous scored lists) was tried on 2026-07-19 and cost −10% NPS
-// on both the pext and magic builds: the per-node initialization of list
-// memory is exactly what the `MaybeUninit` pattern avoids. The unsafe is
+// KEEP-UNSAFE: initialising the list at every node (`[Move; 256]` filled with
+// `Move::NULL`) measured −10% NPS. The unsafe is
 // confined to `as_slice`, whose invariant is local to this file: only the
 // `..len` prefix is exposed and every element below `len` was written by
 // `push`, `retain` or a [`MoveWriter`].

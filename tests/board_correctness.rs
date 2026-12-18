@@ -872,8 +872,8 @@ fn a_third_occurrence_is_a_draw() {
 
 #[test]
 fn fifty_moves_are_a_draw() {
-    // Start from a position where we can make 100 quiet (non-pawn, non-capture) moves.
-    // Rook and king shuttle without pawn moves or captures until the clock reaches 100.
+    // Rook and king shuttle without a pawn move or capture until the clock
+    // reaches 100.
     let mut board = Board::from_fen("4k3/8/8/8/8/8/8/R3K3 w Q - 0 1").unwrap();
     // 25 four-ply cycles = 100 half-moves.
     for _ in 0..25 {

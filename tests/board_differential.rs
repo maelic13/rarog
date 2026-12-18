@@ -1,20 +1,11 @@
-//! Seeded random-walk differential test.
+//! Random legal walks that rebuild every derived field of the board from the
+//! mailbox after each make and unmake. Seeded, so that a failure repeats.
 //!
-//! `Board` keeps five redundant representations of one position: the 12 piece
-//! bitboards, the two occupancies, `all_occ`, the mailbox, and five Zobrist
-//! keys. A `to_fen()`, `hash`, `is_in_check()` and `checkers` comparison
-//! covers only some of them, and `to_fen()` reads the MAILBOX, so the FEN
-//! comparison validates the mailbox and nothing else.
-//!
-//! The rest is the dangerous half. `pawn_key`, `minor_key` and the two
-//! `non_pawn_key`s are CACHE KEYS — they index the pawn cache, correction
-//! history and pawn history. A drifted key does not crash; it silently
-//! returns another position's cached evaluation, which surfaces much later as
-//! an unexplained Elo loss.
-//!
-//! This walks random legal moves from several structurally different roots,
-//! rebuilding every derived field from the mailbox after each make and each
-//! unmake. Seeded, so a failure reproduces exactly.
+//! The board stores one position in several forms: piece, colour and occupancy
+//! bitboards, the mailbox and the keys. A FEN comparison reads the mailbox
+//! alone. The pawn, minor and non-pawn keys matter most: they index the caches
+//! and histories, and a wrong one does not crash but returns another position's
+//! data.
 
 use rarog::board::{Board, Move};
 
