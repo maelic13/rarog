@@ -3719,11 +3719,14 @@ and are worked after E.18.4 and before E.17.3; no number changed.
          field is RAR-M95's, the six strongest of RAR-M89's wider
          one, with Basilisk's strongest build, and with
          any hand-crafted engine or configuration not yet rated there
-         that could stand above Stockfish 11. Two are named: a build
+         that could stand above Stockfish 11. One is named: a build
          of the `SF_classical` tag (`9587eeeb`), the era CCRL rates
-         first among hand-crafted engines (added 2026-12-04), and
-         Stockfish 15.1 with `Use NNUE` off, in the library and
-         unrated (2026-11-13). The field is fixed in the
+         first among hand-crafted engines (added 2026-12-04).
+         Stockfish 15.1 with `Use NNUE` off, named 2026-11-13, left
+         the list 2026-12-18 (maintainer decision): the library rates
+         it about 60 below Stockfish 16 with `Use NNUE` off (3,543
+         against 3,605, from different fields, no direct games), so
+         item 1's opponent stands for it. The field is fixed in the
          registration, a candidate screened into it before any gate
          game. Four more are named 2026-12-16 (maintainer decision): TCEC
          Season 30's leading hand-crafted engines at newer versions,
@@ -3826,7 +3829,8 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       read on this kernel and the rebuild answers; the maturity
       checklist, on an evaluation E.4.4 replaces, whose successor is
       E.9.2's trace; Stockfish 15.1 with `Use NNUE` off in a wider
-      round robin, which is E.11's field question.
+      round robin, since it is rated below Stockfish 16's (E.11.2,
+      item 3).
       The loss table by cell (TT-1, D.4.5's tool) is read in H.3, on
       the network head's games (moved 2026-11-05: a classical head's
       games describe an engine H.3 will not tune).
