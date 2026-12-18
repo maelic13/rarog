@@ -19,8 +19,10 @@ run-name: ${{ github.ref_type == 'tag' && github.ref_name || format('release can
 # every cell has passed, so a failed run is repaired by deleting the tag,
 # fixing master and tagging again.
 #
-# A pull request to master runs the same build, bench and fingerprint
-# checks as a candidate, so a green PR means a green release build; a manual
+# A pull request to master that changes what the binaries are built from runs
+# the same build, bench and fingerprint checks as a candidate, so a green PR
+# means a green release build. It is also the pull request's one check that all
+# five platforms search the same tree, so `ci.yml` benches nothing. A manual
 # dispatch does the same on a chosen ref (the rehearsal). Either keeps the
 # bundle as a workflow artifact and creates no tag and no release.
 #
@@ -33,6 +35,17 @@ on:
       - 'v[0-9]+.[0-9]+.[0-9]+'
   pull_request:
     branches: [master]
+    paths:
+      - 'src/**'
+      - 'universal/**'
+      - 'vendor/**'
+      - 'xtask/**'
+      - '.cargo/**'
+      - 'build.rs'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
 
 # A newer commit on the same pull request supersedes its candidate build;

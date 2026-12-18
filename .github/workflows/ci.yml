@@ -1,19 +1,16 @@
-# Development CI.
+# Checks for a pull request into master, and for any branch by hand.
 #
-# TRIGGERS: a pull request into master (the gate — GitHub builds the merge
-# commit, so this run is exactly what master would become; master enforces
-# linear history, so the merged tree is the tested one) and manual dispatch
-# on any branch. Not on push to master: redundant by construction. Deliberately
-# NOT on every push to development: the local loop verifies fmt, clippy, the
-# suites and the bench on Windows x86-64 at each commit.
+# Each job answers one question that no other job answers, and the whole run
+# is meant to stay under 8 minutes: a job that passes its limit fails.
 #
-# Every trigger runs the IDENTICAL job set. That is the point: a PR run is
-# only useful as a pre-merge check if it is a faithful preview of the master
-# gate. A subset would hand out false confidence.
+#   Lint              is the code clean in every feature set?
+#   Tests             does the engine behave, on each system it is released for?
+#   Feature builds    do the tests of the tuning builds pass?
+#   Documents, tools  do the documents and the Python tools hold together?
 #
-# The toolchain is NOT specified here — rustup reads rust-toolchain.toml and
-# installs the pinned compiler. CI therefore builds with the exact same
-# rustc the developer does, which is the whole point of the pin.
+# The released binaries are built, checked and benched on all five platforms
+# by `release.yml`, on the same pull request. The compiler comes from
+# `rust-toolchain.toml`.
 name: CI
 
 on:
@@ -27,63 +24,69 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
 
-# A newer run supersedes an in-flight one on the same ref.
+# A newer push replaces a run still in progress.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  lint:
-    name: fmt + clippy
+  changes:
+    name: What changed
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      engine: ${{ steps.diff.outputs.engine }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      # A pull request is checked out as its merge into master, whose first
+      # parent is master. Documents and scripts alone need no engine build.
+      - id: diff
+        shell: bash
+        run: |
+          engine=true
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            files="$(git diff --name-only HEAD^1 HEAD)"
+            echo "$files"
+            grep -qvE '^(docs|analysis)/|^[^/]+\.md$|^tools/.*\.(py|ps1|md)$' <<<"$files" || engine=false
+          fi
+          echo "engine=$engine" | tee -a "$GITHUB_OUTPUT"
+
+  lint:
+    name: Lint
+    needs: changes
+    if: needs.changes.outputs.engine == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Show pinned toolchain
-        run: |
-          rustup show active-toolchain
-          rustc -vV
-
       - uses: Swatinem/rust-cache@v2
 
-      - name: cargo fmt --check
+      - name: Format
         run: cargo fmt --all -- --check
 
-      # The lint wall (deny on unsafe_op_in_unsafe_fn, the three cast
-      # lints, and eight more) only binds where it is actually run. This is what
-      # makes it structural rather than a local habit.
-      # Run per feature set on purpose: `cfg(feature = ...)` code is linted
-      # only in a configuration that enables it, and not-enabled paths only in
-      # one that does not.
-      - name: cargo clippy (default features)
-        run: cargo clippy --all-targets -- -D warnings
+      # Every combination of the features that are used together: code can
+      # compile under each of two features and fail under both. Tests, benches
+      # and the build tool are linted with none and with all.
+      - name: Clippy, every feature set
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy --all-targets --all-features -- -D warnings
+          for features in tune diag texel foreign-eval search-trace \
+            diag,tune diag,texel texel,tune; do
+            cargo clippy --lib --bins --features "$features" -- -D warnings
+          done
+          cargo clippy --manifest-path tools/texel-tuner/Cargo.toml --all-targets -- -D warnings
 
-      - name: cargo clippy (--features tune)
-        run: cargo clippy --all-targets --features tune -- -D warnings
-
-      - name: cargo clippy (--features diag)
-        run: cargo clippy --all-targets --features diag -- -D warnings
-
-      - name: cargo clippy (--features texel)
-        run: cargo clippy --all-targets --features texel -- -D warnings
-
-      - name: cargo clippy (--features diag,tune)
-        run: cargo clippy --all-targets --features diag,tune -- -D warnings
-
-      - name: cargo clippy (workspace — covers xtask)
-        run: cargo clippy --workspace --all-targets -- -D warnings
-
-      - name: cargo clippy (texel tuner, its own workspace)
-        run: cargo clippy --manifest-path tools/texel-tuner/Cargo.toml --all-targets -- -D warnings
-
-      # The PEXT slider path compiles only under `rarog_pext`, so the steps
-      # above never lint or test it; `attacks.rs` refuses the cfg without
-      # BMI2. Its own target directory keeps these flags out of the default
-      # build's cache.
-      - name: cargo clippy and the slider test (PEXT tier)
+      # The PEXT code compiles only with these flags, so nothing else here
+      # lints or tests it. Its own folder keeps them out of the other builds.
+      - name: Clippy and the slider test, PEXT build
         env:
           RUSTFLAGS: --cfg rarog_pext -C target-feature=+bmi2
           CARGO_TARGET_DIR: target/pext
@@ -92,258 +95,83 @@ jobs:
           cargo test --test slider_backends
 
   test:
-    name: test ${{ matrix.os }} / ${{ matrix.profile }}
+    name: Tests (${{ matrix.name }})
+    needs: changes
+    if: needs.changes.outputs.engine == 'true'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        # macos-26 is arm64 — the only shipped platform that previously had
-        # NO coverage at all, and the one that exercises the AArch64 codegen
-        # path the three arm64 assets are built from. windows-11-arm and
-        # ubuntu-24.04-arm are covered by bench-fingerprint below: that job
-        # proves every shipped platform agrees on the node count, which is the
-        # cross-platform invariant that matters, and running the whole suite on
-        # three more ARM runners would be largely redundant codegen coverage.
-        os: [ubuntu-24.04, windows-2025, macos-26]
-        profile: [debug, release]
+        # The names are GitHub's machines. They are fixed versions so that a
+        # new one is adopted on purpose, not overnight.
+        include:
+          - { name: Linux, os: ubuntu-24.04 }
+          - { name: Windows, os: windows-2025 }
+          - { name: macOS, os: macos-26 }
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Show pinned toolchain
-        shell: bash
-        run: |
-          rustup show active-toolchain
-          rustc -vV
-
       - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.profile }}
 
-      # The debug run is not redundant with release: every debug_assert! in
-      # infra's checked conversions, cont_index and piece_to_index compiles out
-      # of release entirely, so the debug suite gets a real job.
-      - name: cargo test — engine, default features (${{ matrix.profile }})
+      # Optimised, with the debug assertions and overflow checks on
+      # (`Cargo.toml`, `profile.dev`).
+      - name: The engine's tests
+        run: cargo test -p rarog
+
+      - name: The build tool's tests
+        run: cargo test -p xtask
+
+      # Two tests of play, too long for every local run. By exact name, so that
+      # no other ignored test is swept in, and counted, since a name that
+      # matches nothing also passes.
+      - name: Tactics and the bishop-and-knight mate
+        if: matrix.name == 'Linux'
         shell: bash
         run: |
-          if [ "${{ matrix.profile }}" = "release" ]; then
-            cargo test -p rarog --release
-          else
-            cargo test -p rarog
-          fi
+          cargo test -p rarog --test endgames --test wac -- --ignored --exact \
+            kbnk_positions_are_driven_to_mate wac_solved_count_stays_in_its_band | tee play.log
+          test "$(grep -c '^test .* \.\.\. ok' play.log)" -eq 2
 
-      # The long tier: tests ignored in the suite because they measure play
-      # rather than check a contract, run here by exact name so no other
-      # ignored test is swept in. Two must run: a filter that matched nothing
-      # would pass with zero tests. PROCESS's "Common commands" names the same
-      # command for release qualification.
-      - name: cargo test — long tier, default features (release)
-        if: matrix.profile == 'release'
-        shell: bash
+      # What only the release or a tune would build otherwise: the tuner, and
+      # the start-up code of the universal binary, which is outside the
+      # workspace.
+      - name: The tuner's tests and the universal binary's start-up code
+        if: matrix.name == 'Linux'
         run: |
-          status=0
-          cargo test -p rarog --release --test endgames --test wac -- --ignored --exact \
-            kbnk_positions_are_driven_to_mate wac_solved_count_stays_in_its_band \
-            > long-tier.log 2>&1 || status=$?
-          cat long-tier.log
-          if [ "$status" -ne 0 ]; then exit "$status"; fi
-          ran=$(grep -c '^test .* \.\.\. ok' long-tier.log || true)
-          if [ "$ran" -ne 2 ]; then
-            echo "::error::the long tier ran $ran tests, expected 2"
-            exit 1
-          fi
-
-      - name: cargo test — tooling crates
-        shell: bash
-        run: |
-          cargo test -p xtask
           cargo test --manifest-path tools/texel-tuner/Cargo.toml
-          # The universal binary's dispatcher is outside the workspace (it
-          # links only beside the four tiers); it must still compile clean.
           rustc --edition 2024 --crate-type bin --emit=metadata -D warnings \
             -o target/dispatch-check.rmeta universal/dispatch.rs
-          python3 -m py_compile tools/diag/check_universal.py
-
-  bench-fingerprint:
-    name: bench ${{ matrix.label }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04
-            label: linux-x86-64
-            isa_tier: base
-            ext: ""
-          - os: windows-2025
-            label: windows-x86-64
-            isa_tier: base
-            ext: ".exe"
-          - os: ubuntu-24.04-arm
-            label: linux-arm64
-            isa_tier: ""
-            ext: ""
-          - os: windows-11-arm
-            label: windows-arm64
-            isa_tier: ""
-            ext: ".exe"
-          - os: macos-26
-            label: macos-arm64
-            isa_tier: ""
-            ext: ""
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Show pinned toolchain
-        shell: bash
-        run: |
-          rustup show active-toolchain
-          rustc -vV
-
-      - uses: Swatinem/rust-cache@v2
-
-      - name: Build release
-        run: cargo build --release
-
-      # Catch an ISA-contract break at PR time, not at release time.
-      - name: Install llvm-tools
-        run: rustup component add llvm-tools
-
-      # `--default-cpu`: this binary came from a plain `cargo build --release`,
-      # so its permitted instruction set is the TARGET's default `target-cpu`,
-      # not the tier baseline `cargo xtask build` would have used. On
-      # aarch64-apple-darwin those differ sharply - the default enables aes,
-      # sha2 and dotprod - so without this the macOS cell would forbid
-      # instructions the binary is entitled to emit.
-      - name: Verify the baseline ISA contract
-        shell: bash
-        run: >
-          cargo xtask verify-isa --default-cpu
-          ${{ matrix.isa_tier && format('--tier {0}', matrix.isa_tier) || '' }}
-          --exe "target/release/rarog${{ matrix.ext }}"
-
-      # NOTE: no expected value is hardcoded anywhere. The invariant checked in
-      # the next job is that all platforms AGREE, not that they produce some
-      # frozen number — bench output legitimately changes on every behavioural
-      # commit, and a hardcoded constant would need editing constantly until
-      # somebody just deleted the check. Cross-platform agreement, by contrast,
-      # must hold forever regardless of what we change.
-      - name: Run bench and record node counts
-        shell: bash
-        run: |
-          count() {
-            echo bench | "$1" | tee "$2"
-            nodes=$(sed -n 's/.*Nodes searched *: *\([0-9][0-9]*\).*/\1/p' "$2" | head -1)
-            if [ -z "$nodes" ]; then
-              echo "::error::could not parse a node count out of $2"
-              exit 1
-            fi
-          }
-          count "./target/release/rarog${{ matrix.ext }}" bench.log
-          echo "${{ matrix.label }} $nodes" > "nodes-${{ matrix.label }}.txt"
-          echo "$nodes nodes on ${{ matrix.label }}"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: nodes-${{ matrix.label }}
-          path: nodes-${{ matrix.label }}.txt
-
-  bench-agreement:
-    name: cross-platform determinism
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    needs: bench-fingerprint
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: nodes-*
-          merge-multiple: true
-
-      # The single check local development CANNOT perform. Node count is
-      # decided by deterministic integer search logic, so every platform and
-      # architecture must reach the identical number. A disagreement is a real
-      # bug — an unsound unsafe block (17 remain), a data race in lazy SMP, or
-      # float non-determinism — never a benign platform quirk.
-      - name: All platforms must report the same node counts
-        run: |
-          cat nodes-*.txt
-          for column in 2; do
-            counts=$(awk -v c=$column '{print $c}' nodes-*.txt | sort -u | wc -l)
-            if [ "$counts" -ne 1 ]; then
-              echo "::error::platforms disagree on bench node count (column $column) — see the table above"
-              exit 1
-            fi
-          done
-          echo "all platforms agree: $(awk '{print $2}' nodes-*.txt | sort -u)"
 
   features:
-    name: feature builds
+    name: Feature builds
+    needs: changes
+    if: needs.changes.outputs.engine == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Show pinned toolchain
-        run: |
-          rustup show active-toolchain
-          rustc -vV
-
       - uses: Swatinem/rust-cache@v2
 
-      # Neither is in the default build, so both can rot unnoticed
-      # — and `tune` is what the SPSA runs on, so its rotting would be found at
-      # the worst possible moment.
-      - name: Build --features tune
-        run: cargo build --release --features tune
-
-      - name: Build --features diag
-        run: cargo build --release --features diag
-
-      # Tests that compile only under a feature: under `texel` the trace
-      # reconstruction gate (the trace must rebuild the evaluation exactly)
-      # and the term activation checks; under `tune` the parameter file round
-      # trip and the king-mask tests. Every one is a library test.
-      - name: Test --features texel
-        run: cargo test -p rarog --release --features texel --lib
-
-      - name: Test --features tune
-        run: cargo test -p rarog --release --features tune --lib
-
-      # Single features are not enough. Which items arrive under a
-      # given `cfg` differs per COMBINATION, so a module can compile under
-      # `diag` and under `tune` and fail under both. This enumerates all 8
-      # subsets of the three declared features with
-      # `cargo check --all-targets --no-default-features`, which catches the
-      # same compilation errors far more cheaply than 8 builds. Every subset
-      # starts from a clean slate.
-      #
-      # Deliberately NOT `--all-features`: that is not a shipped configuration.
-      # It enables `texel`, which bypasses the eval and pawn caches, and a
-      # binary left in target/release by an --all-features test run must never
-      # be measured (docs/rules/measurement.md).
-      - name: Feature matrix (all 8 subsets compile)
-        run: python tools/diag/feature_matrix.py
-
-      - name: Build the texel tuner (uses --features texel)
-        run: cargo build --release --manifest-path tools/texel-tuner/Cargo.toml
-
-      - name: Build xtask and benches
-        run: cargo build --release -p xtask --all-targets
+      # Tests that exist only under a feature: the trace must rebuild the
+      # evaluation exactly, the tuned parameters must round-trip, and an
+      # installed evaluation must be the one the search calls.
+      - name: The tests of texel, tune and foreign-eval
+        run: |
+          cargo test -p rarog --features texel --lib
+          cargo test -p rarog --features tune --lib
+          cargo test -p rarog --features foreign-eval --test foreign_eval_hook
 
   documents:
-    name: documents and tools
-    # The documents' structure and citations and the tools' own tests, none
-    # of which another job runs. The tools were written on Windows, and some
-    # of their tests use its paths.
+    name: Documents and tools
+    # On Windows, where the tools are used: some of their tests use its paths.
     runs-on: windows-2025
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -351,7 +179,7 @@ jobs:
           # Every commit: the citation check resolves each cited hash.
           fetch-depth: 0
 
-      # A pull request's commits stay citable through its ref.
+      # A merged pull request's commits stay citable through its ref.
       - name: Fetch the pull request refs
         shell: bash
         env:
@@ -361,8 +189,6 @@ jobs:
           "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git"
           "+refs/pull/*/head:refs/remotes/origin/pr/*"
 
-      # The interpreter and the pinned packages come from pyproject.toml, as
-      # on the development host; never the runner's own Python packages.
       - uses: actions/setup-python@v6
         with:
           python-version-file: pyproject.toml
@@ -370,42 +196,39 @@ jobs:
       - name: Install the tools' Python packages
         run: python -m pip install --group tools
 
-      - name: check_guide.py
-        run: python tools/diag/check_guide.py
-
-      - name: check_rules.py
-        run: python tools/diag/check_rules.py
-
-      - name: check_comments.py
-        run: python tools/diag/check_comments.py
-
-      - name: check_citations.py
-        run: python tools/diag/check_citations.py
-
-      - name: check_dispositions.py
-        run: python tools/diag/check_dispositions.py
-
-      - name: check_freeze.py
-        run: python tools/diag/check_freeze.py
+      # Every check runs, so that one report names everything to fix.
+      - name: The documents' checks
+        shell: bash
+        run: |
+          failed=0
+          for check in guide rules comments citations dispositions freeze; do
+            echo "== check_$check"
+            python "tools/diag/check_$check.py" || failed=1
+          done
+          exit $failed
 
       - name: The tools' tests
         run: python -m unittest discover -s tools/diag -p "test_*.py"
 
   ci-ok:
     name: CI passed
-    # The one check to require. A job skipped because a job it needs failed
-    # reports as skipped, which a required check reads as passing; this job
-    # always runs, and fails unless every job it gathers succeeded.
+    # The one check to require. A skipped job reads as passing to GitHub, so
+    # this one always runs and accepts a skip only where no engine file changed.
     if: always()
-    needs: [lint, test, bench-fingerprint, bench-agreement, features, documents]
+    needs: [changes, lint, test, features, documents]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Every gathered job succeeded
+      - name: Every job succeeded
         shell: bash
         env:
-          RESULTS: ${{ toJSON(needs.*.result) }}
-          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          ENGINE: ${{ needs.changes.outputs.engine }}
         run: |
-          echo "$RESULTS"
-          [ "$FAILED" = "false" ] || { echo "::error::a gathered job did not succeed"; exit 1; }
+          echo "engine changed: $ENGINE; results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] && continue
+            [ "$result" = skipped ] && [ "$ENGINE" = false ] && continue
+            echo "::error::a job did not succeed"
+            exit 1
+          done
