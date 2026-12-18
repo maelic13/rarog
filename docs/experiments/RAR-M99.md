@@ -1,11 +1,11 @@
-# RAR-M99 — E.17.3's meter: the fitted port against Stockfish 16 HCE at `3+0.03` (4,000 games), `10+0.1` (2,000) and four threads (1,000), and against Basilisk 1.12.0 at `3+0.03` (2,000) — REGISTERED 2026-12-18, before any game; AMENDED 2026-12-18, before any game: no four-thread read, `10+0.1` at 1,000 games and last
+# RAR-M99 — E.17.3's meter: the fitted port against Stockfish 16 HCE at `3+0.03` (4,000 games), `10+0.1` (2,000) and four threads (1,000), and against Basilisk 1.12.0 at `3+0.03` (2,000) — REGISTERED 2026-12-18, before any game; AMENDED 2026-12-18, before any game: no four-thread read, `10+0.1` at 1,000 games and last; READ 2026-12-18: +28.6 ± 6.4 and +37.3 ± 11.2 over Stockfish 16 HCE, +20.0 ± 9.6 over Basilisk 1.12.0
 
 Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
 - **Date / owner:** registered 2026-12-18, before any game of these arms,
   with E.17.3's gate ([RAR-S151](RAR-S151.md)), whose command plays it
   after the gate's four reads. The maintainer's to play.
-- Disposition: open — registered 2026-12-18, before any game; amended the same day, before any game, to three reads (amendment 1).
+- Disposition: observation — read 2026-12-18: the rebuilt engine stands **+28.6 ± 6.4** Elo over Stockfish 16 HCE at `3+0.03` (4,000 games) and **+37.3 ± 11.2** at `10+0.1` (1,000), and +20.0 ± 9.6 over Basilisk 1.12.0 at `3+0.03` (2,000); no fault or time loss; neither rule fires; every point prediction missed low, wrong in sign. Four threads unread. Amended before any game to these three reads (amendment 1).
 - **Kind:** the meter registered with E.17.3's gate (PLAN, *E.17.3*,
   rules 1 to 3), head to head against Stockfish 16 HCE, Phase E's target;
   and, by the maintainer's request of 2026-12-18, one read against
@@ -170,3 +170,89 @@ take about 3.4 hours of the command's 6.5.
 ```powershell
 pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e173-2026-12-18\run_e173.ps1
 ```
+
+## The readings (2026-12-18): above Stockfish 16 HCE at both controls, and above Basilisk 1.12.0
+
+Played by the maintainer in RAR-S151's command after its two reads: read
+1 from 11:02 to 11:49, read 4 to 12:12 and read 2 to 12:53 local time,
+each to its full count. Read by the frozen lines above; nothing was
+changed after a game. Progress lines of reads 1 and 4 were looked at
+while they played; they decided nothing.
+
+**Identity, checked from the run records:** all three `completed` with
+exit 0, `host_idle_waived` false, the runner `8D24E00E…`; the resolved
+configurations name the registered executables, whose SHA-256 still read
+`3651848D…`, `041396A4…` and `616D90C0…`; Hash 128 and Threads 1 on both
+sides, `Use NNUE=false` and `Move Overhead=10` on Stockfish 16,
+`Move Overhead=10` on Basilisk, a 2,000 ms margin, seeds 2026121814,
+2026121817 and 2026121815. No fault and no time loss in 7,000 games.
+
+| | Read 1: Stockfish 16 HCE, `3+0.03` | Read 2: Stockfish 16 HCE, `10+0.1` | Read 4: Basilisk 1.12.0, `3+0.03` |
+|---|---|---|---|
+| Games | 4,000 | 1,000 | 2,000 |
+| Elo, the port less the opponent | **+28.6 ± 6.4** | **+37.3 ± 11.2** | **+20.0 ± 9.6** |
+| nElo | +48.1 ± 10.8 | +72.1 ± 21.5 | +31.8 ± 15.2 |
+| Pentanomial | [37, 372, 898, 612, 81] | [2, 74, 250, 163, 11] | [32, 202, 431, 289, 46] |
+| The port's games | 1,210 won, 1,908 drawn, 882 lost | 316 won, 475 drawn, 209 lost | 632 won, 851 drawn, 517 lost |
+
+**Speed and depth in the same games,** the port first. Each engine counts
+its own nodes and plies, so these compare what each reports, not equal
+work; time a move is comparable.
+
+| | Read 1 | Read 2 | Read 4 |
+|---|---|---|---|
+| Node rate, M/s | 2.38 and 2.77 | 2.36 and 2.79 | 2.29 and 1.95 |
+| Nodes a move | 153,563 and 183,003 | 497,412 and 591,581 | 154,385 and 133,281 |
+| Depth without mate scores, mean | 21.60 and 19.56 | 26.94 and 24.05 | 18.96 and 18.02 |
+| The same, median | 17 and 17 | 20 and 21 | 16 and 15 |
+| Time a move, ms | 64.5 and 66.2 | 210.4 and 212.0 | 67.3 and 68.3 |
+
+Stockfish 16 HCE reports 1.16 and 1.18 times the port's nodes a second;
+the port reports 1.17 times Basilisk's.
+
+### The rules, applied
+
+1. **The size of the gap:** there is no gap. Read 1 is +28.6 against the
+   line of −32, so **the phase is not re-ordered** by this rule.
+2. **The clock:** read 2 is 8.7 ± 12.9 above read 1, not below it, so
+   **the rule does not fire**; the clock at longer controls stays E.10's
+   and H.3's. That the lead grows with the control is not shown either:
+   the difference is inside its interval.
+3. **Threads:** void (amendment 1). Four threads against Stockfish 16 HCE
+   are unread, and E.11.1 reads them.
+4. **Basilisk:** the port stands 20.0 ± 9.6 above the sibling's latest
+   release. Through Stockfish 16 HCE that puts Basilisk 1.12.0 about 9
+   above it, ± 12: level within the error, inferred. Basilisk's own
+   −15.6 ± 8.0 (its BAS-M36) is its head before the rewritten board,
+   `bench` 3,450,032, not this release.
+
+### The prediction, scored
+
+| Frozen | Read | |
+|---|---|---|
+| Read 1: −38 Elo, 80% band [−60, −15] | +28.6 ± 6.4 | **missed**, wrong in sign, 44 above the band |
+| Rule 1's line crossed, 0.6 | not crossed | did not happen |
+| Read 2: −35, band [−65, −5] | +37.3 ± 11.2 | **missed**, wrong in sign |
+| Rule 2 fires, 0.15 | does not | did not happen |
+| Read 4: −33, band [−60, −5] | +20.0 ± 9.6 | **missed**, wrong in sign |
+| Read 3 and rule 3 | not played (amendment 1) | void |
+
+**Calibration:** three misses with one cause, since all three rest on the
+port's place against Stockfish 16 HCE. The assumption that failed is the
+0.70 transfer of a gain read between Rarog's versions, taken from one
+pair of releases. The frozen falsifier says as much: read 1 above −15
+means the gains transferred whole. Whole, the chain from 2.8.0's −107.1
+gives about 0 through the old head (+79.4, RAR-E77, and read 1 of
+RAR-S151, +28.2) and about +22 through RAR-S151's SPRT, whose size leans
+high; the read is at or above both. The chain's start, RAR-M95, carries
+±18 and was played in the desktop's round robin, so the remainder is not
+resolved and is given no cause.
+
+**What this is and is not:** the meter, not the gate. Both one-thread
+reads have their intervals above zero, as two of E.11.2's four
+head-to-head reads ask, on this head. E.11.2 also asks four threads, a
+control longer than `10+0.1` and first place in the field, and none of
+the three is read. Rarog's goal is not met until that gate is.
+
+**Evidence layer:** Elo head to head on the clock, one thread, no tables,
+on this machine; depth and node rate are each engine's own report.

@@ -19,6 +19,8 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
 
 ### Changed
 
+- **A new evaluation.** The way the engine judges a position has been
+  rebuilt, which makes it play much stronger.
 - **A new search.** The search has been rebuilt on Stockfish's design, and
   its time management and multi-threaded search with it.
 - **A tuned search.** The new search's settings have been tuned to

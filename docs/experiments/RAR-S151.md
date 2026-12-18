@@ -1,11 +1,11 @@
-# RAR-S151 — E.17.3: the rebuilt engine's gate, the fitted port against the pre-rebuild head `3e7e777` (4,000 games at `3+0.03`, 2,000 at `10+0.1`), then the `[0,3]` SPRT against Rarog 2.8.0 that lands it and its `10+0.1` direction read — REGISTERED 2026-12-18, before any game; AMENDED 2026-12-18, before any game: the head at `3+0.03` only, 2,000 games, and the SPRT
+# RAR-S151 — E.17.3: the rebuilt engine's gate, the fitted port against the pre-rebuild head `3e7e777` (4,000 games at `3+0.03`, 2,000 at `10+0.1`), then the `[0,3]` SPRT against Rarog 2.8.0 that lands it and its `10+0.1` direction read — REGISTERED 2026-12-18, before any game; AMENDED 2026-12-18, before any game: the head at `3+0.03` only, 2,000 games, and the SPRT; READ 2026-12-18: +28.2 ± 8.6 over the head, H1 against 2.8.0, the rebuilt engine accepted
 
 Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
 - **Date / owner:** registered 2026-12-18, before any game of these arms.
   The maintainer's to play, one command with the meter beside it
   ([RAR-M99](RAR-M99.md)), about 6.5 hours on an idle host.
-- Disposition: open — registered 2026-12-18, before any game; amended the same day, before any game, to two reads (amendment 1).
+- Disposition: accepted — read 2026-12-18: H1 against 2.8.0 after 856 games (+129.5 ± 17.4 Elo at the stop, which leans high), so the rebuilt engine is accepted on `search-rebuild` at `7f8d772`; +28.2 ± 8.6 Elo over the pre-rebuild head at `3+0.03` in 2,000 games; no fault or time loss. Amended before any game to these two reads (amendment 1).
 - **Kind:** E.17.3's gate (PLAN, *E.17.3 The rebuilt engine's gate*):
   the unit is the evaluation and the search rebuilt together, after both
   fits (the search's, E.17.2, and the clock's, E.17.5), and nothing of
@@ -209,3 +209,73 @@ order of reads in one command is fixed by the driver.
 ```powershell
 pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e173-2026-12-18\run_e173.ps1
 ```
+
+## The readings (2026-12-18): the rebuilt engine is accepted, and reads above the old head
+
+Played by the maintainer with the amended command, read 1 from 10:28 to
+10:52 and read 3 to 11:02 local time. Read by the frozen lines above;
+nothing was changed after a game. Progress lines of read 3 were looked at
+while it played; they decided nothing.
+
+**Identity, checked from the run records:** both runs `completed` with
+exit 0, `host_idle_waived` false, the runner `8D24E00E…`; the resolved
+configurations name the registered executables, whose SHA-256 still read
+`3651848D…`, `A8F618A0…` and `39E06ADA…`, Hash 64 and Threads 1 on both
+sides and no other option, `3000+30` with a 20 ms margin, seeds
+2026121811 and 2026121813. No fault and no time loss in either.
+
+| | Read 1: the port against the pre-rebuild head `3e7e777` | Read 3: the port against 2.8.0, SPRT `[0,3]` |
+|---|---|---|
+| Verdict | above the head, the interval +19.6 to +36.8 | **H1 accepted**, LLR 2.947 over the bound 2.944 |
+| Games | 2,000 | 856 (28 more finished after the bound and are excluded) |
+| Elo | **+28.2 ± 8.6** | +129.5 ± 17.4 at the stop |
+| nElo | +50.4 ± 15.2 | +189.9 ± 23.3 |
+| Pentanomial | [12, 182, 464, 316, 26] | [7, 31, 126, 178, 86] |
+| The port's games | 602 won, 958 drawn, 440 lost | 431 won, 299 drawn, 126 lost |
+| Node rate, the port and the base | 2.37 M and 2.03 M | 2.34 M and 1.85 M |
+| Depth without mate scores, mean | 21.15 and 17.81 | 20.27 and 16.33 |
+| Time a move | 64.2 and 65.4 ms | 67.4 and 69.9 ms |
+
+Read 3's Elo is an estimate at the stop of a sequential test that ended
+early, so it leans high; its verdict is the result, not its size. Read 1
+is a fixed match and has no such bias.
+
+### The prediction, scored
+
+| Frozen | Read | |
+|---|---|---|
+| Read 1: +6 Elo, 80% band [−8, +20] | +28.2 ± 8.6 | **missed**, above the band |
+| Its point estimate below zero, 0.3 | above | did not happen |
+| Read 3: H1, 0.98 | H1 | happened |
+| Inside 2,000 games, 0.85 | 856 | happened |
+| The runner's Elo at the stop +88, band [+60, +115] | +129.5 ± 17.4 | **missed**, above the band, on an estimate that leans high |
+| Reads 2 and 4 | not played (amendment 1) | void |
+
+**Calibration:** the misses are in magnitude, and the assumption that
+failed is the discount. The two fits' gains were cut by a quarter on the
+ground that a gain read against the engine's own seeds transfers only in
+part; summed whole, RAR-S148's −28.4 with +29.3 and +10.6 gives +11.5,
+and the read stands 17 above even that, with the four reads' errors
+together at ±14. So the discount was wrong in direction here, and
+something beyond the sum is suggested, not shown. Candidates, none
+tested: the harness's move numbers (RAR-S148 was played on Colosseum CLI
+0.5.0, this on 0.6.0), the fits read on builds without PGO, and tables in
+RAR-S148's games.
+
+### Use, by the frozen rules
+
+1. **Use 1 applies:** read 3 is at H1, so **the rebuilt engine is
+   accepted on `search-rebuild`** at `7f8d772`, the evaluation, the
+   search, the clock, the threads' code and the board together. It
+   reaches `master` by the maintainer's merge.
+2. **Use 3 does not fire:** read 1 is above zero, so the port's standing
+   against the old head holds up no evaluation step.
+3. The meter is read ([RAR-M99](RAR-M99.md)), so E.17.3 is done, and
+   E.17 with it.
+
+**Not read:** the port against 2.8.0 or the old head at `10+0.1`, and any
+pair at four threads (amendment 1). Nothing here separates the board's
+share, or either fit's, from the rest.
+
+**Evidence layer:** Elo in games on the clock at `3+0.03`, one thread,
+PGO builds, no tables.

@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.17.3** (`V`): The rebuilt engine's gate.
+**Now: E.6.1** (`R2`): The read and the card.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -75,10 +75,10 @@ EBF 2.324.
     - [x] **E.16.5** Reporting — DONE 2026-12-14
     - [x] **E.16.6** The decided-ending stall and the bench — DONE 2026-12-14
     - [x] **E.16.7** The node beside Stockfish 16 HCE's and the oracle's — DONE 2026-12-14
-- [ ] **E.17** The fit of the ported search: its margins and the amounts beside them, on Rarog's evaluation — **R3**
+- [x] **E.17** The fit of the ported search: its margins and the amounts beside them, on Rarog's evaluation — DONE 2026-12-18
     - [x] **E.17.1** The surface and the sweep — DONE 2026-12-14
     - [x] **E.17.2** The tune and its gate — DONE 2026-12-16
-    - [ ] **E.17.3** The rebuilt engine's gate — **GAME_GATE / V**
+    - [x] **E.17.3** The rebuilt engine's gate — DONE 2026-12-18
     - [x] **E.17.4** The clock's fit: its card — DONE 2026-12-17
     - [x] **E.17.5** The clock's tune and its gate — DONE 2026-12-18
 - [x] **E.18** Colosseum CLI 0.6.0: verified before its release, then adopted — DONE 2026-12-16
