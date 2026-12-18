@@ -994,6 +994,14 @@ small verified commits, engine and documentation apart.
 
 1. Before the PR, merge `master` into the branch if `master` moved, so the PR
    shows only the branch's own change; resolve conflicts there.
+   Then clear the build output, which grows to gigabytes, while nothing
+   builds or plays: every folder of `target/` but `target/dist`
+   (`Get-ChildItem target -Directory -Exclude dist | Remove-Item -Recurse
+   -Force`), every build in `target/dist` but the newest of the branch's
+   head, and every `.exe` in `tools/test_engines/` no open step plays. Before
+   deleting a test build, check that its sidecar names its SHA-256 and a
+   commit that still exists; the sidecar stays (maintainer decision
+   2026-12-18).
 2. The PR's title and description become the squash commit's message,
    written as Stockfish and the Linux kernel write theirs: a short
    imperative title saying what changed ("Rebuild king safety"), with no
