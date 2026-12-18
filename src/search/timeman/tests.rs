@@ -300,8 +300,11 @@ fn the_game_adjustment_is_set_once() {
         ..LimitsType::default()
     };
     tm.init(&mut limits, W, 0, &DEFAULT, &mut adjust);
-    // time_left = 60000 + 600 * 49 - 10 * 52 = 88880.
-    let expected = 0.3272 * 88_880_f64.log10() - 0.4141;
+    // time_left = 60000 + 600 * (mtg - 1) - 10 * (overhead moves + mtg),
+    // 88880 at a horizon of 50 moves.
+    let mtg = P.tm_mtg_cap();
+    let time_left = 60_000 + 600 * (mtg - 1) - 10 * (P.tm_overhead_moves() + mtg);
+    let expected = 0.3272 * f64::from(time_left).log10() - 0.4141;
     assert_eq!(adjust.to_bits(), expected.to_bits());
     limits.time = [1000, 1000];
     tm.init(&mut limits, W, 2, &DEFAULT, &mut adjust);

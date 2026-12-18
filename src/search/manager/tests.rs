@@ -313,7 +313,7 @@ fn a_single_legal_move_thinks_half_a_second_at_most() {
 }
 
 #[test]
-fn best_move_changes_age_by_half_and_are_taken_from_every_thread() {
+fn best_move_changes_age_by_their_keep_share_and_are_taken_from_every_thread() {
     let mut rig = Rig::new(20);
     rig.limits(clock(600_000, 0), 0);
     rig.worker.best_move_changes.store(3, Ordering::Relaxed);
@@ -322,7 +322,8 @@ fn best_move_changes_age_by_half_and_are_taken_from_every_thread() {
     rig.with_search(SearchEvent::None, |s| {
         s.check_iteration_time(1000, 1, 0, 1, &mut time_reduction, &mut changes);
     });
-    assert!((changes - 5.0).abs() < f64::EPSILON, "4 / 2 + 3");
+    let expected = 4.0 * P.tm_changes_keep() + 3.0;
+    assert!((changes - expected).abs() < f64::EPSILON, "4 * keep + 3");
     assert_eq!(rig.worker.best_move_changes.load(Ordering::Relaxed), 0);
 }
 
