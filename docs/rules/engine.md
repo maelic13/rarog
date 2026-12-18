@@ -46,14 +46,22 @@ line below applies; when unsure, read it.
 
 ## Verification
 
-- Rust engine, test, build or dependency changes
-  need debug and release tests, `cargo fmt --check` and
-  `cargo clippy --all-features --all-targets` at zero warnings; release alone is
-  not enough.
+- Rust engine, test, build or dependency changes need `cargo test`,
+  `cargo fmt --check` and `cargo clippy --all-features --all-targets` at zero
+  warnings. `cargo test` builds optimised with the debug assertions and
+  overflow checks on, so one run does what debug and release did; `--release`
+  switches the checks off and is no substitute.
 - An evaluation, trace or parameter change also runs
-  `cargo test --release --features texel --lib` and
-  `cargo test --release --features tune --lib`: the trace reconstruction
-  gate and the parameter tests compile only there.
+  `cargo test --features texel --lib` and `cargo test --features tune --lib`:
+  the trace reconstruction gate and the parameter tests compile only there.
+- A change to comments or message texts alone needs fmt, clippy, the tests that
+  read the text and `bench 13`.
+- A test earns its time (maintainer decision 2026-12-18): it fails for a bug no
+  other test catches, shown by planting that bug when the test is written or
+  another is removed for it. It stays under about 2 seconds and waits on the
+  clock only where time is what it tests. The suite stays under a minute here
+  and a pull request's checks under 8 minutes; what passes that is shortened or
+  merged before anything is added.
 - Suppress lints with `#[expect(...)]`, which warns when no longer needed; use
   `#[allow(...)]` only for a lint that fires in one feature configuration and
   not another, with its reason written.

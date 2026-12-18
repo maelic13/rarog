@@ -141,9 +141,8 @@ games until the end destroys attribution and lets losing structures hide.
 3. **Implement** — the smallest dependency-complete cluster. Substeps may be
    compiled and diagnosed separately, but are not expected to pass standalone
    and no incomplete cluster becomes the next strength baseline.
-4. **Prove correctness** — fmt, the engine suite in debug and release
-   (`cargo test -p rarog`, both profiles), all-feature clippy and targeted
-   invariants. A behavior-neutral diagnostic
+4. **Prove correctness** — fmt, the engine suite (`cargo test -p rarog`),
+   all-feature clippy and targeted invariants. A behavior-neutral diagnostic
    seam must preserve the exact accepted fingerprint when disabled.
 5. **Explain** — use the frozen suite at fixed depth/nodes to compare nodes,
    qnodes, move source, cutoff index, TT use, reductions and re-searches,
@@ -489,9 +488,8 @@ its own branch with a ledger row; RAR-P74 is the model. In order:
 4. **Qualify on the new compiler**, each once on the final state:
    `cargo fmt --check`; `cargo clippy --all-features --all-targets`,
    `cargo clippy --all-targets` and `cargo clippy -p xtask --all-targets`
-   at zero warnings; `cargo test` debug and `--release`; `cargo test
-   --release --features texel --lib` and `--features tune --lib`; `cargo
-   test -p xtask`; `cargo build --release` then `bench 13` at the
+   at zero warnings; `cargo test`; `cargo test --features texel --lib` and
+   `--features tune --lib`; `cargo test -p xtask`; `cargo build --release` then `bench 13` at the
    fingerprint; `tools/build_test.ps1` for the xtask PGO path. A lint or
    test the new compiler fails is fixed in its own exact commit before the
    pin; a fix that would change behaviour stops the bump. The pin commit
@@ -1234,11 +1232,10 @@ mismatch.
 
 ```powershell
 cargo fmt --check
-cargo test -p rarog
-cargo test -p rarog --release
-# Long tier, for release qualification: the two play measurements ignored in the
-# suite, by exact name (CI's release leg runs the same command). Two must pass.
-cargo test -p rarog --release --test endgames --test wac -- --ignored --exact kbnk_positions_are_driven_to_mate wac_solved_count_stays_in_its_band
+cargo test -p rarog        # optimised, with the debug checks on: the one suite
+# Long tier: the two tests of play ignored in the suite, by exact name, as CI
+# runs them on every pull request. Two must pass.
+cargo test -p rarog --test endgames --test wac -- --ignored --exact kbnk_positions_are_driven_to_mate wac_solved_count_stays_in_its_band
 cargo test -p xtask
 # The texel tuner is its own workspace, so `texel` never unifies into the engine.
 cargo test --manifest-path tools/texel-tuner/Cargo.toml
