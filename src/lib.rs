@@ -55,9 +55,10 @@ pub mod large_pages;
 pub(crate) mod physical_memory;
 pub mod score;
 pub mod search;
+/// The search the engine plays with.
+pub use search::Searcher;
 pub mod syzygy;
 pub mod tools;
-pub mod tt;
 pub mod uci;
 #[cfg(all(
     unix,

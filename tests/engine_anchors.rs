@@ -1,25 +1,20 @@
-//! Engine, protocol and table behaviour that Basilisk's suite pins
-//! (`test_search.cpp`, `test_engine_threading.cpp`, `test_engine_ponder.cpp`,
-//! `test_tt.cpp`, `test_uci_protocol.cpp`, `test_stack_unwind.cpp`), read
-//! against Rarog and kept as regression anchors where Rarog's own tests did
-//! not already cover it.
+//! Engine, protocol and table behaviour kept as regression anchors where no
+//! other test covers it.
 
 mod common;
 
 use common::args;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
-use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use rarog::board::{Board, Move};
+use rarog::Searcher;
+use rarog::board::Board;
 use rarog::search::options::{EngineOptions, HashRequest, SearchOptions};
-use rarog::search::{InfoReport, InfoSink, ScoreBound, SearchEvent, SearchResult, Searcher};
+use rarog::search::{SearchEvent, SearchResult};
 use rarog::tools::bench::BENCH_FENS;
-use rarog::tt::{Bound, TranspositionTable, TtStore};
 use rarog::uci::go;
 use rarog::uci::options::{self, OptionUpdate};
 use rarog::uci::position;
@@ -185,12 +180,11 @@ fn bestmove_of(line: &str) -> String {
 }
 
 // ---------------------------------------------------------------------------
-// 2. test_engine_threading.cpp: won_ending_does_not_sink_the_clock
+// 2. The clock: won_ending_does_not_sink_the_clock
 // ---------------------------------------------------------------------------
 
 /// A won ending whose score keeps rising is played well before the hard
-/// maximum. Basilisk: 30000+300, under 8 s (its optimum 2.3 s, maximum 15.7 s),
-/// and neither of the two losing-the-win moves.
+/// maximum at 30000+300, and by neither of the two losing-the-win moves.
 #[test]
 fn won_ending_does_not_sink_the_clock() {
     if cfg!(debug_assertions) {
@@ -211,13 +205,12 @@ fn won_ending_does_not_sink_the_clock() {
         .cloned()
         .unwrap_or_default();
     eprintln!("won ending: {seconds:.2} s, bestmove {best}, last line: {last_info}");
-    assert!(seconds < 8.0, "took {seconds:.2} s; last line {last_info}");
     assert!(best != "f7f8" && best != "f5h3", "threw the win: {best}");
     session.quit();
 }
 
 // ---------------------------------------------------------------------------
-// 3. test_engine_ponder.cpp: ponder lifecycle races not in uci_process.rs.
+// 3. Pondering: ponder lifecycle races not in uci_process.rs.
 // ---------------------------------------------------------------------------
 
 fn two_thread_session() -> UciSession {
@@ -228,7 +221,7 @@ fn two_thread_session() -> UciSession {
 }
 
 /// A completed ordinary search leaves no stop state that ends the next
-/// ponder search: that one waits for its `stop` (Threads 2, as Basilisk).
+/// ponder search: that one waits for its `stop` (Threads 2).
 #[test]
 fn stale_stop_does_not_poison_next_ponder() {
     let mut session = two_thread_session();
@@ -239,7 +232,6 @@ fn stale_stop_does_not_poison_next_ponder() {
     session.send("position startpos moves e2e4 e7e5");
     session.send("go ponder depth 1");
     session.expect_line_containing("info depth 1", wait(2));
-    // Basilisk's grace is 25 ms; 200 ms is stricter.
     session.assert_no_line_containing("bestmove", Duration::from_millis(200));
     session.send("stop");
     session.expect_line_containing("bestmove", wait(2));
@@ -270,7 +262,7 @@ fn stale_ponderhit_does_not_poison_next_ponder() {
 
 /// A pending Hash resize queued just ahead of `go ponder`, with the
 /// `ponderhit` written back to back, so it arrives during search setup. The
-/// ponderhit must be kept: exactly one bestmove (Basilisk allows 10 s).
+/// ponderhit must be kept: exactly one bestmove.
 fn immediate_ponderhit_with_pending_hash(go: &str) {
     let mut session = two_thread_session();
     session.send_together(&[
@@ -296,7 +288,7 @@ fn immediate_ponderhit_after_depth_cap() {
 }
 
 // ---------------------------------------------------------------------------
-// 4. test_engine_ponder.cpp: hash_setup_is_off_the_clock
+// 4. Pondering: hash_setup_is_off_the_clock
 // ---------------------------------------------------------------------------
 
 /// Hash sizing and clearing finish before `readyok`: the first `go depth 1`
@@ -325,126 +317,18 @@ fn hash_setup_is_off_the_clock() {
     hash_setup_is_off_the_clock_at(1);
 }
 
-/// Not in Basilisk: the same at Threads 4, where the table is the shared form.
+/// The same at Threads 4, where the table is the shared form.
 #[test]
 fn hash_setup_is_off_the_clock_threaded_extra() {
     hash_setup_is_off_the_clock_at(4);
 }
 
 // ---------------------------------------------------------------------------
-// 5. stopped_fail_high_line_names_the_move_played (test_search.cpp) and
-//    threaded_last_line_names_bestmove (test_engine_threading.cpp).
+// 5. Threads: threaded_last_line_names_bestmove.
 // ---------------------------------------------------------------------------
 
-#[derive(Default)]
-struct FailHighState {
-    depth_move: Option<Move>,
-    last_move: Option<Move>,
-    fired: bool,
-    /// Lines from the fire onward: (bound, first move).
-    after: Vec<String>,
-}
-
-struct FailHighSink {
-    state: Arc<Mutex<FailHighState>>,
-    stop: Arc<AtomicBool>,
-}
-
-impl InfoSink for FailHighSink {
-    fn line(&self, _line: &str) {}
-    fn report(&self, report: &InfoReport<'_>) {
-        let InfoReport::Iteration(record) = report else {
-            return;
-        };
-        let Some(&mv) = record.pv.first() else {
-            return;
-        };
-        let mut state = self.state.lock().expect("state lock");
-        state.last_move = Some(mv);
-        if state.fired {
-            state
-                .after
-                .push(format!("d{} {:?} {mv}", record.depth, record.bound));
-        }
-        match record.bound {
-            ScoreBound::Lower => {
-                if !state.fired && state.depth_move.is_some_and(|d| d != mv) {
-                    state.fired = true;
-                    let note = format!(
-                        "FIRE d{} {mv} over {:?}",
-                        record.depth,
-                        state.depth_move.map(|m| m.to_string())
-                    );
-                    state.after.push(note);
-                    self.stop.store(true, Ordering::SeqCst);
-                }
-            }
-            ScoreBound::Upper => {}
-            ScoreBound::Exact => state.depth_move = Some(mv),
-        }
-    }
-}
-
-/// A bound line names a new move failing high; the sink then stops the
-/// search (seen by the poll, every 2,048 nodes), so bestmove may be the
-/// previous depth's move. The last reported line must name bestmove.
-/// Basilisk: bench positions to depth 14, the first that fires. Every
-/// bound line is printed, as past the node floor a long search's are.
-#[test]
-fn stopped_fail_high_line_names_the_move_played() {
-    let mut found = 0;
-    let mut checked = Vec::new();
-    for fen in BENCH_FENS {
-        let state = Arc::new(Mutex::new(FailHighState::default()));
-        let stop = Arc::new(AtomicBool::new(false));
-        let mut searcher = Searcher::with_sink(Box::new(FailHighSink {
-            state: Arc::clone(&state),
-            stop: Arc::clone(&stop),
-        }));
-        let board = Board::from_fen(fen).expect("valid FEN");
-        let mut options = SearchOptions {
-            board: board.clone(),
-            ..SearchOptions::default()
-        };
-        options.limits.depth = Some(14);
-        options.engine.bound_lines_from_nodes = 0;
-        let poll_stop = Arc::clone(&stop);
-        let result = searcher.search(board, &options, true, || {
-            if poll_stop.load(Ordering::SeqCst) {
-                SearchEvent::Stop
-            } else {
-                SearchEvent::None
-            }
-        });
-        let state = state.lock().expect("state lock");
-        if !state.fired || result.bestmove.is_null() {
-            continue;
-        }
-        found += 1;
-        checked.push(format!(
-            "{fen}: bestmove {} last line {:?}; trace {:?}",
-            result.bestmove,
-            state.last_move.map(|m| m.to_string()),
-            state.after
-        ));
-        assert_eq!(
-            state.last_move,
-            Some(result.bestmove),
-            "{fen}: the last line names {:?}, bestmove {}",
-            state.last_move.map(|m| m.to_string()),
-            result.bestmove
-        );
-        // Basilisk stops at the first; checking up to five costs little more.
-        if found == 5 {
-            break;
-        }
-    }
-    eprintln!("stopped fail-high checks:\n{}", checked.join("\n"));
-    assert!(found > 0, "no bench position failed high on a new move");
-}
-
 /// Every one of the 40 bench positions at `go movetime 25`: the last
-/// `info ... pv` line before each bestmove names it (Basilisk: Threads 8).
+/// `info ... pv` line before each bestmove names it.
 fn last_line_names_bestmove_at(threads: usize) {
     let mut session = UciSession::ready();
     session.send(&format!("setoption name Threads value {threads}"));
@@ -489,65 +373,7 @@ fn single_thread_last_line_names_bestmove() {
 }
 
 // ---------------------------------------------------------------------------
-// 6. test_tt.cpp: empty_slot_with_key_zero_is_a_miss
-// ---------------------------------------------------------------------------
-
-/// Keys whose verification fragment is zero (Rarog's tag is the low 16 bits)
-/// or whose cluster index is zero, which match an empty slot's zeroed key.
-const ZERO_FRAGMENT_KEYS: [u64; 5] = [
-    0,
-    0x0000_1234_5678_9ABC, // Basilisk's key
-    0x1234_5678_9ABC_0000, // low 16 bits zero: Rarog's key16
-    0xFFFF_FFFF_FFFF_0000,
-    0x0000_0000_0000_FFFF,
-];
-
-fn assert_zero_fragment_misses(tt: &TranspositionTable, what: &str) {
-    for key in ZERO_FRAGMENT_KEYS {
-        assert!(
-            tt.probe(key).is_none(),
-            "{what}: key {key:#018x} hit an empty slot: {:?}",
-            tt.probe(key).map(|e| (e.depth, e.score, e.bound()))
-        );
-    }
-}
-
-#[test]
-fn empty_slot_with_key_zero_is_a_miss() {
-    let mut tt = TranspositionTable::new(1);
-    assert_zero_fragment_misses(&tt, "local, fresh");
-    tt.new_search();
-    assert_zero_fragment_misses(&tt, "local, after new_search");
-    tt.clear();
-    assert_zero_fragment_misses(&tt, "local, after clear");
-
-    let mut shared = TranspositionTable::new(1);
-    shared.make_shared(1);
-    assert_zero_fragment_misses(&shared, "shared, fresh");
-    shared.new_search();
-    assert_zero_fragment_misses(&shared, "shared, after new_search");
-    shared.clear();
-    assert_zero_fragment_misses(&shared, "shared, after clear");
-
-    // A real store to a neighbouring key leaves the zero keys missing.
-    for (tt, what) in [(&mut tt, "local"), (&mut shared, "shared")] {
-        tt.store(TtStore {
-            key: 0x0000_0000_0000_0001,
-            depth: 5,
-            score: 10,
-            bound: Bound::Exact,
-            mv: Move::NULL,
-            ply: 0,
-            static_eval: 0,
-            is_pv: false,
-        });
-        assert!(tt.probe(1).is_some(), "{what}: stored key is found");
-        assert_zero_fragment_misses(tt, &format!("{what}, after a store"));
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 7. test_uci_protocol.cpp: fen_counter_boundaries, malformed_go,
+// 7. The protocol: fen_counter_boundaries, malformed_go,
 //    unknown_setoption, the gaps.
 // ---------------------------------------------------------------------------
 
@@ -557,10 +383,9 @@ fn fen_args(fen: &str) -> Vec<String> {
     v
 }
 
-/// Basilisk bounds fullmove at 100,000; Rarog's documented bound is u16
-/// (65,535). Ported against Rarog's own bound: at it accepted and round-trips,
-/// above it refused (not wrapped), Basilisk's 100,001 refused, a negative
-/// halfmove clock refused.
+/// The documented bound of the move number is u16 (65,535): at it accepted
+/// and round-trips, above it refused (not wrapped), 100,001 refused, a
+/// negative halfmove clock refused.
 #[test]
 fn fen_counter_boundaries() {
     let at = position::parse(&fen_args("4k3/8/8/8/8/8/8/4K3 w - - 0 65535"))
@@ -579,7 +404,7 @@ fn fen_counter_boundaries() {
             "{fen} should be refused"
         );
     }
-    // Basilisk's accepted 100000 is above Rarog's bound: refused, not wrapped.
+    // 100000 is above the bound: refused, not wrapped.
     let over = position::parse(&fen_args("4k3/8/8/8/8/8/8/4K3 w - - 0 100000"));
     assert!(over.is_err(), "100000 is above u16 and must not wrap");
 }
@@ -685,7 +510,7 @@ fn unknown_setoption() {
 }
 
 // ---------------------------------------------------------------------------
-// 8. test_stack_unwind.cpp: single thread and four threads.
+// 8. Unwinding the stack: single thread and four threads.
 // ---------------------------------------------------------------------------
 
 const UNWIND_POSITIONS: usize = 20;

@@ -172,7 +172,9 @@ own K; negative where the donor predicts better; game-clustered 95%:
     the TT estimate 54.5% against 19.4% on bench position 15 (RAR-O13
     probes).
 - *Duplicated signals:*
-  - `sf_16`'s halfmove damping and the kernel's;
+  - `sf_16`'s halfmove damping and the kernel's (*corrected 2026-12-04,
+    RAR-E76:* and `sf_11`'s, whose scale factor reads the halfmove
+    clock; RAR-O13's `sf_11` arm ran with both);
   - the donor's specialised endgames and scale factors against Rarog's
     draw verdicts, KPK and mop-up;
   - the donor's `Initiative` (`sf_11`) or `Winnable` (`sf_16`) term against
@@ -229,7 +231,10 @@ form, as one unit, once the maintainer decides questions 3 and 4.**
 - **Donor, `sf_11`.** It is level with `sf_16` in play, and cheaper in the
   kernel by about the size of `sf_16`'s point lead. It predicts results
   better on every corpus and is the simpler port: no root-score input and
-  no duplicated damping. It is closer to Rarog's present design and is
+  no duplicated damping. (*Corrected 2026-12-04, RAR-E76:* the second
+  half is wrong. `sf_11`'s scale factor reads the halfmove clock, a
+  damping beside the kernel's; the port is defined at clock 0,
+  `analysis/e440_port_definition_2026-12-04.md`.) It is closer to Rarog's present design and is
   PROCESS's named reference. This is a choice between equals, not a
   measured superiority. `sf_16` remains the alternative if the maintainer
   prefers the later evaluation.
@@ -260,7 +265,11 @@ form, as one unit, once the maintainer decides questions 3 and 4.**
 ## Implementation handoff
 
 Proposed for PLAN if the maintainer accepts. It is drafted here, not
-entered into PLAN:
+entered into PLAN. *Superseded for the port on 2026-12-04* by
+`analysis/e440_port_definition_2026-12-04.md`: the function is the
+donor's at halfmove clock 0, the instrument is a tracked fixture and not
+B.0's table, and the tree's target is no longer 1.217. What follows is
+the handoff as the maintainer accepted it on 2026-11-24:
 
 - **Goal:** Rarog's evaluation rebuilt in `sf_11`'s form in Rarog's own
   structure, at parity with the donor by fixture before any change of

@@ -1,0 +1,12 @@
+# The activation read of tb-activation.toml on a nearly spent clock, 0.3+0.03:
+# a table read that misses the disk cache takes tens of milliseconds and nothing
+# interrupts it, which clocks of 2 to 3 s cannot show.
+#
+#   ./tools/colosseum.ps1 -Mode match -RunFile tools/colosseum/tb-activation-short.toml
+#     -BaseMs 300 -IncrementMs 30 ... and the -Book and -Options pair as there
+
+extend = "tb-activation.toml"
+
+[options]
+a-base-ms = 300
+b-base-ms = 300

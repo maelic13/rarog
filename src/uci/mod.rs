@@ -94,13 +94,8 @@ impl UciProtocol {
 
     /// Run one command line and shut down, as `rarog bench 13` does.
     ///
-    /// The shutdown deliberately mirrors **stdin EOF** and not the
-    /// interactive `quit`, and the difference is not cosmetic: `quit` calls
-    /// `control.request_quit()` and `push_priority`, which jumps the queue and
-    /// cuts short work already dispatched to the engine thread, while EOF
-    /// pushes an ordinary FIFO `quit` that a running `bench` completes ahead
-    /// of. That asymmetry is exactly why feeding `bench 13\nquit` on stdin
-    /// benches nothing while `bench 13` alone works.
+    /// It ends as the end of stdin does, not as `quit` does: `quit` jumps the
+    /// queue and cuts running work short, so `bench` would report nothing.
     pub fn run_once(&mut self, command_line: &str) -> CommandOutcome {
         let outcome = self.handle_command(command_line);
         if outcome != CommandOutcome::Quit {
@@ -137,6 +132,7 @@ impl UciProtocol {
                 }
             },
             "bench" => self.bench(args),
+            "nodes_at_depth" => self.nodes_at_depth(args),
             "wac" => self.wac(args),
             #[cfg(feature = "tune")]
             "dumpeval" => self.dump_eval(),
@@ -265,6 +261,21 @@ impl UciProtocol {
         });
     }
 
+    /// `nodes_at_depth <depth> <fen-file>`: the search's node counts,
+    /// position by position.
+    fn nodes_at_depth(&mut self, args: &[String]) {
+        let depth = args.first().and_then(|d| d.parse::<u32>().ok());
+        let (Some(depth), Some(path)) = (depth, args.get(1)) else {
+            crate::info_string!("usage: nodes_at_depth <depth> <fen-file>");
+            return;
+        };
+        self.commands.push(EngineCommand::NodesAtDepth {
+            depth: depth.max(1),
+            path: path.clone(),
+            options: self.search_options.clone(),
+        });
+    }
+
     /// `wac [depth]` — run the WAC tactical suite at a fixed depth (default
     /// 10) and report the solved count. A diagnostic like `bench`, not a gate.
     fn wac(&mut self, args: &[String]) {
@@ -284,7 +295,7 @@ impl UciProtocol {
 
     #[cfg(feature = "tune")]
     fn dump_eval(&self) {
-        let params = crate::eval::EvalParams::load_from_env();
+        let params = crate::eval::classical::ClassicalParams::load_from_env();
         print!("{}", params.dump());
         flush_stdout();
     }
@@ -321,7 +332,7 @@ impl UciProtocol {
         if command_line.is_empty() || command_line.starts_with('#') {
             return;
         }
-        crate::uci_println!("Unknown command: '{command_line}'. Type help for more information.");
+        crate::uci_println!("Unknown command '{command_line}'; type help for an introduction.");
         flush_stdout();
     }
 }

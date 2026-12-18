@@ -27,6 +27,10 @@ impl Not for Color {
 // -----------------------------------------------------------------------
 
 /// Six piece types (no color information).
+///
+/// A man is coded as `colour * 8 + type`, the types numbered from 1 (pawn) to
+/// 6 (king), and an empty square as 0: the board's mailbox holds that code,
+/// its piece sets are indexed by the type, and so are the search's tables.
 #[derive(Copy, Clone, PartialEq, Eq, Debug, Hash)]
 #[repr(u8)]
 pub enum Piece {
@@ -39,6 +43,61 @@ pub enum Piece {
 }
 
 impl Piece {
+    /// The type's number in a man's code, 1 to 6.
+    #[inline(always)]
+    pub(crate) const fn type_code(self) -> usize {
+        self as usize + 1
+    }
+
+    /// The code of a `color` man of this type.
+    #[inline(always)]
+    pub(crate) const fn code(self, color: Color) -> u8 {
+        (color as u8) << 3 | (self as u8 + 1)
+    }
+
+    /// The FEN letter of a `color` man of this type.
+    pub(crate) const fn letter(self, color: Color) -> char {
+        const LETTERS: [char; 6] = ['p', 'n', 'b', 'r', 'q', 'k'];
+        let letter = LETTERS[self as usize];
+        match color {
+            Color::White => letter.to_ascii_uppercase(),
+            Color::Black => letter,
+        }
+    }
+
+    /// The man a FEN letter names.
+    pub(super) fn from_letter(letter: char) -> Option<(Color, Self)> {
+        let color = if letter.is_ascii_uppercase() {
+            Color::White
+        } else {
+            Color::Black
+        };
+        Self::ALL
+            .into_iter()
+            .find(|piece| piece.letter(color) == letter)
+            .map(|piece| (color, piece))
+    }
+
+    /// The colour and type `code` names, `None` for an empty square.
+    #[inline(always)]
+    pub(crate) const fn decode(code: u8) -> Option<(Color, Self)> {
+        let piece = match code & 7 {
+            1 => Self::Pawn,
+            2 => Self::Knight,
+            3 => Self::Bishop,
+            4 => Self::Rook,
+            5 => Self::Queen,
+            6 => Self::King,
+            _ => return None,
+        };
+        let color = if code & 8 == 0 {
+            Color::White
+        } else {
+            Color::Black
+        };
+        Some((color, piece))
+    }
+
     pub(crate) const ALL: [Self; 6] = [
         Self::Pawn,
         Self::Knight,
@@ -49,7 +108,7 @@ impl Piece {
     ];
 
     /// Convert a promotion char ('n', 'b', 'r', 'q') to a piece.
-    pub(super) fn from_promo_char(c: char) -> Option<Self> {
+    pub(super) fn from_promotion_char(c: char) -> Option<Self> {
         match c.to_ascii_lowercase() {
             'n' => Some(Self::Knight),
             'b' => Some(Self::Bishop),
@@ -59,7 +118,7 @@ impl Piece {
         }
     }
 
-    pub(crate) fn promo_char(self) -> char {
+    pub(crate) fn promotion_char(self) -> char {
         match self {
             Self::Knight => 'n',
             Self::Bishop => 'b',
@@ -99,8 +158,6 @@ impl CastlingRights {
     pub const WHITE_QUEENSIDE: Self = Self(2);
     pub const BLACK_KINGSIDE: Self = Self(4);
     pub const BLACK_QUEENSIDE: Self = Self(8);
-    pub(crate) const WHITE_ALL: Self = Self(3);
-    pub(crate) const BLACK_ALL: Self = Self(12);
 
     /// Per-square castling update masks.
     /// When a piece moves from/to a square, AND the rights with this mask.
@@ -122,9 +179,9 @@ impl CastlingRights {
         self.0 & flag.0 != 0
     }
 
-    /// Update rights when a piece is moved from `from` to `to`.
+    /// The rights left when a move has touched `from` and `to`.
     #[inline(always)]
-    pub(crate) fn update(self, from: Square, to: Square) -> Self {
+    pub(crate) fn after(self, from: Square, to: Square) -> Self {
         Self(self.0 & Self::UPDATE_MASK[from.index()] & Self::UPDATE_MASK[to.index()])
     }
 

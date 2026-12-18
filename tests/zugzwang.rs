@@ -1,30 +1,16 @@
-//! Zugzwang and null-move soundness suite.
+//! Null-move pruning assumes that passing is never better than moving, which
+//! zugzwang breaks. An unsound null move plays plausible, legal, wrong moves,
+//! so `bench` and tactical suites miss it; these positions do not.
 //!
-//! Null-move pruning assumes passing is never better than moving. Zugzwang is
-//! exactly where that is false, so an unsound null contract surfaces here and
-//! almost nowhere else — `bench` fingerprints and tactical suites are both blind
-//! to it, because a wrong null cutoff usually yields a *plausible* move rather
-//! than a crash or an illegal one.
-//!
-//! A change that breaks null soundness should fail a test here rather than
-//! quietly cost Elo in a 16,000-game gate.
-//!
-//! # Two design rules
-//!
-//! **Assert bounds and legality, not exact moves or scores.** A zero-margin
-//! assertion becomes a tripwire that fires on any legitimate eval change
-//! instead of on real breakage, as the KQvK mate bound in `search_strength.rs`
-//! avoids. The only exact-move assertion here is on a position with exactly
-//! one legal reply.
-//!
-//! **Every premise below was measured, not eyed.** A position's legal-move
-//! count, check status and score are stated in comments as observed at depth
-//! 12, so none claims a property (one legal move, a blocked draw, being in
-//! check) that the position lacks.
+//! The tests assert bounds and legality rather than exact moves and scores,
+//! which change with every evaluation. The one exact move is in a position with
+//! a single legal reply. Each position's legal moves, check status and score
+//! are stated as observed at depth 12.
 
+use rarog::Searcher;
 use rarog::board::{Board, Move};
+use rarog::search::SearchEvent;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, Searcher};
 
 fn search(fen: &str, depth: u32) -> (Move, i32) {
     let board = Board::from_fen(fen).expect("valid FEN");

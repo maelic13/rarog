@@ -3,9 +3,10 @@
 
 use std::sync::{Arc, Mutex};
 
+use rarog::Searcher;
 use rarog::board::{Board, Move, UciMove};
 use rarog::search::options::SearchOptions;
-use rarog::search::{InfoReport, InfoSink, SearchEvent, Searcher};
+use rarog::search::{InfoReport, InfoSink, SearchEvent};
 
 struct Recorder(Arc<Mutex<Vec<String>>>);
 
@@ -171,7 +172,7 @@ fn lines_are_drawn_from_the_searchmoves_set() {
 }
 
 /// Every reported line carries `multipv`, so a parser meets one line shape
-/// whatever `MultiPV` is set to. Stockfish always prints it.
+/// whatever `MultiPV` is set to.
 #[test]
 fn one_line_still_prints_the_multipv_token() {
     let (lines, _, raw) = search_lines(MIDDLEGAME, 5, |options| {
@@ -249,10 +250,10 @@ fn four_threads_with_three_lines_report_distinct_legal_lines() {
     assert_eq!(bestmove.to_string(), lines[0].pv[0]);
 }
 
-/// The kernel opens each line's window round that line's own average; its
-/// lines must be distinct, exact and in Rarog's units.
+/// The search opens each line's window round that line's own average; its
+/// lines must be distinct, exact and in search units.
 #[test]
-fn lines_are_distinct_exact_and_in_rarogs_units() {
+fn lines_are_distinct_exact_and_in_search_units() {
     for fen in [
         MIDDLEGAME,
         "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
@@ -265,20 +266,21 @@ fn lines_are_distinct_exact_and_in_rarogs_units() {
         assert_well_formed(fen, &lines, 3);
         assert_eq!(bestmove.to_string(), lines[0].pv[0], "{fen}");
     }
-    // A queen up reads about a queen in Rarog's units; in the kernel's own
-    // units, 2536/1024 of them, it would read over two thousand.
+    // A queen up.
     let queen_up = "rnb1kbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3";
     let (lines, _, _) = search_lines(queen_up, 8, |options| {
         options.engine.multi_pv = 3;
     });
     assert_well_formed(queen_up, &lines, 3);
+    // Far more than an even chance to win, +100, and far from a decided
+    // result; where between them moves with the display's fitted model.
     assert!(
-        (500..1_800).contains(&lines[0].score),
+        (1_000..4_000).contains(&lines[0].score),
         "a queen up: {lines:#?}"
     );
 }
 
-/// A window round a score in the wrong unit once ran the kernel away on
+/// A window round a score in the wrong unit once ran the search away on
 /// bench position 11 (35.5 million nodes at depth 13 with one line).
 #[test]
 fn two_lines_at_depth_13_do_not_run_away() {

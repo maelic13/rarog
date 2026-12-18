@@ -1,7 +1,7 @@
 # Rarog
 
 <p align="center">
-  <img src="logo/rarog.png" alt="Rarog logo" width="190">
+  <img src="logo/rarog.png" alt="Rarog logo" width="256" height="256">
 </p>
 
 Rarog is a strong UCI chess engine written in Rust. It is meant to be used from
@@ -16,9 +16,8 @@ a chess GUI or an engine-testing tool.
   reductions, history and correction tables, and a quiescence search.
 - **Multi-threaded** — parallel search that scales across cores, enabled with
   the standard `Threads` option; `MultiPV` for analysis.
-- **Tuned evaluation** — a tapered evaluation fitted to millions of positions,
-  covering king safety, mobility, threats, pawn structure and passed pawns,
-  material imbalance and endgame knowledge.
+- **Detailed evaluation** — king safety, mobility, threats, pawn structure and
+  passed pawns, space, material imbalance and endgame knowledge.
 - **Syzygy tablebases** — optional endgame tablebase probing, both in-search and
   at the root.
 - **Careful time management** — handles increments, `movestogo` and GUI latency,
@@ -273,13 +272,9 @@ bench
 
 ## Acknowledgements
 
-- [Stockfish](https://github.com/official-stockfish/Stockfish), whose
-  classical evaluation Rarog's follows in design, and the source of many of
-  its search and engine ideas
-- [Reckless](https://github.com/codedeliveryservice/Reckless), for ideas in
-  Rarog's search and time management
-- [Triumviratus](https://github.com/Tors3/Triumviratus), for testing and
-  measurement methods
+- [Stockfish](https://github.com/official-stockfish/Stockfish): Rarog's search
+  and evaluation started as a Rust rewrite of it and are developed and tuned
+  further on their own
 - [Fathom](https://github.com/jdart1/Fathom), for Syzygy tablebase probing
 - The [Chess Programming Wiki](https://www.chessprogramming.org)
 

@@ -22,19 +22,27 @@
 
         pwsh -NoProfile -File tools/diag/test_colosseum_guards.ps1
 
+    -CliPath and -PinPath pass a candidate runner and its pin to every wrapper
+    call, so a pre-release build is qualified without editing the tree; a
+    case that names its own pin keeps it.
+
     Exit status 0 means every case behaved; 1 names the cases that did not.
 #>
 param(
     [string]$EngineA = "",
     [string]$EngineB = "",
     [string]$TuneEngine = "",
+    [string]$CliPath = "",
+    [string]$PinPath = "",
     [switch]$KeepScratch
 )
 
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $wrapper = Join-Path $repo "tools\colosseum.ps1"
-$pin = Join-Path $repo "tools\colosseum\colosseum.pin.json"
+if (-not $CliPath) { $CliPath = Join-Path $repo "tools\bin\colosseum-cli.exe" }
+if (-not $PinPath) { $PinPath = Join-Path $repo "tools\colosseum\colosseum.pin.json" }
+$pin = $PinPath
 $converter = Join-Path $repo "tools\spsa_config_to_colosseum.py"
 # The helpers first: the engines are read and the surface is generated with them.
 . (Join-Path $repo "tools\harness_common.ps1")
@@ -185,6 +193,14 @@ function Set-Sidecar {
     $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $sidecar -Encoding utf8
 }
 
+function Add-RunnerPaths {
+    # Every wrapper call runs on -CliPath and -PinPath unless the case names its own.
+    param([hashtable]$Arguments)
+    $merged = @{ CliPath = $CliPath; PinPath = $PinPath }
+    foreach ($key in $Arguments.Keys) { $merged[$key] = $Arguments[$key] }
+    $merged
+}
+
 $results = [System.Collections.Generic.List[object]]::new()
 
 function Invoke-Case {
@@ -195,7 +211,7 @@ function Invoke-Case {
 
     $outcome = [pscustomobject]@{ Name = $Name; Expect = $Expect; Passed = $false; Detail = "" }
     try {
-        if ($Check) { & $Check } else { & $wrapper @Arguments *>&1 | Out-Null }
+        if ($Check) { & $Check } else { $runnerArguments = Add-RunnerPaths $Arguments; & $wrapper @runnerArguments *>&1 | Out-Null }
         if ($Expect) {
             $outcome.Detail = "the wrapper ACCEPTED an input it should have refused"
         } else {
@@ -304,7 +320,8 @@ try {
         -Arguments (Merge-Arguments $base @{ EngineA = $tune.Engine; NameA = "tuneArm" })
 
     # A categorical A/B on one tune build waives the PGO-gate rule, and only
-    # then: same executable both sides, differing by options, match mode.
+    # then: same executable both sides, differing by options, a match or an
+    # SPRT (PROCESS, SPSA step 9: theta against the seeds on the tune binary).
     $catTune = Copy-Arm -Source $TuneEngine -Name "catTune"
     $categorical = @{
         Mode = "match"; EngineA = $catTune; EngineB = $catTune; NameA = "alt"; NameB = "base"
@@ -314,8 +331,10 @@ try {
     Invoke-Case -Name "control: a categorical on one tune build" -Expect "" -Arguments $categorical
     Invoke-Case -Name "categorical waiver with two binaries" -Expect "ONE binary" `
         -Arguments (Merge-Arguments $categorical @{ EngineB = $armB; NameB = "armB" })
-    Invoke-Case -Name "categorical waiver in a gate" -Expect "match only" `
+    Invoke-Case -Name "control: a categorical SPRT on one tune build" -Expect "" `
         -Arguments (Merge-Arguments $categorical @{ Mode = "sprt"; MaxPairs = 100 } -Remove @("Games"))
+    Invoke-Case -Name "categorical waiver in a null pair" -Expect "match or sprt only" `
+        -Arguments (Merge-Arguments $categorical @{ Mode = "calibrate" })
     Invoke-Case -Name "categorical waiver with equal options" -Expect "differ by UCI options" `
         -Arguments (Merge-Arguments $categorical @{ OptionsA = @() })
 
@@ -399,7 +418,7 @@ try {
     $foreignSha = (Get-FileHash -LiteralPath $foreign -Algorithm SHA256).Hash
     $declaredBench = Merge-Arguments $declared @{ ExpectBench = @($benchA) }
     Invoke-Case -Name "control: the foreign arm's identity recorded" -Expect "" -Check {
-        $output = & $wrapper @declaredBench *>&1 | Out-String
+        $runnerArguments = Add-RunnerPaths $declaredBench; $output = & $wrapper @runnerArguments *>&1 | Out-String
         $path = [regex]::Match($output, 'Manifest: (?<p>\S+manifest\.txt)').Groups['p'].Value
         if (-not $path -or -not (Test-Path -LiteralPath $path)) { throw "no manifest named in the output" }
         $text = Get-Content -LiteralPath $path -Raw
@@ -509,6 +528,17 @@ try {
         -Arguments (Merge-Arguments $tune @{ RunFile = (Join-Path $blockForm "$group.run.toml") })
     Invoke-Case -Name "-Ceiling in a gate" -Expect "ignores" `
         -Arguments (Merge-Arguments $base @{ Ceiling = 6000 })
+
+    # The overlap (Colosseum CLI 0.6.0): rule 7c's tune runs at the runner's
+    # default for its shape, 1 at 30 games on 15 slots; another is registered.
+    Invoke-Case -Name "a tune off the runner's default overlap" -Expect "tune overlap is 3, expected 1" `
+        -Arguments (Merge-Arguments $tune @{ ExtraArgs = @('--overlap', '3') })
+    Invoke-Case -Name "a synchronous tune not registered" -Expect "tune overlap is 0, expected 1" `
+        -Arguments (Merge-Arguments $tune @{ ExtraArgs = @('--overlap', '0') })
+    Invoke-Case -Name "control: a registered overlap" -Expect "" `
+        -Arguments (Merge-Arguments $tune @{ Overlap = 3 })
+    Invoke-Case -Name "-Overlap in a gate" -Expect "ignores" `
+        -Arguments (Merge-Arguments $base @{ Overlap = 1 })
     Invoke-Case -Name "control: a short tune smoke resolves" -Expect "" `
         -Arguments (Merge-Arguments $tune @{ AllowShortRun = $true; FirstCheckpoint = 20; CheckpointEvery = 10
                                              Window = 20; GamesPerIteration = 4; Concurrency = 4 })
@@ -645,12 +675,20 @@ try {
     Invoke-Case -Name "resume under a different -Seed" -Expect "would be refused on resume" `
         -Arguments (Merge-Arguments $base @{ Dir = $resumeDir; Seed = 7 })
     $resumeArguments = Merge-Arguments $base @{ Dir = $resumeDir } @("Seed")
+    # The directory holds a seed and nothing a run would resume from, so since
+    # Colosseum CLI 0.6.0 the runner's dry run reports it refused: the seed is
+    # carried first, and then the wrapper stops on the runner's refusal.
     Invoke-Case -Name "control: resume at the recorded seed" -Expect "" -Check {
-        $output = & $wrapper @resumeArguments *>&1 | Out-String
-        if ($output -notmatch 'at its recorded seed 4242' -or $output -notmatch 'seed 4242\)') {
-            throw "the recorded seed 4242 was not carried into the run"
-        }
+        $runnerArguments = Add-RunnerPaths $resumeArguments
+        $log = Join-Path $scratch "resume-control.log"
+        $refusal = ""
+        try { & $wrapper @runnerArguments *> $log } catch { $refusal = "$($_.Exception.Message)" }
+        $output = Get-Content -LiteralPath $log -Raw
+        if ($output -notmatch 'at its recorded seed 4242') { throw "the recorded seed 4242 was not carried into the run" }
+        if ($refusal -and $refusal -notlike "*colosseum-cli would refuse*") { throw "refused before the runner: $refusal" }
     }.GetNewClosure()
+    Invoke-Case -Name "a run directory the runner would refuse" -Expect "colosseum-cli would refuse" `
+        -Arguments $resumeArguments
 } finally {
     if (-not $KeepScratch) {
         Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue

@@ -9,9 +9,11 @@ cap, the seed and the run directory.
 **Run them through `tools/colosseum.ps1`**, which carries the guards: an idle
 host, the runner pin, each engine's sidecar, build-flavour and compiler
 equality, `-ExpectRevision` and `-ExpectBench`, the advertised options, the tune
-surface against the binary and the horizon, and a field-by-field check that the
+surface against the binary and the horizon, a tune's overlap, a run directory
+the runner would refuse to resume, and a field-by-field check that the
 configuration Colosseum resolves is the policy below. It writes a manifest that
-hashes every input. After the run it reads the exit code as the command's
+hashes every input and, after the run, quotes the run's host load and, for a
+fixed-node read, each side's node-budget figures. After the run it reads the exit code as the command's
 verdict (an SPRT's H0 exits 1 and a cap stop 4; only an invalid, cancelled or
 failed run ends the wrapper), reads the faults from `colosseum-cli status
 --json` and refuses any it cannot read, and recounts the pentanomial from the
@@ -44,11 +46,14 @@ decision 2026-10-22) — and `calibrate-null.toml` is what runs it.
 
 Shared conditions: `3+0.03`, Hash 64, one thread, the UHO book in random order,
 no adjudication, a 20 ms time margin, `--placement auto` with one physical core
-of headroom (or an explicit list of game cores, one logical CPU per physical
-core with a game core left free, for a multi-thread read that must keep each
-thread on its own core), and engine processes kept per slot in every mode,
-gauntlets and datagen included (`colosseum.ps1` refuses anything else). Gates run 14 concurrent games;
-a tune runs 15, because both perturbation arms share one slot.
+of headroom (at more than one thread, auto gives each engine one logical CPU
+per physical core since 0.6.0, and the wrapper requires it; an explicit list of
+game cores with a game core left free stays accepted), and engine processes
+kept per slot in every mode, gauntlets and datagen included (`colosseum.ps1`
+refuses anything else). Gates run 14 concurrent games; a tune runs 15, because
+both perturbation arms share one slot, at the runner's default overlap (1 at
+30 games an iteration on 15 slots), so no slot waits for an iteration's
+slowest game.
 
 Per-side limits and a foreign arm, `-Mode match` only: `-NodesB` gives arm B
 its own node budget beside `-Nodes` (equal work between kernels that count
@@ -127,8 +132,10 @@ from its registration cannot be tuned by accident.
 `colosseum.pin.json` names the source revision and the SHA-256. Only the hash
 can be enforced — a stripped release executable does not carry its revision —
 so `setup_tools.ps1` and every wrapper run compare hashes and refuse a
-mismatch rather than substituting a build. Since 2026-11-01 the pin is the
-published release `cli-v0.5.0` (`8fa63cc`; before it `cli-v0.4.0` at
+mismatch rather than substituting a build. Since 2026-12-16 the pin is the
+published release `v0.6.0` (`3ae2fd2`, whose `--version` names that commit, so
+the pin holds the whole string; before it `cli-v0.5.0` at `8fa63cc` from
+2026-11-01, `cli-v0.4.0` at
 `9c72539` from 2026-10-22, `cli-v0.3.0` at `cb12cd3` from 2026-10-14,
 `cli-v0.2.0` at `ca05dfa2` from 2026-09-25, and `cli-v0.1.0` at `40a15b1b`
 from 2026-09-22):
@@ -208,10 +215,34 @@ through `setup_tools.ps1`, `test_colosseum_guards.ps1` 69/69, a fixed-node
 manifest lines keep the two sides apart, and a `datagen.ps1` run. No null
 pair or fastchess cross-check was owed.
 
-## The backup path
+0.6.0 changes what Rarog plays and reads. A tune overlaps its iterations
+(1.25 times the games an hour on Rarog's tune shape, RAR-M98); an EPD book's
+move counters reach the engines, so a clock figure read on 0.5.0 is not
+compared with one read on 0.6.0, while gates stay fair (E.18.2's card); each
+move's comment ends with the mover's clock after it (`c=`) and the
+`TimeControl` tag has the standard form, both read by `loss_table.py`; a run
+record keeps the host load and a fixed-node run each side's node budget; and
+`spsa read` reports a tune's gradient figures, on which `spsa_read.py` now
+gives rule 7c's verdict. `nps` reads the game positions and the thread
+scaling. Before its tag the release candidate was checked through Rarog's
+tools (95 of 95 guard cases, every wrapper mode, the interrupt tests, the
+period clocks, the per-move clock to 1 ms, `spsa read` against Rarog's reader,
+`nps` against `nps_read.py`), and the released executable differs from it only
+by the commit compiled into it. The re-pin was qualified on 2026-12-16 (E.18.4,
+`local/tools/results/e18-repin/`): both digests through `setup_tools.ps1`,
+`test_colosseum_guards.ps1` 100/100 with the overlap and refused-directory
+cases, the wrapper's dry run of every mode (four SPRT brackets, four match
+kinds, four threads, a null pair, the production tune at overlap 1, a
+gauntlet), a real `3+0.03` match, a 20,000-node match, a capped SPRT and a
+gauntlet through the wrapper (each recount agreeing, no fault), a tune smoke
+read at its checkpoint through the runner's `spsa read`, and a 64-game
+`datagen.ps1` run. No null pair was owed.
 
-`tools/sprt.ps1` and `tools/spsa.ps1` stay installed, working and documented as
-the backup and the second opinion until at least release 2.5.0. Nothing here is
-retired; PROCESS's *Harness* section names the three cross-check triggers.
-Both paths share one implementation of every guard, in
-`tools/harness_common.ps1`.
+## Retired: fastchess and weather-factory
+
+`tools/sprt.ps1`, `tools/spsa.ps1`, `tools/gauntlet.ps1`, `tools/watch.ps1`,
+the parity checker and `datagen.ps1 -Runner fastchess` were retired with the
+two runners on 2026-12-16 (maintainer direction, PLAN E.18.3), when Colosseum
+CLI 0.6.0 did every job they did. PROCESS's *Harness* section says how a
+surprising result and a re-pin are checked without a second runner. The one
+implementation of every guard stays in `tools/harness_common.ps1`.

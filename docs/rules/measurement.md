@@ -22,14 +22,14 @@ line below applies; when unsure, read it.
 
 ## Measurement
 
-- Colosseum CLI is the main harness for gates, fixed matches, tunes, null pairs,
-  gauntlets and datagen; `tools/colosseum.ps1` and `tools/datagen.ps1` drive it
-  and carry every guard. fastchess and weather-factory (`tools/sprt.ps1`,
-  `tools/spsa.ps1`, `tools/gauntlet.ps1`, `datagen.ps1 -Runner fastchess`)
-  stay installed and working as backup only, the second opinion. They retire
-  only on a maintainer decision recorded here (kept on review 2026-10-04 and
-  again 2026-10-14). PROCESS's *Harness* section names the cross-check
-  triggers.
+- Colosseum CLI is the one harness for gates, fixed matches, tunes, null
+  pairs, gauntlets, datagen and the game-position and thread-scaling speed
+  reads; `tools/colosseum.ps1` and `tools/datagen.ps1` drive it and carry
+  every guard. fastchess and weather-factory, the backup runners kept on
+  review 2026-10-04 and 2026-10-14, were retired by maintainer decision on
+  2026-12-16, when Colosseum CLI 0.6.0 did every job they did. PROCESS's
+  *Harness* section says how a surprising result and a re-pin are checked
+  without a second runner.
 - Never measure a `--all-features` binary: it enables `texel`, which bypasses
   the eval and pawn caches. If a number you are not changing changes, check
   the binary.
@@ -46,10 +46,9 @@ line below applies; when unsure, read it.
   toolchain or build settings change. Keep test builds separate.
 - A `diag` build's `bench` dumps counters once per position (40 lines per
   name for `bench 13`); sum them with `tools/diag/bench_counters.py`, never a
-  hand-rolled parser. The search's rule counts are the kernel's rate probes
-  (`--features probes`), read by `tools/oracle-hybrids/tree_stats.py`;
-  `tools/diag/phase4_differential.py` reads node counters that only builds
-  before the compact kernel emit.
+  hand-rolled parser. The search is read against the oracle by its trace
+  (`--features search-trace`, `TraceFile`) and `nodes_at_depth`, each the
+  oracle's command and format, so the two outputs diff line for line.
 - Before differencing two counters, confirm they are in the same unit (per
   node versus per move produced RAR-S25). A passing invariant does not prove
   comparability.

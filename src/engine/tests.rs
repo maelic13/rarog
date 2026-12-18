@@ -3,6 +3,11 @@ use crate::search::options::EngineOptions;
 use std::sync::mpsc;
 use std::time::Duration;
 
+/// The fewest nodes a search makes before it reads a stop already queued:
+/// the search checks at its first node after a new game, whose poll counter
+/// is zero.
+const NODES_BEFORE_FIRST_POLL: u64 = 1;
+
 fn engine_fixture() -> (Engine, EngineCommandQueue, Arc<EngineControl>) {
     let commands = EngineCommandQueue::default();
     let control = Arc::new(EngineControl::default());
@@ -53,7 +58,11 @@ fn search_converts_queued_stop_command_into_search_stop() {
     let result = engine.search(&options, false, 0);
 
     assert_eq!(result.exit, SearchExit::Stop);
-    assert!(result.nodes >= 512, "nodes: {}", result.nodes);
+    assert!(
+        result.nodes >= NODES_BEFORE_FIRST_POLL,
+        "nodes: {}",
+        result.nodes
+    );
     assert!(result.depth < 99);
 }
 
@@ -67,7 +76,11 @@ fn search_converts_queued_quit_command_into_search_quit() {
     let result = engine.search(&options, false, 0);
 
     assert_eq!(result.exit, SearchExit::Quit);
-    assert!(result.nodes >= 512, "nodes: {}", result.nodes);
+    assert!(
+        result.nodes >= NODES_BEFORE_FIRST_POLL,
+        "nodes: {}",
+        result.nodes
+    );
     assert!(result.depth < 99);
 }
 

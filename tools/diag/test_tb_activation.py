@@ -1,76 +1,118 @@
-"""Tests for tb_activation.py's clock: the optimum a tablebase-root move is held to.
+"""Tests for tb_activation.py: the clock it holds a move to, and what it reports.
 
-The reference values are the engine's own: a `diag` build of the clock prints
-`compute_runtime_limits`' optimum, and `tb_activation_fixture.py` recorded it
-over a grid of clocks (`tb_activation_budget_v1.json`). The budget's defaults
-are read from `src/search/params.rs`, not retyped, and the fixture records the
-source it was made from, so a changed clock fails here until the fixture is
-made again.
+The clock's expected values are the reference table of the engine's own test
+(`src/search/timeman/tests.rs`), read from there, and the parameters are read
+from `src/search/params.rs`: a clock changed in the engine and not here fails.
 """
 
-import json
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
 
+import chess
+import chess.syzygy
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import tb_activation
 
-FIXTURE = json.loads((pathlib.Path(__file__).resolve().parent / "tb_activation_budget_v1.json")
-                     .read_text(encoding="utf-8"))
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+FIXTURE_TABLES = ROOT / "tests" / "fixtures" / "syzygy"
+
+
+def reference_games():
+    """(name, Move Overhead, ponder, rows) for each game of the engine's table
+    that runs on a clock; nodes-as-time games are left out."""
+    text = (ROOT / "src" / "search" / "timeman" / "tests.rs").read_text(encoding="utf-8")
+    table = text[text.index("fn games()"):text.index("fn the_bounds_equal_the_replay")]
+    table = re.sub(r"\s+", "", table).replace("_", "")
+    games = []
+    for name, options, rows in re.findall(
+            r'\("([^"]+)",(DEFAULT|options\([^)]*\)),vec!\[(.*?)\],?\)(?=,\(|,?\]\})', table):
+        nodestime, overhead, ponder = ("0", "10", "false") if options == "DEFAULT" else \
+            re.fullmatch(r"options\((\d+),(\d+),(\w+),?\)", options).groups()
+        if nodestime != "0":
+            continue
+        moves = re.findall(
+            r"go\((W|B),(\d+),\[(\d+),(\d+)\],\[(\d+),(\d+)\],(\d+),(\d+),(\w+),(\w+),(\d+),?\)", rows)
+        games.append((name, int(overhead), ponder == "true", moves))
+    return games
 
 
 class ClockTests(unittest.TestCase):
-    def test_the_fixture_was_made_from_this_clock(self):
-        # `budget`, its constants and the reserve as they are now: a change
-        # to any of them means the engine's values must be recorded again.
-        self.assertEqual(tb_activation.clock_source_extracts(), FIXTURE["source"])
-        self.assertEqual(tb_activation.clock_constants(), FIXTURE["constants"])
+    def test_the_bounds_are_the_engines_on_its_own_table(self):
+        rows = kinds = 0
+        for name, overhead, ponder, moves in reference_games():
+            adjust = None
+            for us, ply, white, black, winc, binc, togo, _, optimum, maximum, _ in moves:
+                ours, theirs, inc = (white, black, winc) if us == "W" else (black, white, binc)
+                if optimum == "NB":
+                    continue
+                with self.subTest(game=name, ply=ply):
+                    opt, most, adjust = tb_activation.bounds_ms(
+                        int(ours), int(inc), int(theirs), int(ply), int(togo), adjust, overhead)
+                    self.assertEqual((opt + (opt // 4 if ponder else 0), most), (int(optimum), int(maximum)))
+                rows += 1
+                kinds |= (1 if togo == "0" else 2) | (4 if adjust is None else 8)
+        # Sudden death and moves to go both, so a parser that lost rows shows.
+        self.assertGreaterEqual(rows, 19)
+        self.assertEqual(kinds & 3, 3)
 
-    def test_the_optimum_is_the_engines_on_every_recorded_clock(self):
-        # The engine prints to 0.1 ms, so the tool's value rounds to it.
-        for case in FIXTURE["cases"]:
-            with self.subTest(case=case):
-                got = tb_activation.optimum_ms(case["time_ms"], case["inc_ms"], case["overhead_ms"],
-                                               case["game_ply"], case["threads"])
-                self.assertLessEqual(abs(got - case["optimum_ms"]), 0.05 + 1e-9, got)
+    def test_the_adjustment_is_the_games_first(self):
+        _, _, first = tb_activation.bounds_ms(60000, 600, 60000, 0, 0, None)
+        self.assertEqual(tb_activation.bounds_ms(1000, 600, 1000, 2, 0, first)[2], first)
 
-    def test_the_grid_reaches_every_branch(self):
-        # A grid where the soft bound always wins would pass with a wrong
-        # hard bound or reserve: some case must be held by each.
-        held_by = set()
-        for case in FIXTURE["cases"]:
-            t, i, o, p, n = (case[k] for k in ("time_ms", "inc_ms", "overhead_ms", "game_ply", "threads"))
-            full = tb_activation.optimum_ms(t, i, o, p, n)
-            ceiling = max(t - 2.0 * o - (30.0 if n > 1 else 0.0), 1.0)
-            if abs(full - ceiling) < 1e-9 and n > 1:
-                held_by.add("smp reserve")
-            elif abs(full - ceiling) < 1e-9:
-                held_by.add("overhead reserve")
-            elif full == 1.0:
-                held_by.add("floor")
-            else:
-                held_by.add("soft")
-        self.assertEqual(held_by, {"soft", "floor", "overhead reserve", "smp reserve"})
-
-    def test_the_share_grows_with_the_move_number(self):
-        first = tb_activation.optimum_ms(3000, 30, 10, 0)
-        late = tb_activation.optimum_ms(3000, 30, 10, 120)
-        self.assertGreater(late, 3 * first)
-
-    def test_a_missing_constant_is_refused(self):
-        params = tb_activation.PARAMS_RS.read_text(encoding="utf-8")
-        source = tb_activation.TIME_RS.read_text(encoding="utf-8")
+    def test_a_missing_parameter_is_refused(self):
+        text = tb_activation.PARAMS_RS.read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as tmp:
             path = pathlib.Path(tmp) / "params.rs"
-            path.write_text(params.replace('"TmHardScale"', '"TmHardScaleX"'), encoding="utf-8")
+            path.write_text(text.replace("tm_max_time_share =", "tm_other ="), encoding="utf-8")
             with self.assertRaises(SystemExit):
-                tb_activation.clock_constants(path)
-            path = pathlib.Path(tmp) / "time.rs"
-            path.write_text(source.replace("fn budget(", "fn budget_x("), encoding="utf-8")
-            with self.assertRaises(SystemExit):
-                tb_activation.clock_source_extracts(path)
+                tb_activation.clock_parameters(path)
+
+
+def game(result, termination, moves, fen="4k3/8/8/8/8/8/8/3QK3 w - - 0 1"):
+    return (f'[White "own"]\n[Black "other"]\n[Result "{result}"]\n[FEN "{fen}"]\n[SetUp "1"]\n'
+            f'[Termination "{termination}"]\n\n{moves} {result}\n\n')
+
+
+class ReportTests(unittest.TestCase):
+    def analyse(self, pgn, own=frozenset({"own"}), base=3000):
+        with tempfile.TemporaryDirectory() as tmp:
+            (pathlib.Path(tmp) / "games.pgn").write_text(pgn, encoding="utf-8")
+            with chess.syzygy.open_tablebase(str(FIXTURE_TABLES)) as tables:
+                return tb_activation.analyse(pathlib.Path(tmp), tables, base, 30, 10, set(own))
+
+    def test_a_clean_win_not_won_is_named(self):
+        moves = "1. Qd2 {s=20000 d=9 t=20ms h=-1ms n=900} Ke7 {s=-20000 d=9 t=15ms h=0ms n=900}"
+        own = self.analyse(game("1/2-1/2", "threefold", moves))["sides"]["own"]
+        self.assertEqual((own["tb_root_moves"], own["won_positions_games"]), (1, 1))
+        self.assertEqual(len(own["unconverted_games"]), 1)
+        won = self.analyse(game("1-0", "checkmate", moves))["sides"]["own"]
+        self.assertEqual((won["won_positions_converted"], won["unconverted_games"]), (1, []))
+
+    def test_the_maximum_holds_only_the_side_with_this_clock(self):
+        _, maximum, _ = tb_activation.bounds_ms(3000, 30, 3000, 0, 0, None)
+        for spent, flagged in ((maximum + 6, 0), (maximum + 7, 1)):
+            moves = f"1. Qd2 {{t={spent}ms}} Ke7 {{t=2500ms}}"
+            sides = self.analyse(game("1-0", "checkmate", moves))["sides"]
+            self.assertEqual(len(sides["own"]["past_maximum_tb"]), flagged)
+            self.assertEqual(sides["other"]["past_maximum_tb"], [])
+
+    def test_a_move_longer_than_its_clock_is_reported(self):
+        moves = "1. Qd2 {t=20ms} Ke7 {t=215ms}"
+        sides = self.analyse(game("1-0", "time forfeit", moves), base=200)["sides"]
+        self.assertEqual([m["spent"] for m in sides["other"]["past_clock"]], [215])
+        self.assertEqual((sides["other"]["lowest_clock_ms"], sides["own"]["lowest_clock_ms"]), (0, 180))
+
+    def test_a_move_without_its_time_is_refused(self):
+        with self.assertRaises(SystemExit):
+            self.analyse(game("1-0", "checkmate", "1. Qd2 {s=20000 d=9} Ke7 {t=1ms}"))
+
+    def test_an_unknown_side_is_refused(self):
+        with self.assertRaises(SystemExit):
+            self.analyse(game("1-0", "checkmate", "1. Qd2 {t=1ms} Ke7 {t=1ms}"), own={"nobody"})
 
 
 if __name__ == "__main__":

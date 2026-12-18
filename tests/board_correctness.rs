@@ -1,7 +1,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use rarog::board::{Bitboard, Board, Color, GameResult, Piece, STARTING_FEN, Square, UciMove};
-use rarog::eval::piece_value;
+use rarog::board::{
+    Bitboard, Board, Color, GameResult, Move, Piece, STARTING_FEN, Square, UciMove,
+};
+
+/// The moves that take a man.
+fn captures(board: &Board) -> Vec<Move> {
+    let mut moves = board.generate_legal_moves();
+    moves.retain(|&mv| board.is_capture(mv));
+    moves
+}
 
 const ORACLE_FENS: &[&str] = &[
     STARTING_FEN,
@@ -72,9 +80,8 @@ fn legal_captures_are_exact_for_curated_positions() {
     ];
 
     for (fen, expected) in cases {
-        let mut board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
-        let moves = board
-            .generate_legal_captures()
+        let board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
+        let moves = captures(&board)
             .iter()
             .map(ToString::to_string)
             .collect::<BTreeSet<_>>();
@@ -106,11 +113,17 @@ fn impossible_and_friendly_occupied_moves_are_not_legal() {
         for illegal in illegal_moves {
             let raw = UciMove::parse(illegal).expect("valid UCI move shape");
 
+            let squares = |text: &str| {
+                let square = |at: usize| {
+                    let bytes = text.as_bytes();
+                    Square((bytes[at + 1] - b'1') * 8 + bytes[at] - b'a')
+                };
+                Move::new(square(0), square(2))
+            };
             assert!(
-                !board.is_pseudo_legal(raw),
-                "{illegal} must not be pseudo-legal in {fen}"
+                !board.is_legal(squares(illegal)),
+                "{illegal} must not be legal in {fen}"
             );
-            assert!(!board.is_legal(raw), "{illegal} must not be legal in {fen}");
             assert!(
                 board.parse_move(illegal).is_none(),
                 "{illegal} must not parse as legal in {fen}"
@@ -124,12 +137,12 @@ fn impossible_and_friendly_occupied_moves_are_not_legal() {
 }
 
 #[test]
-fn pseudo_legal_pinned_moves_are_rejected_as_illegal() {
+fn a_pinned_man_does_not_leave_its_line() {
     let board = Board::from_fen("k3r3/8/8/8/8/8/4R3/4K3 w - - 0 1").expect("valid FEN");
     let pinned = UciMove::parse("e2f2").expect("valid UCI move shape");
 
-    assert!(board.is_pseudo_legal(pinned));
-    assert!(!board.is_legal(pinned));
+    assert!(!board.is_legal(Move::new(Square::E2, Square::F2)));
+    assert!(board.is_legal(Move::new(Square::E2, Square::E7)));
     assert!(board.parse_move("e2f2").is_none());
     assert!(
         !board
@@ -155,14 +168,12 @@ fn legal_move_validation_accepts_capturing_checker() {
         );
     }
 
-    let recapture = UciMove::parse("g7f6").expect("valid UCI move shape");
-    assert!(board.is_pseudo_legal(recapture));
-    assert!(board.is_legal(recapture));
+    assert!(board.is_legal(Move::new(Square::G7, Square::F6)));
     assert!(board.parse_move("g7f6").is_some());
 }
 
 #[test]
-fn legal_move_validation_canonicalizes_move_flags() {
+fn uci_text_becomes_the_boards_own_move() {
     let capture_board =
         Board::from_fen("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
             .expect("valid FEN");
@@ -170,14 +181,14 @@ fn legal_move_validation_canonicalizes_move_flags() {
     let capture = capture_board
         .legal_uci_move(raw_capture)
         .expect("e4d5 must be legal");
-    assert!(capture.is_capture());
+    assert!(capture.is_normal() && capture_board.is_capture(capture));
 
     let castle_board = Board::from_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1").expect("valid FEN");
     let raw_castle = UciMove::parse("e1g1").expect("valid UCI move shape");
     let castle = castle_board
         .legal_uci_move(raw_castle)
         .expect("e1g1 must be legal");
-    assert!(castle.is_castling());
+    assert_eq!(castle, Move::castling(Square::E1, Square::H1));
 
     let mut ep_board = Board::starting_position();
     for mv in ["e2e4", "a7a6", "e4e5", "d7d5"] {
@@ -186,86 +197,6 @@ fn legal_move_validation_canonicalizes_move_flags() {
     let raw_ep = UciMove::parse("e5d6").expect("valid UCI move shape");
     let ep = ep_board.legal_uci_move(raw_ep).expect("e5d6 must be legal");
     assert!(ep.is_en_passant());
-}
-
-#[test]
-fn legal_quiets_and_captures_partition_all_legal_moves() {
-    for fen in ORACLE_FENS {
-        let board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
-        let all = board
-            .generate_legal_moves()
-            .iter()
-            .map(ToString::to_string)
-            .collect::<BTreeSet<_>>();
-        let quiets = board
-            .generate_legal_quiets()
-            .iter()
-            .map(ToString::to_string)
-            .collect::<BTreeSet<_>>();
-        let mut capture_board = board;
-        let captures = capture_board
-            .generate_legal_captures()
-            .iter()
-            .map(ToString::to_string)
-            .collect::<BTreeSet<_>>();
-
-        assert!(
-            quiets.is_disjoint(&captures),
-            "quiet/capture sets overlap for {fen}"
-        );
-        assert_eq!(
-            quiets.union(&captures).cloned().collect::<BTreeSet<_>>(),
-            all,
-            "quiet/capture partition differs for {fen}"
-        );
-    }
-}
-
-#[test]
-fn threshold_see_matches_full_see_for_tactical_moves() {
-    let thresholds = [-1200, -600, -100, -50, 0, 50, 100, 300, 600, 1200];
-
-    for fen in ORACLE_FENS {
-        let mut board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
-        let captures = board.generate_legal_captures();
-        for &mv in &captures {
-            let see = board.see(mv);
-            for threshold in thresholds {
-                assert_eq!(
-                    board.see_ge(mv, threshold),
-                    see >= threshold,
-                    "{fen}: {mv} threshold {threshold} see {see}",
-                );
-            }
-        }
-    }
-}
-
-#[test]
-fn threshold_see_handles_promotion_edge_cases() {
-    let quiet_promo = Board::from_fen("4k3/P7/8/8/8/8/8/4K3 w - - 0 1").expect("valid FEN");
-    let promote_to_queen = quiet_promo
-        .parse_move("a7a8q")
-        .expect("quiet promotion must be legal");
-    let quiet_gain = piece_value(Piece::Queen) - piece_value(Piece::Pawn);
-    assert!(promote_to_queen.is_promo());
-    assert!(!promote_to_queen.is_capture());
-    assert_eq!(quiet_promo.see(promote_to_queen), quiet_gain);
-    assert!(quiet_promo.see_ge(promote_to_queen, quiet_gain));
-    assert!(quiet_promo.see_ge(promote_to_queen, quiet_gain - 1));
-    assert!(!quiet_promo.see_ge(promote_to_queen, quiet_gain + 1));
-
-    let capture_promo = Board::from_fen("1r2k3/P7/8/8/8/8/8/4K3 w - - 0 1").expect("valid FEN");
-    let promote_capture = capture_promo
-        .parse_move("a7b8q")
-        .expect("capture promotion must be legal");
-    let capture_gain =
-        piece_value(Piece::Rook) + piece_value(Piece::Queen) - piece_value(Piece::Pawn);
-    assert!(promote_capture.is_promo());
-    assert!(promote_capture.is_capture());
-    assert_eq!(capture_promo.see(promote_capture), capture_gain);
-    assert!(capture_promo.see_ge(promote_capture, capture_gain));
-    assert!(!capture_promo.see_ge(promote_capture, capture_gain + 1));
 }
 
 #[test]
@@ -322,34 +253,6 @@ fn check_detection_matches_hand_checked_positions() {
             expected_checkers,
             "checkers for {fen}"
         );
-    }
-}
-
-#[test]
-fn attackers_to_color_matches_masked_all_attackers() {
-    let squares = [
-        Square::A1,
-        Square::C3,
-        Square::D4,
-        Square::E4,
-        Square::F6,
-        Square::H8,
-    ];
-
-    for fen in ORACLE_FENS {
-        let board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
-        let occ = board.occupied();
-        for sq in squares {
-            let all_attackers = board.attackers_to(sq, occ);
-            for color in [Color::White, Color::Black] {
-                let expected = all_attackers & board.color_occ(color) & occ;
-                assert_eq!(
-                    board.attackers_to_color(sq, occ, color),
-                    expected,
-                    "{fen}: {color:?} attackers to {sq}",
-                );
-            }
-        }
     }
 }
 
@@ -569,7 +472,7 @@ fn ordinary_relocation_updates_and_restores_every_piece_class() {
         let from = mv.from_sq();
         let to = mv.to_sq();
 
-        assert!(!mv.is_capture() && !mv.is_promo() && !mv.is_castling());
+        assert!(mv.is_normal() && !board.is_capture(mv));
         board.make_move(mv);
         assert_eq!(board.piece_at(from), None, "{uci} left its origin occupied");
         assert_eq!(board.piece_at(to), Some((color, piece)), "{uci} target");
@@ -585,14 +488,14 @@ fn ordinary_relocation_updates_and_restores_every_piece_class() {
 #[test]
 fn move_generation_does_not_mutate_board_state() {
     for fen in ORACLE_FENS {
-        let mut board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
+        let board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
         let original = Snapshot::from(&board);
 
         let _ = board.generate_legal_moves();
         original.assert_same(&board, "legal move generation");
 
-        let _ = board.generate_legal_captures();
-        original.assert_same(&board, "capture generation");
+        let _ = board.count_legal();
+        original.assert_same(&board, "counting the moves");
 
         let _ = board.is_in_check();
         let _ = board.checkers();
@@ -862,20 +765,33 @@ fn game_result_stalemate_detected() {
 fn insufficient_material_draw_cases() {
     // KK — only kings
     let kk = Board::from_fen("4k3/8/8/8/8/8/8/4K3 w - - 0 1").unwrap();
-    assert!(kk.can_declare_draw(), "KK must be insufficient material");
+    assert_eq!(
+        kk.game_result(),
+        Some(GameResult::Draw),
+        "KK must be insufficient material"
+    );
 
     // KNK — one knight
     let knk = Board::from_fen("4k3/8/8/8/8/8/8/4KN2 w - - 0 1").unwrap();
-    assert!(knk.can_declare_draw(), "KNK must be insufficient material");
+    assert_eq!(
+        knk.game_result(),
+        Some(GameResult::Draw),
+        "KNK must be insufficient material"
+    );
 
     // KBK — one bishop
     let kbk = Board::from_fen("4k3/8/8/8/8/8/3B4/4K3 w - - 0 1").unwrap();
-    assert!(kbk.can_declare_draw(), "KBK must be insufficient material");
+    assert_eq!(
+        kbk.game_result(),
+        Some(GameResult::Draw),
+        "KBK must be insufficient material"
+    );
 
     // KBBvK — two bishops on same color complex (both dark: e2 complex=1, f1 complex=1)
     let kbbk_same = Board::from_fen("4k3/8/8/8/8/8/4B3/4KB2 w - - 0 1").unwrap();
-    assert!(
-        kbbk_same.can_declare_draw(),
+    assert_eq!(
+        kbbk_same.game_result(),
+        Some(GameResult::Draw),
         "KBBvK with same-color bishops must be insufficient material"
     );
 }
@@ -884,36 +800,41 @@ fn insufficient_material_draw_cases() {
 fn insufficient_material_not_draw_cases() {
     // KPK — pawn present
     let kpk = Board::from_fen("4k3/p7/8/8/8/8/8/4K3 b - - 0 1").unwrap();
-    assert!(
-        !kpk.can_declare_draw(),
+    assert_eq!(
+        kpk.game_result(),
+        None,
         "KPK must not be insufficient material"
     );
 
     // KQK — queen present
     let kqk = Board::from_fen("4k3/8/8/8/8/8/8/4KQ2 w - - 0 1").unwrap();
-    assert!(
-        !kqk.can_declare_draw(),
+    assert_eq!(
+        kqk.game_result(),
+        None,
         "KQK must not be insufficient material"
     );
 
     // KRK — rook present
     let krk = Board::from_fen("4k3/8/8/8/8/8/8/R3K3 w - - 0 1").unwrap();
-    assert!(
-        !krk.can_declare_draw(),
+    assert_eq!(
+        krk.game_result(),
+        None,
         "KRK must not be insufficient material"
     );
 
     // KBBvK — two bishops on different color complexes: c1(complex=0), e2(complex=1)
     let kbbk_diff = Board::from_fen("4k3/8/8/8/8/8/4B3/2B1K3 w - - 0 1").unwrap();
-    assert!(
-        !kbbk_diff.can_declare_draw(),
+    assert_eq!(
+        kbbk_diff.game_result(),
+        None,
         "KBBvK with opposite-color bishops must not be draw by material alone"
     );
 
     // KNNvK — two knights (mating possibility exists theoretically)
     let knnk = Board::from_fen("4k3/8/8/8/8/8/8/3NKN2 w - - 0 1").unwrap();
-    assert!(
-        !knnk.can_declare_draw(),
+    assert_eq!(
+        knnk.game_result(),
+        None,
         "KNNvK must not be insufficient material"
     );
 }
@@ -923,11 +844,11 @@ fn insufficient_material_not_draw_cases() {
 // -----------------------------------------------------------------------
 
 #[test]
-fn threefold_repetition_triggers_can_declare_draw() {
+fn a_third_occurrence_is_a_draw() {
     let mut board = Board::starting_position();
-    assert!(!board.can_declare_draw(), "initial position is not a draw");
+    assert_eq!(board.game_result(), None, "initial position is not a draw");
     assert!(
-        !board.has_repeated_position(),
+        !board.has_repeated(),
         "initial position has no repeated search state"
     );
 
@@ -939,19 +860,20 @@ fn threefold_repetition_triggers_can_declare_draw() {
     }
 
     assert!(
-        board.has_repeated_position(),
+        board.has_repeated(),
         "search repetition should be visible before tablebase root probing"
     );
-    assert!(
-        board.can_declare_draw(),
+    assert_eq!(
+        board.game_result(),
+        Some(GameResult::Draw),
         "position must be threefold repetition after two full knight cycles"
     );
 }
 
 #[test]
-fn fifty_move_rule_triggers_can_declare_draw() {
-    // Start from a position where we can make 100 quiet (non-pawn, non-capture) moves.
-    // Rook and king shuttle without pawn moves or captures until the clock reaches 100.
+fn fifty_moves_are_a_draw() {
+    // Rook and king shuttle without a pawn move or capture until the clock
+    // reaches 100.
     let mut board = Board::from_fen("4k3/8/8/8/8/8/8/R3K3 w Q - 0 1").unwrap();
     // 25 four-ply cycles = 100 half-moves.
     for _ in 0..25 {
@@ -961,7 +883,11 @@ fn fifty_move_rule_triggers_can_declare_draw() {
         assert!(board.play_uci("e7e8"), "Ke8 must be legal");
     }
     assert_eq!(board.halfmove_clock(), 100, "halfmove clock must reach 100");
-    assert!(board.can_declare_draw(), "50-move rule must trigger");
+    assert_eq!(
+        board.game_result(),
+        Some(GameResult::Draw),
+        "50-move rule must trigger"
+    );
 }
 
 #[test]
@@ -980,6 +906,18 @@ fn board_history_grows_past_long_reversible_game() {
 // -----------------------------------------------------------------------
 // Clock tracking
 // -----------------------------------------------------------------------
+
+/// A game may go on past every draw rule; its FEN must still read back.
+#[test]
+fn the_clock_stops_at_the_largest_one_a_fen_can_carry() {
+    let mut board = Board::from_fen("8/8/8/8/8/8/8/K5k1 w - - 250 1").expect("valid FEN");
+    for (clock, uci) in (251_u32..).zip(["a1a2", "g1g2", "a2a1", "g2g1", "a1a2", "g1g2", "a2a1"]) {
+        assert!(board.play_uci(uci));
+        assert_eq!(board.halfmove_clock(), clock.min(255));
+        let read = Board::from_fen(&board.to_fen()).expect("the FEN reads back");
+        assert_eq!(read.key(), board.key());
+    }
+}
 
 #[test]
 fn halfmove_clock_tracking() {
@@ -1057,7 +995,7 @@ fn fullmove_counter_tracking() {
 
 #[test]
 fn fullmove_boundary_saturates_and_unmakes_for_real_and_null_moves() {
-    const MAX: u16 = u16::MAX;
+    const MAX: u32 = u16::MAX as u32;
     let cases = [
         ("white", "4k3/8/8/8/8/8/8/4K3 w - - 0 65535", "e1d1"),
         ("black", "4k3/8/8/8/8/8/8/4K3 b - - 0 65535", "e8d8"),

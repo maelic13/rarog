@@ -1,15 +1,14 @@
-//! KPK (king + pawn vs king) bitbase, generated via the standard iterative
-//! (retrograde) classification used by Stockfish. Lets the endgame
-//! scale-factor framework score KPK draws exactly without tablebases.
+//! The bitbase of king and pawn against king: whether the pawn's side wins,
+//! exactly and without tablebases.
 //!
-//! The pawn is always treated as **White's**, advancing toward rank 8. A caller
-//! whose pawn belongs to Black mirrors the board vertically (square `^ 56`) and
-//! swaps the side to move before probing.
+//! The pawn is always White's, moving toward rank 8. For a black pawn the
+//! caller mirrors the board vertically (square `^ 56`) and swaps the side to
+//! move.
 //!
-//! Index space is `stm(2) × wk(64) × bk(64) × pawn(64)`. The build script
-//! generates the table (`kpk_generate.rs`) and the engine keeps one bit per
-//! position: generated at run time, it would run inside the first search that
-//! reached KPK, on that search's clock, or delay start-up.
+//! The index is `stm(2) × wk(64) × bk(64) × pawn(64)`. The build script
+//! generates the table by retrograde iteration (`kpk_generate.rs`), one bit a
+//! position: generated at run time it would cost the first search that needs
+//! it, or the start-up.
 
 const SIZE: usize = 2 * 64 * 64 * 64;
 

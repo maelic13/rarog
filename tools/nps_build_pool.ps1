@@ -56,7 +56,7 @@ param(
     [string]$Toolchain = "",
     [string]$Target = "",
     # Local experimentation only. A pool built from an unidentifiable tree must
-    # never back a recorded result; `sprt.ps1` carries the same escape hatch.
+    # never back a recorded result; `colosseum.ps1 -AllowDirtyTree` is the same escape hatch.
     [switch]$AllowDirty
 )
 

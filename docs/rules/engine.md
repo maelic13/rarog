@@ -32,6 +32,18 @@ line below applies; when unsure, read it.
   by PROCESS's method. A shared atomic states what it signals and which search
   it belongs to. B.7.1's allocation test checks the first clause.
 
+## Names
+
+- Name a thing for what it is or does, in code, comments, tests and options;
+  nothing in Rarog is called another engine's (maintainer decision
+  2026-12-13), and no other engine is named in the code at all: not in
+  `src/`, `tests/`, `benches/` or `xtask/`, comments and fixtures included
+  (maintainer decision 2026-12-14). README's *Acknowledgements* holds the
+  credit, in the maintainer's words; PLAN and the ledger say what came from
+  where, and the tool that made a test's expected values, or the ledger,
+  where those come from. Vendored code
+  and the tools that run another engine keep its name.
+
 ## Verification
 
 - Rust engine, test, build or dependency changes
@@ -46,7 +58,7 @@ line below applies; when unsure, read it.
   `#[allow(...)]` only for a lint that fires in one feature configuration and
   not another, with its reason written.
 - A behaviour-neutral engine change reproduces the immediate development
-  fingerprint (currently **3,694,298 / EBF 2.324**) plus targeted checks
+  fingerprint (currently **1,951,663 / EBF 2.216**) plus targeted checks
   for behaviour the suite does not reach: an identical bench does not prove a
   narrow feature neutral (RAR-E10). Investigate a cross-platform mismatch
   (RAR-P14, RAR-P16). The comparison fingerprint is revision-specific: a
@@ -64,7 +76,20 @@ line below applies; when unsure, read it.
 
 ## Comments
 
-- Comments explain the problem or the invariant, briefly: no roadmap step
-  numbers, no ledger IDs as the explanation, no narration of earlier versions.
-  A measured reason to keep a shape stays, in one sentence. Rewrite a
-  mechanism's comments when you rewrite the mechanism.
+(Maintainer decision 2026-12-18.)
+
+- A comment is one to three short, plain sentences: the mechanism by its
+  usual name, then what it does here or why. "Late move pruning: after enough
+  moves for this depth, no more quiets." Where the code already says it,
+  write none.
+- It explains the problem or the invariant. A measured reason to keep a shape
+  stays, in one sentence.
+- It never holds a roadmap, ledger or review number, a numbered step, who
+  decided, an earlier version's story, where the code came from ("the donor's
+  form", "as the reference does", "the port"), or another engine's wording.
+  The same goes for a test's `#[ignore]` reason and a fixture's header. The
+  ledger and PLAN hold all of that.
+- Rewrite a mechanism's comments when you rewrite the mechanism.
+- `python tools/diag/check_comments.py` checks this, in CI too. After work
+  with another engine's source open, run it with `--against
+  <clone>@<revision>`: it finds copied sentences, which a name search misses.

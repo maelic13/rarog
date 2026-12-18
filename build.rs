@@ -35,26 +35,13 @@ fn main() {
         .inherit_rustflags(!pgo);
 
     if !target_has_feature("popcnt") {
-        // The ISA tier must reach the VENDORED C, not only the Rust.
+        // Fathom must not use an instruction the build does not promise.
         //
-        // `-C target-cpu=...` is a rustc flag; `cc` never sees it and compiles
-        // `tbprobe.c` with the toolchain's own defaults. Fathom then picks its
-        // popcount from the COMPILER, not from the target: on MSVC x64 the
-        // `_MSC_VER && _M_AMD64` branch takes `_mm_popcnt_u64` with no feature
-        // test at all. Measured on the shipped 2.4.0 baseline asset: **15
-        // `popcntq` instructions, every one of them from this object**, in the
-        // tier whose whole promise is that it runs on a plain x86-64 CPU.
-        // POPCNT is SSE4.2-era (Nehalem/Barcelona, 2008), so on an older CPU
-        // that is `#UD` — an illegal-instruction crash inside Syzygy probing,
-        // not the graceful rejection the engine advertises.
-        //
-        // Fathom provides exactly the escape hatch needed, so the fix is to
-        // USE it whenever the target does not promise the instruction. The
-        // software fallback is a five-operation SWAR popcount and is reached
-        // only during tablebase probing, so the compatibility tier pays a
-        // little probe speed to actually be compatible. Tiers that require
-        // `x86-64-v3` (avx2, pext) keep the hardware instruction: v3 includes
-        // POPCNT, so for them it is inside the contract.
+        // `-C target-cpu` reaches rustc only. Fathom chooses its popcount by
+        // compiler, so on MSVC x64 it would use POPCNT even in the `base` build
+        // and crash on a CPU without it. Where the target does not include
+        // POPCNT, it gets its own software version; the v3 builds keep the
+        // instruction.
         build.define("TB_NO_HW_POP_COUNT", None);
     }
 

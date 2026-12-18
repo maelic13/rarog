@@ -17,11 +17,19 @@ path = "src/main.rs"
 [features]
 sf11 = []
 sf16 = []
-# The kernel's rate probes, for diagnosis only (never in a read's binary).
-probes = ["rarog/probes"]
+# The donor is handed halfmove clock 0 whatever the board's. `sf_11`'s scale
+# factor reads the clock, which Rarog's evaluator may not; this is the
+# function the evaluation port equals (../README.md, The port's parity table).
+clock0 = []
+# Every evaluation the DLL makes is made again by Rarog's port of `sf_11`'s
+# evaluation (`rarog::eval::classical`), which equals the donor at clock 0;
+# the first difference stops the process with its FEN, and the count of
+# evaluations compared is printed at the end (../README.md, The port's
+# parity table).
+port-check = ["clock0"]
 
 [dependencies]
-rarog = { path = "../../..", features = ["donor-eval"] }
+rarog = { path = "../../..", features = ["foreign-eval"] }
 
 # The engine's own release profile, so the search compiles as it does there.
 [profile.release]

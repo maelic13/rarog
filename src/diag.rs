@@ -1,13 +1,9 @@
-//! Search diagnostics — compile-time gated counters.
+//! Search diagnostics: counters compiled in only with `--features diag`.
 //!
-//! Enabled only with `--features diag`. The default build contains **no**
-//! counter code at all (`diag_count!` expands to nothing), so `bench` stays a
-//! stable fingerprint — the gate for this feature is *bench identical with diag
-//! off*. When enabled, counters are process-global atomics (the search may run
-//! several worker threads), reset at each `go`, and dumped as `info string diag
-//! <name> <value>` lines when the search completes. Every counter is exact and
-//! observational only: none may steer the search. The kernel's per-node rule
-//! counts are its probes (`search/compact/probes.rs`), not these.
+//! Without the feature `diag_count!` expands to nothing. With it the counters
+//! are process-wide atomics, reset at each search and printed as `info string
+//! diag <name> <value>` lines when it ends: the endgame families the evaluation
+//! meets and the board's work. They only observe; none may steer the search.
 
 #[cfg(feature = "diag")]
 // Counter statics are deliberately lower_snake_case: the name is emitted
@@ -37,56 +33,9 @@ pub mod counters {
     }
 
     declare!(
-        // SMP quality: where does helper work go when more threads buy nodes
-        // but little depth?
-        //
-        // Aspiration churn. A thread re-centres its window on the
-        // POOL's deepest Exact score; if the pool disagrees with what the
-        // thread then finds, it pays fail-high/low re-searches. A re-search
-        // rate that climbs with thread count indicts pool-seeded windows.
-        asp_fail_high,
-        asp_fail_low,
-        // The aspiration loop's cost, all EXACT and Rarog-only: nodes of every
-        // root window search from depth 4, and of those that failed low or
-        // high and were searched again.
-        asp_search_nodes,
-        asp_fail_low_nodes,
-        asp_fail_high_nodes,
-        // Completed single-PV root iterations, EXACT: those that prove a
-        // win; later ones in the same search that no longer do; and of those,
-        // the ones whose move differs from the last proving iteration's.
-        iter_mate_win,
-        iter_mate_win_lost,
-        iter_mate_win_lost_move,
-        // Single-PV searches, EXACT: those that proved a win in a completed
-        // iteration and end without one, and of those, the ones whose final
-        // move differs from the last proving iteration's.
-        search_mate_win_dropped,
-        search_mate_win_dropped_move,
-        // Root iteration census.
-        root_iterations,
-        root_best_changes,
-        root_interrupted_fallback,
-        // A single-PV search stopped inside an iteration, and what the
-        // fallback to the last completed one discards: a move that raised
-        // alpha in the interrupted window, a move an earlier window of the
-        // iteration failed high on, either.
-        root_searches,
-        root_stop_mid_iteration,
-        root_stop_partial_new_best,
-        root_stop_after_fail_high_new,
-        root_stop_discards,
-        // Clock stops: a proved mate held for three iterations (or a loss in
-        // two plies), a root fail-high past the soft target, and hard-limit
-        // polls held because no iteration had completed.
-        tm_mate_stop,
-        tm_fail_high_stop,
-        tm_first_iteration_guard,
-        // Endgame-family occurrence in the SEARCH TREE, which differs from
-        // occurrence on the board in real games: a bare-king minor mate drive
-        // can leave `bench 13` byte-identical (no bench tree reaches one at
-        // depth 13) while a rook-ending scale moves it by 14%. Counted on every
-        // evaluation call, a unit apart from the node count (moves made).
+        // How often each endgame family is evaluated inside the search, which
+        // is not how often it is reached in games. Counted per evaluation, not
+        // per node.
         eg_krpkr,
         eg_krpkb,
         eg_kpsk,
@@ -114,38 +63,24 @@ pub mod counters {
         // Board cost census. These are exact call/work counters from
         // real search paths. They observe only and compile away completely
         // without `--features diag`.
-        board_gen_vec_calls,
-        board_gen_vec_moves,
-        board_gen_full_calls,
-        board_gen_full_moves,
-        board_gen_staged_capture_calls,
-        board_gen_staged_capture_moves,
-        board_gen_staged_quiet_calls,
-        board_gen_staged_quiet_moves,
-        board_compute_pinned_calls,
-        board_check_info_calls,
-        board_gives_check_full_calls,
-        board_calculate_checkers_calls,
-        board_see_full_calls,
-        board_see_threshold_calls,
-        board_make_plain_calls,
-        board_make_with_check_calls,
-        board_unmake_calls,
-        board_make_null_calls,
-        board_unmake_null_calls,
-        board_history_pushes,
-        board_history_growths,
+        board_makes,
+        board_null_makes,
+        board_generations,
+        board_exchange_tests,
+        board_exchanges_played,
+        board_blocker_searches,
+        board_check_square_sets,
+        board_attack_maps,
     );
 }
 
-/// Count one evaluation against the reference-family table.
+/// Count one evaluation by its endgame family.
 ///
 /// Called from `evaluate()` and compiled out entirely without `--features
 /// diag`, so the production fingerprint is untouched -- which is this feature's
 /// own acceptance gate.
 ///
-/// The table is the 20 families of the final pre-NNUE Stockfish dispatcher, in
-/// the order the dispatcher tries them. `counts` is (pawns, knights, bishops, rooks,
+/// The table is 20 endgame families, in the order they are tried. `counts` is (pawns, knights, bishops, rooks,
 /// queens) per side; each family is tried in both orientations, so a Black
 /// strong side counts the same as a White one.
 #[cfg(feature = "diag")]
@@ -158,7 +93,7 @@ pub(crate) fn record_endgame_family(w: [u32; 5], b: [u32; 5]) {
     crate::diag_count!(eg_classified);
 
     // Each arm is (strong, weak) as (P, N, B, R, Q). `None` in a slot means
-    // "one or more", used by the families whose reference name carries `Ps`.
+    // "one or more".
     let hit = |s: [u32; 5], k: [Option<u32>; 5]| -> bool {
         (0..5).all(|i| match k[i] {
             Some(n) => s[i] == n,
@@ -283,9 +218,9 @@ macro_rules! diag_count {
 
 /// Reset all counters (no-op without the `diag` feature).
 ///
-/// ⚠ Must be called ONCE per `go`, by the main thread, BEFORE any helper is
-/// spawned. Helpers reach `search_root` too, so a reset there would run once
-/// per thread and wipe whatever the earlier-starting threads had counted.
+/// ⚠ Must be called ONCE per search, by the engine's thread, BEFORE any
+/// helper starts: a reset inside a thread's search would wipe whatever the
+/// earlier-starting threads had counted.
 #[inline(always)]
 pub fn reset() {
     #[cfg(feature = "diag")]
@@ -302,61 +237,37 @@ mod tests {
 
     use super::counters;
 
+    /// Each of a position's shared facts is found once, whoever asks, and a
+    /// move made or taken back leaves the parent's as they were.
     #[test]
-    fn board_profile_counters_are_live() {
+    #[ignore = "the counters are the process's, so it runs alone: cargo test --release --features diag --lib board_counters -- --ignored"]
+    fn board_counters_count_each_shared_fact_once() {
         counters::reset();
         let mut board = Board::starting_position();
-        let mut captures = MoveList::new();
-        let pinned = board.generate_legal_captures_pinned_into(&mut captures);
-        let mut quiets = MoveList::new();
-        board.generate_legal_quiets_pinned_into(pinned, &mut quiets);
-        assert!(captures.is_empty());
-        assert_eq!(quiets.len(), 20);
-
-        let _ = board.check_info();
-        let mv = board.parse_move("e2e4").expect("legal test move");
-        let gives_check = board.gives_check(mv);
-        assert!(!gives_check);
-        assert!(board.see_ge(mv, 0));
-        board.make_move_with_check(mv, gives_check);
-        board.unmake_move(mv);
-
-        assert_eq!(
-            counters::board_gen_staged_capture_calls.load(Ordering::Relaxed),
-            1
-        );
-        assert_eq!(
-            counters::board_gen_staged_quiet_moves.load(Ordering::Relaxed),
-            20
-        );
-        assert_eq!(
-            counters::board_compute_pinned_calls.load(Ordering::Relaxed),
-            1
-        );
-        assert_eq!(counters::board_check_info_calls.load(Ordering::Relaxed), 1);
-        assert_eq!(
-            counters::board_gives_check_full_calls.load(Ordering::Relaxed),
-            1
-        );
-        assert_eq!(
-            counters::board_see_threshold_calls.load(Ordering::Relaxed),
-            1
-        );
-        assert_eq!(
-            counters::board_make_with_check_calls.load(Ordering::Relaxed),
-            1
-        );
-        assert_eq!(counters::board_unmake_calls.load(Ordering::Relaxed), 1);
-        assert_eq!(counters::board_history_pushes.load(Ordering::Relaxed), 1);
-        assert_eq!(counters::board_history_growths.load(Ordering::Relaxed), 0);
-
-        counters::reset();
-        let mut growth = Board::starting_position();
-        for _ in 0..129 {
-            growth.make_null_move();
+        let mut moves = MoveList::new();
+        board.generate_captures(&mut moves);
+        assert!(moves.is_empty());
+        board.generate_quiets(&mut moves);
+        assert_eq!(moves.len(), 20);
+        for &mv in &moves {
+            assert!(!board.gives_check(mv));
+            assert!(board.see_ge(mv, 0));
         }
-        assert_eq!(counters::board_history_pushes.load(Ordering::Relaxed), 129);
-        assert_eq!(counters::board_history_growths.load(Ordering::Relaxed), 1);
+        board.make_move(moves.as_slice()[0]);
+        board.unmake_move(moves.as_slice()[0]);
+        assert!(!board.gives_check(moves.as_slice()[1]));
+        board.make_null_move();
+        board.unmake_null_move();
+
+        let read = |counter: &std::sync::atomic::AtomicU64| counter.load(Ordering::Relaxed);
+        assert_eq!(read(&counters::board_generations), 2);
+        assert_eq!(read(&counters::board_makes), 1);
+        assert_eq!(read(&counters::board_null_makes), 1);
+        assert_eq!(read(&counters::board_exchange_tests), 20);
+        assert!(read(&counters::board_exchanges_played) <= 20);
+        assert_eq!(read(&counters::board_blocker_searches), 2);
+        assert_eq!(read(&counters::board_check_square_sets), 1);
+        assert_eq!(read(&counters::board_attack_maps), 0);
     }
 }
 

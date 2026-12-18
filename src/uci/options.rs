@@ -8,8 +8,6 @@ use std::str::FromStr;
 use crate::infra::to_i32;
 use crate::physical_memory;
 use crate::search::options::{EngineOptions, MAX_MULTI_PV, MAX_THREADS};
-#[cfg(feature = "tune")]
-use crate::search::params::SearchParams;
 
 /// What a `setoption` did.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -119,10 +117,6 @@ fn check(name: &'static str, default: bool, apply: fn(&mut EngineOptions, bool))
 
 /// Every option, in the order `uci` lists them.
 fn table() -> Vec<UciOption> {
-    #[cfg_attr(
-        not(any(windows, target_os = "linux")),
-        expect(unused_mut, reason = "LargePages is pushed only on Windows and Linux")
-    )]
     let mut options = vec![
         spin(
             "Hash",
@@ -164,7 +158,7 @@ fn table() -> Vec<UciOption> {
             1..=to_i32(MAX_MULTI_PV),
             |engine, value, range| store(&mut engine.multi_pv, clamped(value, range)),
         ),
-        // Stockfish's name and default: the rates GUIs show beside the score.
+        // The name GUIs know: the rates they show beside the score.
         check("UCI_ShowWDL", false, |engine, on| engine.show_wdl = on),
         UciOption {
             name: "SyzygyPath",
@@ -187,6 +181,18 @@ fn table() -> Vec<UciOption> {
     options.push(check("LargePages", true, |engine, on| {
         engine.large_pages = on;
     }));
+    // Nodes spent in place of time.
+    options.push(spin("nodestime", 0, 0..=10_000, |engine, value, range| {
+        store(&mut engine.nodestime, clamped(value, range))
+    }));
+    // The search's trace, a line an event.
+    #[cfg(feature = "search-trace")]
+    options.push(UciOption {
+        name: "TraceFile",
+        kind: Kind::Text {
+            apply: |engine, path| engine.trace_file = path,
+        },
+    });
     options
 }
 
@@ -235,8 +241,7 @@ pub fn advertised() -> Vec<String> {
 /// The value of a string option, with the `<empty>` placeholder read as the
 /// empty string. A GUI echoes back the default the engine advertised, and
 /// CuteChess sends this one literally: taken at face value, `SyzygyPath` would
-/// search a folder called `<empty>`. Stockfish maps the same token to an empty
-/// string in `ucioption.cpp`.
+/// search a folder called `<empty>`.
 fn string_option_value(raw: &str) -> String {
     if raw.trim() == "<empty>" {
         String::new()
@@ -310,13 +315,12 @@ pub fn apply(engine: &mut EngineOptions, args: &[String]) -> OptionUpdate {
 }
 
 /// The tuning build's options: generated from the single `search_params!`
-/// declaration in params.rs, so the strings cannot drift from the defaults
-/// and clamps. A production build lists none, so a GUI's list stays short.
+/// declaration in the search's parameter table, so the strings cannot drift
+/// from the defaults and clamps. A production build lists none, so a GUI's
+/// list stays short.
 #[cfg(feature = "tune")]
 fn tune_option_lines() -> Vec<String> {
-    let mut lines = SearchParams::uci_option_strings();
-    lines.extend(EngineOptions::compact_seed_option_lines());
-    lines
+    crate::search::params::Params::uci_option_strings()
 }
 
 #[cfg(not(feature = "tune"))]
@@ -327,10 +331,8 @@ fn tune_option_lines() -> Vec<String> {
 /// A name the table does not hold: a tuning option in the tuning build,
 /// otherwise unknown.
 #[cfg(feature = "tune")]
-fn apply_tunable(engine: &mut EngineOptions, name: &str, value: &str) -> OptionUpdate {
-    let lower = name.to_lowercase();
-    if engine.search_params.set_uci_option(&lower, value) || engine.set_compact_seed(&lower, value)
-    {
+fn apply_tunable(_engine: &mut EngineOptions, name: &str, value: &str) -> OptionUpdate {
+    if crate::search::params::P.set_uci_option(name, value) {
         return OptionUpdate::Applied;
     }
     OptionUpdate::Unknown {

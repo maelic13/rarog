@@ -1,4 +1,4 @@
-//! Per-node search code never allocates (`docs/rules/engine.md`, *Per-node code*).
+//! Per-node search code never allocates.
 //!
 //! A counting global allocator watches whole searches of the same positions
 //! at two depths, at Threads 1 and 4. Search setup and each iteration may
@@ -11,9 +11,10 @@
 //! This file holds a single test on purpose: the counter is process-wide, so a
 //! second test running in parallel would count into the same window.
 
+use rarog::Searcher;
 use rarog::board::Board;
+use rarog::search::SearchEvent;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, Searcher};
 use rarog::tools::bench::BENCH_FENS;
 
 #[path = "common/counting.rs"]
@@ -26,7 +27,7 @@ static GLOBAL: CountingAllocator = CountingAllocator;
 
 /// Plies between the two searches; each extra ply is one more iteration.
 const SHALLOW_DEPTH: u32 = 5;
-/// The kernel's trees are small: bench position 0 grows from 4,811 nodes at
+/// The search's trees are small: bench position 0 grows from 4,811 nodes at
 /// depth 5 only 8.7-fold by depth 13 and 18.8-fold by 14, so it searches to
 /// 15 in both builds, where it grows 28.6-fold.
 const DEEP_DEPTH: u32 = 15;
@@ -79,7 +80,7 @@ fn allocations_grow_per_iteration_never_per_node() {
             "{fen} must be in check at the boundary to reach the mate test"
         );
         let before = allocations();
-        let result = board.is_draw_at(1);
+        let result = board.is_draw(1);
         let allocations = allocations() - before;
         assert_eq!(result, drawn, "{fen}");
         assert_eq!(allocations, 0, "the rule-50 draw test allocated at {fen}");

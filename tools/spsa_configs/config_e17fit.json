@@ -1,0 +1,956 @@
+{
+  "EvalMaterialDiv": {
+    "value": 90649,
+    "min_value": 45324,
+    "max_value": 181298,
+    "step": 8498.375
+  },
+  "CorrPawnWeight": {
+    "value": 14120,
+    "min_value": 7060,
+    "max_value": 28240,
+    "step": 1323.75
+  },
+  "CorrMinorWeight": {
+    "value": 9650,
+    "min_value": 4825,
+    "max_value": 19300,
+    "step": 904.6875
+  },
+  "CorrNonPawnWeight": {
+    "value": 12401,
+    "min_value": 6200,
+    "max_value": 24802,
+    "step": 1162.625
+  },
+  "CorrCont2Weight": {
+    "value": 8335,
+    "min_value": 4167,
+    "max_value": 16670,
+    "step": 781.4375
+  },
+  "CorrCont4Weight": {
+    "value": 8337,
+    "min_value": 4168,
+    "max_value": 16674,
+    "step": 781.625
+  },
+  "CorrCont6Weight": {
+    "value": 6237,
+    "min_value": 3118,
+    "max_value": 12474,
+    "step": 584.75
+  },
+  "CorrUpdateMinor": {
+    "value": 144,
+    "min_value": 72,
+    "max_value": 288,
+    "step": 13.5
+  },
+  "CorrUpdateNonPawn": {
+    "value": 179,
+    "min_value": 89,
+    "max_value": 358,
+    "step": 16.8125
+  },
+  "CorrUpdateCont2": {
+    "value": 124,
+    "min_value": 62,
+    "max_value": 248,
+    "step": 11.625
+  },
+  "CorrUpdateCont4": {
+    "value": 70,
+    "min_value": 35,
+    "max_value": 140,
+    "step": 6.5625
+  },
+  "CorrUpdateCont6": {
+    "value": 32,
+    "min_value": 16,
+    "max_value": 64,
+    "step": 3.0
+  },
+  "CorrUpdateBestMove": {
+    "value": 12,
+    "min_value": 6,
+    "max_value": 24,
+    "step": 1.125
+  },
+  "CorrUpdateNoBestMove": {
+    "value": 19,
+    "min_value": 9,
+    "max_value": 38,
+    "step": 1.8125
+  },
+  "MulticutCorr": {
+    "value": 704,
+    "min_value": 352,
+    "max_value": 1408,
+    "step": 66.0
+  },
+  "LmrCorrDiv": {
+    "value": 25622,
+    "min_value": 12811,
+    "max_value": 51244,
+    "step": 2402.0625
+  },
+  "FutCorrDiv": {
+    "value": 187260,
+    "min_value": 93630,
+    "max_value": 374520,
+    "step": 17555.625
+  },
+  "SeCorrDiv": {
+    "value": 201447,
+    "min_value": 100723,
+    "max_value": 402894,
+    "step": 18885.6875
+  },
+  "HindsightEvalSum": {
+    "value": 166,
+    "min_value": 83,
+    "max_value": 332,
+    "step": 15.5625
+  },
+  "EvalDiffMin": {
+    "value": -191,
+    "min_value": -382,
+    "max_value": -95,
+    "step": 17.9375
+  },
+  "EvalDiffMax": {
+    "value": 177,
+    "min_value": 88,
+    "max_value": 354,
+    "step": 16.625
+  },
+  "EvalDiffOffset": {
+    "value": 60,
+    "min_value": 30,
+    "max_value": 120,
+    "step": 5.625
+  },
+  "EvalDiffMain": {
+    "value": 10,
+    "min_value": 5,
+    "max_value": 20,
+    "step": 1.0
+  },
+  "EvalDiffPawn": {
+    "value": 14,
+    "min_value": 7,
+    "max_value": 28,
+    "step": 1.3125
+  },
+  "RazorMargin": {
+    "value": 339,
+    "min_value": 169,
+    "max_value": 678,
+    "step": 31.8125
+  },
+  "FutMultBase": {
+    "value": 45,
+    "min_value": 22,
+    "max_value": 90,
+    "step": 4.25
+  },
+  "FutMultMax": {
+    "value": 87,
+    "min_value": 43,
+    "max_value": 174,
+    "step": 8.1875
+  },
+  "FutMultNoTtHit": {
+    "value": 20,
+    "min_value": 10,
+    "max_value": 40,
+    "step": 1.875
+  },
+  "FutImproving": {
+    "value": 2790,
+    "min_value": 1395,
+    "max_value": 5580,
+    "step": 261.5625
+  },
+  "FutOppWorsening": {
+    "value": 316,
+    "min_value": 158,
+    "max_value": 632,
+    "step": 29.625
+  },
+  "NmpFailHighBonus": {
+    "value": 50,
+    "min_value": 25,
+    "max_value": 100,
+    "step": 4.6875
+  },
+  "NmpDepthMul": {
+    "value": 14,
+    "min_value": 7,
+    "max_value": 28,
+    "step": 1.3125
+  },
+  "NmpImproving": {
+    "value": 46,
+    "min_value": 23,
+    "max_value": 92,
+    "step": 4.3125
+  },
+  "NmpBase": {
+    "value": 368,
+    "min_value": 184,
+    "max_value": 736,
+    "step": 34.5
+  },
+  "NmpREvalDiv": {
+    "value": 261,
+    "min_value": 130,
+    "max_value": 522,
+    "step": 24.5
+  },
+  "NmpNearMiss": {
+    "value": 57,
+    "min_value": 28,
+    "max_value": 114,
+    "step": 5.375
+  },
+  "ProbcutMargin": {
+    "value": 242,
+    "min_value": 121,
+    "max_value": 484,
+    "step": 22.6875
+  },
+  "ProbcutImproving": {
+    "value": 66,
+    "min_value": 33,
+    "max_value": 132,
+    "step": 6.1875
+  },
+  "SmallProbcutMargin": {
+    "value": 404,
+    "min_value": 202,
+    "max_value": 808,
+    "step": 37.875
+  },
+  "CapFutBase": {
+    "value": 234,
+    "min_value": 117,
+    "max_value": 468,
+    "step": 21.9375
+  },
+  "CapFutLmrDepth": {
+    "value": 238,
+    "min_value": 119,
+    "max_value": 476,
+    "step": 22.3125
+  },
+  "CapFutHist": {
+    "value": 117,
+    "min_value": 58,
+    "max_value": 234,
+    "step": 11.0
+  },
+  "QuietFutBase": {
+    "value": 152,
+    "min_value": 76,
+    "max_value": 304,
+    "step": 14.25
+  },
+  "QuietFutLmrDepth": {
+    "value": 112,
+    "min_value": 56,
+    "max_value": 224,
+    "step": 10.5
+  },
+  "QuietFutAboveAlpha": {
+    "value": 86,
+    "min_value": 43,
+    "max_value": 172,
+    "step": 8.0625
+  },
+  "SeBetaDepth": {
+    "value": 947,
+    "min_value": 473,
+    "max_value": 1894,
+    "step": 88.8125
+  },
+  "SeBetaTtPv": {
+    "value": 970,
+    "min_value": 485,
+    "max_value": 1940,
+    "step": 90.9375
+  },
+  "SeDoublePv": {
+    "value": 191,
+    "min_value": 95,
+    "max_value": 382,
+    "step": 17.9375
+  },
+  "SeDoubleQuietTt": {
+    "value": 161,
+    "min_value": 80,
+    "max_value": 322,
+    "step": 15.125
+  },
+  "SeDoubleTtMoveHist": {
+    "value": 383,
+    "min_value": 191,
+    "max_value": 766,
+    "step": 35.9375
+  },
+  "SeDoubleDeep": {
+    "value": 37,
+    "min_value": 18,
+    "max_value": 74,
+    "step": 3.5
+  },
+  "SeTripleBase": {
+    "value": 70,
+    "min_value": 35,
+    "max_value": 140,
+    "step": 6.5625
+  },
+  "SeTriplePv": {
+    "value": 267,
+    "min_value": 133,
+    "max_value": 534,
+    "step": 25.0625
+  },
+  "SeTripleQuietTt": {
+    "value": 198,
+    "min_value": 99,
+    "max_value": 396,
+    "step": 18.5625
+  },
+  "SeTripleTtPv": {
+    "value": 79,
+    "min_value": 39,
+    "max_value": 158,
+    "step": 7.4375
+  },
+  "SeTripleDeep": {
+    "value": 42,
+    "min_value": 21,
+    "max_value": 84,
+    "step": 3.9375
+  },
+  "LmrAlphaEvalMin": {
+    "value": -64,
+    "min_value": -128,
+    "max_value": -32,
+    "step": 6.0
+  },
+  "LmrAlphaEvalMax": {
+    "value": 96,
+    "min_value": 48,
+    "max_value": 192,
+    "step": 9.0
+  },
+  "LmrDeeperMargin": {
+    "value": 58,
+    "min_value": 29,
+    "max_value": 116,
+    "step": 5.4375
+  },
+  "LmrShallowerMargin": {
+    "value": 8,
+    "min_value": 4,
+    "max_value": 16,
+    "step": 1.0
+  },
+  "FlEvalMargin": {
+    "value": 111,
+    "min_value": 55,
+    "max_value": 222,
+    "step": 10.4375
+  },
+  "FlParentEvalMargin": {
+    "value": 64,
+    "min_value": 32,
+    "max_value": 128,
+    "step": 6.0
+  },
+  "QsFutilityMargin": {
+    "value": 316,
+    "min_value": 158,
+    "max_value": 632,
+    "step": 29.625
+  },
+  "AspDeltaMssDiv": {
+    "value": 11172,
+    "min_value": 5586,
+    "max_value": 22344,
+    "step": 1047.375
+  },
+  "AspGrowth": {
+    "value": 49,
+    "min_value": 24,
+    "max_value": 98,
+    "step": 4.625
+  },
+  "LmrTableScale": {
+    "value": 2872,
+    "min_value": 1436,
+    "max_value": 5744,
+    "step": 269.25
+  },
+  "LmrNotImproving": {
+    "value": 193,
+    "min_value": 96,
+    "max_value": 386,
+    "step": 18.125
+  },
+  "LmrBase": {
+    "value": 961,
+    "min_value": 480,
+    "max_value": 1922,
+    "step": 90.125
+  },
+  "LmrPvNode": {
+    "value": 532,
+    "min_value": 266,
+    "max_value": 1064,
+    "step": 49.875
+  },
+  "LmrTtPv": {
+    "value": 958,
+    "min_value": 479,
+    "max_value": 1916,
+    "step": 89.8125
+  },
+  "LmrTtPvBase": {
+    "value": 3188,
+    "min_value": 1594,
+    "max_value": 6376,
+    "step": 298.875
+  },
+  "LmrTtPvPvNode": {
+    "value": 986,
+    "min_value": 493,
+    "max_value": 1972,
+    "step": 92.4375
+  },
+  "LmrTtPvAboveAlpha": {
+    "value": 889,
+    "min_value": 444,
+    "max_value": 1778,
+    "step": 83.375
+  },
+  "LmrTtPvDeepTt": {
+    "value": 834,
+    "min_value": 417,
+    "max_value": 1668,
+    "step": 78.1875
+  },
+  "LmrTtPvDeepTtCut": {
+    "value": 933,
+    "min_value": 466,
+    "max_value": 1866,
+    "step": 87.5
+  },
+  "LmrOffset": {
+    "value": 696,
+    "min_value": 348,
+    "max_value": 1392,
+    "step": 65.25
+  },
+  "LmrMoveCount": {
+    "value": 70,
+    "min_value": 35,
+    "max_value": 140,
+    "step": 6.5625
+  },
+  "LmrCutNode": {
+    "value": 4267,
+    "min_value": 2133,
+    "max_value": 8534,
+    "step": 400.0625
+  },
+  "LmrCutNodeNoTtMove": {
+    "value": 1031,
+    "min_value": 515,
+    "max_value": 2062,
+    "step": 96.6875
+  },
+  "LmrTtCapture": {
+    "value": 1057,
+    "min_value": 528,
+    "max_value": 2114,
+    "step": 99.125
+  },
+  "LmrCutoffCnt": {
+    "value": 257,
+    "min_value": 128,
+    "max_value": 514,
+    "step": 24.125
+  },
+  "LmrCutoffCntMany": {
+    "value": 1061,
+    "min_value": 530,
+    "max_value": 2122,
+    "step": 99.5
+  },
+  "LmrCutoffCntAllNode": {
+    "value": 1154,
+    "min_value": 577,
+    "max_value": 2308,
+    "step": 108.1875
+  },
+  "LmrTtMove": {
+    "value": 1909,
+    "min_value": 954,
+    "max_value": 3818,
+    "step": 179.0
+  },
+  "StatScoreCaptureValue": {
+    "value": 973,
+    "min_value": 486,
+    "max_value": 1946,
+    "step": 91.25
+  },
+  "StatScoreCaptureHist": {
+    "value": 124,
+    "min_value": 62,
+    "max_value": 248,
+    "step": 11.625
+  },
+  "StatScoreCont0": {
+    "value": 1160,
+    "min_value": 580,
+    "max_value": 2320,
+    "step": 108.75
+  },
+  "StatScoreCont1": {
+    "value": 1082,
+    "min_value": 541,
+    "max_value": 2164,
+    "step": 101.4375
+  },
+  "LmrStatScore": {
+    "value": 429,
+    "min_value": 214,
+    "max_value": 858,
+    "step": 40.25
+  },
+  "LmrAllNodeMul": {
+    "value": 268,
+    "min_value": 134,
+    "max_value": 536,
+    "step": 25.125
+  },
+  "LmrAllNodeBase": {
+    "value": 286,
+    "min_value": 143,
+    "max_value": 572,
+    "step": 26.8125
+  },
+  "LmrContBonus": {
+    "value": 1305,
+    "min_value": 652,
+    "max_value": 2610,
+    "step": 122.375
+  },
+  "LmrHistDivBase": {
+    "value": 2989,
+    "min_value": 1494,
+    "max_value": 5978,
+    "step": 280.25
+  },
+  "FullNoTtMove": {
+    "value": 1244,
+    "min_value": 622,
+    "max_value": 2488,
+    "step": 116.625
+  },
+  "FullReduceOne": {
+    "value": 5114,
+    "min_value": 2557,
+    "max_value": 10228,
+    "step": 479.4375
+  },
+  "FullReduceTwo": {
+    "value": 5309,
+    "min_value": 2654,
+    "max_value": 10618,
+    "step": 497.75
+  },
+  "TtCutoffQuietBonus": {
+    "value": 142,
+    "min_value": 71,
+    "max_value": 284,
+    "step": 13.3125
+  },
+  "TtCutoffPrevMalus": {
+    "value": -2240,
+    "min_value": -4480,
+    "max_value": -1120,
+    "step": 210.0
+  },
+  "CapSeeDepth": {
+    "value": 173,
+    "min_value": 86,
+    "max_value": 346,
+    "step": 16.25
+  },
+  "CapSeeHist": {
+    "value": 33,
+    "min_value": 16,
+    "max_value": 66,
+    "step": 3.125
+  },
+  "QuietHistCont0": {
+    "value": 961,
+    "min_value": 480,
+    "max_value": 1922,
+    "step": 90.125
+  },
+  "QuietHistCont1": {
+    "value": 923,
+    "min_value": 461,
+    "max_value": 1846,
+    "step": 86.5625
+  },
+  "QuietHistPawn": {
+    "value": 1012,
+    "min_value": 506,
+    "max_value": 2024,
+    "step": 94.875
+  },
+  "QuietContPrune": {
+    "value": -4346,
+    "min_value": -8692,
+    "max_value": -2173,
+    "step": 407.4375
+  },
+  "QuietHistMain": {
+    "value": 69,
+    "min_value": 34,
+    "max_value": 138,
+    "step": 6.5
+  },
+  "QuietSee": {
+    "value": 25,
+    "min_value": 12,
+    "max_value": 50,
+    "step": 2.375
+  },
+  "MulticutTtMoveHist": {
+    "value": -396,
+    "min_value": -792,
+    "max_value": -198,
+    "step": 37.125
+  },
+  "MulticutTtMoveHistDepth": {
+    "value": 102,
+    "min_value": 51,
+    "max_value": 204,
+    "step": 9.5625
+  },
+  "TtMoveHistBonus": {
+    "value": 948,
+    "min_value": 474,
+    "max_value": 1896,
+    "step": 88.875
+  },
+  "TtMoveHistMalus": {
+    "value": -786,
+    "min_value": -1572,
+    "max_value": -393,
+    "step": 73.6875
+  },
+  "FlBase": {
+    "value": -235,
+    "min_value": -470,
+    "max_value": -117,
+    "step": 22.0625
+  },
+  "FlStatDiv": {
+    "value": 109,
+    "min_value": 54,
+    "max_value": 218,
+    "step": 10.25
+  },
+  "FlDepth": {
+    "value": 59,
+    "min_value": 29,
+    "max_value": 118,
+    "step": 5.5625
+  },
+  "FlDepthMax": {
+    "value": 431,
+    "min_value": 215,
+    "max_value": 862,
+    "step": 40.4375
+  },
+  "FlLateMove": {
+    "value": 200,
+    "min_value": 100,
+    "max_value": 400,
+    "step": 18.75
+  },
+  "FlEvalBelow": {
+    "value": 152,
+    "min_value": 76,
+    "max_value": 304,
+    "step": 14.25
+  },
+  "FlParentEvalBelow": {
+    "value": 153,
+    "min_value": 76,
+    "max_value": 306,
+    "step": 14.375
+  },
+  "FlBonusDepth": {
+    "value": 148,
+    "min_value": 74,
+    "max_value": 296,
+    "step": 13.875
+  },
+  "FlBonusOffset": {
+    "value": 83,
+    "min_value": 41,
+    "max_value": 166,
+    "step": 7.8125
+  },
+  "FlCont": {
+    "value": 286,
+    "min_value": 143,
+    "max_value": 572,
+    "step": 26.8125
+  },
+  "FlPawn": {
+    "value": 329,
+    "min_value": 164,
+    "max_value": 658,
+    "step": 30.875
+  },
+  "FlCaptureBonus": {
+    "value": 847,
+    "min_value": 423,
+    "max_value": 1694,
+    "step": 79.4375
+  },
+  "QsSee": {
+    "value": -74,
+    "min_value": -148,
+    "max_value": -37,
+    "step": 6.9375
+  },
+  "StatsBonusDepth": {
+    "value": 133,
+    "min_value": 66,
+    "max_value": 266,
+    "step": 12.5
+  },
+  "StatsBonusOffset": {
+    "value": 85,
+    "min_value": 42,
+    "max_value": 170,
+    "step": 8.0
+  },
+  "StatsBonusMax": {
+    "value": 1379,
+    "min_value": 689,
+    "max_value": 2758,
+    "step": 129.3125
+  },
+  "StatsBonusTtMove": {
+    "value": 378,
+    "min_value": 189,
+    "max_value": 756,
+    "step": 35.4375
+  },
+  "StatsBonusPrevStat": {
+    "value": 38,
+    "min_value": 19,
+    "max_value": 76,
+    "step": 3.5625
+  },
+  "StatsMalusDepth": {
+    "value": 968,
+    "min_value": 484,
+    "max_value": 1936,
+    "step": 90.75
+  },
+  "StatsMalusOffset": {
+    "value": 235,
+    "min_value": 117,
+    "max_value": 470,
+    "step": 22.0625
+  },
+  "StatsMalusMax": {
+    "value": 2244,
+    "min_value": 1122,
+    "max_value": 4488,
+    "step": 210.375
+  },
+  "StatsBonusCountDiv": {
+    "value": 256,
+    "min_value": 128,
+    "max_value": 512,
+    "step": 24.0
+  },
+  "StatsQuietMalusDecay": {
+    "value": 922,
+    "min_value": 461,
+    "max_value": 1844,
+    "step": 86.4375
+  },
+  "StatsCaptureBonus": {
+    "value": 1423,
+    "min_value": 711,
+    "max_value": 2846,
+    "step": 133.4375
+  },
+  "StatsPrevMalus": {
+    "value": 704,
+    "min_value": 352,
+    "max_value": 1408,
+    "step": 66.0
+  },
+  "StatsCaptureMalus": {
+    "value": 1380,
+    "min_value": 690,
+    "max_value": 2760,
+    "step": 129.375
+  },
+  "ContWeight1": {
+    "value": 511,
+    "min_value": 255,
+    "max_value": 1022,
+    "step": 47.9375
+  },
+  "ContWeight2": {
+    "value": 345,
+    "min_value": 172,
+    "max_value": 690,
+    "step": 32.375
+  },
+  "ContWeight3": {
+    "value": 151,
+    "min_value": 75,
+    "max_value": 302,
+    "step": 14.1875
+  },
+  "ContWeight4": {
+    "value": 257,
+    "min_value": 128,
+    "max_value": 514,
+    "step": 24.125
+  },
+  "ContWeight6": {
+    "value": 203,
+    "min_value": 101,
+    "max_value": 406,
+    "step": 19.0625
+  },
+  "Cmhc1": {
+    "value": 98,
+    "min_value": 49,
+    "max_value": 196,
+    "step": 9.1875
+  },
+  "Cmhc2": {
+    "value": 113,
+    "min_value": 56,
+    "max_value": 226,
+    "step": 10.625
+  },
+  "Cmhc3": {
+    "value": 108,
+    "min_value": 54,
+    "max_value": 216,
+    "step": 10.125
+  },
+  "Cmhc4": {
+    "value": 123,
+    "min_value": 61,
+    "max_value": 246,
+    "step": 11.5625
+  },
+  "Cmhc5": {
+    "value": 119,
+    "min_value": 59,
+    "max_value": 238,
+    "step": 11.1875
+  },
+  "ContNearBonus": {
+    "value": 73,
+    "min_value": 36,
+    "max_value": 146,
+    "step": 6.875
+  },
+  "QuietLowPly": {
+    "value": 734,
+    "min_value": 367,
+    "max_value": 1468,
+    "step": 68.8125
+  },
+  "QuietCont": {
+    "value": 795,
+    "min_value": 397,
+    "max_value": 1590,
+    "step": 74.5625
+  },
+  "QuietPawnBonus": {
+    "value": 1056,
+    "min_value": 528,
+    "max_value": 2112,
+    "step": 99.0
+  },
+  "QuietPawnMalus": {
+    "value": 423,
+    "min_value": 211,
+    "max_value": 846,
+    "step": 39.6875
+  },
+  "MpThreat": {
+    "value": 20,
+    "min_value": 10,
+    "max_value": 40,
+    "step": 1.875
+  },
+  "MpLowPly": {
+    "value": 8,
+    "min_value": 4,
+    "max_value": 16,
+    "step": 1.0
+  },
+  "MpCheckBonus": {
+    "value": 16384,
+    "min_value": 8192,
+    "max_value": 32768,
+    "step": 1536.0
+  },
+  "MpGoodCaptureSeeDiv": {
+    "value": 18,
+    "min_value": 9,
+    "max_value": 36,
+    "step": 1.6875
+  },
+  "MpQuietSortLimit": {
+    "value": -3560,
+    "min_value": -7120,
+    "max_value": -1780,
+    "step": 333.75
+  },
+  "MpGoodQuietThreshold": {
+    "value": -14000,
+    "min_value": -28000,
+    "max_value": -7000,
+    "step": 1312.5
+  },
+  "LowPlyHistoryFill": {
+    "value": 105,
+    "min_value": 0,
+    "max_value": 300,
+    "step": 18.75
+  },
+  "MainHistoryDecay": {
+    "value": 720,
+    "min_value": 512,
+    "max_value": 1024,
+    "step": 32.0
+  }
+}

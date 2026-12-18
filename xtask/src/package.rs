@@ -386,7 +386,7 @@ mod tests {
         // Nothing half-made is left behind.
         assert_eq!(fs::read_dir(&out).unwrap().count(), 0);
 
-        let (scratch, binary) = tree("basilisk-1.0.0-linux-x64");
+        let (scratch, binary) = tree("another-1.0.0-linux-x64");
         assert!(package(&binary, &scratch.0, &scratch.0.join("out")).is_err());
         let (scratch, binary) = tree("rarog-");
         assert!(package(&binary, &scratch.0, &scratch.0.join("out")).is_err());

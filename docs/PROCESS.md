@@ -147,9 +147,9 @@ games until the end destroys attribution and lets losing structures hide.
    seam must preserve the exact accepted fingerprint when disabled.
 5. **Explain** — use the frozen suite at fixed depth/nodes to compare nodes,
    qnodes, move source, cutoff index, TT use, reductions and re-searches,
-   pruning, extensions and aspiration against the oracle; on the compact
-   kernel these are its rate probes (`--features probes`,
-   `tools/oracle-hybrids/tree_stats.py`). Counters explain a
+   pruning, extensions and aspiration against the oracle; on the port
+   these are its diagnostic trace (`--features search-trace`, `TraceFile`)
+   and `nodes_at_depth`, compared with the oracle's. Counters explain a
    candidate; they cannot accept it. For extension/depth-authority changes,
    pair average depth at fixed nodes with the tactical suite at both fixed
    depth and equal node cost. Register floors and the treatment of disagreement
@@ -195,7 +195,12 @@ reference and donor: search, threading, time management, the network
 runtime and trainer pipeline, and how the engine behaves. It is read by area.
 **Stockfish 19** (tag `sf_19`) is the reference for everything that is not the
 classical evaluation, and the latest development tree, named by its date,
-where a question needs it. **Stockfish 11** is the
+where a question needs it. By the maintainer's direction of 2026-12-12 the
+search, the move picker, the histories, the transposition table, the time
+management and the threads are ported from the development tree at
+`feb944e2` (2026-12-08), its constants as seeds, and proved by node parity
+against it (PLAN E.15). A departure from that parity is recorded and given to
+the oracle too; there is one, dead material scored as a draw (RAR-R44). **Stockfish 11** is the
 reference for the classical evaluation (tag `sf_11`; the king-safety and
 threat fixtures, and the forms fitted from them, follow `9587eeeb` of
 2020-07-30: `analysis/engine_review_2026-11-01.md`, EVAL-4), or a later
@@ -260,21 +265,21 @@ From a GPL-compatible donor:
 ### Adjudication
 
 Every instrument plays games out: the Colosseum run files (`tools/colosseum/`,
-which set no draw, resign or move cap), `sprt.ps1`, `gauntlet.ps1`, SPSA on
-either path (the `RAROG_ADJUDICATION_PATCH_V4` weather-factory patch is
-required to start a tune there) and datagen (`datagen-v2`, or `datagen-v3`
-with Syzygy truth for labels, datagen only). Adjudication ends 52.7% of
-endgames before they are reached and saves about 10% wall time (RAR-M15,
-RAR-M16, RAR-M17, RAR-M18). `-Adjudicate` opts back in only with a registered
-reason; its results are not comparable with unadjudicated ones. `datagen-v1`
-stays by name so the manifests citing it keep their meaning. Use fixed
+which set no draw, resign or move cap, and `colosseum.ps1` refuses any), tunes
+and datagen (`datagen-v2`). Adjudication ends 52.7% of endgames before they
+are reached and saves about 10% wall time (RAR-M15, RAR-M16, RAR-M17,
+RAR-M18). The adjudicated label contract `datagen-v1` and the tablebase-truth
+contract `datagen-v3` ran on fastchess and retired with it on 2026-12-16
+(PLAN E.18.3); their names stay so the manifests citing them keep their
+meaning. Use fixed
 movetime or nodes only for deterministic diagnostics.
 
 ### Harness
 
-**Colosseum CLI is the main path** for gates, fixed matches, tunes, null pairs,
-gauntlets (PLAN B.2.6, maintainer decision 2026-09-21) and datagen (PLAN C.8.4,
-2026-10-14). `tools/colosseum.ps1`
+**Colosseum CLI is Rarog's one harness** for gates, fixed matches, tunes,
+null pairs, gauntlets (PLAN B.2.6, maintainer decision 2026-09-21), datagen
+(PLAN C.8.4, 2026-10-14) and, since 2026-12-16, the game-position and
+thread-scaling speed reads (PLAN E.18.3). `tools/colosseum.ps1`
 drives it from the committed run files in `tools/colosseum/`, which carry the
 conditions every Rarog measurement shares; the cap, the seed and the run
 directory stay on the command line, because they belong to the registration in
@@ -284,35 +289,36 @@ that is not the pinned one is refused, not substituted. The harness is
 qualified in its own repository (Colosseum PLAN Phase 10, with Rarog as the
 validation engine) and Rarog repeats none of that qualification.
 
-**fastchess and weather-factory stay installed, working and documented** as
-backup only, the second opinion (maintainer decisions 2026-10-04 and
-2026-10-14). `sprt.ps1`, `spsa.ps1`, `gauntlet.ps1`,
-`datagen.ps1 -Runner fastchess`, their books, their patches and
-`setup_tools.ps1`'s staging of them are maintained, not deprecated. They
-retire only on a maintainer decision recorded in `docs/rules/measurement.md`. Both paths call one implementation of every guard
-(`tools/harness_common.ps1`), so they cannot come to disagree about what a
-measurable binary is.
+**fastchess and weather-factory were retired on 2026-12-16** (maintainer
+direction, PLAN E.18.3), with `sprt.ps1`, `spsa.ps1`, `gauntlet.ps1`,
+`watch.ps1`, the parity checker and datagen's fastchess runner (removed by
+`d68dcd7`; the runners' bytes are kept under `local/tools/`). Colosseum CLI
+0.6.0 does every job they did, and while both ran they agreed at this host's
+resolution: on the B.2.2 arms over 2,000 games each, fastchess read +54.29 ±
+11.12 Elo and Colosseum +55.71 to +65.92 across three runs of the same seed,
+a spread as wide as the gap between the instruments (RAR-M61); on the B.2.4a
+arms both reached H1 under `[0,10]` in about the same number of games
+(RAR-M60). One implementation of every guard stays in
+`tools/harness_common.ps1`, shared by `colosseum.ps1` and `datagen.ps1`.
 
-Run the backup path as a cross-check when:
-
-- the runner, the scheduler or the CPU topology on this host changes (a
-  scheduler or topology change also owes a null pair, RAR-M03; a re-pin of
-  the runner does not);
-- a result is surprising: a sign nobody predicted, a magnitude well outside the
-  registered band, or a gate that resolves far faster or slower than RAR-M10
-  predicts for its bounds;
-- the Colosseum version changes, which means `colosseum.pin.json` was re-pinned,
-  unless the release changes reporting only: no game played, paired, scored
-  or tested differently, as its release notes state (maintainer decision
-  2026-10-22, on the 0.4.0 re-pin, which owed none).
-
-A cross-check is a fixed match or a replayed gate on the same arms, read as
-"do the two instruments agree inside their intervals" and never as a second
-chance at acceptance. The two agree at this host's resolution: on the B.2.2
-arms over 2,000 games each, fastchess read +54.29 ± 11.12 Elo and Colosseum
-+55.71 to +65.92 across three runs of the same seed, a spread as wide as the
-gap between the instruments (RAR-M61); on the B.2.4a arms both reached H1 under
-`[0,10]` in about the same number of games (RAR-M60).
+There is no second runner now. A surprising result (a sign nobody predicted,
+a magnitude well outside the registered band, or a gate that resolves far
+faster or slower than RAR-M10 predicts for its bounds) is brought to the
+maintainer, and what to do about it is decided together; nothing is re-run
+by rule, and a result is never given a second chance at acceptance
+(maintainer decision 2026-12-17). The wrapper's recount
+of every `games.pgn` (`tools/diag/colosseum_recount.py`) stays the independent
+check of the runner's report. A re-pin of the runner is qualified as E.18.4
+did: `setup_tools.ps1`'s two digests; the guards suite, whose `-CliPath` and
+`-PinPath` (and `datagen.ps1`'s) also qualify a candidate before its release
+without editing the tree; the wrapper's dry run of every mode; a real match,
+fixed-node match, SPRT, gauntlet and tune smoke through it with their
+recounts; a one-thread against four-thread match, whose four-thread side's
+speed over the one-thread side's (near 4.0) checks the placement; and a
+`datagen.ps1` run (the 4T match added 2026-12-17, from Basilisk's list, on
+the maintainer's direction to unify the two projects' tooling). A scheduler or CPU-topology change on this
+host owes a null pair (RAR-M03); a re-pin does not (maintainer decision
+2026-10-22).
 
 **A registered experiment names its runner and never changes it mid-way.**
 Moving an experiment in flight to the other harness voids it.
@@ -349,6 +355,21 @@ The manifest still quotes the figures from `run-record.json` and hashes
 `results.txt` beside the other artifacts. Each side's search is its own line
 even when both sides carry one name.
 
+CLI 0.6.0, pinned 2026-12-16, adds to what the manifest quotes: the run's
+host load (the worst slot's share of CPU time taken by work outside the run's
+engines, as mean, 95th percentile and highest; the runner records it and never
+refuses, and the wrapper's own refusal of a busy host before the run stays);
+for a fixed-node read, each side's node-budget figures against the port's line
+of 1.01 times its budget (E.18.2's card, item 8: the port polls its stop every
+min(512, budget / 1024) calls, Stockfish's rule, and runs over by about one
+interval); the run directory's action (start or resume; a refused one stops
+the wrapper before anything runs, naming the fields that differ); and a tune's
+overlap. Each move's comment ends with the mover's clock after it (`c=`), and
+the PGN's `TimeControl` tag has the standard form (`3+0.03`, `40/6`, `-`, or a
+tag per side); `tools/diag/loss_table.py` reads both. A tune's figures at a
+checkpoint are the runner's `spsa read --json`; `tools/spsa_read.py` holds
+rule 7c's verdict on them.
+
 A hand parser of `games.pgn` is not written for any of these. A one-off
 PGN regex skipped 16% of move comments and corrupted four ledger rows'
 in-game NPS. Still computed from the run directory, and named as a gap:
@@ -357,7 +378,12 @@ Per-arm search in a one-binary categorical match is no longer one: the
 wrapper names each arm by its label (since 2026-10-29), and 0.5.0 keeps
 two sides of one name apart as `name (A)` and `name (B)`, so D.1.3's
 `tm_wire_read.py` relabelling from `games.jsonl` is not needed for a new
-run. `tools/diag/colosseum_recount.py` stays as the cross-check of a
+run. *Corrected 2026-12-05 (RAR-S146's wire smokes):* in a one-binary
+run the per-move comments (`s=`, `t=`, `n=`) are attributed to the wrong
+side in about half the slots, consistently within a slot, while the
+results and the runner's per-colour clocks are right; a per-arm search
+figure of such a run is not read from its comments, and whether
+two-build runs share the defect is not shown. `tools/diag/colosseum_recount.py` stays as the cross-check of a
 reporter change. It runs inside every wrapper run and agreed on the 0.5.0
 re-pin's smoke runs; it is not run again per row.
 
@@ -420,8 +446,8 @@ which share the driver. PLAN D.7.8.5 reads the rule itself.
 ### Toolchain and harness notes
 
 `build_test.ps1` manifests bind every test asset to its executable hash, source
-tree, compiler, build flavor and benchmark qualification. `colosseum.ps1`,
-`sprt.ps1`, `spsa.ps1` and `datagen.ps1` validate those sidecars before launch.
+tree, compiler, build flavor and benchmark qualification. `colosseum.ps1`
+and `datagen.ps1` validate those sidecars before launch.
 Do not recreate or hand-edit a sidecar to bypass a mismatch; rebuild the asset.
 Successful matches additionally reject crashes, time forfeits above the rate
 ceiling and protocol failures, and archive hashes of their logs and PGNs.
@@ -503,23 +529,19 @@ drifted to windows-gnu, so the pinned toolchain resolves to its gnu variant
 and PGO training refuses. `rust-toolchain.toml` pins the channel, not the host
 triple, so it cannot catch this — check `rustup show active-toolchain` first.
 
-Games are pinned to physical cores on both paths, because unpinned Zen 3 runs
-carry a hidden per-run offset of roughly ±10 nElo (RAR-M48). Colosseum does it
-with `--placement auto` and one physical core of headroom at one thread. A
-multi-thread read names its game cores instead, one logical CPU per physical
-core (`--cores-per-game 4 --placement 2,4,6,8,16,18,20,22,24,26,28,30`, the
-wrapper refusing a sibling or a list with no free core): an auto slot holds
-both SMT siblings of its cores, Windows packs a four-thread side on two or
-three of them, and a thread beside its sibling keeps about 0.63 of its work
-for any engine, so Rarog's four threads read 2.65 times one in the auto slot
-and 4.03 sibling-free (RAR-P54, RAR-M82, 2026-11-03). fastchess needs
-`-use-affinity` with concurrency 14, and its list never contains CPU 0
-(`Get-HarnessGameCpus`), because Windows services most interrupts there. The
-two resolve to the same fourteen cores, checked field by field rather than by
-eye (`tools/diag/colosseum_parity.py`). fastchess pins one core per game and
-starves `Threads>1`, so multi-thread runs on that path drop it. After a change
-to the pinned list, `setup_tools.ps1` must repatch weather-factory before an
-SPSA launch there, and `spsa.ps1` refuses until it has. The 1T harness is
+Games are pinned to physical cores, because unpinned Zen 3 runs carry a
+hidden per-run offset of roughly ±10 nElo (RAR-M48). Colosseum does it with
+`--placement auto` and one physical core of headroom, never CPU 0, where
+Windows services most interrupts. An auto slot at one thread holds both SMT
+siblings of its core. A thread beside its sibling keeps about 0.63 of its
+work, so before 0.6.0 Rarog's four threads read 2.65 times one in an auto slot
+and 4.03 sibling-free (RAR-P54, RAR-M82, 2026-11-03), and a multi-thread read
+named its game cores by hand. Since 0.6.0 auto gives an engine that runs more
+than one thread one logical CPU per physical core, and the wrapper requires
+that rule (`siblings: one-logical-cpu-per-core` in the resolved placement) at
+Threads above 1; `--cores-per-game` gives the slot as many cores as threads,
+and an explicit list of game cores stays accepted. The 1T harness is
+null-calibrated and shared with Basilisk;The 1T harness is
 null-calibrated and shared with Basilisk; a new null pair (the same executable
 on both arms, `-Mode calibrate`) is owed only after a scheduler or topology
 change, never for a symmetric adjudication toggle (RAR-M03) and never for a
@@ -593,26 +615,31 @@ processes can draw them unevenly. A
 plain build embeds its build directory's path, so it reproduces per
 directory only.
 
-**The game-position read (D.16.1, 2026-11-23).** The same read on
-positions from play instead of `bench 13 3`: `--positions
-tools/nps_positions_v1.jsonl`. The set is 200 positions frozen by
-`tools/nps_positions.py` from RAR-S139's games, the latest gate: moves drawn
-in proportion to their thinking time, at most one a game, no mate or
-tablebase score, so its phase mix is the games' (41/23/25/11% by non-pawn
-material against the games' 38/24/30/8% of time). Its manifest records the
-source's hash, the rule, the seed and the budget, the median node count of
-the drawn moves, **186,000**; the set is stored byte-exact (`-text`) and a
-set that does not match its manifest is refused. A reading is one pass, each
-position in a fresh process, one thread, Hash 64 (the gates'): `ucinewgame`
-and `isready` first, so the table and history clears have written their
-pages before the clock starts, a `go depth 1` and a second `ucinewgame` so
-lazy tables are built, then `go nodes 186000` timed from `go` to `bestmove`.
-The rate is the budget's nodes over the summed time; two hundred processes a
-reading take the place of the best of three. Each reading's best moves and
-last reported counts must equal its arm's first reading's, the tree check the
-bench's fingerprint makes, and arms whose trees differ carry the tree
-warning. The pools, host guards, archive, estimator, steps and thresholds are
-the bench read's. A cycle takes under three minutes, step 1 about seven minutes.
+**The game-position read (D.16.1, 2026-11-23; Colosseum CLI's since
+2026-12-16, PLAN E.18.3).** The same pools, steps and thresholds as the bench
+read, on positions from play instead of `bench 13 3`:
+`tools/nps_positions_v1.jsonl`, 200 positions frozen by `tools/nps_positions.py`
+from RAR-S139's games, the latest gate: moves drawn in proportion to their
+thinking time, at most one a game, no mate or tablebase score, so its phase
+mix is the games' (41/23/25/11% by non-pawn material against the games'
+38/24/30/8% of time). Its manifest records the source's hash, the rule, the
+seed and the budget, the median node count of the drawn moves, **186,000**;
+the set is stored byte-exact (`-text`), and its SHA-256 is checked against the
+manifest before a read. The read is the runner's `nps` in a run directory:
+each pool's builds as the arm's builds, `--positions-file` the set, `--nodes
+186000`, `--state cold --cold-init-depth 1` (a fresh process a search, warmed
+by `go depth 1` before the charged one), `--option Hash=64 --option
+Threads=1` (the gates'), two cycles for step 1, and step 2 the same command
+with `--cycles 6`, which runs only the new four. The runner reports each
+build's rate in each cycle, each arm's level, the difference with pooled and
+Welch intervals, and how many searches differ in move or node count from
+their arm's first search of the position: the tree check, which a read with
+any divergent search does not pass. The step-1 and step-2 rules above are
+applied to its difference and pooled interval. It agreed with this tool's
+earlier read on pools `2191ab2` and `9f3c512` (the arms' levels within 0.11%;
++1.02% [+0.88, +1.15] against +1.21% [+0.77, +1.65]; no divergent search;
+`analysis/colosseum_cli_060_adoption_2026-12-16.md`), and `nps_read.py
+--report` still recomputes an earlier read from its `raw.json`.A cycle takes under three minutes, step 1 about seven minutes.
 The self pair (two four-build pools of `415ec4f`, engine source as at
 `4ea670f`) read **−0.16%
 [−0.41%, +0.08%]** over 2 cycles. D.16.2 (2026-11-24) kept the bench read as
@@ -638,8 +665,8 @@ engine's own rate, and neither is measured).
 instrument: the `ablate` feature, `Searcher::ablated`, `AblationMask` and
 the ten guards. The protocol below stays as the recipe. To bring it back,
 restore those from `a0ddbbf` (the head before the removal): `Cargo.toml`'s
-`ablate` feature, `ablated()` in `src/search/mod.rs`, `ablation_mask` in
-`src/search/params.rs` and the guards in `src/search/node.rs`. Their bits
+`ablate` feature, `ablated()` in that tree's `search/mod.rs`, `ablation_mask`
+in its `search/params.rs` and the guards in its `search/node.rs`. Their bits
 are the core's, not the list below: 0 razoring, 1 reverse futility, 2 null
 move, 3 ProbCut, 4 IIR and hindsight reductions, 5 move-loop pruning, 6
 singular extensions, 7 late-move reductions. The oracle's side was the tag
@@ -658,12 +685,12 @@ One shared bitmask on both engines — 0 razoring, 1 futility-child, 2 nullmove,
 ablates the same mechanism on each side. Oracle: `oracle/hybrid-ablate` from the bundle.
 Rarog: `--features ablate` once restored as above, which compiles every guard away in a shipped build.
 
-0. **The harness now refuses to start when an engine does not expose an option
-   being set.** fastchess only WARNS and then plays the whole match at the
-   DEFAULT, which is a completed run that measures nothing. That happened twice
-   here — once from a malformed option name, once from a binary that predated
-   the switch. If `sprt.ps1` aborts with "does not expose", rebuild the arm;
-   never work around it by dropping the option.
+0. **The harness refuses to start when an engine does not expose an option
+   being set.** fastchess only warned and then played the whole match at the
+   default, a completed run that measured nothing; that happened twice here,
+   once from a malformed option name, once from a binary that predated the
+   switch. If `colosseum.ps1` aborts with "does not advertise", rebuild the
+   arm; never work around it by dropping the option.
 1. **Prove every bit live before trusting any number from it.** Nodes to a
    fixed depth must MOVE for each bit. A guard that reads x1.00 is dead — one
    did, because its anchor landed on the diagnostic `prune_shadow_*` block
@@ -793,58 +820,68 @@ PLAN Phase C's cluster shape carries them for Phase C):
    2026-10-08, after RAR-E24's block measured +19.3 ± 9.3 Elo over the
    untuned margins on a flagged unit that had already passed gate 1; it
    withdraws the same day's rule that ran the block only on a gate-1
-   failure). The block is one
+   failure). **Inside Phase E** (maintainer decision 2026-12-04) a
+   flagged unit that passes gate 1 lands on gate 1 with the head's
+   margins, its flag recorded, and E.10's closing fit, which holds
+   these 65 coordinates, is its block; RAR-E24's gain is collected
+   there, once, on the final evaluation. A unit that fails gate 1
+   runs its block and gate 2 as above, which refits for every unit
+   landed before it. Nothing is released inside the phase, so no
+   head ships between. The block is one
    rule-7c SPSA block (2,000 iterations × 30 games) over the fixed surface
    below, evaluation weights fixed, seeds the head's values, registered
    before the first game. The surface is the same for every unit so that
    gate-2 results are comparable and the block's movement is itself a
    reading of how far the evaluation's shape moved:
-   the compact kernel's options (restated 2026-11-21 at PLAN D.7.14; the
-   classic kernel's 28, from `AspirationDelta` to `LazyMargin`, were
-   deleted with it at D.7.7). It holds every seed whose value is compared
-   with, or multiplies, a quantity in score units (the static evaluation,
-   the estimate, alpha, beta, a search score or the correction), the
-   correction's update and limits, the wrapper pair and `LazyMargin`: 69
-   coordinates.
-   - The evaluation's wrapper and optimism: `KWrapRawBase`,
-     `KWrapDivisor`, `KOptimismScale`, `KOptimismOffset`.
-   - Before the moves: `KHindsightRise`; `KRazorBase16`,
-     `KRazorSquare16`, `KRazorAlphaLimit`; `KRfpSquare16`,
-     `KRfpImprovement`, `KRfpLinear16`, `KRfpCorrection`,
-     `KRfpUnthreatened16`, `KRfpConstant16`; `KNmpDepth16`, `KNmpTtPv16`,
-     `KNmpImprovement`, `KNmpCutoffs16`, `KNmpBase16`, `KNmpRSurplus`,
-     `KNmpRSurplusCap`; `KProbcutMargin`, `KProbcutImproving`,
-     `KProbcutDepthPer`, `KProbcutRaise16`, `KProbcutSeeScale`.
-   - The singular search: `KSingularPerPly1024`, `KSingularPvPerPly1024`,
-     `KDoublePv16`, `KDoubleNewPv16`, `KDoubleQuiet16`,
-     `KDoubleCorrection`, `KTriplePv16`, `KTripleNewPv16`,
-     `KTripleQuiet16`, `KTripleCorrection`, `KTripleBase16`;
-     `KLdseMargin`.
-   - The move loop: `KFpLinear16`, `KFpHistory16`, `KFpAboveBeta16`,
-     `KFpCorrection`, `KFpConstant16`; `KBnfpLinear16`, `KBnfpHistory16`,
-     `KBnfpConstant16`; `KLmrCorrection`, `KLmrAlphaGap`,
-     `KLmrAlphaGapMin`, `KLmrAlphaGapMax`, `KFdsCorrection`;
-     `KResearchDeeper16`, `KResearchShallower16`.
-   - After the moves: `KRewardBelowEvalMargin`,
-     `KRewardBelowParentMargin`, `KEvalBonusScale`; the correction's
-     `KCorrSlope`, `KCorrMin`, `KCorrMax`, `KCorrKeyedMax`,
-     `KCorrContMax`.
-   - Quiescence: `KQSeeScale`, `KQSeeCorrectionScale`,
-     `KQSeeCorrectionCap`.
-   - The root window: `KWindowBase1024`, `KWindowStability1024`,
-     `KWindowSquare`, `KWindowStable16`.
-   - `LazyMargin`, the played evaluation's own constant: refitted only
-     here, last fitted with the classic search (RAR-S104), held at 475
-     by D.7.11.
+   the port's evaluation-coupled margins (restated 2026-12-14 at PLAN
+   E.17.1, `analysis/e171_margin_fit_2026-12-14.md`; the compact kernel's
+   69 options, from `KWrapRawBase` to `LazyMargin`, left with it at
+   E.15.4). It holds every constant stated in score units (compared with
+   or added to a static evaluation, a search value, alpha, beta or the
+   correction), converting into or out of them, or multiplying a score
+   margin inside its own formula: 65 coordinates, the first group of
+   RAR-S149's surface, with its seeds, ranges and steps by that record's
+   rule.
+   - The evaluation's growth with material: `EvalMaterialDiv`.
+   - The correction's weights: `CorrPawnWeight`, `CorrMinorWeight`,
+     `CorrNonPawnWeight`, `CorrCont2Weight`, `CorrCont4Weight`,
+     `CorrCont6Weight`; its updates: `CorrUpdateMinor`,
+     `CorrUpdateNonPawn`, `CorrUpdateCont2`, `CorrUpdateCont4`,
+     `CorrUpdateCont6`, `CorrUpdateBestMove`, `CorrUpdateNoBestMove`,
+     `MulticutCorr`; its consumers: `LmrCorrDiv`, `FutCorrDiv`,
+     `SeCorrDiv`.
+   - Before the moves: `HindsightEvalSum`; `EvalDiffMin`, `EvalDiffMax`,
+     `EvalDiffOffset`, `EvalDiffMain`, `EvalDiffPawn`; `RazorMargin`;
+     `FutMultBase`, `FutMultMax`, `FutMultNoTtHit`, `FutImproving`,
+     `FutOppWorsening`; `NmpFailHighBonus`, `NmpDepthMul`,
+     `NmpImproving`, `NmpBase`, `NmpREvalDiv`, `NmpNearMiss`;
+     `ProbcutMargin`, `ProbcutImproving`, `SmallProbcutMargin`.
+   - The move loop: `CapFutBase`, `CapFutLmrDepth`, `CapFutHist`;
+     `QuietFutBase`, `QuietFutLmrDepth`, `QuietFutAboveAlpha`;
+     `SeBetaDepth`, `SeBetaTtPv`, `SeDoublePv`, `SeDoubleQuietTt`,
+     `SeDoubleTtMoveHist`, `SeDoubleDeep`, `SeTripleBase`, `SeTriplePv`,
+     `SeTripleQuietTt`, `SeTripleTtPv`, `SeTripleDeep`;
+     `LmrAlphaEvalMin`, `LmrAlphaEvalMax`, `LmrDeeperMargin`,
+     `LmrShallowerMargin`.
+   - After the moves: `FlEvalMargin`, `FlParentEvalMargin`.
+   - Quiescence: `QsFutilityMargin`.
+   - The root: `AspDeltaMssDiv`, `AspGrowth`.
 
-   Out: the fractions toward beta (the `T` seeds), plies, depths, move
-   counts and amounts in history units; the SEE thresholds and the
-   exchange values, which compare exchange units, not scores; the two
-   seeds no bench reaches, `KRfpMin16` and `KNmpMin16` (D.8.21). Each
-   name is one of D.7.11's 225 fitted options
-   (`analysis/d711_fit_2026-11-20.md`, *Appendix*). Rule 2 holds:
-   evaluation and search coordinates never share a tune, `LazyMargin`
-   excepted as before.
+   Out, each for its cause (the card's census): `HceScale`, the block's
+   gauge, and `CorrEvalDiv`, the correction's; `CorrUpdateScale` and
+   `MulticutCorrScale`, redundant beside a coordinate of the block; the
+   three blends whose two weights sum to 1024 (`FutReturnBeta` and
+   `FutReturnEval`, `QsStandPatValue` and `QsStandPatBeta`,
+   `QsFailHighValue` and `QsFailHighBeta`), which need one weight a pair
+   in the engine first; the seeds under 8 (`FutMultDepth`,
+   `LmrAlphaEvalMul`, `SeDoubleBase`, `AspDelta`); `CorrContNone` and the
+   correction's two starting values, under a unit of score;
+   `EvalMaterialPawn` and `EvalRule50Div`, the evaluation's own shape;
+   `NmpMinBeta`; and what the evaluation does not enter: plies, depths,
+   counts, reductions, history amounts, the exchange thresholds and the
+   clock. Rule 2 holds: evaluation and search coordinates never share a
+   tune, `EvalMaterialDiv` excepted as the wrapper pair was. The port's
+   search sets no lazy threshold, so `LazyMargin` has no successor.
 5. **Gate 2.** The candidate with its retuned margins against the head,
    SPRT `[0,3]` at `3+0.03`. Gate 2 accepts. A unit that fails both gates
    is a worse function for this engine; one that fails gate 1 and passes
@@ -895,7 +932,9 @@ Before any SPSA:
    gain (`r_end` 0.00155), the checkpoints and the estimator, before
    launch. The test, the checkpoints and the ceiling never change after
    the first game.
-8. Run `./tools/audit_spsa_coverage.ps1` and register surface, fixed values,
+8. Check the surface against the tune binary's listing and with the
+   converter's `--check` (below; the coverage audit's script left the
+   tree at D.18's prune, 2026-12-03), and register surface, fixed values,
    iterations, games per iteration, slots, the budget in games, gain and
    estimator before launch. On Colosseum the shape is **15 slots and 30 games
    per iteration**, so the ceiling's budget is `iterations x 30` games
@@ -1021,6 +1060,7 @@ and recipes it keeps them in the tree.
 | Patches against another engine (the donor-eval bridge, the dev oracle hybrid, the king-term instruments) | the path each had under `tools/` | the README or docstring beside the tool that applies it names the file, its SHA-256, what it applies to and what it adds; each is also in Git's history, last on `master` at `60b37dd` |
 | Run outputs and raw evidence: games, logs, binaries, build pools, traces, one study's scripts | `tools/results/<run>/` and `analysis/artifacts/<name>/`, the places the harness writes to | nothing: they exist on the development machine and in its backup only. The tracked record carries the result, the recipe and the hashes, which is what a rerun needs |
 | The classical oracle hybrid: its three tags as a bundle, its Stockfish tree and its built binaries | `refs/oracle-tags-2026-12-03.bundle`, `hybrid/` | `tools/oracle-hybrids/README.md` describes the hybrid well enough to build one again; the tags' own bytes are nowhere else once the tags are deleted |
+| The retired board branches of 2026-12-11, as a bundle on `master` at `23b60bc` | `refs/boards-2026-12-11.bundle` | RAR-P78 says what each arm was and how it read; the kept arm is in the tree, the others' code is nowhere else |
 
 ### Release
 
@@ -1227,26 +1267,18 @@ python tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling 6000
 ```
 
 ```powershell
-# BACKUP PATH — fastchess and weather-factory, kept working as backup only until
-# a maintainer decision retires them. Use it for a cross-check on the triggers in
-# "Harness", and say in the registration which runner a result came from.
-# [3,10] is the fastchess wrapper's default and is WRONG for a small candidate:
-# wide bounds anchored high drive a true +4 to H0.
-./tools/sprt.ps1 -EngineA <candidate.exe> -EngineB <baseline.exe> `
-  -NameA candidate -NameB baseline -Elo0 0 -Elo1 3 -MaxGames 80000
-./tools/spsa.ps1 -ConfigGroup <group> -EngineSuffix <s> -Iterations <N>
-```
-
-```powershell
 # Test/tune binaries, the SPSA coverage audit, and the harness's own checks
 ./tools/build_test.ps1 -Suffix <s>
 # Pooled-PGO NPS: four builds an arm from a clean tree, then the two-step read
 ./tools/nps_build_pool.ps1 -Arch pext -Builds 4 -OutDir local/analysis/artifacts/<name>/pool -ExpectFingerprint 11171726
 python tools/nps_read.py --base <base pool> --cand <cand pool> --out local/analysis/artifacts/<name>/read --label "<experiment>"
 python tools/nps_read.py --extend local/analysis/artifacts/<name>/read
-# The game-position read: the same pools and steps on the frozen set (D.16.1)
-python tools/nps_read.py --base <base pool> --cand <cand pool> --positions tools/nps_positions_v1.jsonl --out local/analysis/artifacts/<name>/games --label "<experiment>"
-./tools/audit_spsa_coverage.ps1
+# The game-position read: the same pools and steps on the frozen set (D.16.1), by the runner
+./tools/bin/colosseum-cli.exe nps <base pool>/pext-1.exe --against <cand pool>/pext-1.exe `
+  --a-build <base pool>/pext-2.exe --a-build <base pool>/pext-3.exe --a-build <base pool>/pext-4.exe `
+  --b-build <cand pool>/pext-2.exe --b-build <cand pool>/pext-3.exe --b-build <cand pool>/pext-4.exe `
+  --positions-file tools/nps_positions_v1.jsonl --nodes 186000 --cycles 2 --state cold --cold-init-depth 1 `
+  --option Hash=64 --option Threads=1 --seed <n> --dir local/analysis/artifacts/<name>/games
+# The guards; -CliPath and -PinPath qualify a candidate runner
 pwsh -NoProfile -File tools/diag/test_colosseum_guards.ps1
-python -m unittest discover -s tools/diag -p "test_colosseum_parity.py"
 ```

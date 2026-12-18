@@ -1654,8 +1654,8 @@ fn purpose_flags(purpose: Purpose) -> Vec<String> {
     match purpose {
         Purpose::Binary => Vec::new(),
         // Every function on a cache line, so the universal link's placement
-        // cannot move a hot function off one (Basilisk's unaligned relink
-        // read -0.58%). Applied to the training build too, so the profile is
+        // cannot move a hot function off one (an unaligned relink
+        // has read -0.58%). Applied to the training build too, so the profile is
         // of the same code.
         Purpose::UniversalTier => vec![
             "-C".to_string(),
@@ -1789,7 +1789,7 @@ fn run_training_bench(binary: &Path, raw_dir: &Path, depth: u16) -> Result<()> {
         match line_rx.recv_timeout(remaining.min(Duration::from_millis(250))) {
             Ok(Ok(line)) => {
                 println_flush(format_args!("{line}"));
-                // Mirror Basilisk's PGO guard: a corrupt/illegal bench position
+                // The PGO guard: a corrupt/illegal bench position
                 // must never silently train the profile. `bench` emits
                 // "failed to parse" for any position `from_fen` rejects (bad pawn
                 // count, back-rank pawns, etc.) and then aborts without a summary
@@ -1870,9 +1870,9 @@ fn kill_child(child: &mut Child) {
     let _ = child.wait();
 }
 
-/// The search kernel's functions, as their mangled names spell them: every
+/// The search's node functions, as their mangled names spell them: every
 /// instantiation of each must have run in the training bench.
-const KERNEL_FUNCTIONS: [&str; 2] = ["Searcher15compact_negamax", "Searcher18compact_quiescence"];
+const KERNEL_FUNCTIONS: [&str; 2] = ["6Search11search_node", "6Search12qsearch_node"];
 
 /// Fail when a copy of the search kernel has a profile that never ran.
 ///
@@ -1902,14 +1902,14 @@ fn check_kernel_trained(llvm_profdata: &Path, profdata: &Path, functions: [&str;
 /// The check's verdict on a dump: a line per kernel function when every copy
 /// ran, else the copies that did not.
 fn kernel_verdict(dump: &str, functions: [&str; 2]) -> Result<Vec<String>> {
-    let copies = kernel_entry_counts(dump, functions);
+    let copies = kernel_largest_counts(dump, functions);
     let mut lines = Vec::new();
     for kernel in functions {
         let trained = copies.iter().filter(|(name, _)| name.contains(kernel));
         let (mut seen, mut cold) = (0, Vec::new());
-        for (name, entries) in trained {
+        for (name, largest) in trained {
             seen += 1;
-            if *entries == 0 {
+            if *largest == 0 {
                 cold.push(name.as_str());
             }
         }
@@ -1929,8 +1929,11 @@ fn kernel_verdict(dump: &str, functions: [&str; 2]) -> Result<Vec<String>> {
 }
 
 /// Each record of an `llvm-profdata show --all-functions --counts` dump
-/// naming a kernel function, with its entry count (its first block's).
-fn kernel_entry_counts(dump: &str, functions: [&str; 2]) -> Vec<(String, u64)> {
+/// naming a kernel function, with the largest of its counts. The first is no
+/// entry count: LLVM counts a spanning tree's edges and derives the rest, so
+/// the first counter can belong to a block that never runs in a function
+/// entered millions of times.
+fn kernel_largest_counts(dump: &str, functions: [&str; 2]) -> Vec<(String, u64)> {
     let mut records = Vec::new();
     let mut name: Option<&str> = None;
     for line in dump.lines() {
@@ -1943,12 +1946,12 @@ fn kernel_entry_counts(dump: &str, functions: [&str; 2]) -> Vec<(String, u64)> {
                 .any(|kernel| record.contains(kernel))
                 .then_some(record);
         } else if let (Some(record), Some(counts)) = (name, line.strip_prefix("Block counts: [")) {
-            let entry = counts
+            let largest = counts
                 .split([',', ']'])
-                .next()
-                .and_then(|first| first.trim().parse().ok())
+                .filter_map(|count| count.trim().parse().ok())
+                .max()
                 .unwrap_or(0);
-            records.push((record.to_string(), entry));
+            records.push((record.to_string(), largest));
             name = None;
         }
     }
@@ -2293,22 +2296,23 @@ fn sanitize(value: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    /// An excerpt of a real `llvm-profdata show --all-functions --counts`
-    /// dump: two kernel copies trained, one not, and an unrelated record.
+    /// An excerpt in the form of an `llvm-profdata show --all-functions
+    /// --counts` dump: two node-function copies trained, one not, and an
+    /// unrelated record whose name shares a prefix.
     const PROFILE_DUMP: &str = "Counters:
-  rarog.cgu.0;_RINvMNtNtNtCs4_5rarog6search7compact4nodeNtB7_8Searcher15compact_negamaxNtNtB7_4node5NonPvE:
+  rarog.cgu.0;_RINvMs_NtNtCs4_5rarog6search6searchNtB4_6Search11search_nodeKh2_EB8_:
     Hash: 0x033f7e9ac0d80e85
     Counters: 496
     Block counts: [12443005, 7727191, 400818, 0]
-  rarog.cgu.0;_RNvMs3_NtCs4_5rarog6searchNtB5_8Searcher19send_full_info_line:
+  rarog.cgu.0;_RNvMNtNtCs4_5rarog6search6driverNtB2_8Searcher6search:
     Hash: 0x08c2aba3344fef37
     Counters: 6
     Block counts: [0, 0, 0]
-  rarog.cgu.0;_RINvMNtNtNtCs4_5rarog6search7compact4nodeNtB7_8Searcher15compact_negamaxNtNtB7_4node2PvE:
+  rarog.cgu.0;_RINvMs_NtNtCs4_5rarog6search6searchNtB4_6Search11search_nodeKh1_EB8_:
     Hash: 0x0e9dd448b466f90b
     Counters: 342
-    Block counts: [0, 0, 10022]
-  rarog.cgu.0;_RINvMNtNtNtCs4_5rarog6search7compact10quiescenceNtB7_8Searcher18compact_quiescenceNtNtB7_4node5NonPvE:
+    Block counts: [0, 0, 0]
+  rarog.cgu.0;_RINvMs_NtNtCs4_5rarog6search6searchNtB4_6Search12qsearch_nodeKb0_EB8_:
     Hash: 0x0bcf9b0838dc3c7a
     Counters: 203
     Block counts: [5, 3]
@@ -2316,19 +2320,15 @@ Instrumentation level: IR
 ";
 
     #[test]
-    fn kernel_records_are_read_with_their_entry_counts() {
-        let records = super::kernel_entry_counts(PROFILE_DUMP, super::KERNEL_FUNCTIONS);
-        let counts: Vec<u64> = records.iter().map(|(_, entries)| *entries).collect();
+    fn kernel_records_are_read_with_their_largest_counts() {
+        let records = super::kernel_largest_counts(PROFILE_DUMP, super::KERNEL_FUNCTIONS);
+        let counts: Vec<u64> = records.iter().map(|(_, largest)| *largest).collect();
         assert_eq!(counts, [12_443_005, 0, 5], "{records:?}");
-        assert!(
-            records[1]
-                .0
-                .contains("Searcher15compact_negamaxNtNtB7_4node2Pv")
-        );
+        assert!(records[1].0.contains("6Search11search_nodeKh1_"));
         assert!(
             records
                 .iter()
-                .all(|(name, _)| !name.contains("send_full_info_line"))
+                .all(|(name, _)| !name.contains("8Searcher6search"))
         );
     }
 
@@ -2337,18 +2337,23 @@ Instrumentation level: IR
         let verdict = super::kernel_verdict(PROFILE_DUMP, super::KERNEL_FUNCTIONS)
             .expect_err("a copy never ran");
         assert!(
-            verdict.starts_with("1 of 2 `Searcher15compact_negamax` copies never ran"),
+            verdict.starts_with("1 of 2 `6Search11search_node` copies never ran"),
             "{verdict}"
         );
-        let trained =
-            PROFILE_DUMP.replace("Block counts: [0, 0, 10022]", "Block counts: [7, 0, 10022]");
+        // Trained, though its first counter never ran.
+        let trained = PROFILE_DUMP.replace(
+            "Counters: 342
+    Block counts: [0, 0, 0]",
+            "Counters: 342
+    Block counts: [0, 0, 10022]",
+        );
         let lines =
             super::kernel_verdict(&trained, super::KERNEL_FUNCTIONS).expect("every copy ran");
         assert_eq!(lines.len(), 2, "{lines:?}");
-        let missing = PROFILE_DUMP.replace("Searcher18compact_quiescence", "Searcher10other_name");
+        let missing = PROFILE_DUMP.replace("6Search12qsearch_node", "6Search10other_name");
         assert!(
             super::kernel_verdict(
-                &missing.replace("[0, 0, 10022]", "[1]"),
+                &missing.replace("[0, 0, 0]", "[1]"),
                 super::KERNEL_FUNCTIONS
             )
             .is_err()
@@ -2909,7 +2914,7 @@ Instrumentation level: IR
     }
 
     /// Every planted instruction above a tier's level fails, by name, and
-    /// the tier's own instructions pass (Basilisk's `test_verify_isa`).
+    /// the tier's own instructions pass.
     #[test]
     fn a_planted_instruction_above_the_tier_fails() {
         // `tzcnt` runs as `bsf` before BMI1; SSE3 is above `x86-64` on Linux.
@@ -3002,7 +3007,7 @@ Instrumentation level: IR
 
     /// A static Linux binary carries glibc's run-time-picked variants: they
     /// are left out by name, and the same instruction in engine code still
-    /// fails (Basilisk's `test_a_runtime_archive_function_is_left_out`).
+    /// fails.
     #[test]
     fn the_static_runtimes_own_functions_are_left_out_and_only_they() {
         let features = tier_features(Arch::Base, LINUX, false).unwrap();

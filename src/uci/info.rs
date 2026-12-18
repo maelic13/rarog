@@ -21,12 +21,12 @@ const MAX_ORDINARY_CP: i32 = TB_DISPLAY_CP - (TB_VALUE - TB_WIN_SCORE) - 1;
 /// from the cube down, `m` held to the fitted range. A refit of the
 /// evaluation or the search refits these.
 const WDL_A: [f64; 4] = [
-    -145.416_906_82,
-    467.735_974_4,
-    -495.457_311_77,
-    256.829_234_84,
+    -75.283_054_88,
+    256.149_743_18,
+    -299.940_905_51,
+    272.737_175_13,
 ];
-const WDL_B: [f64; 4] = [43.967_439_66, -59.727_306_25, 26.909_525_93, 33.482_499_1];
+const WDL_B: [f64; 4] = [41.611_290_49, -72.995_741_53, 74.839_821_11, 25.503_919_78];
 
 /// The material range the model was fitted on, and its anchor.
 const WDL_MATERIAL: (i32, i32) = (17, 78);
@@ -85,8 +85,8 @@ fn wdl(score: i32, material: i32) -> [u32; 3] {
 pub fn report_line(report: &InfoReport<'_>) -> String {
     match report {
         InfoReport::Iteration(record) => iteration_line(record),
-        // Stockfish reports what a root with no legal move is worth; a GUI
-        // otherwise has a `bestmove` and no score to show.
+        // What a root with no legal move is worth: a GUI otherwise has a
+        // `bestmove` and no score to show.
         InfoReport::NoLegalMove { in_check: true } => String::from("info depth 0 score mate 0"),
         InfoReport::NoLegalMove { in_check: false } => String::from("info depth 0 score cp 0"),
     }
@@ -129,8 +129,7 @@ fn iteration_line(record: &InfoRecord<'_>) -> String {
 }
 
 /// Nodes per second for an `info` line. The elapsed time is floored at one
-/// millisecond, as Stockfish floors it, so a line printed at zero elapsed time
-/// still reports a rate.
+/// millisecond, so a line printed at zero elapsed time still reports a rate.
 fn nps(nodes: u64, elapsed_ms: u128) -> u128 {
     u128::from(nodes) * 1000 / elapsed_ms.max(1)
 }

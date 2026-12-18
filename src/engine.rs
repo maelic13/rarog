@@ -87,6 +87,14 @@ impl Engine {
                 self.searcher.new_game();
                 SearchExit::Stop
             }
+            EngineCommand::NodesAtDepth {
+                depth,
+                path,
+                options,
+            } => {
+                self.searcher.nodes_at_depth(depth, &path, &options.engine);
+                SearchExit::Stop
+            }
             EngineCommand::Ready(ready) => {
                 let _ = ready.send(());
                 SearchExit::Stop
@@ -309,10 +317,8 @@ impl Engine {
         SearchExit::Stop
     }
 
-    /// `wac [depth]`: search each WAC position to a fixed depth and report the
-    /// solved count. State is reset per position so the solved set is
-    /// deterministic and comparable across candidates (a tactical-regression
-    /// telltale for search-selectivity work — not a strength metric).
+    /// `wac [depth]`: search each WAC position to a fixed depth, from a fresh
+    /// state, and report how many are solved.
     fn run_wac(&mut self, depth: u16, base_options: &SearchOptions, epoch: u64) -> SearchExit {
         if !self.start_suite(epoch) {
             return SearchExit::Stop;

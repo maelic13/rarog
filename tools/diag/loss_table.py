@@ -93,6 +93,18 @@ class Ply:
     score: str | None
     nodes: int | None
     ms: int | None
+    # The mover's clock after the move (`c=`, Colosseum CLI 0.6.0 on); None
+    # in an older PGN, whose clock is rebuilt from the control.
+    clock_after: int | None = None
+
+
+@dataclasses.dataclass(frozen=True)
+class Control:
+    """One side's clock: a base and an increment, and the moves a period when
+    the base is given again every so many moves (`40/6`)."""
+    base_ms: int
+    inc_ms: int
+    moves_per_period: int | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -109,8 +121,8 @@ class Game:
     plies: tuple
 
 
-def parse_comment(comment: str) -> tuple[str | None, int | None, int | None]:
-    """The printed score, nodes and charged milliseconds of one move."""
+def parse_comment(comment: str) -> tuple[str | None, int | None, int | None, int | None]:
+    """The printed score, nodes, charged milliseconds and clock after one move."""
     tokens = dict(t.split("=", 1) for t in comment.split() if "=" in t)
     score = tokens.get("s")
     if score is not None and not re.fullmatch(r"#?-?\d+", score):
@@ -122,20 +134,59 @@ def parse_comment(comment: str) -> tuple[str | None, int | None, int | None]:
         if not match:
             raise ValueError(f"unreadable time {tokens['t']!r} in {comment!r}")
         ms = int(match.group(1))
-    return score, nodes, ms
+    clock_after = None
+    if "c" in tokens:
+        match = re.fullmatch(r"(-?\d+)ms", tokens["c"])
+        if not match:
+            raise ValueError(f"unreadable clock {tokens['c']!r} in {comment!r}")
+        clock_after = int(match.group(1))
+    return score, nodes, ms, clock_after
+
+
+def _seconds_ms(text: str) -> int:
+    return round(float(text) * 1000)
+
+
+def parse_control(tag: str) -> Control | None:
+    """One side's control in the standard PGN form Colosseum CLI 0.6.0 writes:
+    `3+0.03`, a period `40/6` or `40/6+0.1`; None for a side with no clock,
+    fixed nodes or depth (`-`) or a fixed time a move (`0.1/move`)."""
+    tag = tag.strip()
+    if tag == "-" or re.fullmatch(r"\d+(?:\.\d+)?/move", tag):
+        return None
+    match = re.fullmatch(r"(\d+(?:\.\d+)?)\+(\d+(?:\.\d+)?)", tag)
+    if match:
+        return Control(_seconds_ms(match.group(1)), _seconds_ms(match.group(2)))
+    match = re.fullmatch(r"(\d+)/(\d+(?:\.\d+)?)(?:\+(\d+(?:\.\d+)?))?", tag)
+    if match:
+        moves = int(match.group(1))
+        if moves < 1:
+            raise ValueError(f"unreadable TimeControl {tag!r}")
+        return Control(_seconds_ms(match.group(2)), _seconds_ms(match.group(3) or "0"), moves)
+    raise ValueError(f"unreadable TimeControl {tag!r}")
 
 
 def parse_time_control(tag: str) -> dict:
-    """Base and increment in milliseconds per colour."""
+    """Each colour's control from one `TimeControl` tag: the standard form, or
+    0.5.0's `white 3000ms+30ms; black 3000ms+30ms`, which a run resumed on
+    0.6.0 still holds for its earlier games."""
     match = re.fullmatch(r"white (\d+)ms\+(\d+)ms; black (\d+)ms\+(\d+)ms", tag.strip())
     if match:
         wb, wi, bb, bi = (int(g) for g in match.groups())
-        return {"w": (wb, wi), "b": (bb, bi)}
-    match = re.fullmatch(r"(\d+(?:\.\d+)?)\+(\d+(?:\.\d+)?)", tag.strip())
-    if match:
-        base, inc = (round(float(g) * 1000) for g in match.groups())
-        return {"w": (base, inc), "b": (base, inc)}
-    raise ValueError(f"unreadable TimeControl {tag!r}")
+        return {"w": Control(wb, wi), "b": Control(bb, bi)}
+    control = parse_control(tag)
+    return {"w": control, "b": control}
+
+
+def game_controls(headers) -> dict:
+    """A game's controls: `TimeControl`, or with a clock per side (0.6.0) the
+    `WhiteTimeControl` and `BlackTimeControl` tags."""
+    if "TimeControl" in headers:
+        return parse_time_control(headers["TimeControl"])
+    if "WhiteTimeControl" in headers and "BlackTimeControl" in headers:
+        return {"w": parse_control(headers["WhiteTimeControl"]),
+                "b": parse_control(headers["BlackTimeControl"])}
+    raise ValueError("the game names no TimeControl, and no WhiteTimeControl and BlackTimeControl")
 
 
 def score_value(score: str | None) -> float | None:
@@ -156,11 +207,11 @@ def read_game(handle, run: str) -> Game | None:
     h = game.headers
     plies = []
     for node in game.mainline():
-        score, nodes, ms = parse_comment(node.comment)
-        plies.append(Ply(node.move.uci(), score, nodes, ms))
+        score, nodes, ms, clock_after = parse_comment(node.comment)
+        plies.append(Ply(node.move.uci(), score, nodes, ms, clock_after))
     return Game(run, int(h["GameNumber"]), int(h.get("PairNumber", 0)),
                 int(h.get("PairGame", 0)), h["White"], h["Black"], h["Result"],
-                h.get("FEN", chess.STARTING_FEN), parse_time_control(h["TimeControl"]),
+                h.get("FEN", chess.STARTING_FEN), game_controls(h),
                 tuple(plies))
 
 
@@ -439,14 +490,26 @@ def terminal(board: chess.Board) -> Eval | None:
 
 # --- judge -----------------------------------------------------------------
 
-def clocks(game: Game) -> list[int]:
-    """Each ply's clock before the move, in milliseconds."""
+def clocks(game: Game) -> list[int | None]:
+    """Each ply's clock before the move, in milliseconds; None for a side with
+    no clock. The runner's own clock after a move (`c=`) is taken where the
+    PGN has it; otherwise the clock is rebuilt: less the charged time, plus
+    the increment, plus the base at a period's end."""
     turn = "w" if chess.Board(game.start_fen).turn == chess.WHITE else "b"
-    left = {c: game.clock[c][0] for c in "wb"}
+    left = {c: (game.clock[c].base_ms if game.clock[c] else None) for c in "wb"}
+    made = {"w": 0, "b": 0}
     out = []
     for ply in game.plies:
+        control = game.clock[turn]
         out.append(left[turn])
-        left[turn] += game.clock[turn][1] - (ply.ms or 0)
+        if control is not None:
+            made[turn] += 1
+            if ply.clock_after is not None:
+                left[turn] = ply.clock_after
+            else:
+                left[turn] += control.inc_ms - (ply.ms or 0)
+                if control.moves_per_period and made[turn] % control.moves_per_period == 0:
+                    left[turn] += control.base_ms
         turn = "b" if turn == "w" else "w"
     return out
 
@@ -474,13 +537,14 @@ def judge_game(game: Game, reason: str, engine: str, evaluate) -> list[dict]:
         mover_colour = first if k % 2 == 0 else ("b" if first == "w" else "w")
         before, after = evals[k], evals[k + 1]
         cp_after, es_after = -after.cp, 1.0 - after.es
-        base = game.clock[mover_colour][0]
+        control = game.clock[mover_colour]
         records.append({
             "run": game.run, "game": game.number, "ply": k,
             "mover": "engine" if mover_colour == colour else "opponent",
             "name": game.white if mover_colour == "w" else game.black,
             "opponent": opponent, "colour": mover_colour, "move": ply.uci,
-            "men": men[k], "clock_ms": clock[k], "clock_frac": round(clock[k] / base, 4),
+            "men": men[k], "clock_ms": "-" if control is None else clock[k],
+            "clock_frac": "-" if control is None else round(clock[k] / control.base_ms, 4),
             "game_s": ply.score if ply.score is not None else "-",
             "game_n": ply.nodes if ply.nodes is not None else "-",
             "game_t": ply.ms if ply.ms is not None else "-",
@@ -631,10 +695,13 @@ def read_judged(path) -> Judged:
                 raise SystemExit(f"{path}: unexpected columns")
         else:
             values = dict(zip(columns, line.split("\t")))
-            for key in ("game", "ply", "men", "clock_ms", "cp_before", "cp_after", "loss_cp"):
+            for key in ("game", "ply", "men", "cp_before", "cp_after", "loss_cp"):
                 values[key] = int(values[key])
-            for key in ("clock_frac", "es_before", "es_after", "loss_es", "result"):
+            for key in ("es_before", "es_after", "loss_es", "result"):
                 values[key] = float(values[key])
+            # A side with no clock (fixed nodes, depth or time a move) writes "-".
+            values["clock_ms"] = None if values["clock_ms"] == "-" else int(values["clock_ms"])
+            values["clock_frac"] = None if values["clock_frac"] == "-" else float(values["clock_frac"])
             pending.append(values)
     if pending:
         raise SystemExit(f"{path}: {len(pending)} records after the last finished game")
@@ -655,6 +722,8 @@ def cell(record: dict, dim: str, class_cp: int) -> tuple[int, str]:
         index = 0 if cp <= -class_cp else 2 if cp >= class_cp else 1
         return index, CLASSES[index]
     if dim == "clock":
+        if record["clock_frac"] is None:
+            return len(CLOCK_BANDS) + 1, "no clock"
         pct = record["clock_frac"] * 100
         index = next((i for i, edge in enumerate(CLOCK_BANDS) if pct < edge), len(CLOCK_BANDS))
         return index, CLOCK_LABELS[index]

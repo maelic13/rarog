@@ -1,11 +1,17 @@
 # SPSA surfaces
 
 This directory holds the SPSA surface of a **registered** tune, one
-`config_<group>.json` per group, read by `tools/spsa.ps1` and checked by
-`tools/audit_spsa_coverage.ps1`. An optional `fixed_<group>.json` holds UCI
-options applied to both sides at fixed values. **The live group is
-`d711fit`** and its pilot `d711pilot` (PLAN D.7.11, the finishing fit,
-registered by RAR-S135). `d76fit` and its pilot (PLAN D.7.6, the compact
+`config_<group>.json` per group, converted to the tune's Colosseum files and
+checked by `tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling <N> --check`
+(`tools/audit_spsa_coverage.ps1` left the tree at D.18's prune,
+2026-12-03). An optional `fixed_<group>.json` holds UCI options applied
+to both sides at fixed values. **The live group is `e174clock`** (PLAN
+E.17.4 and E.17.5, the fit of the ported clock, registered by RAR-R51).
+`e17fit` (PLAN E.17, the fit of the ported search, registered by
+RAR-S149 and baked at E.17.2), `e444block` (PLAN E.4.4.4, the margin block on the compact kernel,
+registered by RAR-S145; its options left with that kernel at E.15.4),
+`d711fit` and its pilot (PLAN D.7.11, the finishing fit, registered by
+RAR-S135), `d76fit` and its pilot (PLAN D.7.6, the compact
 kernel's first fit, registered by RAR-S128) and `d14block1` (PLAN D.1.4's
 clock fit, registered by RAR-R15) are records, listed in
 `historical.txt`. A tune build of the current head is
@@ -21,6 +27,71 @@ local/tools/results/<run>` plays it to each checkpoint and reads it there with
 `tools/spsa_read.py`. `d14block1` was registered and run as blocks; its
 `-Iterations` and `-TotalGames` lines are history, and its committed files
 still `--check` in the block form (`--iterations`).
+
+## `e174clock` — the fit of the ported clock, registered by RAR-R51
+
+- **Surface:** 23 coordinates, RAR-R51's *Surface*: nine of the time
+  budget's constants and fourteen of the search's own stops (the
+  factors `check_iteration_time` multiplies the optimum by). `value` is
+  `rarog-e174clock-tune.exe`'s default, `min_value` and `max_value` the
+  listing's range, `step` range/16. Generated from the record's two
+  lists and the binary's listing by
+  `local/analysis/artifacts/e174-2026-12-17/gen_surface.py`, which
+  fails unless every clock option the binary lists (`Tm*`, 50) is on
+  the surface or among the record's 27 fixed constants.
+- **`fixed_e174clock.json`:** Hash 64, Threads 1, MultiPV 1. No
+  `clock_e174clock.json`: the tune plays the policy's `3+0.03`.
+- **`e174clockA`, `e174clockB`:** the same surface on RAR-R52's two
+  start arms (`rarog-e174startA-tune.exe`, `rarog-e174startB-tune.exe`),
+  tune builds whose defaults for `TmOptScaleBase`, `TmOptConstBase` and
+  `TmOptScalePlyExp` are that start, since a surface starts at its
+  binary's own defaults. They differ from `e174clock` in those three
+  values only (`gen_surface.py --group`). The tune plays exactly one of
+  the three groups, the one RAR-R52's rule names.
+- **Run:** `python tools/spsa_config_to_colosseum.py e174clock --rule7c
+  --ceiling 6000` wrote the Colosseum files; RAR-R51's driver
+  `local/analysis/artifacts/e174-2026-12-17/run_r51.ps1` plays it
+  (seed 2026121701, `local/tools/results/rar-r51-clock`).
+
+## `e17fit` — E.17's fit of the ported search, registered by RAR-S149
+
+A record: E.17.2 (2026-12-16) baked this tune's centres at 2,000 as the
+search's seeds, so its `value`s are the registration's, no longer the
+engine's defaults.
+
+- **Surface:** 159 coordinates, the list of RAR-S149's *Surface* less
+  `MpCheckSee`, which its wire read dropped: the 65 evaluation-coupled
+  margins (PROCESS's margin block since 2026-12-14) and 94 reduction,
+  history and ordering amounts. `value` is `rarog-e17fit-tune.exe`'s
+  default, `min_value` and `max_value` the listing's range, `step`
+  range/16 and at least 1. Generated from the record's list and the
+  binary's listing by
+  `local/analysis/artifacts/e171-2026-12-14/surface.py`, which fails on
+  a name the binary does not list.
+- **`fixed_e17fit.json`:** Hash 64, Threads 1, MultiPV 1.
+- **Run:** `python tools/spsa_config_to_colosseum.py e17fit --rule7c
+  --ceiling 6000` wrote the Colosseum files; RAR-S149's driver
+  `local/analysis/artifacts/e171-2026-12-14/run_s149.ps1` plays it
+  (seed 2026121501, `local/tools/results/rar-s149-fit`).
+
+## `e444block` — E.4.4.4's margin block, registered by RAR-S145
+
+A record: the compact kernel and its options left the tree at E.15.4
+(2026-12-12).
+
+- **Surface:** PROCESS's margin block (*Evaluation change under a fitted
+  search*, step 4), fixed for every evaluation unit: the 68 kernel
+  options it names, in its order, and `LazyMargin`, 69 coordinates.
+  `value` is `rarog-e444block-tune.exe`'s default, `min_value` and
+  `max_value` the listing's range (half to twice the seed), `LazyMargin`
+  `[700, 2800]` by the same rule, `step` range/16. Generated from the
+  binary's listing by `local/analysis/artifacts/e444-2026-12-04/block.py`,
+  which fails on a name the binary does not list.
+- **`fixed_e444block.json`:** Hash 64, Threads 1, MultiPV 1.
+- **Run:** `python tools/spsa_config_to_colosseum.py e444block --rule7c
+  --ceiling 6000` wrote the Colosseum files; RAR-S145's driver
+  `local/analysis/artifacts/e444-2026-12-04/run_s145.ps1` plays it
+  (seed 2026120418, `local/tools/results/rar-s145-block`).
 
 ## `d711fit` — D.7.11's finishing fit, registered by RAR-S135
 
@@ -128,15 +199,17 @@ or, for the compact kernel's seeds, the tune build's options.
 
 ## Opening book and match conditions
 
-The harness uses `tools/books/UHO_Lichess_4852_v1.epd` at `3+0.03`, Hash 64,
-one engine thread and 32 games per iteration, the same book and time control as
-the default SPRT path, so the tuner is less likely to learn an opening or
-time-control artifact that disappears in confirmation.
+A tune plays on Colosseum CLI with `tools/books/UHO_Lichess_4852_v1.epd` at
+`3+0.03`, Hash 64 and one engine thread, the gates' book and time control, so
+the tuner is less likely to learn an opening or time-control artifact that
+disappears in confirmation. Rule 7c's shape is 30 games an iteration on 15
+slots at the runner's default overlap, 1, which keeps every slot busy across
+iterations (PLAN rule 7c; Colosseum CLI 0.6.0).
 
 Once PLAN names the experiment, its surface and gates:
 
 ```powershell
 ./tools/build_test.ps1 -Suffix <name> -Tune
-./tools/spsa.ps1 -ConfigGroup <group> -EngineSuffix <name> -SetupOnly -Iterations <registered-N>
-./tools/spsa.ps1 -ConfigGroup <group> -LaunchOnly -Iterations <registered-N>
+python tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling <N>
+./tools/colosseum.ps1 -Mode spsa -Engine tools/test_engines/<tune build>.exe -ConfigGroup <group> -Ceiling <N> -Seed <n> -Dir local/tools/results/<experiment> -DryRun
 ```

@@ -1,14 +1,8 @@
-//! Fuzz-lite: malformed input must be REJECTED, never panic.
+//! Malformed input is rejected and never panics. Release builds abort on a
+//! panic, so one bad `position` line would lose the game.
 //!
-//! Two reasons this matters more than usual here. The release profile sets
-//! `panic = "abort"`, so a panic on a malformed `position` line is not a
-//! caught error — it is process death mid-game, scored as a loss. And the
-//! parser is the one surface a GUI can drive with arbitrary bytes.
-//!
-//! The strong property asserted below is not merely "does not panic" but:
-//! **any FEN that parses successfully must yield a self-consistent board.**
-//! A parser that accepts garbage and builds a subtly broken position is worse
-//! than one that rejects it, because everything downstream then trusts it.
+//! Any FEN that does parse must also give a consistent board: one that is
+//! accepted but subtly broken is worse than one refused.
 
 use rarog::board::Board;
 
@@ -119,16 +113,12 @@ fn truncations_and_extensions_never_panic() {
     }
 }
 
-/// A malformed `position` command exits the process with status 1 after
-/// printing an `info string CRITICAL ERROR: ...` diagnostic. That is
-/// DELIBERATE and matches Stockfish's current design. An engine that
-/// "survives" a bad FEN keeps the PREVIOUS position and will search it, so the
-/// GUI receives a legal-looking move for the wrong board: a forfeit too, just
-/// slower and harder to diagnose.
+/// A malformed `position` command prints `info string CRITICAL ERROR: ...` and
+/// exits with status 1. This is intended: an engine that carried on would keep
+/// the previous position and answer with a move for the wrong board.
 ///
-/// These tests guard that contract: exit code exactly 1, a `CRITICAL ERROR`
-/// diagnostic on stdout, and prompt termination. A change that crashes (any
-/// other exit code), hangs, or dies silently instead fails here.
+/// The tests hold it to that: status 1 exactly, the message on stdout, and a
+/// prompt exit.
 mod malformed_position {
     use std::io::Write;
     use std::process::{Command, Stdio};
@@ -223,14 +213,11 @@ mod malformed_position {
         }
     }
 
-    /// Byte soup on the `position` command must still reach a decision — exit
-    /// 1 with a diagnostic, or carry on — never a crash and never a hang.
+    /// Random bytes after `position` end in status 1 with a message or in
+    /// carrying on, never in a crash or a hang.
     ///
-    /// RELEASE ONLY, deliberately. Each case needs its own process (a fatal
-    /// one kills the session), and a debug engine spends ~5 s per start on
-    /// unoptimised table init. The property under test — that the SHIPPED
-    /// binary cannot be crashed or wedged by a GUI — is a property of the
-    /// release build anyway.
+    /// Release builds only: each case starts a process, which takes a debug
+    /// build about 5 s.
     #[cfg(not(debug_assertions))]
     #[test]
     fn random_position_garbage_never_crashes_or_hangs() {

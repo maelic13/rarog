@@ -1,7 +1,7 @@
 //! Evaluator behaviour visible through the public API: perspective, rule-50 damping, passers, drawish endgames, terminal results.
 
-use rarog::board::{Board, Color, GameResult, Piece};
-use rarog::eval::{Evaluator, piece_value};
+use rarog::board::{Board, Color, GameResult};
+use rarog::eval::Evaluator;
 use rarog::score::MATE_SCORE;
 
 #[test]
@@ -10,13 +10,14 @@ fn evaluator_scores_material_from_side_to_move_perspective() {
     let white_to_move = Board::from_fen("4k3/8/8/8/8/8/8/Q3K3 w - - 0 1").expect("valid FEN");
     let black_to_move = Board::from_fen("4k3/8/8/8/8/8/8/Q3K3 b - - 0 1").expect("valid FEN");
 
-    assert!(evaluator.evaluate(&white_to_move) > piece_value(Piece::Queen) - 100);
-    assert!(evaluator.evaluate(&black_to_move) < -piece_value(Piece::Queen) + 100);
+    let queen = 900;
+    assert!(evaluator.evaluate(&white_to_move) > queen - 100);
+    assert!(evaluator.evaluate(&black_to_move) < -queen + 100);
 }
 
-/// The search stores the raw eval in a table keyed without the halfmove
-/// clock, so the evaluator must not read the clock; the search applies the
-/// rule-50 damping itself (`search/compact/mod.rs`).
+/// The evaluator must not read the halfmove clock. The search damps the value
+/// by the clock and stores it damped, under a key that changes only every few
+/// plies of the clock, so a clock read here as well would be served stale.
 #[test]
 fn evaluator_raw_eval_does_not_depend_on_the_halfmove_clock() {
     let mut evaluator = Evaluator::default();
@@ -24,21 +25,6 @@ fn evaluator_raw_eval_does_not_depend_on_the_halfmove_clock() {
     let stale = Board::from_fen("4k3/8/8/8/8/8/8/Q3K3 w - - 90 46").expect("valid FEN");
 
     assert_eq!(evaluator.evaluate(&stale), evaluator.evaluate(&fresh));
-}
-
-/// A fresh evaluator must already hold the engine's default lazy margin. A
-/// mismatch makes the first search after process start clear the transposition
-/// table on its clock, and makes `texel` fits, which never set the margin,
-/// describe a function the engine does not play.
-#[test]
-fn fresh_evaluator_holds_the_default_lazy_margin() {
-    let mut evaluator = Evaluator::default();
-    let default = rarog::search::params::SearchParams::default().lazy_margin;
-
-    assert!(
-        !evaluator.set_lazy_margin(default),
-        "the evaluator's seed differs from the LazyMargin default {default}"
-    );
 }
 
 #[test]

@@ -1,15 +1,13 @@
 pub(crate) const DEFAULT_BENCH_DEPTH: u16 = 13;
 
-// 40 positions covering openings, middlegames (quiet + tactical), a broad range
-// of endgames, mates, and fortresses. The final "Nodes searched" total is a
-// deterministic search fingerprint; the per-position spread also feeds the
-// geometric-mean EBF / median / top-share diagnostics printed by `run_bench`.
+// Openings, quiet and tactical middlegames, endgames, mates and fortresses. The
+// total node count is the fingerprint of the search; the spread over the
+// positions gives the branching factor, median and top share that `run_bench`
+// prints.
 //
-// Positions 1-16 are a curated suite. Positions 17-40 are legal
-// self-play positions sampled across piece counts (30 down to 8) so that no
-// single bushy middlegame dominates the node total — the 16-position suite had
-// one position at ~35% of all nodes, which made the fingerprint lurch ~15% on
-// sub-1-Elo parameter changes.
+// Positions 1-16 were chosen by hand. Positions 17-40 come from self-play,
+// spread from 30 pieces down to 8, so that no single position dominates the
+// total.
 pub const BENCH_FENS: [&str; 40] = [
     // --- 1-16: curated suite -----------------------------------------------
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",

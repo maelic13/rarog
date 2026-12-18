@@ -1,19 +1,11 @@
-//! Win At Chess (WAC) tactical suite — a `bench`-style diagnostic, not a gate.
+//! The Win At Chess tactical suite: 300 positions with known best moves
+//! (`wac.epd`).
 //!
-//! 300 well-known tactical positions (`wac.epd`, standard public EPD with `bm`
-//! best moves in SAN). The `wac [depth]` engine command searches each position
-//! to a fixed depth and reports how many found an accepted best move, plus the
-//! ids of the failures. The solved count is a *tactical-regression telltale*
-//! for search-selectivity work (a sudden drop here localizes a tactical
-//! regression long before an SPRT can) — it is NOT a strength metric and never
-//! gates a change by itself (SPRT remains the only verdict).
-//!
-//! Like `bench`, runs are deterministic: state is reset per position, so the
-//! solved set is reproducible at a given depth and safe to compare across
-//! candidates. A `tests/wac.rs` floor test guards against gross tactical
-//! breakage in CI at a shallow depth.
+//! `wac [depth]` searches each to a fixed depth from a fresh state and reports
+//! how many it solves, and which it fails. A sudden drop points at a tactical
+//! bug; the count says nothing about playing strength. `tests/wac.rs` keeps a
+//! floor under it.
 
-use crate::board::moves::{CASTLE_KINGSIDE, CASTLE_QUEENSIDE, PROMO_KNIGHT};
 use crate::board::{Board, Move, Piece, Square};
 
 pub(crate) const DEFAULT_WAC_DEPTH: u16 = 10;
@@ -72,44 +64,27 @@ pub fn move_matches_any(board: &Board, mv: Move, best_moves: &[String]) -> bool 
 /// `mv` comes from the search, so only faithful matching matters here.
 fn san_matches(board: &Board, mv: Move, san: &str) -> bool {
     let san = san.trim_end_matches(['+', '#']);
-    let flags = mv.flags();
 
     if let Some(king_side) = match san {
         "O-O" | "0-0" => Some(true),
         "O-O-O" | "0-0-0" => Some(false),
         _ => None,
     } {
-        return if king_side {
-            flags == CASTLE_KINGSIDE
-        } else {
-            flags == CASTLE_QUEENSIDE
-        };
+        return mv.is_castling() && king_side == (mv.to_sq() > mv.from_sq());
     }
 
     let (san, promo) = match san.split_once('=') {
         Some((base, promo)) => (base, promo.chars().next()),
         None => (san, None),
     };
-    match promo {
-        Some(promo_char) => {
-            if flags < PROMO_KNIGHT {
-                return false;
-            }
-            let promoted = match (flags - PROMO_KNIGHT) % 4 {
-                0 => 'N',
-                1 => 'B',
-                2 => 'R',
-                _ => 'Q',
-            };
-            if promoted != promo_char.to_ascii_uppercase() {
-                return false;
-            }
-        }
-        None => {
-            if flags >= PROMO_KNIGHT {
-                return false;
-            }
-        }
+    let promoted = mv.promotion().map(|piece| match piece {
+        Piece::Knight => 'N',
+        Piece::Bishop => 'B',
+        Piece::Rook => 'R',
+        _ => 'Q',
+    });
+    if promoted != promo.map(|c| c.to_ascii_uppercase()) {
+        return false;
     }
 
     let mut chars: Vec<char> = san.chars().collect();
@@ -134,7 +109,7 @@ fn san_matches(board: &Board, mv: Move, san: &str) -> bool {
     }
 
     let dest: String = chars[chars.len() - 2..].iter().collect();
-    if square_name(mv.to_sq()) != dest {
+    if square_name(mv.landing_sq()) != dest {
         return false;
     }
 

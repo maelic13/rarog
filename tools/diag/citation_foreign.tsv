@@ -19,6 +19,14 @@
 75d38ad	GyatsoChess commit
 7cdd5e89	Stockfish master commit of 2026-11-06 (the promotion-generation reference of RAR-S108)
 8fa63cc	Colosseum cli-v0.5.0 revision (the pinned runner since 2026-11-01)
+566cca9	Colosseum CLI 0.6.0-dev revision, the pre-release build checked 2026-12-15 (E.18)
+3f0adae	Colosseum CLI 0.6.0's first release candidate, checked 2026-12-16 (E.18)
+0ca334d	Colosseum CLI fix of a gauntlet run file's options, between the 0.6.0 candidates (E.18)
+7b9d803	Colosseum CLI 0.6.0's release candidate, approved 2026-12-16 (E.18)
+7b9d8031972de60258ae4314cd78ec2386f1fb66	Colosseum CLI 0.6.0's release candidate, approved 2026-12-16 (E.18)
+3ae2fd2	Colosseum CLI v0.6.0 release commit (E.18)
+3ae2fd2d0b4365dbc201c4a4fa17160f45f9ec90	Colosseum CLI v0.6.0 release commit (E.18)
+086e6b8760d36be9a5e055ae2d1f6cc013b7893b	Colosseum CLI v0.6.0's tree, the candidate's (E.18)
 91b56c2	Reckless commit of the binary RAR-M20 measured
 9587eeeb	Stockfish commit (the C.0 donor instrument)
 edb0d9db	Stockfish 19 commit (Basilisk's B.7.2 board harness, PLAN D.12.2)
@@ -110,3 +118,28 @@ a0a239741	Reckless commit: licence deleted (2025-02-22)
 ff65589	Basilisk commit: the evaluation refitted on its own games (RAR-M93)
 4d65257b	Stockfish commit of 2026-09-01, cyclic-control time losses (RAR-R36, D.20)
 8d7d1dd8	Reckless commit 8d7d1dd as its development build names it (RAR-R41, the D.19 addendum)
+373d3fa	Basilisk commit: its C.7.2, the relational forms, the source of E.9.4's list
+22bfa15	Basilisk development snapshot for the cross-engine review
+e564c17	Manta development snapshot for the cross-engine review
+feb944e2	Stockfish development commit of 2026-12-08, the tree E.15 ports the search from
+39a1586a440b551a	Result checksum of the 28,170 queries in the native board replay (analysis/board_search_comparison_2026-12-11.md)
+a7ea5f6d3a1d9d8e	Position and move digest of the portable board replay, 697,710 events (analysis/board_search_comparison_2026-12-11.md)
+976dbf3516d91626	Full and pawn key fingerprint over the 527,174 portable transitions (analysis/board_search_comparison_2026-12-11.md)
+797368b0	Identifier the board comparison gives its Clippy-clean candidate; not a commit in this repository (analysis/board_search_comparison_2026-12-11.md)
+15e6351	Basilisk commit: its board rewritten, the main source of E.15.8
+95b0951	Weiss commit TCEC Season 30 played (analysis/hce_field_survey_2026-12-16.md)
+c735b8f	Weiss master commit built for the hand-crafted field (analysis/hce_field_survey_2026-12-16.md)
+edbae92a	Lynx commit TCEC Season 30 played (analysis/hce_field_survey_2026-12-16.md)
+85f0be30	Lynx main commit built for the hand-crafted field (analysis/hce_field_survey_2026-12-16.md)
+7f4099f	Clockwork commit TCEC Season 30 played (analysis/hce_field_survey_2026-12-16.md)
+4194bd68	Clockwork main commit built for the hand-crafted field (analysis/hce_field_survey_2026-12-16.md)
+3bedea6e	Sirius commit TCEC Season 30 played (analysis/hce_field_survey_2026-12-16.md)
+c2abbc57	Sirius main commit built for the hand-crafted field (analysis/hce_field_survey_2026-12-16.md)
+ecbfc586	Sirius-Tune-2 head read for Sirius's tuner (analysis/hce_field_survey_2026-12-16.md)
+ec81cd42	SHA-256 prefix of the Weiss build in D:\chess\engines (analysis/hce_field_survey_2026-12-16.md)
+554bce83	SHA-256 prefix of the Sirius build in D:\chess\engines (analysis/hce_field_survey_2026-12-16.md)
+4887a053	SHA-256 prefix of the Lynx build in D:\chess\engines (analysis/hce_field_survey_2026-12-16.md)
+759d129e	Stockfish commit: Overload introduced (E.9.4.1's prior)
+79e3710f	Stockfish commit: Overload removed, Hanging widened (E.9.4.1's prior)
+f89e93d5	Tensegrity 4.1 commit, its overload terms (E.9.4.1, survey of 2026-12-17)
+ea1d58e	Basilisk commit: release 1.12.0 (tag v1.12.0), its build in RAR-M99

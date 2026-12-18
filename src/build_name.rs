@@ -7,7 +7,7 @@
 //!
 //! A release reports its version, `2.7.0`. While `Cargo.toml` holds a `-dev`
 //! version the next number is not known, so a development build reports its
-//! commit instead, as Stockfish does: `dev-<commit date>-<8 hash characters>`,
+//! commit instead: `dev-<commit date>-<8 hash characters>`,
 //! with `-m` before the hash when the working tree differs from the commit.
 
 use std::path::Path;

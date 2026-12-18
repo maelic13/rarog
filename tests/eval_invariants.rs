@@ -1,15 +1,7 @@
-//! Per-term eval regression assertions (the production half).
-//!
-//! **Colour symmetry.** A correct evaluation must be invariant under a
-//! colour-flip + vertical mirror: mirroring every piece to the other colour,
-//! flipping the board top-to-bottom, and swapping the side to move yields the
-//! *same position from the other player's view*, so `evaluate()` (side-to-move
-//! relative) must return the identical score. This single invariant exercises
-//! every term at once — any colour-asymmetric bug (a sign error, a one-sided
-//! table, an inverted corner) breaks it.
-//!
-//! (The trace-side assertions — nonzero activation and seeded-zero liveness —
-//! need the eval trace and live in `src/eval/trace.rs` under `--features texel`.)
+//! Colour symmetry: a position mirrored top to bottom with the colours and the
+//! side to move swapped is the same position for the other player, so it must
+//! get the same score. A wrong sign, a one-sided table or an inverted corner in
+//! any term breaks it.
 
 use rarog::board::Board;
 use rarog::eval::Evaluator;

@@ -44,9 +44,9 @@ def write_run(tmp_path, name, games) -> Path:
 
 
 def test_comments_are_read_as_written():
-    assert lt.parse_comment("s=-90 d=12 t=51ms h=1ms n=63287") == ("-90", 63287, 51)
-    assert lt.parse_comment("s=#-3 d=9 t=0ms h=0ms n=11") == ("#-3", 11, 0)
-    assert lt.parse_comment("t=7ms") == (None, None, 7)
+    assert lt.parse_comment("s=-90 d=12 t=51ms h=1ms n=63287") == ("-90", 63287, 51, None)
+    assert lt.parse_comment("s=#-3 d=9 t=0ms h=0ms n=11") == ("#-3", 11, 0, None)
+    assert lt.parse_comment("t=7ms") == (None, None, 7, None)
     with pytest.raises(ValueError):
         lt.parse_comment("s=abc t=1ms")
     with pytest.raises(ValueError):
@@ -55,15 +55,47 @@ def test_comments_are_read_as_written():
 
 
 def test_time_controls_and_clocks():
-    assert lt.parse_time_control(TC) == {"w": (3000, 30), "b": (3000, 30)}
-    assert lt.parse_time_control("180+0.03") == {"w": (180000, 30), "b": (180000, 30)}
+    assert lt.parse_time_control(TC) == {"w": lt.Control(3000, 30), "b": lt.Control(3000, 30)}
+    assert lt.parse_time_control("180+0.03") == {"w": lt.Control(180000, 30), "b": lt.Control(180000, 30)}
+    # Colosseum CLI 0.6.0's forms: a period, with and without an increment;
+    # no clock for fixed nodes or depth and for a fixed time a move.
+    assert lt.parse_time_control("40/6") == {"w": lt.Control(6000, 0, 40), "b": lt.Control(6000, 0, 40)}
+    assert lt.parse_control("40/6+0.1") == lt.Control(6000, 100, 40)
+    assert lt.parse_time_control("-") == {"w": None, "b": None}
+    assert lt.parse_control("0.1/move") is None
+    for bad in ("40/", "white 3s", "0/6"):
+        with pytest.raises(ValueError):
+            lt.parse_control(bad)
+    # A clock per side: no TimeControl tag, a tag for each colour.
+    assert lt.game_controls({"WhiteTimeControl": "3+0.03", "BlackTimeControl": "4+0.04"}) == {
+        "w": lt.Control(3000, 30), "b": lt.Control(4000, 40)}
     with pytest.raises(ValueError):
-        lt.parse_time_control("40/60")
+        lt.game_controls({"WhiteTimeControl": "3+0.03"})
     plies = tuple(lt.Ply(m, "0", 1, ms) for m, ms in zip(["e2e4", "e7e5", "g1f3"], [100, 200, 300]))
     game = lt.Game("r", 1, 1, 1, "A", "B", "1-0", chess.STARTING_FEN,
                    lt.parse_time_control(TC), plies)
     # White: 3000, then 3000 - 100 + 30; black: 3000.
     assert lt.clocks(game) == [3000, 3000, 2930]
+
+    # The runner's own clock after each move (c=) wins over the rebuilt one.
+    told = tuple(lt.Ply(m, "0", 1, ms, c) for m, ms, c in
+                 zip(["e2e4", "e7e5", "g1f3"], [100, 200, 300], [2925, 2828, 2650]))
+    game = lt.Game("r", 1, 1, 1, "A", "B", "1-0", chess.STARTING_FEN, lt.parse_time_control(TC), told)
+    assert lt.clocks(game) == [3000, 3000, 2925]
+    # A period of two moves: the base comes back after each side's second move.
+    period = tuple(lt.Ply(m, "0", 1, 500) for m in ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"])
+    game = lt.Game("r", 1, 1, 1, "A", "B", "1-0", chess.STARTING_FEN, lt.parse_time_control("2/3"), period)
+    assert lt.clocks(game) == [3000, 3000, 2500, 2500, 5000]
+    # No clock: None for every ply.
+    game = lt.Game("r", 1, 1, 1, "A", "B", "1-0", chess.STARTING_FEN, lt.parse_time_control("-"), plies)
+    assert lt.clocks(game) == [None, None, None]
+
+
+def test_comment_reads_the_clock_after_the_move():
+    assert lt.parse_comment("s=12 d=10 t=40ms n=1000 c=2970ms") == ("12", 1000, 40, 2970)
+    assert lt.parse_comment("s=12 d=10 t=40ms n=1000") == ("12", 1000, 40, None)
+    with pytest.raises(ValueError):
+        lt.parse_comment("s=12 c=2970")
 
 
 def read_one(tmp_path, text) -> lt.Game:

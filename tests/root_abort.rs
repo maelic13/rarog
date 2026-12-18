@@ -1,27 +1,19 @@
-//! Root-abort and fallback-ownership suite.
+//! A search stopped in the middle of an iteration returns the last completed
+//! result.
 //!
-//! An abort must return the last completed legal evidence, and an incomplete
-//! mate, win or loss must never become authoritative. Neither property is
-//! reachable from `bench`: bench searches to a fixed depth and never aborts, so
-//! the `root_interrupted_fallback` counter reads **0** on the whole 40-position
-//! corpus. The fingerprint therefore cannot see this path at all — the same gap
-//! `tests/zugzwang.rs` exists to cover for null-move soundness.
+//! When the stop comes, some root moves have been searched deeper than others.
+//! A move may look best only because the next one was never examined, and a
+//! mate from an unfinished line proves nothing. `bench` cannot show this, since
+//! it never stops early.
 //!
-//! What makes an abort dangerous is that it happens mid-iteration, when some root
-//! moves have been searched deeper than others. If ownership of the result is
-//! taken from a partially-searched iteration, the engine can return a move that
-//! only *looked* best because its sibling was never examined — and a mate score
-//! from an unfinished line is worse still, because it is both wrong and
-//! unfalsifiable by the caller.
-//!
-//! These tests abort at a range of node budgets, which is how the mid-iteration
-//! case is actually hit: a fixed budget lands at an arbitrary point in the move
-//! list, so sweeping budgets samples many different interruption points.
+//! Each test stops at many node budgets, so that the stop falls at many points
+//! of the move list.
 
+use rarog::Searcher;
 use rarog::board::Board;
 use rarog::score::MATE_SCORE;
+use rarog::search::SearchEvent;
 use rarog::search::options::SearchOptions;
-use rarog::search::{SearchEvent, Searcher};
 
 /// Positions with enough branching that a small node budget lands mid-iteration.
 const POSITIONS: [&str; 4] = [
@@ -39,20 +31,8 @@ fn search_aborted(fen: &str, budget: u32) -> (rarog::board::Move, i32, usize) {
         board: board.clone(),
         ..SearchOptions::default()
     };
-    // Deep enough that the BUDGET ends the search. That is a PRECONDITION of
-    // this suite, not a convenience: every assertion below reads "the search was
-    // interrupted", so a limit the search can actually reach inside the swept
-    // budgets turns a legitimate completed iteration into a false failure.
-    //
-    // A shallow limit such as 16 depends on node cost: pruning that makes a
-    // locked endgame cheaper lets sixteen iterations fit inside a small budget,
-    // and the depth assertion then reads "the limit was unreachable" rather
-    // than "no depth was fabricated".
-    //
-    // With a 64-ply limit the reported depth is unambiguously the last
-    // COMPLETED iteration rather than possibly the limit itself, and the bound
-    // is genuinely out of reach. Runtime is unchanged: the budget, not the
-    // limit, is what stops these searches.
+    // Out of reach, so that the node budget always ends the search and the
+    // reported depth is the last completed iteration, never the limit.
     options.limits.depth = Some(64);
     let mut searcher = Searcher::default();
     let mut polls = 0u32;

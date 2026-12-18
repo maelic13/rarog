@@ -1,4 +1,4 @@
-//! The universal x86-64 binary (`analysis/universal_binary_2026-09.md`).
+//! The universal x86-64 binary.
 //!
 //! One executable holds four complete engines, one per tier, behind a
 //! dispatcher compiled for the baseline (`universal/dispatch.rs`):
@@ -31,23 +31,24 @@ use std::process::Command;
 /// Every tier function starts on a `1 << ALIGN_LOG2`-byte line.
 pub(super) const ALIGN_LOG2: u32 = 6;
 
-/// The engine's hot path, which must be aligned whatever else is not.
-const HOT_FUNCTIONS: [&str; 10] = [
-    "negamax",
-    "quiescence",
-    "search_root",
-    "pick_next",
-    "make_move",
-    "unmake_move",
-    "is_legal",
-    "see_ge",
+/// The engine's hot path, which must be aligned whatever else is not: every
+/// name is a function of its own in each tier (make, undo and the cheap
+/// answers are inlined in these), and a tier without one is refused, so that a
+/// renamed function cannot leave the list by itself.
+const HOT_FUNCTIONS: [&str; 9] = [
+    "search_node",
+    "qsearch_node",
+    "iterative_deepening",
+    "next_move",
     "evaluate",
-    "see",
+    "exchange_holds",
+    "find_blockers",
+    "find_checks",
+    "find_attacked",
 ];
 
 /// Code sections a tier object may leave below the line: the odd cold
-/// helper LLVM places in the object's plain `.text` (one, 132 bytes, the
-/// drop of a panic payload, on 2026-11-04).
+/// helper LLVM places in the object's plain `.text`.
 const UNALIGNED_ALLOWANCE: usize = 2;
 
 /// Build the four tiers, rename them and link them behind the dispatcher;
@@ -281,7 +282,7 @@ impl SharedInputs {
         // A static ELF link (`-static-pie`) carries the C runtime itself:
         // rustc links the same libraries for the dispatcher's std, inside
         // its own `-Bstatic` group. Passed again after that group they made
-        // a binary that crashed before `main` (2026-11-04), so they are left
+        // a binary that crashed before `main`, so they are left
         // to rustc. MSVC's `.lib` inputs and a dynamic link's `-l` are
         // order-insensitive and are passed.
         let static_elf = line
@@ -485,7 +486,8 @@ fn parse_sections(text: &str) -> Vec<Section> {
 }
 
 /// Every function of the tier on a cache line: at most
-/// [`UNALIGNED_ALLOWANCE`] code sections below it, none of them hot.
+/// [`UNALIGNED_ALLOWANCE`] code sections below it, none of them hot, and
+/// every hot function found.
 fn check_alignment(object: &Path) -> Result<()> {
     let objdump = llvm_tool("llvm-objdump")?;
     let table = tool_output(
@@ -493,6 +495,13 @@ fn check_alignment(object: &Path) -> Result<()> {
         &["-t", object.to_str().ok_or("object path is not UTF-8")?],
     )?;
     let verdict = judge_alignment(&sections(object)?, &table);
+    if !verdict.hot_missing.is_empty() {
+        return Err(format!(
+            "`{}`: no function named {:?}; HOT_FUNCTIONS names what the engine no longer has",
+            object.display(),
+            verdict.hot_missing
+        ));
+    }
     if !verdict.hot_below.is_empty() || verdict.below > UNALIGNED_ALLOWANCE {
         return Err(format!(
             "`{}`: {} of {} code sections are below {}-byte alignment (allowed \
@@ -519,6 +528,7 @@ struct AlignmentVerdict {
     code: usize,
     below: usize,
     hot_below: Vec<String>,
+    hot_missing: Vec<&'static str>,
 }
 
 /// `table` is `llvm-objdump -t`: COFF marks a symbol's section `(secN)`;
@@ -551,10 +561,18 @@ fn judge_alignment(sections: &[Section], table: &str) -> AlignmentVerdict {
             }
         }
     }
+    let hot_missing = HOT_FUNCTIONS
+        .into_iter()
+        .filter(|hot| {
+            let name = format!("{}{hot}", hot.len());
+            !table.contains(&name) && !code.iter().any(|section| section.name.contains(&name))
+        })
+        .collect();
     AlignmentVerdict {
         code: code.len(),
         below: below.len(),
         hot_below,
+        hot_missing,
     }
 }
 
@@ -815,7 +833,7 @@ Sections [
 Sections [
   Section {
     Index: 7
-    Name: .text._RNvNtCs1_5rarog6search7negamax (512)
+    Name: .text._RNvNtCs1_5rarog6search11search_node (512)
     Type: SHT_PROGBITS (0x1)
     Flags [ (0x6)
       SHF_ALLOC (0x2)
@@ -863,11 +881,28 @@ Sections [
         assert_eq!((verdict.code, verdict.below), (2, 1));
         assert!(verdict.hot_below.is_empty());
         // The same section holding the search is refused.
-        let hot = "[ 8](sec  4)(fl 0x00)(ty  20)(scl   3) (nx 0) 0x00000000 _RNvNtCs1_5rarog6search7negamax\n";
+        let hot = "[ 8](sec  4)(fl 0x00)(ty  20)(scl   3) (nx 0) 0x00000000 _RNvNtCs1_5rarog6search11search_node\n";
         assert_eq!(judge_alignment(&coff, hot).hot_below.len(), 1);
         // ELF names a function's section after it.
         let elf = parse_sections(ELF_SECTIONS);
         assert_eq!(judge_alignment(&elf, "").hot_below.len(), 1);
+    }
+
+    #[test]
+    fn a_hot_function_the_tier_does_not_have_is_named() {
+        let missing = |sections: &str, table: &str| {
+            judge_alignment(&parse_sections(sections), table).hot_missing
+        };
+        let all: String = HOT_FUNCTIONS
+            .iter()
+            .map(|hot| format!("_RNvNtCs1_5rarog6search{}{hot}\n", hot.len()))
+            .collect();
+        assert!(missing(COFF_SECTIONS, &all).is_empty());
+        let renamed = all.replace("13find_attacked", "11find_threat");
+        assert_eq!(missing(COFF_SECTIONS, &renamed), ["find_attacked"]);
+        // The search is found by its section, as ELF names it.
+        assert!(!missing(ELF_SECTIONS, "").contains(&"search_node"));
+        assert_eq!(missing(ELF_SECTIONS, "").len(), HOT_FUNCTIONS.len() - 1);
     }
 
     #[test]
