@@ -80,3 +80,7 @@ line below applies; when unsure, read it.
   numbers, no ledger IDs as the explanation, no narration of earlier versions.
   A measured reason to keep a shape stays, in one sentence. Rewrite a
   mechanism's comments when you rewrite the mechanism.
+- A comment is short and plain: it names the mechanism and says what it does
+  or why. It never says where the code came from ("the donor's form", "as the
+  reference does", "the port") and never repeats another engine's wording
+  (maintainer decision 2026-12-18).
