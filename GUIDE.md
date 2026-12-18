@@ -78,7 +78,7 @@ EBF 2.324.
 - [ ] **E.17** The fit of the ported search: its margins and the amounts beside them, on Rarog's evaluation — **R3**
     - [x] **E.17.1** The surface and the sweep — DONE 2026-12-14
     - [x] **E.17.2** The tune and its gate — DONE 2026-12-16
-    - [ ] **E.17.3** The rebuilt engine's gate — **RESEARCH / V**
+    - [ ] **E.17.3** The rebuilt engine's gate — **GAME_GATE / V**
     - [x] **E.17.4** The clock's fit: its card — DONE 2026-12-17
     - [x] **E.17.5** The clock's tune and its gate — DONE 2026-12-18
 - [x] **E.18** Colosseum CLI 0.6.0: verified before its release, then adopted — DONE 2026-12-16

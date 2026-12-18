@@ -142,3 +142,4 @@ ec81cd42	SHA-256 prefix of the Weiss build in D:\chess\engines (analysis/hce_fie
 759d129e	Stockfish commit: Overload introduced (E.9.4.1's prior)
 79e3710f	Stockfish commit: Overload removed, Hanging widened (E.9.4.1's prior)
 f89e93d5	Tensegrity 4.1 commit, its overload terms (E.9.4.1, survey of 2026-12-17)
+ea1d58e	Basilisk commit: release 1.12.0 (tag v1.12.0), its build in RAR-M99
