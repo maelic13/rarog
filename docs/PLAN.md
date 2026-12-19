@@ -66,7 +66,8 @@ of twelve by the point estimate, 17.6 [+6.2, +28.3] above Stockfish 16
 HCE and 6.2 [−5.5, +18.3] above Basilisk 1.12.0, a lead not resolved; the
 other nine are beaten. *Direction of 2026-12-19 (maintainer):* those nine
 are tested no more, and first place is tested against Basilisk and
-Stockfish 16 HCE alone (E.11.2, item 3).
+Stockfish 16 HCE, with one match against the last classical Stockfish
+master, which no field has held (E.11.2, item 3).
 
 **The classical target gate (E.12.2).** Colosseum rating tournament, the
 maintainer's fixed pool with Houdini 3 added, `3+0.03`, UHO book, no
@@ -471,7 +472,7 @@ is done.
 | E.9.5 | RESEARCH | R2 | E.9.4 until 2026-12-06. Not started; after the last static cycle, one SPSA by games over the evaluation's constants no static fit reaches and, since 2026-12-04, its family scales, after its zero-game sweep; a planning prior of 0 to +8; since 2026-12-12 under the margins E.17 fits |
 | E.10 | RESEARCH | R2 | Rewritten 2026-12-12: the closing fit of the port's whole constant table (331 by the inventory's census) in blocks named at the registration, one rule-7c run each after its zero-game sweep, on the final evaluation and node; 0 to +8, a planning prior void until re-based. Since 2026-12-14 it also owes every constant E.17's run leaves fixed, 76 by class in its text and, of the clock's 50, what E.17.5's run cannot fit (RAR-R51: the slopes across controls and the clock's two shares at a longer control, the `movestogo` constants at a cyclic one) (maintainer direction) |
 | E.11.1 | RESEARCH | V | Added 2026-12-04. The last meter before the gate, on every read that binds it; under the gate's line it opens the small levers by their zero-game reads (the clock at `10+0.1`, four threads, E.0's levers 6 and 7). **Before it is registered, ask the maintainer for the gate's longer control:** the maintainer asked on 2026-12-04 to be reminded here; the proposal on record is `40+0.4`. Its levers restated for the port 2026-12-12 |
-| E.11.2 | RESEARCH | V | E.11 until 2026-12-04. The phase's gate: above Stockfish 16 HCE head to head at `3+0.03` and at `10+0.1`, and first among hand-crafted engines, read since 2026-12-19 head to head against Basilisk's strongest build (maintainer direction; RAR-M100 reads the field's other nine beaten); the screen of a `SF_classical` build is unplayed. Its reads at four threads and at one longer control bind it as well (maintainer decision 2026-12-04); the maintainer names the longer control before the registration |
+| E.11.2 | RESEARCH | V | E.11 until 2026-12-04. The phase's gate: above Stockfish 16 HCE head to head at `3+0.03` and at `10+0.1`, and first among hand-crafted engines, read since 2026-12-19 head to head against Basilisk's strongest build (maintainer direction; RAR-M100 reads the field's other nine beaten); a `SF_classical` build plays the head once beside E.11.1's meter (maintainer decision 2026-12-19). Its reads at four threads and at one longer control bind it as well (maintainer decision 2026-12-04); the maintainer names the longer control before the registration |
 | E.12.1 | RESEARCH | V | E.1 until 2026-12-03. The phase's release checkpoint, on the head E.11 read. Its with-tables activation read passed on the `d9` head (RAR-S140, 2026-11-27); its tool is rewritten for the port's clock at E.16.4 |
 | E.12.2 | RESEARCH | V | E.2 until 2026-12-03. Not read on this head. The C head passed all four targets at one thread and at four (RAR-M73, RAR-M74, 2026-10-21); closing on those reads, which the agent recommended, waits since 2026-12-12 for E.12.1's release reads to link the port to them; the maintainer's to decide. Since 2026-12-19 no gauntlet against the four is planned (maintainer direction: no more games against weaker engines) |
 | E.12.3 | RESEARCH | M | E.3.4 until 2026-12-03. The phase's release, after E.11, its version set at the cut; nothing is released inside the phase |
@@ -3664,7 +3665,8 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       2026-12-04. After E.10: the head against Stockfish 16 HCE at
       `3+0.03`, at `10+0.1` (E.17.3's meter read both, RAR-M99) and at
       four threads, unread, and at the longer control the gate binds, and
-      against Basilisk's strongest build at `3+0.03` (item 3), registered
+      against Basilisk's strongest build and the `SF_classical` build at
+      `3+0.03` (E.11.2, item 3), registered
       before any game. At or above the gate's line on every read that
       binds it, E.11.2 is registered. Under it, the
       small levers open on the classical head before a gate is
@@ -3734,8 +3736,16 @@ and are worked after E.18.4 and before E.17.3; no number changed.
          scales to about ±6.8 at 4,000 and ±4.3 at 10,000; a true lead of
          +15 is resolved by the first, one of +6 needs the second.
          Whether Basilisk is read at items 2 and 4's controls as well is
-         set at the registration. *Open:* the `SF_classical` build named
-         below is in no field yet, so it is not among the beaten.
+         set at the registration. *One match more (maintainer
+         decision 2026-12-19):* the `SF_classical` build named below is
+         in no field yet, so it is not among the beaten, and a claim of
+         first place meets it first. It plays the head once, a fixed
+         match at `3+0.03` on one thread beside E.11.1's meter,
+         registered with it: its interval above zero, the engine is
+         beaten and leaves; otherwise it joins Basilisk in this item.
+         2,000 games, about ±9.6, resolve the lead of about 20 inferred
+         from CCRL (RAR-M100). The agent builds it before that
+         registration, by the recipe of the Stockfish 16 HCE file.
 
          *The shape until 2026-12-19:* a round robin of the strongest
          hand-crafted engines at `3+0.03`, Rarog rated first. The
