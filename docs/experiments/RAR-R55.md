@@ -6,7 +6,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   maintainer's request of that day: a match against Basilisk's constants
   "just for info". The agent had recommended against it on cost
   ([`analysis/clock_refit_2026-12-19.md`](../../analysis/clock_refit_2026-12-19.md)).
-- Disposition: open — registered 2026-12-19 and halved the same day, before any game.
+- Disposition: open — registered 2026-12-19 and halved the same day, before any game; read 1 stopped by the maintainer at 243 games the same day, to be resumed.
 - **Kind:** an observation with a frozen use. It changes no default.
   Evidence layer: Elo in games on the clock, on a tune build without PGO,
   both sides alike.
@@ -98,8 +98,9 @@ arms has been played.
 ## The command
 
 About 80 minutes for read 1 and 35 minutes for read 2, on an idle host.
-`run_r55.ps1` (`2B4645D9…`) checks the binary and both option files
-and refuses a directory that holds games. Its dry run passed on
+`run_r55.ps1` (`5F415FB0…`) checks the binary and both option files;
+the same command resumes a stopped read with its stored games and skips a
+completed one (Amendment 2). Its dry run passed on
 2026-12-19, and `check_dryrun_r55.py` found each arm carrying exactly its
 file's options plus Hash 64 and Threads 1, at the registered clocks, games
 and seeds.
@@ -123,3 +124,16 @@ interval below zero 0.5). *What it costs:* a true difference under about 8
 Elo at `10+0.1`, or 7 at `3+0.03`, will usually read as use 3, and a point
 estimate inside its interval ranks nothing. The dry run and the options'
 check passed again on the halved reads.
+
+## Amendment 2 (2026-12-19, after 243 games of read 1): the launcher resumes
+
+The maintainer stopped read 1 with 243 of its 2,000 games stored, no fault
+among them, and the launcher (`2B4645D9…`) refused to go on because the
+directory held games. Colosseum itself resumes: its dry run on that
+directory answers `resume`, "the stored configuration is this one". The
+launcher now does too (`5F415FB0…`), skips a completed read, and refuses a
+directory whose status it does not know. Arms, sizes, seeds, uses and
+predictions are untouched, and the 243 games count: this is the one
+registered read in two sittings, not a second run. The running score was
+on the maintainer's screen and in the log the agent read; a fixed size
+leaves it nothing to decide.
