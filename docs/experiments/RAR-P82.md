@@ -85,3 +85,21 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   a second disturbed run is reported as a range. A prototype is one build of the
   item as named, not tuned after its read.
 - **Files:** `local/analysis/artifacts/e61-2026-12-19/` (ignored).
+- **Read 1, two runs that do not count (2026-12-19).** The first ended disturbed
+  by the stop rule: the port 362.9 ns pooled, standard deviation 1.96%; Stockfish 16
+  HCE 320.9 ns, 2.16% (`rates_run1.json`). The repeat was stopped after four of its
+  six passes (the port 390 to 434 ns, `rates_run2_stopped.log`) when the maintainer
+  said the machine was in use. The host check before each pass let both through at
+  up to 7.2% busy. The arms require an idle host and neither run had one, so neither
+  is a read and the stop rule's repeat is not spent by them.
+- **AMENDED 2026-12-19, before the next pass:** the maintainer gave the host idle
+  for the night. Read 1 is run again whole under the same rules, then read 2.
+  *Exposure by now:* the run above, which puts the port's node at 1.13 times
+  Stockfish 16's, outside nothing but above the centre; RAR-P81's old samples split
+  by function while the host was in use (the same evaluation on the older tree:
+  `Maps::pieces` 6.07%, `king` 3.31%, `Maps::new` 3.11%, 1.53% of it the board's
+  search for the kings' blockers, the score arithmetic about 2.5% by innermost
+  frame); and the compiled code, in which `Maps::pieces` has one copy a side and
+  compares the kind of piece at run time in its loop. The predictions stand as
+  frozen. The two prototypes, *word* and *kind*, were written before the profile so
+  that one idle night holds every read; use 3 still decides whether they are read.
