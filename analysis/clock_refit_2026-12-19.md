@@ -152,8 +152,10 @@ length.
   against 71.7. No game has met Rarog with the new clock.
 - So Basilisk's strength in those matches is no evidence for spending
   less. What is evidence is its new clock against its old, on Basilisk.
-  The maintainer asked for its constants to be played in Rarog:
-  [RAR-R55](../docs/experiments/RAR-R55.md).
+  The maintainer asked for its constants to be played in Rarog, and they
+  were, the same day ([RAR-R55](../docs/experiments/RAR-R55.md)): +1.0 ±
+  7.8 Elo against theta at `10+0.1` and −4.1 ± 7.0 at `3+0.03`, not told
+  apart. The decision stands: no change.
 
 ## What reopens it
 

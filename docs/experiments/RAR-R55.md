@@ -1,4 +1,4 @@
-# RAR-R55 — Basilisk's clock constants in Rarog against Rarog's fitted clock, on one tune build: 2,000 games at `10+0.1`, then 3,000 at `3+0.03`, for information — REGISTERED 2026-12-19, before any game; AMENDED the same day, before any game: both reads halved
+# RAR-R55 — Basilisk's clock constants in Rarog against Rarog's fitted clock, on one tune build: 2,000 games at `10+0.1`, then 3,000 at `3+0.03`, for information — REGISTERED 2026-12-19, before any game; AMENDED the same day, before any game: both reads halved; PLAYED 2026-12-19: not told apart at either control, theta stays
 
 Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -6,7 +6,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   maintainer's request of that day: a match against Basilisk's constants
   "just for info". The agent had recommended against it on cost
   ([`analysis/clock_refit_2026-12-19.md`](../../analysis/clock_refit_2026-12-19.md)).
-- Disposition: open — registered 2026-12-19 and halved the same day, before any game; read 1 stopped by the maintainer at 243 games the same day, to be resumed.
+- Disposition: observation — played 2026-12-19: **not told apart**, by the frozen use 3: Basilisk's constants read +1.0 ± 7.8 Elo against Rarog's fitted clock at `10+0.1` over 2,000 games (predicted 0 [−6, +6], inside) and −4.1 ± 7.0 at `3+0.03` over 3,000 (predicted −5 [−11, +1], inside); no fault or time loss; theta stays and nothing is owed.
 - **Kind:** an observation with a frozen use. It changes no default.
   Evidence layer: Elo in games on the clock, on a tune build without PGO,
   both sides alike.
@@ -111,7 +111,8 @@ pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\r55-2026-12-19\run_
 
 `-Only ltc` or `-Only stc` plays one read.
 
-**Artifacts:** `local/analysis/artifacts/r55-2026-12-19/`.
+**Artifacts:** `local/analysis/artifacts/r55-2026-12-19/`; the runs, `local/tools/results/rar-r55-ltc`
+and `rar-r55-stc`.
 
 ## Amendment 1 (2026-12-19, before any game): both reads halved
 
@@ -137,3 +138,57 @@ predictions are untouched, and the 243 games count: this is the one
 registered read in two sittings, not a second run. The running score was
 on the maintainer's screen and in the log the agent read; a fixed size
 leaves it nothing to decide.
+
+## RESULT — played 2026-12-19: not told apart at either control, theta stays
+
+The maintainer's run, read 1 in two sittings (Amendment 2). For
+Basilisk's constants against theta:
+
+| | Read 1, `10+0.1` | Read 2, `3+0.03` |
+|---|---:|---:|
+| Games | 2,000 | 3,000 |
+| **Elo, 95%** | **+1.0 ± 7.8** | **−4.1 ± 7.0** |
+| nElo, 95% | +2.0 ± 15.2 | −7.2 ± 12.4 |
+| Pentanomial | 9, 227, 517, 243, 4 | 27, 381, 724, 336, 32 |
+| Faults, time losses | 0, 0 | 0, 0 |
+| Book seed | 2026121901 | 2026121902 |
+
+Both runs completed, the recount of each `games.pgn` agrees with the
+runner, and both sittings of read 1 carry one configuration
+(`bc63dbbd…`) and one binary.
+
+**Use 3 applies:** read 1's interval holds zero, so the two fits are not
+told apart, theta stays, no default changes and nothing is owed. This is
+not a finding that they are equal: at `10+0.1` a difference of up to about
+9 Elo for Basilisk's constants, or 7 for theta, fits these games. Read 2
+alone makes no candidate (use 4), and its sign ranks nothing.
+
+**How each spent its clock** (`spend_r55.py`, deciding nothing):
+
+| | `10+0.1`, Basilisk's | theta | `3+0.03`, Basilisk's | theta |
+|---|---:|---:|---:|---:|
+| Base spent through move 20 | 0.810 | 0.868 | 0.746 | 0.807 |
+| Mean ms a move | 214.2 | 214.4 | 62.6 | 64.6 |
+| Time used, of all it had | 93.6% | 93.8% | 87.7% | 90.5% |
+| Unspent at the end, % of base | 10.7 | 10.5 | 20.2 | 15.5 |
+
+The arm did what it was built to do: it spends later at both controls, the
+same total at `10+0.1`, and 3% less at `3+0.03`, as the model had it.
+
+**The hypotheses:** the third, no difference these games can see, stands.
+The first, that more time wins, has its pattern in the point estimates,
+level at `10+0.1` and behind at `3+0.03` where less time is used, and its
+falsifier did not fire; the intervals do not establish it. The second,
+that later spending is better, gets no support and is not refuted.
+
+- **PREDICTION CALIBRATION:** read 1, 0 [−6, +6]: +1.0, **inside**. Read 2,
+  −5 [−11, +1]: −4.1, **inside**. Use 3 (0.93): happened; use 1 (0.03): did
+  not. Read 2's interval wholly below zero (0.3): did not happen. More
+  clock left unspent at `3+0.03` (0.9): happened. No time loss (0.9): none.
+
+**Evidence layer:** Elo in games on the clock, one tune build without PGO,
+one thread. It says nothing about Basilisk's clock in Basilisk, nor about
+longer controls.
+
+**Retry trigger or `closed`:** closed. If E.10 registers a clock block,
+these constants are one prior for it, not a result.
