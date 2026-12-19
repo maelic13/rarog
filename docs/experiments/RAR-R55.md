@@ -1,4 +1,4 @@
-# RAR-R55 — Basilisk's clock constants in Rarog against Rarog's fitted clock, on one tune build: 4,000 games at `10+0.1`, then 6,000 at `3+0.03`, for information — REGISTERED 2026-12-19, before any game
+# RAR-R55 — Basilisk's clock constants in Rarog against Rarog's fitted clock, on one tune build: 2,000 games at `10+0.1`, then 3,000 at `3+0.03`, for information — REGISTERED 2026-12-19, before any game; AMENDED the same day, before any game: both reads halved
 
 Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -6,7 +6,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   maintainer's request of that day: a match against Basilisk's constants
   "just for info". The agent had recommended against it on cost
   ([`analysis/clock_refit_2026-12-19.md`](../../analysis/clock_refit_2026-12-19.md)).
-- Disposition: open — registered 2026-12-19, before any game.
+- Disposition: open — registered 2026-12-19 and halved the same day, before any game.
 - **Kind:** an observation with a frozen use. It changes no default.
   Evidence layer: Elo in games on the clock, on a tune build without PGO,
   both sides alike.
@@ -52,13 +52,13 @@ fail high past twice the optimum, which Rarog refuted for itself
 
 | Read | Control | Games | Seed | Directory |
 |---|---|---:|---:|---|
-| 1 | `10+0.1` | 4,000 | 2026121901 | `local/tools/results/rar-r55-ltc` |
-| 2 | `3+0.03` | 6,000 | 2026121902 | `local/tools/results/rar-r55-stc` |
+| 1 | `10+0.1` | 2,000 | 2026121901 | `local/tools/results/rar-r55-ltc` |
+| 2 | `3+0.03` | 3,000 | 2026121902 | `local/tools/results/rar-r55-stc` |
 
 Colosseum CLI 0.6.0 (the pin), fixed matches, Hash 64, one thread, 20 ms
 margin, 14 at a time, the UHO book in random order, no adjudication, no
 tables: RAR-R53's conditions. The read is the runner's final `Elo` line,
-whose ± is its 95% interval: about ±5.6 at read 1 and ±4.8 at read 2. No
+whose ± is its 95% interval: about ±7.9 at read 1 and ±6.8 at read 2. No
 early stop and no second run. Faults and time losses within the runner's
 allowance of 1%; over it the run goes to the maintainer.
 
@@ -79,9 +79,9 @@ Beside the reads, deciding nothing: each arm's time by `q4_spend.py`.
 
 For Basilisk's constants against theta:
 
-- **Read 1: 0 Elo, 80% band [−6, +6]**; use 3 with 0.9, use 1 with 0.05.
+- **Read 1: 0 Elo, 80% band [−6, +6]**; use 3 with 0.93, use 1 with 0.03.
 - **Read 2: −5 Elo, 80% band [−11, +1]**; its interval wholly below zero,
-  0.5. *Basis:* the clock's model puts theta 3% ahead in time over a game
+  0.3. *Basis:* the clock's model puts theta 3% ahead in time over a game
   at `3+0.03` and level at `10+0.1`; 3% is about 6 Elo at 135 to 155 a
   doubling, less a little for the steeper falling factor, which RAR-R54
   asks for.
@@ -97,8 +97,8 @@ arms has been played.
 
 ## The command
 
-About 2 hours 45 minutes for read 1 and 70 minutes for read 2, on an idle
-host. `run_r55.ps1` (`F4D6358E…`) checks the binary and both option files
+About 80 minutes for read 1 and 35 minutes for read 2, on an idle host.
+`run_r55.ps1` (`2B4645D9…`) checks the binary and both option files
 and refuses a directory that holds games. Its dry run passed on
 2026-12-19, and `check_dryrun_r55.py` found each arm carrying exactly its
 file's options plus Hash 64 and Threads 1, at the registered clocks, games
@@ -111,3 +111,15 @@ pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\r55-2026-12-19\run_
 `-Only ltc` or `-Only stc` plays one read.
 
 **Artifacts:** `local/analysis/artifacts/r55-2026-12-19/`.
+
+## Amendment 1 (2026-12-19, before any game): both reads halved
+
+The maintainer wants a direction and not a gate. Read 1 goes from 4,000
+games to 2,000 and read 2 from 6,000 to 3,000; the sizes, intervals, times
+and launcher's hash above are the amended ones. The arms, seeds, order and
+uses stand, and so do the predicted sizes; the chances that depend on the
+interval's width are set again for it (use 3 was 0.9, use 1 0.05, read 2's
+interval below zero 0.5). *What it costs:* a true difference under about 8
+Elo at `10+0.1`, or 7 at `3+0.03`, will usually read as use 3, and a point
+estimate inside its interval ranks nothing. The dry run and the options'
+check passed again on the halved reads.
