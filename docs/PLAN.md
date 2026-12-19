@@ -60,8 +60,13 @@ thread at `3+0.03` and at `10+0.1`, four threads, and one longer control
 unfitted port of Stockfish 11's evaluation is +79.4 ± 10.3 over 2.8.0
 (RAR-E77). **E.17.3's meter (RAR-M99, 2026-12-18) reads the rebuilt and
 fitted engine +28.6 ± 6.4 above it at `3+0.03` and +37.3 ± 11.2 at
-`10+0.1`,** one thread; four threads, the longer control and the field
-are unread, so the gate is not met.
+`10+0.1`,** one thread; four threads and the longer control are unread,
+so the gate is not met. **The field, RAR-M100 (2026-12-19):** Rarog first
+of twelve by the point estimate, 17.6 [+6.2, +28.3] above Stockfish 16
+HCE and 6.2 [−5.5, +18.3] above Basilisk 1.12.0, a lead not resolved; the
+other nine are beaten. *Direction of 2026-12-19 (maintainer):* those nine
+are tested no more, and first place is tested against Basilisk and
+Stockfish 16 HCE alone (E.11.2, item 3).
 
 **The classical target gate (E.12.2).** Colosseum rating tournament, the
 maintainer's fixed pool with Houdini 3 added, `3+0.03`, UHO book, no
@@ -466,9 +471,9 @@ is done.
 | E.9.5 | RESEARCH | R2 | E.9.4 until 2026-12-06. Not started; after the last static cycle, one SPSA by games over the evaluation's constants no static fit reaches and, since 2026-12-04, its family scales, after its zero-game sweep; a planning prior of 0 to +8; since 2026-12-12 under the margins E.17 fits |
 | E.10 | RESEARCH | R2 | Rewritten 2026-12-12: the closing fit of the port's whole constant table (331 by the inventory's census) in blocks named at the registration, one rule-7c run each after its zero-game sweep, on the final evaluation and node; 0 to +8, a planning prior void until re-based. Since 2026-12-14 it also owes every constant E.17's run leaves fixed, 76 by class in its text and, of the clock's 50, what E.17.5's run cannot fit (RAR-R51: the slopes across controls and the clock's two shares at a longer control, the `movestogo` constants at a cyclic one) (maintainer direction) |
 | E.11.1 | RESEARCH | V | Added 2026-12-04. The last meter before the gate, on every read that binds it; under the gate's line it opens the small levers by their zero-game reads (the clock at `10+0.1`, four threads, E.0's levers 6 and 7). **Before it is registered, ask the maintainer for the gate's longer control:** the maintainer asked on 2026-12-04 to be reminded here; the proposal on record is `40+0.4`. Its levers restated for the port 2026-12-12 |
-| E.11.2 | RESEARCH | V | E.11 until 2026-12-04. The phase's gate: above Stockfish 16 HCE head to head at `3+0.03` and at `10+0.1`, and first in the hand-crafted field, a build of the `SF_classical` tag screened into it. Its reads at four threads and at one longer control bind it as well (maintainer decision 2026-12-04); the maintainer names the longer control before the registration |
+| E.11.2 | RESEARCH | V | E.11 until 2026-12-04. The phase's gate: above Stockfish 16 HCE head to head at `3+0.03` and at `10+0.1`, and first among hand-crafted engines, read since 2026-12-19 head to head against Basilisk's strongest build (maintainer direction; RAR-M100 reads the field's other nine beaten); the screen of a `SF_classical` build is unplayed. Its reads at four threads and at one longer control bind it as well (maintainer decision 2026-12-04); the maintainer names the longer control before the registration |
 | E.12.1 | RESEARCH | V | E.1 until 2026-12-03. The phase's release checkpoint, on the head E.11 read. Its with-tables activation read passed on the `d9` head (RAR-S140, 2026-11-27); its tool is rewritten for the port's clock at E.16.4 |
-| E.12.2 | RESEARCH | V | E.2 until 2026-12-03. Not read on this head. The C head passed all four targets at one thread and at four (RAR-M73, RAR-M74, 2026-10-21); closing on those reads, which the agent recommended, waits since 2026-12-12 for E.12.1's release reads to link the port to them; the maintainer's to decide |
+| E.12.2 | RESEARCH | V | E.2 until 2026-12-03. Not read on this head. The C head passed all four targets at one thread and at four (RAR-M73, RAR-M74, 2026-10-21); closing on those reads, which the agent recommended, waits since 2026-12-12 for E.12.1's release reads to link the port to them; the maintainer's to decide. Since 2026-12-19 no gauntlet against the four is planned (maintainer direction: no more games against weaker engines) |
 | E.12.3 | RESEARCH | M | E.3.4 until 2026-12-03. The phase's release, after E.11, its version set at the cut; nothing is released inside the phase |
 | E.12.4 | RESEARCH | M | Added 2026-12-04. After the cut the maintainer asks the rating lists to test the release: their figures are the only measurement of first that is not Rarog's own |
 
@@ -482,7 +487,7 @@ is done.
 | Pool position, `3+0.03` 1T | **3,428.8 ± 19.2** (RAR-M73, the C head, 2026-10-21), **+142.3 ± 24.8 over the B.9 head's 3,286.5 ± 15.7** (RAR-M64; 2.4.0 rates 3,001): Houdini 3 +172.8, Critter 1.6a +231.5, Fritz 16 +256.2, Rybka 4.1 +330.2, so all four E.12.2 targets pass at 1T; Rarog 2.4.0 +363.2 |
 | Pool position, `3+0.03` 4T | **3,433.7 ± 19.3** (RAR-M74, the C head, 2026-10-21), **+93.7 ± 25.5 over the B.9 head's 3,340.0 ± 16.7** (RAR-M66): Houdini 3 +171.7, Critter 1.6a +242.2, Fritz 16 +249.1, Rybka 4.1 +350.3, all four E.12.2 targets pass at 4T. **Thread scaling fell:** in games the C head is 9.2% slower than the B.9 head at 4T while 29.8% faster at 1T (4T/1T 2.60 against 3.72; Colosseum CLI 0.4.0's figures), and its 4T performance is only +4.9 over its 1T rating (B.9 +53.5); held for D.2 |
 | Pool position, wider field, `3+0.03` 1T | **3,478.9 ± 15.1** (RAR-M75, the C head, 2026-10-22): fourth in a round robin of nine with Houdini 3 and Critter held; Dragon 1 3,628.7, Stockfish 11 3,568.2, Houdini 6.03 3,498.5 (head −9 ± 32), Komodo 13.3 3,416.6 (head +53), Komodo 10.4 3,387.4, Houdini 4 3,303.2 (held 3,310). **CCRL-equivalent:** Blitz 1CPU **3,475 ± 82** (the held scale near 1:1 with it here; about 70 below CCRL Blitz's top-100 cut), 40/15 1CPU 3,407 ± 78 |
-| Pre-NNUE goal, `3+0.03` 1T | **Stockfish 16 `Use NNUE=false`** (maintainer decision 2026-11-18, PLAN section 1); since 2026-12-03 it is Phase E's end, Rarog above it and first among hand-crafted engines, gated at E.11. **The rebuilt engine (`7f8d772`) reads +28.6 ± 6.4 above it head to head** over 4,000 games, +37.3 ± 11.2 at `10+0.1` over 1,000, and +20.0 ± 9.6 above Basilisk 1.12.0 (RAR-M99, 2026-12-18; the meter, not the gate). Before the rebuild, the adopted kernel (`d713kern`) **3,508.1** [3,499.9, 3,516.4] against its **3,604.7**, **96.6 below**, head to head **−100.6** [−119.4, −82.3]; fourth of fourteen, behind Berserk 4.7.0 HCE 3,543.6 and Stockfish 11 3,542.4, ahead of Ethereal 14.40 HCE 3,466.9 and Houdini 6.03 3,461.7; over 2.7.0 +63.5 in the field and +78.3 [+60.6, +96.4] head to head (RAR-M90, 2026-11-21, the field pinned at RAR-M89's ratings). 2.7.0 was 160 below and −164.8 head to head (RAR-M89, Basilisk's BAS-M18, 2026-11-17/18). RAR-M91 reads the merged build again in a twelve-engine round robin (2026-11-22, 52,800 games): **3,500.6** [3,495.1, 3,506.3], **−103.3** [−121.0, −86.0] head to head, fourth of twelve, Komodo 14.1 placed at 3,468.8. RAR-M93 reads the `d9` head (2026-11-26, 9,331 games of a stopped six-engine round robin): **3,502.3** [3,492.6, 3,511.4], **−101.1** [−121.0, −81.8] head to head, unchanged since D.7; Basilisk's rebuilt evaluation (`41d952f`) 3,578.8, **−77.2** [−96.4, −58.4] head to head for Rarog. RAR-M95 reads 2.8.0 (2026-12-03, a six-engine round robin, 12,000 games): **3,485.4** [3,477.5, 3,493.7], **−107.1** [−125.6, −89.1] head to head; Stockfish 16 HCE 3,600.4, Basilisk's build of that day 3,586.4, Stockfish 11 3,540.3, Berserk 4.7.0 HCE 3,537.6, Houdini 6.03 3,474.0. **Since 2026-12-04** the goal is first among hand-crafted engines in the world, measured (section 1); the unfitted port is +79.4 ± 10.3 over 2.8.0 (RAR-E77), so about 24 below Stockfish 16 HCE head to head, and in the field about 36 below it and 21 below Basilisk's build, inferred until E.17.3's meter. That inference was the compact kernel's. Since 2026-12-12 the line is the rebuilt search, which unfitted reads **−50.7 ± 9.1** against the pre-rebuild head at `3+0.03` and −33.5 ± 11.3 at `10+0.1` (RAR-M96): about 75 below Stockfish 16 HCE head to head with the two inferences chained, no game; E.17's fit and then E.17.3's meter re-base it. The public lists' best hand-crafted entries, read 2026-12-04: on CCRL Blitz at one CPU a Stockfish build of July 2020 at 3609 and Stockfish 11 at 3564, the hundredth engine at 3541; on CCRL 40/15 Stockfish 11 at 3491; none rates Stockfish 16 with its network off (`analysis/e_replan_2026-12-04.md`) |
+| Pre-NNUE goal, `3+0.03` 1T | **Stockfish 16 `Use NNUE=false`** (maintainer decision 2026-11-18, PLAN section 1); since 2026-12-03 it is Phase E's end, Rarog above it and first among hand-crafted engines, gated at E.11. **The rebuilt engine (`7f8d772`) reads +28.6 ± 6.4 above it head to head** over 4,000 games, +37.3 ± 11.2 at `10+0.1` over 1,000, and +20.0 ± 9.6 above Basilisk 1.12.0 (RAR-M99, 2026-12-18; the meter, not the gate). **In the field (RAR-M100, 2026-12-19, 20,369 games of a stopped twelve-engine round robin): 3,611.8** [3,602.1, 3,620.0], first by the point estimate, Basilisk 1.12.0 3,605.6 (the lead +6.2 [−5.5, +18.3], not resolved) and Stockfish 16 HCE 3,594.2 (+17.6 [+6.2, +28.3]); fourth is Sirius at 3,553.0. Before the rebuild, the adopted kernel (`d713kern`) **3,508.1** [3,499.9, 3,516.4] against its **3,604.7**, **96.6 below**, head to head **−100.6** [−119.4, −82.3]; fourth of fourteen, behind Berserk 4.7.0 HCE 3,543.6 and Stockfish 11 3,542.4, ahead of Ethereal 14.40 HCE 3,466.9 and Houdini 6.03 3,461.7; over 2.7.0 +63.5 in the field and +78.3 [+60.6, +96.4] head to head (RAR-M90, 2026-11-21, the field pinned at RAR-M89's ratings). 2.7.0 was 160 below and −164.8 head to head (RAR-M89, Basilisk's BAS-M18, 2026-11-17/18). RAR-M91 reads the merged build again in a twelve-engine round robin (2026-11-22, 52,800 games): **3,500.6** [3,495.1, 3,506.3], **−103.3** [−121.0, −86.0] head to head, fourth of twelve, Komodo 14.1 placed at 3,468.8. RAR-M93 reads the `d9` head (2026-11-26, 9,331 games of a stopped six-engine round robin): **3,502.3** [3,492.6, 3,511.4], **−101.1** [−121.0, −81.8] head to head, unchanged since D.7; Basilisk's rebuilt evaluation (`41d952f`) 3,578.8, **−77.2** [−96.4, −58.4] head to head for Rarog. RAR-M95 reads 2.8.0 (2026-12-03, a six-engine round robin, 12,000 games): **3,485.4** [3,477.5, 3,493.7], **−107.1** [−125.6, −89.1] head to head; Stockfish 16 HCE 3,600.4, Basilisk's build of that day 3,586.4, Stockfish 11 3,540.3, Berserk 4.7.0 HCE 3,537.6, Houdini 6.03 3,474.0. **Since 2026-12-04** the goal is first among hand-crafted engines in the world, measured (section 1); the unfitted port is +79.4 ± 10.3 over 2.8.0 (RAR-E77), so about 24 below Stockfish 16 HCE head to head, and in the field about 36 below it and 21 below Basilisk's build, inferred until E.17.3's meter. That inference was the compact kernel's. Since 2026-12-12 the line is the rebuilt search, which unfitted reads **−50.7 ± 9.1** against the pre-rebuild head at `3+0.03` and −33.5 ± 11.3 at `10+0.1` (RAR-M96): about 75 below Stockfish 16 HCE head to head with the two inferences chained, no game; E.17's fit and then E.17.3's meter re-base it. The public lists' best hand-crafted entries, read 2026-12-04: on CCRL Blitz at one CPU a Stockfish build of July 2020 at 3609 and Stockfish 11 at 3564, the hundredth engine at 3541; on CCRL 40/15 Stockfish 11 at 3491; none rates Stockfish 16 with its network off (`analysis/e_replan_2026-12-04.md`) |
 | Search deficit | *2026-12-12:* the figures below are the compact kernel's against other searches. The port's search is Stockfish's own at `feb944e2`, equal to the oracle's at one thread (E.15.3), so rule 10's search meter has no object as defined until it is rewritten (*Holds*). Before: the head is **+59.8 ± 8.1** over Stockfish classical's search on Rarog's evaluation, the bridge returned as time odds, and **−22.5 ± 7.9** against Reckless's search, Phase B's donor unchanged (RAR-O08, 2026-11-13); the second figure bundles tree shape, clock use and kernel speed; at equal work the shape reads level, `reckless-hce` +3.47 ± 8.37 (RAR-O09, 2026-11-14). Earlier meter, through a slower bridge: G(0) +24.24 ± 8.01 against the oracle (RAR-O04), from −247.97 at 2.4.0 (RAR-O03) |
 | Evaluation deficit | **+99.2 ± 16.6 Elo at equal nodes** (RAR-O07, 2026-10-21): Stockfish's classical HCE over Rarog's frozen evaluation inside Stockfish's search, from +181.7 ± 19.0 at Phase C's start (RAR-O05), 82.5 ± 25.2 closed. The donor's remaining king signal is the index's structure (RAR-E72, RAR-E73); Phase F supersedes the classical evaluation, and an evaluation change under a fitted search follows PROCESS |
 | Speed | *2026-12-14:* the rebuilt board (E.15.8) reads **+17.19%** [+16.69, +17.69] nodes a second on pooled PGO `pext` builds, 2.75 M to 3.23 M on `bench 13`, and +18.74% on `avx2` (RAR-P80); this is the port's first PGO read. On game positions its node takes 334.0 ns, 1.087 times Stockfish 16 HCE's 307.3 in the same session (RAR-P81). *2026-12-12:* every figure below is the compact kernel's or an older search's. E.15.7's tree-neutral pass made the port's `bench 13` **19.6%** faster, 1.342 s to 1.122 s or 467 ns to 390 ns a node (plain `pext` builds without PGO, best of 15 interleaved rounds on an idle host, the ranges disjoint), the tree unchanged. In RAR-M96's games, 14 at a time and not a timed read, the port ran 2.23 M nodes a second against the pre-rebuild head's 2.12 M at `3+0.03`, 1.2 plies deeper without mate scores (18.10 against 16.91) on 6.0% less time a move. Before: the adopted kernel in games at `3+0.03` 1T (RAR-M90, Colosseum CLI 0.5.0): **1.92 M** nodes a second against 2.7.0's 1.96 M in the same games (−2.5%, another build), 2.2 plies deeper (16.33 against 14.14 without mate scores) at the same 66 ms a move. Against `d7classic` (RAR-S136): level at `3+0.03` (1.83 M against 1.82 M), −3% at `10+0.1` (1.91 M against 1.97 M), +3% at four threads (8.26 M against 8.00 M). No pooled bench read across the two kernels, whose bench trees differ (D.7.14); D.7.8.12's speed pass +2.71% pooled NPS before the fit. Earlier: the C head +28.92% pooled-PGO bench NPS over the B.9 head (RAR-P39) |
@@ -3658,7 +3663,8 @@ and are worked after E.18.4 and before E.17.3; no number changed.
     - **E.11.1 The last meter, and what it opens — `V`, then `R2`.** Added
       2026-12-04. After E.10: the head against Stockfish 16 HCE at
       `3+0.03`, at `10+0.1` (E.17.3's meter read both, RAR-M99) and at
-      four threads, unread, and at the longer control the gate binds, registered
+      four threads, unread, and at the longer control the gate binds, and
+      against Basilisk's strongest build at `3+0.03` (item 3), registered
       before any game. At or above the gate's line on every read that
       binds it, E.11.2 is registered. Under it, the
       small levers open on the classical head before a gate is
@@ -3714,7 +3720,24 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       2. *The same pair at `10+0.1`*, its interval above zero as
          well. A lead that holds only at `3+0.03` is not the goal:
          rating lists play longer controls.
-      3. *First in the field:* a round robin of the strongest
+      3. *First among hand-crafted engines, against Basilisk (maintainer
+         direction 2026-12-19):* a fixed match at `3+0.03` on one thread
+         against Basilisk's strongest build of the day, its `pext` file,
+         whose 95% interval lies above zero. With item 1 it replaces the
+         round robin: RAR-M100 reads Rarog, Basilisk 1.12.0 and Stockfish
+         16 HCE apart from the field, and the other nine (Sirius,
+         Stockfish 11, Berserk 4.7.0 HCE, Weiss, Houdini 6.03, Ethereal
+         14.40 HCE, Komodo 14.1, Lynx, Clockwork) beaten head to head,
+         each interval above zero, so they are played no more. A newer
+         hand-crafted version of one returns only if it is shown to stand
+         near the first three. *The size:* RAR-M99's ±9.6 at 2,000 games
+         scales to about ±6.8 at 4,000 and ±4.3 at 10,000; a true lead of
+         +15 is resolved by the first, one of +6 needs the second.
+         Whether Basilisk is read at items 2 and 4's controls as well is
+         set at the registration. *Open:* the `SF_classical` build named
+         below is in no field yet, so it is not among the beaten.
+
+         *The shape until 2026-12-19:* a round robin of the strongest
          hand-crafted engines at `3+0.03`, Rarog rated first. The
          field is RAR-M95's, the six strongest of RAR-M89's wider
          one, with Basilisk's strongest build, and with
@@ -3734,7 +3757,8 @@ and are worked after E.18.4 and before E.17.3; no number changed.
          library (`analysis/hce_field_survey_2026-12-16.md`, section 2);
          Ginkgo's hand-crafted build is not public. Their screen is a
          round robin with RAR-M95's bridges (Ethereal 14.40 HCE,
-         Berserk 4.7.0 HCE, Stockfish 11), the maintainer's run.
+         Berserk 4.7.0 HCE, Stockfish 11), the maintainer's run: done,
+         RAR-M100.
       4. *Four threads and a longer control (added 2026-12-04; they
          bind the gate by maintainer decision of that day):* the pair
          at `3+0.03` on four threads with the explicit placement list
@@ -3803,7 +3827,7 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       3. *Zero games:* the attribution table in the release's record,
          each programme's gain from its accepted gate and each
          release's from its release read; the conversion instrument on
-         E.11's field games (section 3), where the kernel's 20.6 draws
+         E.11's games (section 3), where the kernel's 20.6 draws
          and 2.8 losses in 1,000 from a piece up are unresolved
          (RAR-M90); `tools/diag/arch_census.py` at the release head
          beside the 2026-11-01 review's counts.
@@ -3813,7 +3837,7 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       before its read; `tools/diag/arch_census.py` pins the old kernel's
       largest function and features and is re-pointed at E.15.4; the
       conversion figures of item 3 were the compact kernel's, and the
-      port's are read on E.11's field games.
+      port's are read on E.11's games.
 
       *Prepared, and run only on the maintainer's word:* a strength
       arm with Syzygy loaded against the last release (H30). Rarog's
@@ -3867,6 +3891,11 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       new; closing on RAR-M73 and RAR-M74 waits for E.12.1's release
       reads, which link the port to 2.8.0, and C.13.7's contingency, a
       search draw offset, is restated for the port's draw handling.
+      *Since 2026-12-19* (maintainer direction: no more games against
+      weaker engines) the gauntlet is not planned. At one thread RAR-M100
+      links the port: +136.6 [+108.9, +166.2] over Houdini 6.03, which
+      rates far above Houdini 3, the strongest of the four (RAR-M75). At
+      four threads the link is E.12.1's release read.
     - **E.12.3 Release cut: the version, the `[Unreleased]` changelog reviewed and dated, suites, the release PR squash-merged, the `v` tag pushed on instruction through E.3.1's workflow — `M`.**
       E.3.4 until 2026-12-03 (E.3.2 until 2026-11-04): the release's
       own work, a leaf of its own since E.3.1 closed (2026-10-05). The
@@ -4819,7 +4848,7 @@ labels H1–H45.
 | Meter | Protocol | Owner |
 |---|---|---|
 | Pool score | Colosseum, fixed pool with Houdini 3, `3+0.03`, UHO, no adjudication, 400 games per pair, 1T and 4T | A.5, B.9, C.11, E.12.2 |
-| Hand-crafted meter | RAR-M89's protocol (Colosseum, `3+0.03`, one thread, UHO, no adjudication, no tablebases): the head against Stockfish 16 with `Use NNUE=false`, RAR-M89's binary and options, head to head, and its rating in RAR-M89's field pinned at that record's ratings; at `10+0.1` as well from E.17.3 on | E.17.3, E.11 |
+| Hand-crafted meter | RAR-M89's protocol (Colosseum, `3+0.03`, one thread, UHO, no adjudication, no tablebases): the head against Stockfish 16 with `Use NNUE=false`, RAR-M89's binary and options, head to head, and since 2026-12-19 against Basilisk's strongest build in place of a rating in RAR-M89's field (RAR-M100); at `10+0.1` as well from E.17.3 on | E.17.3, E.11 |
 | Search deficit G(0) | `tools/colosseum.ps1 -Mode match` paired, head against the frozen `hybrid` oracle, 3,000 games, equal time, no adjudication | A.8.3, B.9 |
 | Evaluation deficit | Hybrid at the current head against Stockfish-HCE hybrid, same search, 2,400 games | C.11 |
 | Cluster acceptance | Registered final-PGO SPRT, brackets per rule 5, `[0,10]` for B.2 | every cluster |
