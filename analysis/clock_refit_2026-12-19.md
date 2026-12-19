@@ -42,6 +42,10 @@ the same games, resampled by game (`q1_time.py`):
   spend alike and read 15 Elo apart. The two reads of theta are 9.2 ± 7.4
   apart, so part of the difference may be noise.
 
+- *Time is not all a clock gives.* Basilisk's new clock beat its old one
+  while using less time (section 4), so the fit above holds for Rarog's
+  arms, which share one form, and is no general rule.
+
 **The two limits are not the reason either.** RAR-R51's 27% and 35% are
 the fitted search's games on the seeds. On RAR-R53's games at `10+0.1`:
 
@@ -106,7 +110,7 @@ the rates of RAR-R53 (about 5,400 games an hour at `3+0.03`, 1,500 at
 | The falling weights ×1.65 | +1 to +2 | ±1.8 takes about 43,000 games at `3+0.03`, 8 hours, or 39,000 at `10+0.1`, 26 hours |
 | Basilisk's constants as a third arm | Between the seeds and theta, which 4,000 games did not tell apart | ±3 takes about 14,000 games at `10+0.1`, 9 hours |
 
-**Basilisk's constants, checked and not played.** The mapping is right: the
+**Basilisk's constants, checked.** The mapping is right: the
 1.13 on the optimum and its inverse on the maximum's constants reproduce
 its budget (`TmMaxConstMin` rounds to 27,824, not 27,823). Every constant
 not listed must be set to Stockfish's value by hand, since Rarog's defaults
@@ -114,6 +118,42 @@ are theta, or the arm played on RAR-R51's tune binary, whose defaults they
 are. Its two weights in Rarog's units are about 298 and 139 (×0.97 over the
 recordings' material). In the model it spends 0.82 of the base through
 move 20 at `10+0.1`, between the seeds' 0.75 and theta's 0.91.
+
+## 4. How the two engines spend their time, measured
+
+Added the same day, when the maintainer asked whether the games had been
+read. The first version of this note had taken Basilisk's figures from its
+record; these are recomputed from both engines' stored games by one script
+(`q4_spend.py`), which reproduces that record's.
+
+| Clock, and whose games | Base spent through move 20 | Time used, of all it had | Unspent at the end, % of base | ms a move |
+|---|---:|---:|---:|---:|
+| **`3+0.03`** | | | | |
+| Rarog's fit (RAR-R53) | 0.794 | 90.3% | 16.0 | 64.0 |
+| The port's first values (RAR-R53) | 0.689 | 86.4% | 22.3 | 61.4 |
+| Basilisk's new clock (BAS-S75) | 0.760 | **86.4%** | 21.1 | 66.7 |
+| Basilisk's old clock (BAS-S75) | 0.770 | 91.7% | 12.6 | 70.7 |
+| Stockfish 16 HCE (RAR-M99) | 0.890 | 93.7% | 10.3 | 66.2 |
+| **`10+0.1`** | | | | |
+| Rarog's fit (RAR-R53) | 0.858 | 93.5% | 11.1 | 211.6 |
+| Basilisk's new clock (BAS-M43) | 0.820 | 91.7% | 12.9 | 230.5 |
+| Basilisk's old clock (BAS-M43) | 0.780 | 92.8% | 11.2 | 233.0 |
+| Stockfish 16 HCE (RAR-M99) | 0.883 | 94.6% | 9.2 | 212.0 |
+
+Milliseconds a move compare only inside one match, since games differ in
+length.
+
+- **Basilisk's new clock does spend less,** and beat its old one by +13.8 ±
+  10.7 and +12.2 ± 7.9 Elo with 6% and 1% less time a move.
+- **But the Basilisk Rarog has met is 1.12.0, on the old clock.** In
+  RAR-M99's games it used slightly more time than Rarog, 68.3 ms a move
+  against 67.3, less of it before move 20 (0.774 of the base against
+  0.814) and more from move 20 to 40. RAR-M100's field says the same, 74.9
+  against 71.7. No game has met Rarog with the new clock.
+- So Basilisk's strength in those matches is no evidence for spending
+  less. What is evidence is its new clock against its old, on Basilisk.
+  The maintainer asked for its constants to be played in Rarog:
+  [RAR-R55](../docs/experiments/RAR-R55.md).
 
 ## What reopens it
 

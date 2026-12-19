@@ -1,0 +1,113 @@
+# RAR-R55 — Basilisk's clock constants in Rarog against Rarog's fitted clock, on one tune build: 4,000 games at `10+0.1`, then 6,000 at `3+0.03`, for information — REGISTERED 2026-12-19, before any game
+
+Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
+
+- **Date / owner:** registered 2026-12-19 by the agent, at the
+  maintainer's request of that day: a match against Basilisk's constants
+  "just for info". The agent had recommended against it on cost
+  ([`analysis/clock_refit_2026-12-19.md`](../../analysis/clock_refit_2026-12-19.md)).
+- Disposition: open — registered 2026-12-19, before any game.
+- **Kind:** an observation with a frozen use. It changes no default.
+  Evidence layer: Elo in games on the clock, on a tune build without PGO,
+  both sides alike.
+- **Research question:** both engines run the same clock form with their
+  own fits. Does Basilisk's fit, which spends less of the clock and
+  spends it later, play better or worse in Rarog than Rarog's own?
+- **Hypotheses:** (1) *more time wins:* Rarog's fit, which uses more of the
+  clock at `3+0.03`, is ahead there and level at `10+0.1`; (2) *the later
+  spending is better:* Basilisk's is level or ahead at `10+0.1`, where
+  both use the whole clock; (3) no difference these games can see.
+
+## Arms
+
+One binary on both sides, `tools/test_engines/rarog-e174clock-tune.exe`
+(RAR-R51's, SHA-256 `1D5CDAEF…0E9631A5`, `bench 13` 1,951,663 under any
+clock). Its defaults are the port's first values, so what an arm does not
+name stands at Stockfish's.
+
+- **`r55basclock`:** 18 options, `arm.txt` (`AB6D9579…`): `TmOptScaleBase`
+  13687, `TmOptConstBase` 33752, `TmOptConstLog` 37916, `TmOptConstMax`
+  5543, `TmOptScaleTimeCap` 21927, `TmMaxConstBase` 29862,
+  `TmMaxConstLog` 27087, `TmMaxConstMin` 27824, `TmMaxScaleCap` 6082,
+  `TmMaxScalePlyDiv` 13958, `TmTimeAdvantageMul` 910,
+  `TmStablePliesHigh` 1884, `TmInstabilityPerChange` 2040,
+  `TmIncreaseDepthShare` 490, `TmFallingEvalBase` 2165,
+  `TmFallingEvalMax` 1726, `TmFallingEvalPrev` 298, `TmFallingEvalIter`
+  139.
+- **`e175theta`:** the engine's fitted clock, RAR-R51's theta, 23 options
+  (`theta-2000.txt`, `E14685C6…`).
+
+**The mapping, checked against Basilisk's source** (`check_budget.py`): on
+3,672 clocks at both controls the arm's optimum is within 1 ms of
+Basilisk's formula and its maximum within 7.2 ms, the rounding of the
+optimum times six. The two falling weights are Basilisk's 308 and 144
+times 0.967, the ratio of the two engines' score units over the material
+of RAR-R54's `3+0.03` searches.
+
+**What it is not:** Basilisk's clock whole. Basilisk also ends a search on a
+fail high past twice the optimum, which Rarog refuted for itself
+(RAR-R47), and keeps two move overheads in reserve.
+
+## The reads (frozen)
+
+| Read | Control | Games | Seed | Directory |
+|---|---|---:|---:|---|
+| 1 | `10+0.1` | 4,000 | 2026121901 | `local/tools/results/rar-r55-ltc` |
+| 2 | `3+0.03` | 6,000 | 2026121902 | `local/tools/results/rar-r55-stc` |
+
+Colosseum CLI 0.6.0 (the pin), fixed matches, Hash 64, one thread, 20 ms
+margin, 14 at a time, the UHO book in random order, no adjudication, no
+tables: RAR-R53's conditions. The read is the runner's final `Elo` line,
+whose ± is its 95% interval: about ±5.6 at read 1 and ±4.8 at read 2. No
+early stop and no second run. Faults and time losses within the runner's
+allowance of 1%; over it the run goes to the maintainer.
+
+Beside the reads, deciding nothing: each arm's time by `q4_spend.py`.
+
+## Use, frozen
+
+1. **Read 1's interval wholly above zero** for Basilisk's constants: they
+   become a candidate for the clock, to be gated under a registration of
+   its own; read 2 says what they cost at `3+0.03`. Until then theta
+   stays.
+2. **Read 1's interval wholly below zero:** Rarog's fit is better at
+   `10+0.1` too, and the question is closed.
+3. **Anything else:** not told apart; theta stays, and nothing is owed.
+4. Read 2 alone never makes a candidate: theta was fitted at that control.
+
+## PRE-REGISTERED PREDICTION
+
+For Basilisk's constants against theta:
+
+- **Read 1: 0 Elo, 80% band [−6, +6]**; use 3 with 0.9, use 1 with 0.05.
+- **Read 2: −5 Elo, 80% band [−11, +1]**; its interval wholly below zero,
+  0.5. *Basis:* the clock's model puts theta 3% ahead in time over a game
+  at `3+0.03` and level at `10+0.1`; 3% is about 6 Elo at 135 to 155 a
+  doubling, less a little for the steeper falling factor, which RAR-R54
+  asks for.
+- The arm leaves more of its clock unspent than theta at `3+0.03` (0.9).
+- No time loss by either arm (0.9).
+- *Falsifier of hypothesis 1:* read 2 at or above zero.
+
+**Exposure before this registration:** RAR-R53's reads of theta against
+the port's first values; the zero-game reads of both engines' stored
+games; the two dry runs; and the deterministic clock probe, on which the
+two arms differ in 296 of its 298 shared searches. No game of these two
+arms has been played.
+
+## The command
+
+About 2 hours 45 minutes for read 1 and 70 minutes for read 2, on an idle
+host. `run_r55.ps1` (`F4D6358E…`) checks the binary and both option files
+and refuses a directory that holds games. Its dry run passed on
+2026-12-19, and `check_dryrun_r55.py` found each arm carrying exactly its
+file's options plus Hash 64 and Threads 1, at the registered clocks, games
+and seeds.
+
+```powershell
+pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\r55-2026-12-19\run_r55.ps1
+```
+
+`-Only ltc` or `-Only stc` plays one read.
+
+**Artifacts:** `local/analysis/artifacts/r55-2026-12-19/`.
