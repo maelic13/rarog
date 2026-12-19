@@ -1,4 +1,4 @@
-# RAR-R54 — Is the clock's falling-score factor scaled to Rarog's scores? Self-play recordings of the fitted clock at `3+0.03` and `10+0.1` against Stockfish 19's own, no match and no score read — REGISTERED 2026-12-19, before any recording
+# RAR-R54 — Is the clock's falling-score factor scaled to Rarog's scores? Self-play recordings of the fitted clock at `3+0.03` and `10+0.1` against Stockfish 19's own, no match and no score read — REGISTERED 2026-12-19, before any recording; READ 2026-12-19: mis-scaled, about 1.65 times too shallow, its correction priced at +1.8 ± 3.8 Elo, no change
 
 Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -6,7 +6,7 @@ Indexed under *4. Root search, time management and SMP* in [`docs/EXPERIMENTS.md
   maintainer's request of that day to find out whether the clock needs
   another fit. The recordings are the agent's, about ten minutes on an
   idle host.
-- Disposition: open — registered 2026-12-19, before any recording.
+- Disposition: observation — read 2026-12-19: **mis-scaled** by the frozen rule, too shallow: to sit at its limits as often as Stockfish's, the factor's two weights would be multiplied by 1.63 [1.45, 1.78] at `3+0.03` and 1.71 [1.59, 1.84] at `10+0.1` (predicted 1.15 [0.9, 1.5], a miss high); RAR-R51's 60,000 games price the correction at +1.8 ± 3.8 Elo, so no match is recommended and nothing changes.
 - **Kind:** research, a read of the clock's inputs. It changes no default
   and plays no match: the games' results are not read.
 - **Research question:** the clock's falling-score factor is
@@ -99,3 +99,48 @@ D:\code\rarog\.venv\Scripts\python.exe -B D:\code\basilisk\tools\diag\clock_sign
 ```
 
 `own-10s.jsonl` the same with 10000, 100 and 120 games.
+
+## RESULT — read 2026-12-19: the factor is mis-scaled, too shallow, at both controls
+
+- **Run:** the registered commands from `93b2b8a`, 15:23 to 15:31 local, on
+  an idle host (under 4% CPU before the start): 300 games and 39,101
+  searches at `3+0.03`, 120 and 15,808 at `10+0.1`; no failed game, no
+  time loss. Recordings `own-3s.jsonl` `7c20aca4…`, `own-10s.jsonl`
+  `92681e29…`. The reader unchanged (`5de34c44…`), run once:
+  `q2_read.json` `a4ac6b64…`.
+
+| | `3+0.03` | `10+0.1` |
+|---|---:|---:|
+| Searches read, Stockfish 19 and Rarog | 5,416; 27,479 | 10,901; 11,832 |
+| At the floor | 74.4%; 77.9% | 75.1%; 81.0% |
+| At the ceiling | 7.3%; 3.8% | 6.1%; 2.6% |
+| `c` [95%] | **1.63** [1.45, 1.78] | **1.71** [1.59, 1.84] |
+| Iterations since the best move changed | 9.4; 10.5 | 12.2; 14.4 |
+| `rho` [95%] | 1.12 [1.06, 1.18] | 1.18 [1.09, 1.29] |
+| Median depth | 14; 16 | 16; 18 |
+
+- **By use 2, mis-scaled:** both intervals of `c` lie wholly above 1.25.
+  Stockfish's numbers were taken as they are on a score unit half
+  Stockfish's size, and Rarog's scores do not swing twice as far to make
+  it up.
+- **By use 4, `rho` is outside 0.9 to 1.1** and is reported: Rarog
+  completes more iterations, and the share of the depth is about equal.
+- **The candidate and its price, as use 2 asks.** The two weights times
+  1.65 (391 and 185). RAR-R51 played each two steps up against two steps
+  down for 60,000 games: z +0.85 and +0.43 over the whole run, +0.7 ± 1.5
+  and +0.3 ± 1.5 Elo. The correction is 7.1 steps of each: +1.8 ± 3.8 Elo
+  along a straight line, +0.9 ± 1.9 if the best value is the corrected
+  one. Resolving +1.8 takes about 43,000 games at `3+0.03`, 8 hours, or
+  39,000 at `10+0.1`, 26 hours. The exact conversion would also lower the
+  factor's base to about zero, which its option's range does not reach. **The agent recommends against playing it.**
+- **PREDICTION CALIBRATION:** `c` 1.15 [0.9, 1.5]: **missed high** at both
+  controls. "Mis-scaled" (0.2): happened. `rho` inside the line (0.65):
+  **missed.** *Why:* the basis carried Basilisk's corrected weight over by
+  the score unit, which assumes that both hand-crafted evaluations swing
+  alike from move to move. Rarog's swings less.
+- **Where it goes:** [`analysis/clock_refit_2026-12-19.md`](../../analysis/clock_refit_2026-12-19.md),
+  the decision on the clock. The read is repeated after the evaluation's
+  last fit, before E.10.
+
+**Retry trigger or `closed`:** a new evaluation fit landed, or E.10's
+clock block at its registration.

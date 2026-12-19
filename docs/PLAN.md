@@ -3574,6 +3574,15 @@ and are worked after E.18.4 and before E.17.3; no number changed.
   clock's share on the optimum and on the maximum, in a block at a
   longer control with E.17.5's bases held; and the five `movestogo`
   constants at a cyclic control, once the wrapper plays period clocks.
+  *Read 2026-12-19* (`analysis/clock_refit_2026-12-19.md`, RAR-R54):
+  nothing justifies a clock fit before this step. What it leaves here:
+  the clock's share on the maximum is not owed, since none of 324,430
+  moves it bounded at `10+0.1` reached it; the share on the optimum sets
+  only where the clock settles after about move 40, at most 2.6 Elo,
+  inferred; and the falling score's two weights read about 1.65 times too
+  shallow for Rarog's scores, a correction priced at +1.8 ± 3.8 Elo, to
+  be read again on the final evaluation (ten minutes, no match) and moved
+  as one scale if the block is run.
   This step's registration accounts for each of the 76 by name:
   1. *35 plies and counts* (depth thresholds and offsets, move counts,
      extensions, the null move's reduction base and divisor, the root's
