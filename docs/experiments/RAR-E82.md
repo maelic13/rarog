@@ -6,7 +6,10 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   before the repaired engine was built. Zero games, minutes.
 - **Kind:** a correctness repair of the evaluation, with its activation and
   correctness read. It claims no strength.
-- Disposition: open
+- Disposition: retained — read 2026-12-20: confined to its ending, `bench 13`
+  unchanged; promotions to a minor fall from 185 and 172 of 200 won positions
+  to none, and the mate is found more often, not less. A correctness repair;
+  no strength is claimed.
 - **The defect.** A bishop and a knight against a bare king are worth 10,000
   plus a table of 3,520 to 6,400 that draws the king to the bishop's corner,
   in all 13,530 to 16,500. Any richer material against a bare king goes by
@@ -105,3 +108,91 @@ recorded, and its read repeated whole.
 - *Exposure before this:* the constants; one search of the base, the move above.
 - *Most likely failure:* the smaller aspiration window or the clock's share
   changes the mate at 10,000 nodes more than expected, either way.
+
+## RESULT — read 2026-12-20: every rule held, the repair lands
+
+The repair is `74cd347`; the parity fixture's 69 rows of the ending and the
+parity tools follow in `fb52929`, from which the arm was built
+(`rarog-e82kbnk-pext-nopgo.exe`, `30A6C2F2…4EAEC8`). `bench 13` is
+**1,951,663, unchanged**. Both scripts ran at their registered hashes.
+
+1. **The contract holds:** over every placement of the two kings KBN-K is worth
+   at most 7,815 search units, and the same men with a pawn at least 7,941.
+   The test fails on the old table and on one lowered by 4,480.
+2. **Confined.** *Static:* of the pool's 356,719 rows the 913 of KBN-K move by
+   exactly 4,800 and no other moves. *Tree:* none of the 240 positions moves;
+   KBN-K is met in none of the 40 and in 2 of the 200.
+3. **The promotion is mended.** Positions with a promotion to a minor at some
+   depth from 1 to 12, of 200 each:
+
+   | | Base | Repair |
+   |---|---:|---:|
+   | KBP-K | 185 | **0** |
+   | KNP-K | 172 | **0** |
+   | KBNP-K | 0 | 0 |
+
+   The fault was not the shallow one recorded: at depth 12 the base still
+   promotes to a minor in 74 of KBP-K's 200 and 72 of KNP-K's. The old text's
+   "depths 1 to 3" was the compact kernel's search.
+4. **The mate is not hurt; it is better.** Won positions mated, White with the
+   engine and Black with the tables:
+
+   | | Nodes a move | Base | Repair | Mean plies, where both mate |
+   |---|---:|---:|---:|---:|
+   | KBN-K | 10,000 | 156 of 400 | **256** | 59.9 → 56.3 |
+   | KBN-K | 100,000 | 400 of 400 | 400 | 55.0 → 52.1 |
+   | KBNP-K | 10,000 | 176 of 200 | **199** | 20.5 → 17.1 |
+   | KBP-K | 10,000 | 152 of 200 | **199** | 34.2 → 21.4 |
+   | KNP-K | 10,000 | 136 of 200 | **199** | 37.4 → 23.6 |
+
+   At 10,000 nodes KBN-K is mated only by the repair in 144 positions and only
+   by the base in 44. In the three sets with a pawn the base alone mates none.
+   What is not mated is drawn.
+5. **No explosion.** None of the 280 positions is unfinished, and the two
+   iterations that jump are the base's two, node for node. Four searches differ
+   by depth 20, all four endings; in each the first depth that differs is one
+   where the base meets KBN-K (`met.py`, written after the read).
+
+**By rule 5** it is case 1 of the gating rules and lands without a strength
+gate. No strength is claimed: 10,000 nodes is about a fourteenth of a move's
+budget at `3+0.03`, at 100,000 both engines mate all 400, and RAR-E80 found no
+promotion that cost a result.
+
+**Why the mate itself improved is not tested.** Its differences are the old
+ones; what shrank with its level is the aspiration window, the clock's share
+and the material's. Any of the three may be the cause.
+
+**What stays.** At 10,000 nodes a move the bishop-and-knight mate is still
+missed in 144 of 400 positions, within the fifty moves. The contract now binds
+any later fit that moves the piece values, `known_win` or the two drive
+tables: the test names it.
+
+Outputs (ignored): `promote.json` `08ECD6DA…032DA5`, `convert.json`
+`8E3BB2D0…A3A866`, `confine.json` `8205600F…D4F4F2`,
+`growth.json` `3FC5C1E8…7C7DB7`.
+
+## PREDICTION CALIBRATION
+
+| Reading | Predicted, 80% band | Read | |
+|---|---|---:|---|
+| Confined | 0.97 | yes | |
+| `bench 13` stays | 0.6 | yes | |
+| Of 240, meet KBN-K; move | 5 [1, 15]; 3 [0, 10] | 2; 0 | inside, both |
+| Base, KBP-K with a minor promotion | 60% [30, 90] | 92.5% | **outside, above** |
+| Base, KNP-K | 50% [20, 90] | 86% | inside |
+| Base, KBNP-K | 0% [0, 3] | 0% | inside |
+| Repair, each set | 0% [0, 1] | 0% | inside |
+| KBN-K mated at 10,000, base | 97% [80, 100] | 39% | **outside, far below** |
+| the repair's change | 0 points [−2, +2] | +25 | **outside, above** |
+| KBN-K's mean plies, the change | −1% [−5, +4] | −6.0% | **outside, better** |
+| KBNP-K through KBN-K, base; repair | 40% [15, 70]; 5% [0, 20] | 19%; 1% | inside, both |
+| KBNP-K's mean plies, the change | −15% [−35, 0] | −16.9% | inside |
+| All rules held | 0.88 | yes | |
+
+The misses share one false assumption, that the mate was nearly always found at
+10,000 nodes and that its level did not matter to the search. The likeliest
+failure named was the right place, the window and the clock's share, and the
+sign was the good one.
+
+**Retry trigger:** none. A missed bishop-and-knight mate in a game at a real
+budget would open the drive's own card.

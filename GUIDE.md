@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.8** (`R2`): The evaluation's structure beside the port's: endgame knowledge where the port loses, and the donor's later terms.
+**Now: E.9.1** (`R3`): The fitting method: an admissible objective.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -90,7 +90,7 @@ EBF 2.324.
     - [x] **E.6.1** The read and the card — DONE 2026-12-20
     - [x] **E.6.2** The passes — DONE 2026-12-20
 - [x] **E.7** The kernel's own mechanisms priced on the clock, under the rebuilt evaluation — CLOSED 2026-12-12
-- [ ] **E.8** The evaluation's structure beside the port's: endgame knowledge where the port loses, and the donor's later terms — **RESEARCH / R2**
+- [x] **E.8** The evaluation's structure beside the port's: endgame knowledge where the port loses, and the donor's later terms — DONE 2026-12-20
 - [ ] **E.9** The evaluation fitted: static cycles on the port's own games, relational forms, then its constants and family scales by games — **R3**
     - [ ] **E.9.1** The fitting method: an admissible objective — **RESEARCH / R3**
     - [ ] **E.9.2** The tuner before any fit — **RESEARCH / I1**
