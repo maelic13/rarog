@@ -1,4 +1,4 @@
-//! Search, evaluation and endgame behaviour kept as regression anchors. Two are `#[ignore]`d: each is the acceptance test of
+//! Search, evaluation and endgame behaviour kept as regression anchors. One is `#[ignore]`d: it is the acceptance test of
 //! the repair that owns it, named in its reason.
 //!
 //! Every test holds one process-wide lock, because the Syzygy tables are global
@@ -423,7 +423,6 @@ const BI: &str = "1B3B2/8/8/2k2K2/8/8/8/8 b - - 0 77";
 
 /// `bare_king_material_is_monotone` 1: from KBP-K, Q > R > N and R > B.
 #[test]
-#[ignore = "two same-coloured bishops outscore a queen against a bare king"]
 fn bare_king_promotion_order() {
     let _g = serial();
     let (q, r, n, bi) = (eval_white(Q), eval_white(R), eval_white(N), eval_white(BI));
@@ -435,7 +434,6 @@ fn bare_king_promotion_order() {
 /// never promote to a minor at any depth 1-12, in its move or in its line;
 /// it may move the bishop first and promote after.
 #[test]
-#[ignore = "the evaluation's KBN-K corner table outscores its bare-king rule for K+B+Q (9725 against 8999 after f8=N and f8=Q), so depths 1-3 promote to a knight"]
 fn bare_king_promotion_choice_in_search() {
     let _g = serial();
     eprintln!(
@@ -457,19 +455,59 @@ fn bare_king_promotion_choice_in_search() {
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
-/// `bare_king_material_is_monotone` 2: shedding a pawn never raises the score.
+/// The least and the greatest evaluation of White's `men` against a bare king,
+/// Black to move, over every placement of the two kings. The bishop stands on
+/// both colours; a game that is over is left out.
+fn bare_king_range(men: &str) -> (i32, i32) {
+    let mut evaluator = Evaluator::default();
+    let (mut least, mut greatest) = (i32::MAX, i32::MIN);
+    for placement in 0..64 * 64 * 2 {
+        let (white_king, black_king) = (placement % 64, placement / 64 % 64);
+        let bishop_colour = usize::from(placement < 4096);
+        let (files, ranks) = (
+            i32::abs(white_king % 8 - black_king % 8),
+            i32::abs(white_king / 8 - black_king / 8),
+        );
+        if files.max(ranks) < 2 {
+            continue;
+        }
+        let mut squares = [None; 64];
+        squares[usize::try_from(white_king).unwrap()] = Some('K');
+        squares[usize::try_from(black_king).unwrap()] = Some('k');
+        for man in men.chars() {
+            let free = (8..56)
+                .find(|&sq| {
+                    squares[sq].is_none() && (man != 'B' || (sq % 8 + sq / 8) % 2 == bishop_colour)
+                })
+                .unwrap();
+            squares[free] = Some(man);
+        }
+        let rows: Vec<String> = squares
+            .chunks(8)
+            .rev()
+            .map(|row| row.iter().map(|man| man.unwrap_or('1')).collect())
+            .collect();
+        let position = board(&format!("{} b - - 0 1", rows.join("/")));
+        if position.generate_legal_moves().is_empty() {
+            continue;
+        }
+        let value = -evaluator.evaluate(&position);
+        least = least.min(value);
+        greatest = greatest.max(value);
+    }
+    (least, greatest)
+}
+
+/// `bare_king_material_is_monotone` 2: wherever the kings stand, a bishop and a
+/// knight are worth less than the same men and a pawn, or a queen beside either.
 #[test]
-#[ignore = "the evaluation's KBN-K corner table outscores its bare-king rule for K+B+N+P (KBN 9725 against KBNP 7968)"]
-fn bare_king_shedding_a_pawn_never_raises_the_score() {
+fn bishop_and_knight_rank_below_every_richer_win() {
     let _g = serial();
-    let with_n = eval_white("1B6/5P2/8/2k2K2/8/8/N7/8 w - - 0 77");
-    let without_n = eval_white("1B6/8/8/2k2K2/8/8/N7/8 w - - 0 77");
-    let with_r = eval_white("1B6/5P2/8/2k2K2/8/8/8/R7 w - - 0 77");
-    let without_r = eval_white("1B6/8/8/2k2K2/8/8/8/R7 w - - 0 77");
-    assert!(
-        with_n >= without_n && with_r >= without_r,
-        "KBNP {with_n} vs KBN {without_n}; KBRP {with_r} vs KBR {without_r}"
-    );
+    let (_, mate) = bare_king_range("BN");
+    for richer in ["BNP", "BQ", "NQ"] {
+        let (least, _) = bare_king_range(richer);
+        assert!(mate < least, "KBN-K up to {mate}, K{richer}-K from {least}");
+    }
 }
 
 // -------------------------------------------------------- endgames ----
