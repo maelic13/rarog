@@ -7,7 +7,10 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   code, minutes; nothing is timed.
 - **Kind:** a static screen. Evidence layer: held-out loss against game
   results. It is not Elo, accepts nothing and lands nothing.
-- Disposition: open
+- Disposition: observation — read 2026-12-20: the survey's inputs as 14 plain
+  linear terms gain **+0.140% ± 0.012** of held-out loss over the refitted
+  control, at the line, and go to E.9.4.1 as a family; the bounded curve
+  gains +0.015% ± 0.005 and is carried nowhere.
 - **Research question:** the survey of 2026-12-16 found an engine that adds up
   simple inputs about the king (the squares of its two rings attacked by each
   kind of man, the flank's squares attacked and defended once and twice,
@@ -124,3 +127,89 @@ seen. A defect of the script is fixed, recorded, and the whole run repeated.
 - *Most likely failure:* the linear terms pass the line because they mend
   Stockfish's game-tuned weights toward this corpus, and not because of the
   king.
+
+## RESULT — read 2026-12-20: the linear terms reach the line, the curve does not
+
+Run from the registration commit `3d8f7c1` with `fit.py` at its registered
+hash, both commands at exit 0. The fit was suspended for two hours while the
+maintainer used the PC and went on from where it stood; a suspended process
+computes nothing, so the numbers are those of one unbroken run. The three
+starts of every arm ended within 1.4e-8 of one another.
+
+The deciding corpus's report half (`own.json` `DE9286A8…105090`) is 437,748 rows
+in 15,000 pairs, the control's loss 0.527652; the second corpus
+(`other.json` `38BFC78B…FBC063`) is 85,251 rows in 3,000 pairs.
+
+| Arm over the control | Deciding corpus | SE from zero | Second corpus |
+|---|---:|---:|---:|
+| `square, port + linear` | **+0.140% ± 0.012** | +11.5 | +0.152% ± 0.032 |
+| `curve, port` | +0.015% ± 0.005 | +2.9 | +0.042% ± 0.014 |
+| `square, union` | +0.053% ± 0.010 | +5.6 | +0.097% ± 0.024 |
+| `curve, survey` | −0.349% ± 0.021 | −16.6 | −0.252% ± 0.060 |
+| `curve, union` | +0.062% ± 0.010 | +6.0 | +0.125% ± 0.027 |
+| `square, survey`, decides nothing | −0.362% ± 0.021 | −17.2 | −0.268% ± 0.059 |
+
+**The frozen use:** one arm reaches the line, `square, port + linear`, and it
+is above zero on the second corpus. **Use 3: the 14 survey inputs go to
+E.9.4.1 as a family of linear terms. No form with the curve is carried, and no
+other form of king danger goes to E.9.1 or E.9.2.** Nothing is built in E.8.
+
+The deciding gain was computed again by separate code (`recheck.py`
+`9ED62AC8…099757`, written after the read, no arm added): +0.1404% ± 0.0125
+and +0.1516% ± 0.0318, the errors analytic over pairs.
+
+**By phase** the linear arm gains alike: +0.158% ± 0.026 at phase 96 and over,
++0.163% ± 0.025 from 32 to 95, +0.125% ± 0.016 under 32.
+
+**The refitted control** is 0.380% under the port as it is, more than any arm
+adds over it. Results on these games put the port's own 18 king weights far
+from where they stand: the constant goes from 37 to 563, the knight defender
+from −100 to −4, the blockers from +98 to −39. Whether a static fit may move
+them is E.9.1's question, its joint-fit candidate. RAR-E73's warning stands
+beside the number: a refit of the old index gained on its own corpus and moved
+away from the donor's signal.
+
+**What the read says about the idea**
+
+- *The curve adds next to nothing:* +0.015% on the port's inputs, +0.009% ±
+  0.004 on the union. A bound on very large dangers is not what the port lacks.
+- *The survey's inputs do not replace the port's:* alone they lose 0.35%. They
+  hold no safe checks, the donor's largest input (RAR-E72).
+- *They help most outside the square:* +0.053% inside it, +0.140% as plain
+  linear terms, which have twice the values to fit.
+
+**What it does not show**
+
+- The linear terms are not king-attack bonuses. Seven of the eight values for a
+  piece's attack on the inner ring are negative (a rook's −70 in the middlegame
+  half), beside a danger whose constant rose to 1,136 and whose flank defence
+  went from the control's −10 to −43. They correct the refitted square and
+  cannot be set beside the port's weights as they stand.
+- Only the king term was refitted. Mobility, threats and the piece-square
+  tables held the port's values, so the family may stand in for weights E.9.3
+  will move. The failure the registration named as likeliest is therefore not
+  excluded, and both corpora are Rarog's games.
+- The gain is held-out loss. It is not Elo, and the terms' time is not priced.
+
+**For E.9.4.1:** the family's kill read is the same 14 inputs as linear terms
+over the surface E.9.3's first cycle leaves, with the king danger free beside
+them, inside the card's nanosecond budget.
+
+## PREDICTION CALIBRATION
+
+| Reading | Predicted, 80% band | Read | |
+|---|---|---:|---|
+| The refitted control under the port as it is | 0.15% [0.05, 0.40] | 0.380% | inside, near the top |
+| `square, port + linear` | +0.07% [+0.02, +0.15] | +0.140% | inside, near the top |
+| `curve, port` | +0.01% [−0.02, +0.05] | +0.015% | inside |
+| `square, union` | +0.05% [+0.01, +0.12] | +0.053% | inside |
+| `curve, survey` | −0.10% [−0.30, +0.03] | −0.349% | **outside, worse** |
+| `curve, union` | +0.06% [+0.01, +0.14] | +0.062% | inside |
+| An arm is carried; one with the curve | 0.22; 0.10 | yes; no | |
+
+Five of six bands held. The miss is the survey's inputs alone: the cost of
+doing without the port's inputs was put three times too low. The carried arm
+was given about one chance in five, so linear terms were undervalued.
+
+**Retry trigger for the curve:** none on the port's form. It returns only if a
+later fit leaves a residual at large king dangers, where a bound would act.
