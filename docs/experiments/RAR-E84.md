@@ -170,3 +170,12 @@ added after a game is seen. A fault of the harness is handled by PROCESS's
   point estimate is noise, and the gate ends at H0 or its cap.
 - *Evidence layers:* held-out loss chooses nothing here but Lb's and K's
   priors; the dose read chooses the gated arm; only the gate accepts.
+
+## AMENDMENT 1 — 2026-12-21, before the corpus exists and before any fit
+
+*The fit* says the link is fitted with the seeds "on validation". That was a
+slip: the tuner fits the link with the seeds on the fit rows (`train.csv`),
+as E.9.2 built it and as RAR-E83's handoff says ("fitted on the cycle's
+corpus with the seeds and then held"). The link is fitted on the train rows.
+Two numbers on 3.5 million rows leave nothing to choose between the two.
+Nothing else changes.
