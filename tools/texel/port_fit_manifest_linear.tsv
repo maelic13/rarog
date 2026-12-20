@@ -8,7 +8,7 @@
 # frozen 1: collinear with the shelter strengths: each shelter adds one strength on each of three files, so their common shift is three times this
 # frozen 1: both kings' shelters carry it, which cancels; the danger index reads only the middlegame part
 # excluded 4: a threshold, cap or bound: it moves a branch, not a term
-# frozen 17: king danger's index: frozen in the linear arm, fitted in the joint
+# frozen 17: king danger's index: frozen in the linear arm, fitted in the joint and the king arms
 # frozen 1: the shelter's part of the danger index is bilinear in this multiplier and the shelter's weights, which the fit moves
 # excluded 1: the danger map's middlegame divisor: an integer step of the curve, held as its scale
 # excluded 1: the danger map's endgame divisor: its integer grid (16 against 15 or 17) is too coarse to carry a fitted slope
@@ -745,26 +745,26 @@
 711	trapped_rook_factor	1	1	frozen	a multiplier or offset of other weights (the value is bilinear in the pair); held so its partners are linear
 712	weak_queen	0	49	free	
 713	weak_queen	1	15	free	
-714	king_attack_weight	0	81	frozen	king danger's index: frozen in the linear arm, fitted in the joint
-715	king_attack_weight	1	52	frozen	king danger's index: frozen in the linear arm, fitted in the joint
-716	king_attack_weight	2	44	frozen	king danger's index: frozen in the linear arm, fitted in the joint
-717	king_attack_weight	3	10	frozen	king danger's index: frozen in the linear arm, fitted in the joint
-718	safe_check	0	790	frozen	king danger's index: frozen in the linear arm, fitted in the joint
-719	safe_check	1	635	frozen	king danger's index: frozen in the linear arm, fitted in the joint
-720	safe_check	2	1080	frozen	king danger's index: frozen in the linear arm, fitted in the joint
-721	safe_check	3	780	frozen	king danger's index: frozen in the linear arm, fitted in the joint
-722	danger_weak_ring	0	185	frozen	king danger's index: frozen in the linear arm, fitted in the joint
-723	danger_unsafe_checks	0	148	frozen	king danger's index: frozen in the linear arm, fitted in the joint
-724	danger_blockers	0	98	frozen	king danger's index: frozen in the linear arm, fitted in the joint
-725	danger_king_attacks	0	69	frozen	king danger's index: frozen in the linear arm, fitted in the joint
-726	danger_flank_attack_mul	0	3	frozen	king danger's index: frozen in the linear arm, fitted in the joint
+714	king_attack_weight	0	81	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
+715	king_attack_weight	1	52	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
+716	king_attack_weight	2	44	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
+717	king_attack_weight	3	10	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
+718	safe_check	0	790	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
+719	safe_check	1	635	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
+720	safe_check	2	1080	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
+721	safe_check	3	780	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
+722	danger_weak_ring	0	185	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
+723	danger_unsafe_checks	0	148	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
+724	danger_blockers	0	98	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
+725	danger_king_attacks	0	69	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
+726	danger_flank_attack_mul	0	3	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
 727	danger_flank_attack_div	0	8	excluded	a divisor of the arithmetic: the value is not linear in it
-728	danger_no_queen	0	873	frozen	king danger's index: frozen in the linear arm, fitted in the joint
-729	danger_knight_defender	0	100	frozen	king danger's index: frozen in the linear arm, fitted in the joint
+728	danger_no_queen	0	873	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
+729	danger_knight_defender	0	100	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
 730	danger_shelter_mul	0	6	frozen	the shelter's part of the danger index is bilinear in this multiplier and the shelter's weights, which the fit moves
 731	danger_shelter_div	0	8	excluded	a divisor of the arithmetic: the value is not linear in it
-732	danger_flank_defense	0	4	frozen	king danger's index: frozen in the linear arm, fitted in the joint
-733	danger_constant	0	37	frozen	king danger's index: frozen in the linear arm, fitted in the joint
+732	danger_flank_defense	0	4	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
+733	danger_constant	0	37	frozen	king danger's index: frozen in the linear arm, fitted in the joint and the king arms
 734	danger_threshold	0	100	excluded	a threshold, cap or bound: it moves a branch, not a term
 735	danger_map_mg_div	0	4096	excluded	the danger map's middlegame divisor: an integer step of the curve, held as its scale
 736	danger_map_eg_div	0	16	excluded	the danger map's endgame divisor: its integer grid (16 against 15 or 17) is too coarse to carry a fitted slope

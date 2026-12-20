@@ -21,6 +21,8 @@ pub enum Arm {
     Linear,
     /// The linear weights and king danger's weights and constant, in one pass.
     Joint,
+    /// King danger's weights and constant alone; every linear weight held.
+    King,
 }
 
 impl Arm {
@@ -28,6 +30,7 @@ impl Arm {
         match text {
             "linear" => Some(Self::Linear),
             "joint" => Some(Self::Joint),
+            "king" => Some(Self::King),
             _ => None,
         }
     }
@@ -36,6 +39,7 @@ impl Arm {
         match self {
             Self::Linear => "linear",
             Self::Joint => "joint",
+            Self::King => "king",
         }
     }
 }
@@ -75,7 +79,8 @@ enum Rule {
 }
 
 const KING_DANGER_FROZEN: &str =
-    "king danger's index: frozen in the linear arm, fitted in the joint";
+    "king danger's index: frozen in the linear arm, fitted in the joint and the king arms";
+const LINEAR_HELD: &str = "the king arm holds every linear weight at its seed";
 const COLLINEAR: &str = "collinear with its piece-square table, whose common shift is the piece's value; the middlegame values also set the phase, the space gate and the material rules";
 const IMBALANCE: &str = "the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's";
 const INITIATIVE: &str = "the initiative: linear in the complexity, which it caps by the halves, and its endgame correction jumps by twice the complexity where the endgame half changes sign; not read for cycle 1 (RAR-E83), E.9.5's";
@@ -301,10 +306,11 @@ const MOBILITY_SHIFT: &str = "each piece adds one entry, so a common shift is it
 pub const JOINT_REGRID: &[(&str, &str, i32)] =
     &[("danger_flank_attack_mul", "danger_flank_attack_div", 64)];
 
-/// The arm's seeds: `seeds`, with the joint arm's regrid.
+/// The arm's seeds: `seeds`, with the regrid of the arms that fit king
+/// danger.
 pub fn arm_seeds(arm: Arm, seeds: &ClassicalParams) -> ClassicalParams {
     let mut params = seeds.clone();
-    if arm == Arm::Joint {
+    if arm != Arm::Linear {
         for &(mul, div, grid) in JOINT_REGRID {
             let (m, d) = (params.get(mul, 0), params.get(div, 0));
             assert!(grid % d == 0, "{div} = {d} does not divide {grid}");
@@ -341,11 +347,12 @@ impl Manifest {
                     .find(|(field, i, _)| *field == name && *i == index);
                 let st = match (rule, unreachable) {
                     (Rule::Free, Some(&(_, _, reason))) => Status::Frozen(reason),
+                    (Rule::Free, None) if arm == Arm::King => Status::Frozen(LINEAR_HELD),
                     (Rule::Free, None) => Status::Free,
                     (Rule::Frozen(reason), _) => Status::Frozen(reason),
                     (Rule::Excluded(reason), _) => Status::Excluded(reason),
                     (Rule::KingDanger, _) => match arm {
-                        Arm::Joint => Status::Free,
+                        Arm::Joint | Arm::King => Status::Free,
                         Arm::Linear => Status::Frozen(KING_DANGER_FROZEN),
                     },
                 };
@@ -484,7 +491,7 @@ mod tests {
             .collect();
         let ruled: Vec<&str> = RULES.iter().map(|&(name, _)| name).collect();
         assert_eq!(fields, ruled, "the rules follow the fields, one each");
-        for arm in [Arm::Linear, Arm::Joint] {
+        for arm in [Arm::Linear, Arm::Joint, Arm::King] {
             let manifest = Manifest::new(arm, &BTreeSet::new());
             let counts = manifest.counts();
             assert_eq!(counts.iter().sum::<usize>(), ClassicalParams::FLAT_SIZE);
@@ -509,6 +516,21 @@ mod tests {
     }
 
     #[test]
+    fn the_king_arm_frees_the_joint_arms_seventeen_alone() {
+        let linear = Manifest::new(Arm::Linear, &BTreeSet::new());
+        let joint = Manifest::new(Arm::Joint, &BTreeSet::new());
+        let king = Manifest::new(Arm::King, &BTreeSet::new());
+        let expected: Vec<usize> = joint
+            .free()
+            .into_iter()
+            .filter(|flat| !linear.free().contains(flat))
+            .collect();
+        assert_eq!(king.free(), expected);
+        assert_eq!(king.free().len(), 17);
+        assert!(king.zero_sum_groups().is_empty());
+    }
+
+    #[test]
     fn a_walked_coordinate_is_frozen_with_its_reason() {
         let tempo = ClassicalParams::offset("tempo");
         let manifest = Manifest::new(Arm::Linear, &BTreeSet::from([tempo]));
@@ -526,6 +548,10 @@ mod tests {
             (
                 Arm::Joint,
                 include_str!("../../texel/port_fit_manifest_joint.tsv"),
+            ),
+            (
+                Arm::King,
+                include_str!("../../texel/port_fit_manifest_king.tsv"),
             ),
         ];
         for (arm, text) in tracked {

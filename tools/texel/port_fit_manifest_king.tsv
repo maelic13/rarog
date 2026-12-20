@@ -1,0 +1,1036 @@
+# arm=king free=17 frozen=787 excluded=199 total=1003
+# frozen 10: collinear with its piece-square table, whose common shift is the piece's value; the middlegame values also set the phase, the space gate and the material rules
+# frozen 705: the king arm holds every linear weight at its seed
+# excluded 2: a bound of the phase, which tapers the halves: not a weight
+# frozen 42: the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+# excluded 7: a divisor of the arithmetic: the value is not linear in it
+# frozen 7: a scale factor of the endgame half, which multiplies the halves: not linear, not read for cycle 1 (RAR-E83), E.9.5's
+# frozen 9: a multiplier or offset of other weights (the value is bilinear in the pair); held so its partners are linear
+# frozen 1: collinear with the shelter strengths: each shelter adds one strength on each of three files, so their common shift is three times this
+# frozen 1: both kings' shelters carry it, which cancels; the danger index reads only the middlegame part
+# excluded 4: a threshold, cap or bound: it moves a branch, not a term
+# frozen 1: the shelter's part of the danger index is bilinear in this multiplier and the shelter's weights, which the fit moves
+# excluded 1: the danger map's middlegame divisor: an integer step of the curve, held as its scale
+# excluded 1: the danger map's endgame divisor: its integer grid (16 against 15 or 17) is too coarse to carry a fitted slope
+# frozen 1: inside a truncating division whose quotient the rank weight multiplies: not linear
+# frozen 1: space has no linear weight: its weight is squared
+# frozen 9: the initiative: linear in the complexity, which it caps by the halves, and its endgame correction jumps by twice the complexity where the endgame half changes sign; not read for cycle 1 (RAR-E83), E.9.5's
+# excluded 2: the lazy exit's gate: it chooses a path, not a term; the fit takes the exit or not as its weights decide
+# excluded 168: a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+# excluded 1: the conversion to search units: the gauge, one degree of freedom with the link's scale, held fixed
+# excluded 13: the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
+# clamps and sign priors: none
+# zero-sum: the free entries of psq_king_mg keep their sum: both kings stand on the board: a common shift cancels
+# zero-sum: the free entries of psq_king_eg keep their sum: both kings stand on the board: a common shift cancels
+# zero-sum: the free entries of mobility_knight_mg keep their sum: each piece adds one entry, so a common shift is its square table's shift on every row the full evaluation scores (the danger index excepted), and the square table, which the lazy exit reads too, carries it
+# zero-sum: the free entries of mobility_knight_eg keep their sum: each piece adds one entry, so a common shift is its square table's shift on every row the full evaluation scores (the danger index excepted), and the square table, which the lazy exit reads too, carries it
+# zero-sum: the free entries of mobility_bishop_mg keep their sum: each piece adds one entry, so a common shift is its square table's shift on every row the full evaluation scores (the danger index excepted), and the square table, which the lazy exit reads too, carries it
+# zero-sum: the free entries of mobility_bishop_eg keep their sum: each piece adds one entry, so a common shift is its square table's shift on every row the full evaluation scores (the danger index excepted), and the square table, which the lazy exit reads too, carries it
+# zero-sum: the free entries of mobility_rook_mg keep their sum: each piece adds one entry, so a common shift is its square table's shift on every row the full evaluation scores (the danger index excepted), and the square table, which the lazy exit reads too, carries it
+# zero-sum: the free entries of mobility_rook_eg keep their sum: each piece adds one entry, so a common shift is its square table's shift on every row the full evaluation scores (the danger index excepted), and the square table, which the lazy exit reads too, carries it
+# zero-sum: the free entries of mobility_queen_mg keep their sum: each piece adds one entry, so a common shift is its square table's shift on every row the full evaluation scores (the danger index excepted), and the square table, which the lazy exit reads too, carries it
+# zero-sum: the free entries of mobility_queen_eg keep their sum: each piece adds one entry, so a common shift is its square table's shift on every row the full evaluation scores (the danger index excepted), and the square table, which the lazy exit reads too, carries it
+# flat	name	index	seed	status	reason
+0	piece_value_mg	0	128	frozen	collinear with its piece-square table, whose common shift is the piece's value; the middlegame values also set the phase, the space gate and the material rules
+1	piece_value_mg	1	781	frozen	collinear with its piece-square table, whose common shift is the piece's value; the middlegame values also set the phase, the space gate and the material rules
+2	piece_value_mg	2	825	frozen	collinear with its piece-square table, whose common shift is the piece's value; the middlegame values also set the phase, the space gate and the material rules
+3	piece_value_mg	3	1276	frozen	collinear with its piece-square table, whose common shift is the piece's value; the middlegame values also set the phase, the space gate and the material rules
+4	piece_value_mg	4	2538	frozen	collinear with its piece-square table, whose common shift is the piece's value; the middlegame values also set the phase, the space gate and the material rules
+5	piece_value_eg	0	213	frozen	collinear with its piece-square table, whose common shift is the piece's value; the middlegame values also set the phase, the space gate and the material rules
+6	piece_value_eg	1	854	frozen	collinear with its piece-square table, whose common shift is the piece's value; the middlegame values also set the phase, the space gate and the material rules
+7	piece_value_eg	2	915	frozen	collinear with its piece-square table, whose common shift is the piece's value; the middlegame values also set the phase, the space gate and the material rules
+8	piece_value_eg	3	1380	frozen	collinear with its piece-square table, whose common shift is the piece's value; the middlegame values also set the phase, the space gate and the material rules
+9	piece_value_eg	4	2682	frozen	collinear with its piece-square table, whose common shift is the piece's value; the middlegame values also set the phase, the space gate and the material rules
+10	psq_knight_mg	0	-175	frozen	the king arm holds every linear weight at its seed
+11	psq_knight_mg	1	-92	frozen	the king arm holds every linear weight at its seed
+12	psq_knight_mg	2	-74	frozen	the king arm holds every linear weight at its seed
+13	psq_knight_mg	3	-73	frozen	the king arm holds every linear weight at its seed
+14	psq_knight_mg	4	-77	frozen	the king arm holds every linear weight at its seed
+15	psq_knight_mg	5	-41	frozen	the king arm holds every linear weight at its seed
+16	psq_knight_mg	6	-27	frozen	the king arm holds every linear weight at its seed
+17	psq_knight_mg	7	-15	frozen	the king arm holds every linear weight at its seed
+18	psq_knight_mg	8	-61	frozen	the king arm holds every linear weight at its seed
+19	psq_knight_mg	9	-17	frozen	the king arm holds every linear weight at its seed
+20	psq_knight_mg	10	6	frozen	the king arm holds every linear weight at its seed
+21	psq_knight_mg	11	12	frozen	the king arm holds every linear weight at its seed
+22	psq_knight_mg	12	-35	frozen	the king arm holds every linear weight at its seed
+23	psq_knight_mg	13	8	frozen	the king arm holds every linear weight at its seed
+24	psq_knight_mg	14	40	frozen	the king arm holds every linear weight at its seed
+25	psq_knight_mg	15	49	frozen	the king arm holds every linear weight at its seed
+26	psq_knight_mg	16	-34	frozen	the king arm holds every linear weight at its seed
+27	psq_knight_mg	17	13	frozen	the king arm holds every linear weight at its seed
+28	psq_knight_mg	18	44	frozen	the king arm holds every linear weight at its seed
+29	psq_knight_mg	19	51	frozen	the king arm holds every linear weight at its seed
+30	psq_knight_mg	20	-9	frozen	the king arm holds every linear weight at its seed
+31	psq_knight_mg	21	22	frozen	the king arm holds every linear weight at its seed
+32	psq_knight_mg	22	58	frozen	the king arm holds every linear weight at its seed
+33	psq_knight_mg	23	53	frozen	the king arm holds every linear weight at its seed
+34	psq_knight_mg	24	-67	frozen	the king arm holds every linear weight at its seed
+35	psq_knight_mg	25	-27	frozen	the king arm holds every linear weight at its seed
+36	psq_knight_mg	26	4	frozen	the king arm holds every linear weight at its seed
+37	psq_knight_mg	27	37	frozen	the king arm holds every linear weight at its seed
+38	psq_knight_mg	28	-201	frozen	the king arm holds every linear weight at its seed
+39	psq_knight_mg	29	-83	frozen	the king arm holds every linear weight at its seed
+40	psq_knight_mg	30	-56	frozen	the king arm holds every linear weight at its seed
+41	psq_knight_mg	31	-26	frozen	the king arm holds every linear weight at its seed
+42	psq_knight_eg	0	-96	frozen	the king arm holds every linear weight at its seed
+43	psq_knight_eg	1	-65	frozen	the king arm holds every linear weight at its seed
+44	psq_knight_eg	2	-49	frozen	the king arm holds every linear weight at its seed
+45	psq_knight_eg	3	-21	frozen	the king arm holds every linear weight at its seed
+46	psq_knight_eg	4	-67	frozen	the king arm holds every linear weight at its seed
+47	psq_knight_eg	5	-54	frozen	the king arm holds every linear weight at its seed
+48	psq_knight_eg	6	-18	frozen	the king arm holds every linear weight at its seed
+49	psq_knight_eg	7	8	frozen	the king arm holds every linear weight at its seed
+50	psq_knight_eg	8	-40	frozen	the king arm holds every linear weight at its seed
+51	psq_knight_eg	9	-27	frozen	the king arm holds every linear weight at its seed
+52	psq_knight_eg	10	-8	frozen	the king arm holds every linear weight at its seed
+53	psq_knight_eg	11	29	frozen	the king arm holds every linear weight at its seed
+54	psq_knight_eg	12	-35	frozen	the king arm holds every linear weight at its seed
+55	psq_knight_eg	13	-2	frozen	the king arm holds every linear weight at its seed
+56	psq_knight_eg	14	13	frozen	the king arm holds every linear weight at its seed
+57	psq_knight_eg	15	28	frozen	the king arm holds every linear weight at its seed
+58	psq_knight_eg	16	-45	frozen	the king arm holds every linear weight at its seed
+59	psq_knight_eg	17	-16	frozen	the king arm holds every linear weight at its seed
+60	psq_knight_eg	18	9	frozen	the king arm holds every linear weight at its seed
+61	psq_knight_eg	19	39	frozen	the king arm holds every linear weight at its seed
+62	psq_knight_eg	20	-51	frozen	the king arm holds every linear weight at its seed
+63	psq_knight_eg	21	-44	frozen	the king arm holds every linear weight at its seed
+64	psq_knight_eg	22	-16	frozen	the king arm holds every linear weight at its seed
+65	psq_knight_eg	23	17	frozen	the king arm holds every linear weight at its seed
+66	psq_knight_eg	24	-69	frozen	the king arm holds every linear weight at its seed
+67	psq_knight_eg	25	-50	frozen	the king arm holds every linear weight at its seed
+68	psq_knight_eg	26	-51	frozen	the king arm holds every linear weight at its seed
+69	psq_knight_eg	27	12	frozen	the king arm holds every linear weight at its seed
+70	psq_knight_eg	28	-100	frozen	the king arm holds every linear weight at its seed
+71	psq_knight_eg	29	-88	frozen	the king arm holds every linear weight at its seed
+72	psq_knight_eg	30	-56	frozen	the king arm holds every linear weight at its seed
+73	psq_knight_eg	31	-17	frozen	the king arm holds every linear weight at its seed
+74	psq_bishop_mg	0	-53	frozen	the king arm holds every linear weight at its seed
+75	psq_bishop_mg	1	-5	frozen	the king arm holds every linear weight at its seed
+76	psq_bishop_mg	2	-8	frozen	the king arm holds every linear weight at its seed
+77	psq_bishop_mg	3	-23	frozen	the king arm holds every linear weight at its seed
+78	psq_bishop_mg	4	-15	frozen	the king arm holds every linear weight at its seed
+79	psq_bishop_mg	5	8	frozen	the king arm holds every linear weight at its seed
+80	psq_bishop_mg	6	19	frozen	the king arm holds every linear weight at its seed
+81	psq_bishop_mg	7	4	frozen	the king arm holds every linear weight at its seed
+82	psq_bishop_mg	8	-7	frozen	the king arm holds every linear weight at its seed
+83	psq_bishop_mg	9	21	frozen	the king arm holds every linear weight at its seed
+84	psq_bishop_mg	10	-5	frozen	the king arm holds every linear weight at its seed
+85	psq_bishop_mg	11	17	frozen	the king arm holds every linear weight at its seed
+86	psq_bishop_mg	12	-5	frozen	the king arm holds every linear weight at its seed
+87	psq_bishop_mg	13	11	frozen	the king arm holds every linear weight at its seed
+88	psq_bishop_mg	14	25	frozen	the king arm holds every linear weight at its seed
+89	psq_bishop_mg	15	39	frozen	the king arm holds every linear weight at its seed
+90	psq_bishop_mg	16	-12	frozen	the king arm holds every linear weight at its seed
+91	psq_bishop_mg	17	29	frozen	the king arm holds every linear weight at its seed
+92	psq_bishop_mg	18	22	frozen	the king arm holds every linear weight at its seed
+93	psq_bishop_mg	19	31	frozen	the king arm holds every linear weight at its seed
+94	psq_bishop_mg	20	-16	frozen	the king arm holds every linear weight at its seed
+95	psq_bishop_mg	21	6	frozen	the king arm holds every linear weight at its seed
+96	psq_bishop_mg	22	1	frozen	the king arm holds every linear weight at its seed
+97	psq_bishop_mg	23	11	frozen	the king arm holds every linear weight at its seed
+98	psq_bishop_mg	24	-17	frozen	the king arm holds every linear weight at its seed
+99	psq_bishop_mg	25	-14	frozen	the king arm holds every linear weight at its seed
+100	psq_bishop_mg	26	5	frozen	the king arm holds every linear weight at its seed
+101	psq_bishop_mg	27	0	frozen	the king arm holds every linear weight at its seed
+102	psq_bishop_mg	28	-48	frozen	the king arm holds every linear weight at its seed
+103	psq_bishop_mg	29	1	frozen	the king arm holds every linear weight at its seed
+104	psq_bishop_mg	30	-14	frozen	the king arm holds every linear weight at its seed
+105	psq_bishop_mg	31	-23	frozen	the king arm holds every linear weight at its seed
+106	psq_bishop_eg	0	-57	frozen	the king arm holds every linear weight at its seed
+107	psq_bishop_eg	1	-30	frozen	the king arm holds every linear weight at its seed
+108	psq_bishop_eg	2	-37	frozen	the king arm holds every linear weight at its seed
+109	psq_bishop_eg	3	-12	frozen	the king arm holds every linear weight at its seed
+110	psq_bishop_eg	4	-37	frozen	the king arm holds every linear weight at its seed
+111	psq_bishop_eg	5	-13	frozen	the king arm holds every linear weight at its seed
+112	psq_bishop_eg	6	-17	frozen	the king arm holds every linear weight at its seed
+113	psq_bishop_eg	7	1	frozen	the king arm holds every linear weight at its seed
+114	psq_bishop_eg	8	-16	frozen	the king arm holds every linear weight at its seed
+115	psq_bishop_eg	9	-1	frozen	the king arm holds every linear weight at its seed
+116	psq_bishop_eg	10	-2	frozen	the king arm holds every linear weight at its seed
+117	psq_bishop_eg	11	10	frozen	the king arm holds every linear weight at its seed
+118	psq_bishop_eg	12	-20	frozen	the king arm holds every linear weight at its seed
+119	psq_bishop_eg	13	-6	frozen	the king arm holds every linear weight at its seed
+120	psq_bishop_eg	14	0	frozen	the king arm holds every linear weight at its seed
+121	psq_bishop_eg	15	17	frozen	the king arm holds every linear weight at its seed
+122	psq_bishop_eg	16	-17	frozen	the king arm holds every linear weight at its seed
+123	psq_bishop_eg	17	-1	frozen	the king arm holds every linear weight at its seed
+124	psq_bishop_eg	18	-14	frozen	the king arm holds every linear weight at its seed
+125	psq_bishop_eg	19	15	frozen	the king arm holds every linear weight at its seed
+126	psq_bishop_eg	20	-30	frozen	the king arm holds every linear weight at its seed
+127	psq_bishop_eg	21	6	frozen	the king arm holds every linear weight at its seed
+128	psq_bishop_eg	22	4	frozen	the king arm holds every linear weight at its seed
+129	psq_bishop_eg	23	6	frozen	the king arm holds every linear weight at its seed
+130	psq_bishop_eg	24	-31	frozen	the king arm holds every linear weight at its seed
+131	psq_bishop_eg	25	-20	frozen	the king arm holds every linear weight at its seed
+132	psq_bishop_eg	26	-1	frozen	the king arm holds every linear weight at its seed
+133	psq_bishop_eg	27	1	frozen	the king arm holds every linear weight at its seed
+134	psq_bishop_eg	28	-46	frozen	the king arm holds every linear weight at its seed
+135	psq_bishop_eg	29	-42	frozen	the king arm holds every linear weight at its seed
+136	psq_bishop_eg	30	-37	frozen	the king arm holds every linear weight at its seed
+137	psq_bishop_eg	31	-24	frozen	the king arm holds every linear weight at its seed
+138	psq_rook_mg	0	-31	frozen	the king arm holds every linear weight at its seed
+139	psq_rook_mg	1	-20	frozen	the king arm holds every linear weight at its seed
+140	psq_rook_mg	2	-14	frozen	the king arm holds every linear weight at its seed
+141	psq_rook_mg	3	-5	frozen	the king arm holds every linear weight at its seed
+142	psq_rook_mg	4	-21	frozen	the king arm holds every linear weight at its seed
+143	psq_rook_mg	5	-13	frozen	the king arm holds every linear weight at its seed
+144	psq_rook_mg	6	-8	frozen	the king arm holds every linear weight at its seed
+145	psq_rook_mg	7	6	frozen	the king arm holds every linear weight at its seed
+146	psq_rook_mg	8	-25	frozen	the king arm holds every linear weight at its seed
+147	psq_rook_mg	9	-11	frozen	the king arm holds every linear weight at its seed
+148	psq_rook_mg	10	-1	frozen	the king arm holds every linear weight at its seed
+149	psq_rook_mg	11	3	frozen	the king arm holds every linear weight at its seed
+150	psq_rook_mg	12	-13	frozen	the king arm holds every linear weight at its seed
+151	psq_rook_mg	13	-5	frozen	the king arm holds every linear weight at its seed
+152	psq_rook_mg	14	-4	frozen	the king arm holds every linear weight at its seed
+153	psq_rook_mg	15	-6	frozen	the king arm holds every linear weight at its seed
+154	psq_rook_mg	16	-27	frozen	the king arm holds every linear weight at its seed
+155	psq_rook_mg	17	-15	frozen	the king arm holds every linear weight at its seed
+156	psq_rook_mg	18	-4	frozen	the king arm holds every linear weight at its seed
+157	psq_rook_mg	19	3	frozen	the king arm holds every linear weight at its seed
+158	psq_rook_mg	20	-22	frozen	the king arm holds every linear weight at its seed
+159	psq_rook_mg	21	-2	frozen	the king arm holds every linear weight at its seed
+160	psq_rook_mg	22	6	frozen	the king arm holds every linear weight at its seed
+161	psq_rook_mg	23	12	frozen	the king arm holds every linear weight at its seed
+162	psq_rook_mg	24	-2	frozen	the king arm holds every linear weight at its seed
+163	psq_rook_mg	25	12	frozen	the king arm holds every linear weight at its seed
+164	psq_rook_mg	26	16	frozen	the king arm holds every linear weight at its seed
+165	psq_rook_mg	27	18	frozen	the king arm holds every linear weight at its seed
+166	psq_rook_mg	28	-17	frozen	the king arm holds every linear weight at its seed
+167	psq_rook_mg	29	-19	frozen	the king arm holds every linear weight at its seed
+168	psq_rook_mg	30	-1	frozen	the king arm holds every linear weight at its seed
+169	psq_rook_mg	31	9	frozen	the king arm holds every linear weight at its seed
+170	psq_rook_eg	0	-9	frozen	the king arm holds every linear weight at its seed
+171	psq_rook_eg	1	-13	frozen	the king arm holds every linear weight at its seed
+172	psq_rook_eg	2	-10	frozen	the king arm holds every linear weight at its seed
+173	psq_rook_eg	3	-9	frozen	the king arm holds every linear weight at its seed
+174	psq_rook_eg	4	-12	frozen	the king arm holds every linear weight at its seed
+175	psq_rook_eg	5	-9	frozen	the king arm holds every linear weight at its seed
+176	psq_rook_eg	6	-1	frozen	the king arm holds every linear weight at its seed
+177	psq_rook_eg	7	-2	frozen	the king arm holds every linear weight at its seed
+178	psq_rook_eg	8	6	frozen	the king arm holds every linear weight at its seed
+179	psq_rook_eg	9	-8	frozen	the king arm holds every linear weight at its seed
+180	psq_rook_eg	10	-2	frozen	the king arm holds every linear weight at its seed
+181	psq_rook_eg	11	-6	frozen	the king arm holds every linear weight at its seed
+182	psq_rook_eg	12	-6	frozen	the king arm holds every linear weight at its seed
+183	psq_rook_eg	13	1	frozen	the king arm holds every linear weight at its seed
+184	psq_rook_eg	14	-9	frozen	the king arm holds every linear weight at its seed
+185	psq_rook_eg	15	7	frozen	the king arm holds every linear weight at its seed
+186	psq_rook_eg	16	-5	frozen	the king arm holds every linear weight at its seed
+187	psq_rook_eg	17	8	frozen	the king arm holds every linear weight at its seed
+188	psq_rook_eg	18	7	frozen	the king arm holds every linear weight at its seed
+189	psq_rook_eg	19	-6	frozen	the king arm holds every linear weight at its seed
+190	psq_rook_eg	20	6	frozen	the king arm holds every linear weight at its seed
+191	psq_rook_eg	21	1	frozen	the king arm holds every linear weight at its seed
+192	psq_rook_eg	22	-7	frozen	the king arm holds every linear weight at its seed
+193	psq_rook_eg	23	10	frozen	the king arm holds every linear weight at its seed
+194	psq_rook_eg	24	4	frozen	the king arm holds every linear weight at its seed
+195	psq_rook_eg	25	5	frozen	the king arm holds every linear weight at its seed
+196	psq_rook_eg	26	20	frozen	the king arm holds every linear weight at its seed
+197	psq_rook_eg	27	-5	frozen	the king arm holds every linear weight at its seed
+198	psq_rook_eg	28	18	frozen	the king arm holds every linear weight at its seed
+199	psq_rook_eg	29	0	frozen	the king arm holds every linear weight at its seed
+200	psq_rook_eg	30	19	frozen	the king arm holds every linear weight at its seed
+201	psq_rook_eg	31	13	frozen	the king arm holds every linear weight at its seed
+202	psq_queen_mg	0	3	frozen	the king arm holds every linear weight at its seed
+203	psq_queen_mg	1	-5	frozen	the king arm holds every linear weight at its seed
+204	psq_queen_mg	2	-5	frozen	the king arm holds every linear weight at its seed
+205	psq_queen_mg	3	4	frozen	the king arm holds every linear weight at its seed
+206	psq_queen_mg	4	-3	frozen	the king arm holds every linear weight at its seed
+207	psq_queen_mg	5	5	frozen	the king arm holds every linear weight at its seed
+208	psq_queen_mg	6	8	frozen	the king arm holds every linear weight at its seed
+209	psq_queen_mg	7	12	frozen	the king arm holds every linear weight at its seed
+210	psq_queen_mg	8	-3	frozen	the king arm holds every linear weight at its seed
+211	psq_queen_mg	9	6	frozen	the king arm holds every linear weight at its seed
+212	psq_queen_mg	10	13	frozen	the king arm holds every linear weight at its seed
+213	psq_queen_mg	11	7	frozen	the king arm holds every linear weight at its seed
+214	psq_queen_mg	12	4	frozen	the king arm holds every linear weight at its seed
+215	psq_queen_mg	13	5	frozen	the king arm holds every linear weight at its seed
+216	psq_queen_mg	14	9	frozen	the king arm holds every linear weight at its seed
+217	psq_queen_mg	15	8	frozen	the king arm holds every linear weight at its seed
+218	psq_queen_mg	16	0	frozen	the king arm holds every linear weight at its seed
+219	psq_queen_mg	17	14	frozen	the king arm holds every linear weight at its seed
+220	psq_queen_mg	18	12	frozen	the king arm holds every linear weight at its seed
+221	psq_queen_mg	19	5	frozen	the king arm holds every linear weight at its seed
+222	psq_queen_mg	20	-4	frozen	the king arm holds every linear weight at its seed
+223	psq_queen_mg	21	10	frozen	the king arm holds every linear weight at its seed
+224	psq_queen_mg	22	6	frozen	the king arm holds every linear weight at its seed
+225	psq_queen_mg	23	8	frozen	the king arm holds every linear weight at its seed
+226	psq_queen_mg	24	-5	frozen	the king arm holds every linear weight at its seed
+227	psq_queen_mg	25	6	frozen	the king arm holds every linear weight at its seed
+228	psq_queen_mg	26	10	frozen	the king arm holds every linear weight at its seed
+229	psq_queen_mg	27	8	frozen	the king arm holds every linear weight at its seed
+230	psq_queen_mg	28	-2	frozen	the king arm holds every linear weight at its seed
+231	psq_queen_mg	29	-2	frozen	the king arm holds every linear weight at its seed
+232	psq_queen_mg	30	1	frozen	the king arm holds every linear weight at its seed
+233	psq_queen_mg	31	-2	frozen	the king arm holds every linear weight at its seed
+234	psq_queen_eg	0	-69	frozen	the king arm holds every linear weight at its seed
+235	psq_queen_eg	1	-57	frozen	the king arm holds every linear weight at its seed
+236	psq_queen_eg	2	-47	frozen	the king arm holds every linear weight at its seed
+237	psq_queen_eg	3	-26	frozen	the king arm holds every linear weight at its seed
+238	psq_queen_eg	4	-55	frozen	the king arm holds every linear weight at its seed
+239	psq_queen_eg	5	-31	frozen	the king arm holds every linear weight at its seed
+240	psq_queen_eg	6	-22	frozen	the king arm holds every linear weight at its seed
+241	psq_queen_eg	7	-4	frozen	the king arm holds every linear weight at its seed
+242	psq_queen_eg	8	-39	frozen	the king arm holds every linear weight at its seed
+243	psq_queen_eg	9	-18	frozen	the king arm holds every linear weight at its seed
+244	psq_queen_eg	10	-9	frozen	the king arm holds every linear weight at its seed
+245	psq_queen_eg	11	3	frozen	the king arm holds every linear weight at its seed
+246	psq_queen_eg	12	-23	frozen	the king arm holds every linear weight at its seed
+247	psq_queen_eg	13	-3	frozen	the king arm holds every linear weight at its seed
+248	psq_queen_eg	14	13	frozen	the king arm holds every linear weight at its seed
+249	psq_queen_eg	15	24	frozen	the king arm holds every linear weight at its seed
+250	psq_queen_eg	16	-29	frozen	the king arm holds every linear weight at its seed
+251	psq_queen_eg	17	-6	frozen	the king arm holds every linear weight at its seed
+252	psq_queen_eg	18	9	frozen	the king arm holds every linear weight at its seed
+253	psq_queen_eg	19	21	frozen	the king arm holds every linear weight at its seed
+254	psq_queen_eg	20	-38	frozen	the king arm holds every linear weight at its seed
+255	psq_queen_eg	21	-18	frozen	the king arm holds every linear weight at its seed
+256	psq_queen_eg	22	-12	frozen	the king arm holds every linear weight at its seed
+257	psq_queen_eg	23	1	frozen	the king arm holds every linear weight at its seed
+258	psq_queen_eg	24	-50	frozen	the king arm holds every linear weight at its seed
+259	psq_queen_eg	25	-27	frozen	the king arm holds every linear weight at its seed
+260	psq_queen_eg	26	-24	frozen	the king arm holds every linear weight at its seed
+261	psq_queen_eg	27	-8	frozen	the king arm holds every linear weight at its seed
+262	psq_queen_eg	28	-75	frozen	the king arm holds every linear weight at its seed
+263	psq_queen_eg	29	-52	frozen	the king arm holds every linear weight at its seed
+264	psq_queen_eg	30	-43	frozen	the king arm holds every linear weight at its seed
+265	psq_queen_eg	31	-36	frozen	the king arm holds every linear weight at its seed
+266	psq_king_mg	0	271	frozen	the king arm holds every linear weight at its seed
+267	psq_king_mg	1	327	frozen	the king arm holds every linear weight at its seed
+268	psq_king_mg	2	271	frozen	the king arm holds every linear weight at its seed
+269	psq_king_mg	3	198	frozen	the king arm holds every linear weight at its seed
+270	psq_king_mg	4	278	frozen	the king arm holds every linear weight at its seed
+271	psq_king_mg	5	303	frozen	the king arm holds every linear weight at its seed
+272	psq_king_mg	6	234	frozen	the king arm holds every linear weight at its seed
+273	psq_king_mg	7	179	frozen	the king arm holds every linear weight at its seed
+274	psq_king_mg	8	195	frozen	the king arm holds every linear weight at its seed
+275	psq_king_mg	9	258	frozen	the king arm holds every linear weight at its seed
+276	psq_king_mg	10	169	frozen	the king arm holds every linear weight at its seed
+277	psq_king_mg	11	120	frozen	the king arm holds every linear weight at its seed
+278	psq_king_mg	12	164	frozen	the king arm holds every linear weight at its seed
+279	psq_king_mg	13	190	frozen	the king arm holds every linear weight at its seed
+280	psq_king_mg	14	138	frozen	the king arm holds every linear weight at its seed
+281	psq_king_mg	15	98	frozen	the king arm holds every linear weight at its seed
+282	psq_king_mg	16	154	frozen	the king arm holds every linear weight at its seed
+283	psq_king_mg	17	179	frozen	the king arm holds every linear weight at its seed
+284	psq_king_mg	18	105	frozen	the king arm holds every linear weight at its seed
+285	psq_king_mg	19	70	frozen	the king arm holds every linear weight at its seed
+286	psq_king_mg	20	123	frozen	the king arm holds every linear weight at its seed
+287	psq_king_mg	21	145	frozen	the king arm holds every linear weight at its seed
+288	psq_king_mg	22	81	frozen	the king arm holds every linear weight at its seed
+289	psq_king_mg	23	31	frozen	the king arm holds every linear weight at its seed
+290	psq_king_mg	24	88	frozen	the king arm holds every linear weight at its seed
+291	psq_king_mg	25	120	frozen	the king arm holds every linear weight at its seed
+292	psq_king_mg	26	65	frozen	the king arm holds every linear weight at its seed
+293	psq_king_mg	27	33	frozen	the king arm holds every linear weight at its seed
+294	psq_king_mg	28	59	frozen	the king arm holds every linear weight at its seed
+295	psq_king_mg	29	89	frozen	the king arm holds every linear weight at its seed
+296	psq_king_mg	30	45	frozen	the king arm holds every linear weight at its seed
+297	psq_king_mg	31	-1	frozen	the king arm holds every linear weight at its seed
+298	psq_king_eg	0	1	frozen	the king arm holds every linear weight at its seed
+299	psq_king_eg	1	45	frozen	the king arm holds every linear weight at its seed
+300	psq_king_eg	2	85	frozen	the king arm holds every linear weight at its seed
+301	psq_king_eg	3	76	frozen	the king arm holds every linear weight at its seed
+302	psq_king_eg	4	53	frozen	the king arm holds every linear weight at its seed
+303	psq_king_eg	5	100	frozen	the king arm holds every linear weight at its seed
+304	psq_king_eg	6	133	frozen	the king arm holds every linear weight at its seed
+305	psq_king_eg	7	135	frozen	the king arm holds every linear weight at its seed
+306	psq_king_eg	8	88	frozen	the king arm holds every linear weight at its seed
+307	psq_king_eg	9	130	frozen	the king arm holds every linear weight at its seed
+308	psq_king_eg	10	169	frozen	the king arm holds every linear weight at its seed
+309	psq_king_eg	11	175	frozen	the king arm holds every linear weight at its seed
+310	psq_king_eg	12	103	frozen	the king arm holds every linear weight at its seed
+311	psq_king_eg	13	156	frozen	the king arm holds every linear weight at its seed
+312	psq_king_eg	14	172	frozen	the king arm holds every linear weight at its seed
+313	psq_king_eg	15	172	frozen	the king arm holds every linear weight at its seed
+314	psq_king_eg	16	96	frozen	the king arm holds every linear weight at its seed
+315	psq_king_eg	17	166	frozen	the king arm holds every linear weight at its seed
+316	psq_king_eg	18	199	frozen	the king arm holds every linear weight at its seed
+317	psq_king_eg	19	199	frozen	the king arm holds every linear weight at its seed
+318	psq_king_eg	20	92	frozen	the king arm holds every linear weight at its seed
+319	psq_king_eg	21	172	frozen	the king arm holds every linear weight at its seed
+320	psq_king_eg	22	184	frozen	the king arm holds every linear weight at its seed
+321	psq_king_eg	23	191	frozen	the king arm holds every linear weight at its seed
+322	psq_king_eg	24	47	frozen	the king arm holds every linear weight at its seed
+323	psq_king_eg	25	121	frozen	the king arm holds every linear weight at its seed
+324	psq_king_eg	26	116	frozen	the king arm holds every linear weight at its seed
+325	psq_king_eg	27	131	frozen	the king arm holds every linear weight at its seed
+326	psq_king_eg	28	11	frozen	the king arm holds every linear weight at its seed
+327	psq_king_eg	29	59	frozen	the king arm holds every linear weight at its seed
+328	psq_king_eg	30	73	frozen	the king arm holds every linear weight at its seed
+329	psq_king_eg	31	78	frozen	the king arm holds every linear weight at its seed
+330	psq_pawn_mg	0	3	frozen	the king arm holds every linear weight at its seed
+331	psq_pawn_mg	1	3	frozen	the king arm holds every linear weight at its seed
+332	psq_pawn_mg	2	10	frozen	the king arm holds every linear weight at its seed
+333	psq_pawn_mg	3	19	frozen	the king arm holds every linear weight at its seed
+334	psq_pawn_mg	4	16	frozen	the king arm holds every linear weight at its seed
+335	psq_pawn_mg	5	19	frozen	the king arm holds every linear weight at its seed
+336	psq_pawn_mg	6	7	frozen	the king arm holds every linear weight at its seed
+337	psq_pawn_mg	7	-5	frozen	the king arm holds every linear weight at its seed
+338	psq_pawn_mg	8	-9	frozen	the king arm holds every linear weight at its seed
+339	psq_pawn_mg	9	-15	frozen	the king arm holds every linear weight at its seed
+340	psq_pawn_mg	10	11	frozen	the king arm holds every linear weight at its seed
+341	psq_pawn_mg	11	15	frozen	the king arm holds every linear weight at its seed
+342	psq_pawn_mg	12	32	frozen	the king arm holds every linear weight at its seed
+343	psq_pawn_mg	13	22	frozen	the king arm holds every linear weight at its seed
+344	psq_pawn_mg	14	5	frozen	the king arm holds every linear weight at its seed
+345	psq_pawn_mg	15	-22	frozen	the king arm holds every linear weight at its seed
+346	psq_pawn_mg	16	-8	frozen	the king arm holds every linear weight at its seed
+347	psq_pawn_mg	17	-23	frozen	the king arm holds every linear weight at its seed
+348	psq_pawn_mg	18	6	frozen	the king arm holds every linear weight at its seed
+349	psq_pawn_mg	19	20	frozen	the king arm holds every linear weight at its seed
+350	psq_pawn_mg	20	40	frozen	the king arm holds every linear weight at its seed
+351	psq_pawn_mg	21	17	frozen	the king arm holds every linear weight at its seed
+352	psq_pawn_mg	22	4	frozen	the king arm holds every linear weight at its seed
+353	psq_pawn_mg	23	-12	frozen	the king arm holds every linear weight at its seed
+354	psq_pawn_mg	24	13	frozen	the king arm holds every linear weight at its seed
+355	psq_pawn_mg	25	0	frozen	the king arm holds every linear weight at its seed
+356	psq_pawn_mg	26	-13	frozen	the king arm holds every linear weight at its seed
+357	psq_pawn_mg	27	1	frozen	the king arm holds every linear weight at its seed
+358	psq_pawn_mg	28	11	frozen	the king arm holds every linear weight at its seed
+359	psq_pawn_mg	29	-2	frozen	the king arm holds every linear weight at its seed
+360	psq_pawn_mg	30	-13	frozen	the king arm holds every linear weight at its seed
+361	psq_pawn_mg	31	5	frozen	the king arm holds every linear weight at its seed
+362	psq_pawn_mg	32	-5	frozen	the king arm holds every linear weight at its seed
+363	psq_pawn_mg	33	-12	frozen	the king arm holds every linear weight at its seed
+364	psq_pawn_mg	34	-7	frozen	the king arm holds every linear weight at its seed
+365	psq_pawn_mg	35	22	frozen	the king arm holds every linear weight at its seed
+366	psq_pawn_mg	36	-8	frozen	the king arm holds every linear weight at its seed
+367	psq_pawn_mg	37	-5	frozen	the king arm holds every linear weight at its seed
+368	psq_pawn_mg	38	-15	frozen	the king arm holds every linear weight at its seed
+369	psq_pawn_mg	39	-18	frozen	the king arm holds every linear weight at its seed
+370	psq_pawn_mg	40	-7	frozen	the king arm holds every linear weight at its seed
+371	psq_pawn_mg	41	7	frozen	the king arm holds every linear weight at its seed
+372	psq_pawn_mg	42	-3	frozen	the king arm holds every linear weight at its seed
+373	psq_pawn_mg	43	-13	frozen	the king arm holds every linear weight at its seed
+374	psq_pawn_mg	44	5	frozen	the king arm holds every linear weight at its seed
+375	psq_pawn_mg	45	-16	frozen	the king arm holds every linear weight at its seed
+376	psq_pawn_mg	46	10	frozen	the king arm holds every linear weight at its seed
+377	psq_pawn_mg	47	-8	frozen	the king arm holds every linear weight at its seed
+378	psq_pawn_eg	0	-10	frozen	the king arm holds every linear weight at its seed
+379	psq_pawn_eg	1	-6	frozen	the king arm holds every linear weight at its seed
+380	psq_pawn_eg	2	10	frozen	the king arm holds every linear weight at its seed
+381	psq_pawn_eg	3	0	frozen	the king arm holds every linear weight at its seed
+382	psq_pawn_eg	4	14	frozen	the king arm holds every linear weight at its seed
+383	psq_pawn_eg	5	7	frozen	the king arm holds every linear weight at its seed
+384	psq_pawn_eg	6	-5	frozen	the king arm holds every linear weight at its seed
+385	psq_pawn_eg	7	-19	frozen	the king arm holds every linear weight at its seed
+386	psq_pawn_eg	8	-10	frozen	the king arm holds every linear weight at its seed
+387	psq_pawn_eg	9	-10	frozen	the king arm holds every linear weight at its seed
+388	psq_pawn_eg	10	-10	frozen	the king arm holds every linear weight at its seed
+389	psq_pawn_eg	11	4	frozen	the king arm holds every linear weight at its seed
+390	psq_pawn_eg	12	4	frozen	the king arm holds every linear weight at its seed
+391	psq_pawn_eg	13	3	frozen	the king arm holds every linear weight at its seed
+392	psq_pawn_eg	14	-6	frozen	the king arm holds every linear weight at its seed
+393	psq_pawn_eg	15	-4	frozen	the king arm holds every linear weight at its seed
+394	psq_pawn_eg	16	6	frozen	the king arm holds every linear weight at its seed
+395	psq_pawn_eg	17	-2	frozen	the king arm holds every linear weight at its seed
+396	psq_pawn_eg	18	-8	frozen	the king arm holds every linear weight at its seed
+397	psq_pawn_eg	19	-4	frozen	the king arm holds every linear weight at its seed
+398	psq_pawn_eg	20	-13	frozen	the king arm holds every linear weight at its seed
+399	psq_pawn_eg	21	-12	frozen	the king arm holds every linear weight at its seed
+400	psq_pawn_eg	22	-10	frozen	the king arm holds every linear weight at its seed
+401	psq_pawn_eg	23	-9	frozen	the king arm holds every linear weight at its seed
+402	psq_pawn_eg	24	9	frozen	the king arm holds every linear weight at its seed
+403	psq_pawn_eg	25	4	frozen	the king arm holds every linear weight at its seed
+404	psq_pawn_eg	26	3	frozen	the king arm holds every linear weight at its seed
+405	psq_pawn_eg	27	-12	frozen	the king arm holds every linear weight at its seed
+406	psq_pawn_eg	28	-12	frozen	the king arm holds every linear weight at its seed
+407	psq_pawn_eg	29	-6	frozen	the king arm holds every linear weight at its seed
+408	psq_pawn_eg	30	13	frozen	the king arm holds every linear weight at its seed
+409	psq_pawn_eg	31	8	frozen	the king arm holds every linear weight at its seed
+410	psq_pawn_eg	32	28	frozen	the king arm holds every linear weight at its seed
+411	psq_pawn_eg	33	20	frozen	the king arm holds every linear weight at its seed
+412	psq_pawn_eg	34	21	frozen	the king arm holds every linear weight at its seed
+413	psq_pawn_eg	35	28	frozen	the king arm holds every linear weight at its seed
+414	psq_pawn_eg	36	30	frozen	the king arm holds every linear weight at its seed
+415	psq_pawn_eg	37	7	frozen	the king arm holds every linear weight at its seed
+416	psq_pawn_eg	38	6	frozen	the king arm holds every linear weight at its seed
+417	psq_pawn_eg	39	13	frozen	the king arm holds every linear weight at its seed
+418	psq_pawn_eg	40	0	frozen	the king arm holds every linear weight at its seed
+419	psq_pawn_eg	41	-11	frozen	the king arm holds every linear weight at its seed
+420	psq_pawn_eg	42	12	frozen	the king arm holds every linear weight at its seed
+421	psq_pawn_eg	43	21	frozen	the king arm holds every linear weight at its seed
+422	psq_pawn_eg	44	25	frozen	the king arm holds every linear weight at its seed
+423	psq_pawn_eg	45	19	frozen	the king arm holds every linear weight at its seed
+424	psq_pawn_eg	46	4	frozen	the king arm holds every linear weight at its seed
+425	psq_pawn_eg	47	7	frozen	the king arm holds every linear weight at its seed
+426	midgame_limit	0	15258	excluded	a bound of the phase, which tapers the halves: not a weight
+427	endgame_limit	0	3915	excluded	a bound of the phase, which tapers the halves: not a weight
+428	imbalance_ours	0	1438	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+429	imbalance_ours	1	40	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+430	imbalance_ours	2	38	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+431	imbalance_ours	3	32	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+432	imbalance_ours	4	255	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+433	imbalance_ours	5	-62	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+434	imbalance_ours	6	0	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+435	imbalance_ours	7	104	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+436	imbalance_ours	8	4	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+437	imbalance_ours	9	0	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+438	imbalance_ours	10	-26	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+439	imbalance_ours	11	-2	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+440	imbalance_ours	12	47	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+441	imbalance_ours	13	105	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+442	imbalance_ours	14	-208	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+443	imbalance_ours	15	-189	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+444	imbalance_ours	16	24	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+445	imbalance_ours	17	117	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+446	imbalance_ours	18	133	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+447	imbalance_ours	19	-134	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+448	imbalance_ours	20	-6	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+449	imbalance_theirs	0	0	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+450	imbalance_theirs	1	36	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+451	imbalance_theirs	2	0	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+452	imbalance_theirs	3	9	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+453	imbalance_theirs	4	63	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+454	imbalance_theirs	5	0	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+455	imbalance_theirs	6	59	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+456	imbalance_theirs	7	65	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+457	imbalance_theirs	8	42	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+458	imbalance_theirs	9	0	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+459	imbalance_theirs	10	46	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+460	imbalance_theirs	11	39	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+461	imbalance_theirs	12	24	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+462	imbalance_theirs	13	-24	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+463	imbalance_theirs	14	0	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+464	imbalance_theirs	15	97	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+465	imbalance_theirs	16	100	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+466	imbalance_theirs	17	-42	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+467	imbalance_theirs	18	137	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+468	imbalance_theirs	19	268	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+469	imbalance_theirs	20	0	frozen	the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's
+470	imbalance_divisor	0	16	excluded	a divisor of the arithmetic: the value is not linear in it
+471	pawnless_scale	0	4	frozen	a scale factor of the endgame half, which multiplies the halves: not linear, not read for cycle 1 (RAR-E83), E.9.5's
+472	pawnless_scale	1	14	frozen	a scale factor of the endgame half, which multiplies the halves: not linear, not read for cycle 1 (RAR-E83), E.9.5's
+473	pawn_backward	0	9	frozen	the king arm holds every linear weight at its seed
+474	pawn_backward	1	24	frozen	the king arm holds every linear weight at its seed
+475	pawn_doubled	0	11	frozen	the king arm holds every linear weight at its seed
+476	pawn_doubled	1	56	frozen	the king arm holds every linear weight at its seed
+477	pawn_isolated	0	5	frozen	the king arm holds every linear weight at its seed
+478	pawn_isolated	1	15	frozen	the king arm holds every linear weight at its seed
+479	pawn_weak_lever	0	0	frozen	the king arm holds every linear weight at its seed
+480	pawn_weak_lever	1	56	frozen	the king arm holds every linear weight at its seed
+481	pawn_weak_unopposed	0	13	frozen	the king arm holds every linear weight at its seed
+482	pawn_weak_unopposed	1	27	frozen	the king arm holds every linear weight at its seed
+483	pawn_connected	0	7	frozen	the king arm holds every linear weight at its seed
+484	pawn_connected	1	8	frozen	the king arm holds every linear weight at its seed
+485	pawn_connected	2	12	frozen	the king arm holds every linear weight at its seed
+486	pawn_connected	3	29	frozen	the king arm holds every linear weight at its seed
+487	pawn_connected	4	48	frozen	the king arm holds every linear weight at its seed
+488	pawn_connected	5	86	frozen	the king arm holds every linear weight at its seed
+489	pawn_connected_factor	0	2	frozen	a multiplier or offset of other weights (the value is bilinear in the pair); held so its partners are linear
+490	pawn_connected_support	0	21	frozen	the king arm holds every linear weight at its seed
+491	pawn_connected_eg_rank_offset	0	2	frozen	a multiplier or offset of other weights (the value is bilinear in the pair); held so its partners are linear
+492	pawn_connected_eg_divisor	0	4	excluded	a divisor of the arithmetic: the value is not linear in it
+493	shelter_strength	0	-6	frozen	the king arm holds every linear weight at its seed
+494	shelter_strength	1	81	frozen	the king arm holds every linear weight at its seed
+495	shelter_strength	2	93	frozen	the king arm holds every linear weight at its seed
+496	shelter_strength	3	58	frozen	the king arm holds every linear weight at its seed
+497	shelter_strength	4	39	frozen	the king arm holds every linear weight at its seed
+498	shelter_strength	5	18	frozen	the king arm holds every linear weight at its seed
+499	shelter_strength	6	25	frozen	the king arm holds every linear weight at its seed
+500	shelter_strength	7	-43	frozen	the king arm holds every linear weight at its seed
+501	shelter_strength	8	61	frozen	the king arm holds every linear weight at its seed
+502	shelter_strength	9	35	frozen	the king arm holds every linear weight at its seed
+503	shelter_strength	10	-49	frozen	the king arm holds every linear weight at its seed
+504	shelter_strength	11	-29	frozen	the king arm holds every linear weight at its seed
+505	shelter_strength	12	-11	frozen	the king arm holds every linear weight at its seed
+506	shelter_strength	13	-63	frozen	the king arm holds every linear weight at its seed
+507	shelter_strength	14	-10	frozen	the king arm holds every linear weight at its seed
+508	shelter_strength	15	75	frozen	the king arm holds every linear weight at its seed
+509	shelter_strength	16	23	frozen	the king arm holds every linear weight at its seed
+510	shelter_strength	17	-2	frozen	the king arm holds every linear weight at its seed
+511	shelter_strength	18	32	frozen	the king arm holds every linear weight at its seed
+512	shelter_strength	19	3	frozen	the king arm holds every linear weight at its seed
+513	shelter_strength	20	-45	frozen	the king arm holds every linear weight at its seed
+514	shelter_strength	21	-39	frozen	the king arm holds every linear weight at its seed
+515	shelter_strength	22	-13	frozen	the king arm holds every linear weight at its seed
+516	shelter_strength	23	-29	frozen	the king arm holds every linear weight at its seed
+517	shelter_strength	24	-52	frozen	the king arm holds every linear weight at its seed
+518	shelter_strength	25	-48	frozen	the king arm holds every linear weight at its seed
+519	shelter_strength	26	-67	frozen	the king arm holds every linear weight at its seed
+520	shelter_strength	27	-166	frozen	the king arm holds every linear weight at its seed
+521	unblocked_storm	0	85	frozen	the king arm holds every linear weight at its seed
+522	unblocked_storm	1	-289	frozen	the king arm holds every linear weight at its seed
+523	unblocked_storm	2	-166	frozen	the king arm holds every linear weight at its seed
+524	unblocked_storm	3	97	frozen	the king arm holds every linear weight at its seed
+525	unblocked_storm	4	50	frozen	the king arm holds every linear weight at its seed
+526	unblocked_storm	5	45	frozen	the king arm holds every linear weight at its seed
+527	unblocked_storm	6	50	frozen	the king arm holds every linear weight at its seed
+528	unblocked_storm	7	46	frozen	the king arm holds every linear weight at its seed
+529	unblocked_storm	8	-25	frozen	the king arm holds every linear weight at its seed
+530	unblocked_storm	9	122	frozen	the king arm holds every linear weight at its seed
+531	unblocked_storm	10	45	frozen	the king arm holds every linear weight at its seed
+532	unblocked_storm	11	37	frozen	the king arm holds every linear weight at its seed
+533	unblocked_storm	12	-10	frozen	the king arm holds every linear weight at its seed
+534	unblocked_storm	13	20	frozen	the king arm holds every linear weight at its seed
+535	unblocked_storm	14	-6	frozen	the king arm holds every linear weight at its seed
+536	unblocked_storm	15	51	frozen	the king arm holds every linear weight at its seed
+537	unblocked_storm	16	168	frozen	the king arm holds every linear weight at its seed
+538	unblocked_storm	17	34	frozen	the king arm holds every linear weight at its seed
+539	unblocked_storm	18	-2	frozen	the king arm holds every linear weight at its seed
+540	unblocked_storm	19	-22	frozen	the king arm holds every linear weight at its seed
+541	unblocked_storm	20	-14	frozen	the king arm holds every linear weight at its seed
+542	unblocked_storm	21	-15	frozen	the king arm holds every linear weight at its seed
+543	unblocked_storm	22	-11	frozen	the king arm holds every linear weight at its seed
+544	unblocked_storm	23	101	frozen	the king arm holds every linear weight at its seed
+545	unblocked_storm	24	4	frozen	the king arm holds every linear weight at its seed
+546	unblocked_storm	25	11	frozen	the king arm holds every linear weight at its seed
+547	unblocked_storm	26	-15	frozen	the king arm holds every linear weight at its seed
+548	unblocked_storm	27	-29	frozen	the king arm holds every linear weight at its seed
+549	blocked_storm	0	82	frozen	the king arm holds every linear weight at its seed
+550	blocked_storm	1	82	frozen	the king arm holds every linear weight at its seed
+551	shelter_base	0	5	frozen	collinear with the shelter strengths: each shelter adds one strength on each of three files, so their common shift is three times this
+552	shelter_base	1	5	frozen	both kings' shelters carry it, which cancels; the danger index reads only the middlegame part
+553	king_pawn_distance	0	16	frozen	the king arm holds every linear weight at its seed
+554	mobility_knight_mg	0	-62	frozen	the king arm holds every linear weight at its seed
+555	mobility_knight_mg	1	-53	frozen	the king arm holds every linear weight at its seed
+556	mobility_knight_mg	2	-12	frozen	the king arm holds every linear weight at its seed
+557	mobility_knight_mg	3	-4	frozen	the king arm holds every linear weight at its seed
+558	mobility_knight_mg	4	3	frozen	the king arm holds every linear weight at its seed
+559	mobility_knight_mg	5	13	frozen	the king arm holds every linear weight at its seed
+560	mobility_knight_mg	6	22	frozen	the king arm holds every linear weight at its seed
+561	mobility_knight_mg	7	28	frozen	the king arm holds every linear weight at its seed
+562	mobility_knight_mg	8	33	frozen	the king arm holds every linear weight at its seed
+563	mobility_knight_eg	0	-81	frozen	the king arm holds every linear weight at its seed
+564	mobility_knight_eg	1	-56	frozen	the king arm holds every linear weight at its seed
+565	mobility_knight_eg	2	-30	frozen	the king arm holds every linear weight at its seed
+566	mobility_knight_eg	3	-14	frozen	the king arm holds every linear weight at its seed
+567	mobility_knight_eg	4	8	frozen	the king arm holds every linear weight at its seed
+568	mobility_knight_eg	5	15	frozen	the king arm holds every linear weight at its seed
+569	mobility_knight_eg	6	23	frozen	the king arm holds every linear weight at its seed
+570	mobility_knight_eg	7	27	frozen	the king arm holds every linear weight at its seed
+571	mobility_knight_eg	8	33	frozen	the king arm holds every linear weight at its seed
+572	mobility_bishop_mg	0	-48	frozen	the king arm holds every linear weight at its seed
+573	mobility_bishop_mg	1	-20	frozen	the king arm holds every linear weight at its seed
+574	mobility_bishop_mg	2	16	frozen	the king arm holds every linear weight at its seed
+575	mobility_bishop_mg	3	26	frozen	the king arm holds every linear weight at its seed
+576	mobility_bishop_mg	4	38	frozen	the king arm holds every linear weight at its seed
+577	mobility_bishop_mg	5	51	frozen	the king arm holds every linear weight at its seed
+578	mobility_bishop_mg	6	55	frozen	the king arm holds every linear weight at its seed
+579	mobility_bishop_mg	7	63	frozen	the king arm holds every linear weight at its seed
+580	mobility_bishop_mg	8	63	frozen	the king arm holds every linear weight at its seed
+581	mobility_bishop_mg	9	68	frozen	the king arm holds every linear weight at its seed
+582	mobility_bishop_mg	10	81	frozen	the king arm holds every linear weight at its seed
+583	mobility_bishop_mg	11	81	frozen	the king arm holds every linear weight at its seed
+584	mobility_bishop_mg	12	91	frozen	the king arm holds every linear weight at its seed
+585	mobility_bishop_mg	13	98	frozen	the king arm holds every linear weight at its seed
+586	mobility_bishop_eg	0	-59	frozen	the king arm holds every linear weight at its seed
+587	mobility_bishop_eg	1	-23	frozen	the king arm holds every linear weight at its seed
+588	mobility_bishop_eg	2	-3	frozen	the king arm holds every linear weight at its seed
+589	mobility_bishop_eg	3	13	frozen	the king arm holds every linear weight at its seed
+590	mobility_bishop_eg	4	24	frozen	the king arm holds every linear weight at its seed
+591	mobility_bishop_eg	5	42	frozen	the king arm holds every linear weight at its seed
+592	mobility_bishop_eg	6	54	frozen	the king arm holds every linear weight at its seed
+593	mobility_bishop_eg	7	57	frozen	the king arm holds every linear weight at its seed
+594	mobility_bishop_eg	8	65	frozen	the king arm holds every linear weight at its seed
+595	mobility_bishop_eg	9	73	frozen	the king arm holds every linear weight at its seed
+596	mobility_bishop_eg	10	78	frozen	the king arm holds every linear weight at its seed
+597	mobility_bishop_eg	11	86	frozen	the king arm holds every linear weight at its seed
+598	mobility_bishop_eg	12	88	frozen	the king arm holds every linear weight at its seed
+599	mobility_bishop_eg	13	97	frozen	the king arm holds every linear weight at its seed
+600	mobility_rook_mg	0	-58	frozen	the king arm holds every linear weight at its seed
+601	mobility_rook_mg	1	-27	frozen	the king arm holds every linear weight at its seed
+602	mobility_rook_mg	2	-15	frozen	the king arm holds every linear weight at its seed
+603	mobility_rook_mg	3	-10	frozen	the king arm holds every linear weight at its seed
+604	mobility_rook_mg	4	-5	frozen	the king arm holds every linear weight at its seed
+605	mobility_rook_mg	5	-2	frozen	the king arm holds every linear weight at its seed
+606	mobility_rook_mg	6	9	frozen	the king arm holds every linear weight at its seed
+607	mobility_rook_mg	7	16	frozen	the king arm holds every linear weight at its seed
+608	mobility_rook_mg	8	30	frozen	the king arm holds every linear weight at its seed
+609	mobility_rook_mg	9	29	frozen	the king arm holds every linear weight at its seed
+610	mobility_rook_mg	10	32	frozen	the king arm holds every linear weight at its seed
+611	mobility_rook_mg	11	38	frozen	the king arm holds every linear weight at its seed
+612	mobility_rook_mg	12	46	frozen	the king arm holds every linear weight at its seed
+613	mobility_rook_mg	13	48	frozen	the king arm holds every linear weight at its seed
+614	mobility_rook_mg	14	58	frozen	the king arm holds every linear weight at its seed
+615	mobility_rook_eg	0	-76	frozen	the king arm holds every linear weight at its seed
+616	mobility_rook_eg	1	-18	frozen	the king arm holds every linear weight at its seed
+617	mobility_rook_eg	2	28	frozen	the king arm holds every linear weight at its seed
+618	mobility_rook_eg	3	55	frozen	the king arm holds every linear weight at its seed
+619	mobility_rook_eg	4	69	frozen	the king arm holds every linear weight at its seed
+620	mobility_rook_eg	5	82	frozen	the king arm holds every linear weight at its seed
+621	mobility_rook_eg	6	112	frozen	the king arm holds every linear weight at its seed
+622	mobility_rook_eg	7	118	frozen	the king arm holds every linear weight at its seed
+623	mobility_rook_eg	8	132	frozen	the king arm holds every linear weight at its seed
+624	mobility_rook_eg	9	142	frozen	the king arm holds every linear weight at its seed
+625	mobility_rook_eg	10	155	frozen	the king arm holds every linear weight at its seed
+626	mobility_rook_eg	11	165	frozen	the king arm holds every linear weight at its seed
+627	mobility_rook_eg	12	166	frozen	the king arm holds every linear weight at its seed
+628	mobility_rook_eg	13	169	frozen	the king arm holds every linear weight at its seed
+629	mobility_rook_eg	14	171	frozen	the king arm holds every linear weight at its seed
+630	mobility_queen_mg	0	-39	frozen	the king arm holds every linear weight at its seed
+631	mobility_queen_mg	1	-21	frozen	the king arm holds every linear weight at its seed
+632	mobility_queen_mg	2	3	frozen	the king arm holds every linear weight at its seed
+633	mobility_queen_mg	3	3	frozen	the king arm holds every linear weight at its seed
+634	mobility_queen_mg	4	14	frozen	the king arm holds every linear weight at its seed
+635	mobility_queen_mg	5	22	frozen	the king arm holds every linear weight at its seed
+636	mobility_queen_mg	6	28	frozen	the king arm holds every linear weight at its seed
+637	mobility_queen_mg	7	41	frozen	the king arm holds every linear weight at its seed
+638	mobility_queen_mg	8	43	frozen	the king arm holds every linear weight at its seed
+639	mobility_queen_mg	9	48	frozen	the king arm holds every linear weight at its seed
+640	mobility_queen_mg	10	56	frozen	the king arm holds every linear weight at its seed
+641	mobility_queen_mg	11	60	frozen	the king arm holds every linear weight at its seed
+642	mobility_queen_mg	12	60	frozen	the king arm holds every linear weight at its seed
+643	mobility_queen_mg	13	66	frozen	the king arm holds every linear weight at its seed
+644	mobility_queen_mg	14	67	frozen	the king arm holds every linear weight at its seed
+645	mobility_queen_mg	15	70	frozen	the king arm holds every linear weight at its seed
+646	mobility_queen_mg	16	71	frozen	the king arm holds every linear weight at its seed
+647	mobility_queen_mg	17	73	frozen	the king arm holds every linear weight at its seed
+648	mobility_queen_mg	18	79	frozen	the king arm holds every linear weight at its seed
+649	mobility_queen_mg	19	88	frozen	the king arm holds every linear weight at its seed
+650	mobility_queen_mg	20	88	frozen	the king arm holds every linear weight at its seed
+651	mobility_queen_mg	21	99	frozen	the king arm holds every linear weight at its seed
+652	mobility_queen_mg	22	102	frozen	the king arm holds every linear weight at its seed
+653	mobility_queen_mg	23	102	frozen	the king arm holds every linear weight at its seed
+654	mobility_queen_mg	24	106	frozen	the king arm holds every linear weight at its seed
+655	mobility_queen_mg	25	109	frozen	the king arm holds every linear weight at its seed
+656	mobility_queen_mg	26	113	frozen	the king arm holds every linear weight at its seed
+657	mobility_queen_mg	27	116	frozen	the king arm holds every linear weight at its seed
+658	mobility_queen_eg	0	-36	frozen	the king arm holds every linear weight at its seed
+659	mobility_queen_eg	1	-15	frozen	the king arm holds every linear weight at its seed
+660	mobility_queen_eg	2	8	frozen	the king arm holds every linear weight at its seed
+661	mobility_queen_eg	3	18	frozen	the king arm holds every linear weight at its seed
+662	mobility_queen_eg	4	34	frozen	the king arm holds every linear weight at its seed
+663	mobility_queen_eg	5	54	frozen	the king arm holds every linear weight at its seed
+664	mobility_queen_eg	6	61	frozen	the king arm holds every linear weight at its seed
+665	mobility_queen_eg	7	73	frozen	the king arm holds every linear weight at its seed
+666	mobility_queen_eg	8	79	frozen	the king arm holds every linear weight at its seed
+667	mobility_queen_eg	9	92	frozen	the king arm holds every linear weight at its seed
+668	mobility_queen_eg	10	94	frozen	the king arm holds every linear weight at its seed
+669	mobility_queen_eg	11	104	frozen	the king arm holds every linear weight at its seed
+670	mobility_queen_eg	12	113	frozen	the king arm holds every linear weight at its seed
+671	mobility_queen_eg	13	120	frozen	the king arm holds every linear weight at its seed
+672	mobility_queen_eg	14	123	frozen	the king arm holds every linear weight at its seed
+673	mobility_queen_eg	15	126	frozen	the king arm holds every linear weight at its seed
+674	mobility_queen_eg	16	133	frozen	the king arm holds every linear weight at its seed
+675	mobility_queen_eg	17	136	frozen	the king arm holds every linear weight at its seed
+676	mobility_queen_eg	18	140	frozen	the king arm holds every linear weight at its seed
+677	mobility_queen_eg	19	143	frozen	the king arm holds every linear weight at its seed
+678	mobility_queen_eg	20	148	frozen	the king arm holds every linear weight at its seed
+679	mobility_queen_eg	21	166	frozen	the king arm holds every linear weight at its seed
+680	mobility_queen_eg	22	170	frozen	the king arm holds every linear weight at its seed
+681	mobility_queen_eg	23	175	frozen	the king arm holds every linear weight at its seed
+682	mobility_queen_eg	24	184	frozen	the king arm holds every linear weight at its seed
+683	mobility_queen_eg	25	191	frozen	the king arm holds every linear weight at its seed
+684	mobility_queen_eg	26	206	frozen	the king arm holds every linear weight at its seed
+685	mobility_queen_eg	27	212	frozen	the king arm holds every linear weight at its seed
+686	outpost	0	30	frozen	the king arm holds every linear weight at its seed
+687	outpost	1	21	frozen	the king arm holds every linear weight at its seed
+688	outpost_factor	0	2	frozen	a multiplier or offset of other weights (the value is bilinear in the pair); held so its partners are linear
+689	outpost_factor	1	1	frozen	a multiplier or offset of other weights (the value is bilinear in the pair); held so its partners are linear
+690	reachable_outpost	0	32	frozen	the king arm holds every linear weight at its seed
+691	reachable_outpost	1	10	frozen	the king arm holds every linear weight at its seed
+692	minor_behind_pawn	0	18	frozen	the king arm holds every linear weight at its seed
+693	minor_behind_pawn	1	3	frozen	the king arm holds every linear weight at its seed
+694	king_protector	0	7	frozen	the king arm holds every linear weight at its seed
+695	king_protector	1	8	frozen	the king arm holds every linear weight at its seed
+696	bishop_pawns	0	3	frozen	the king arm holds every linear weight at its seed
+697	bishop_pawns	1	7	frozen	the king arm holds every linear weight at its seed
+698	bishop_pawns_base	0	1	frozen	a multiplier or offset of other weights (the value is bilinear in the pair); held so its partners are linear
+699	long_diagonal_bishop	0	45	frozen	the king arm holds every linear weight at its seed
+700	long_diagonal_bishop	1	0	frozen	the king arm holds every linear weight at its seed
+701	rook_on_queen_file	0	7	frozen	the king arm holds every linear weight at its seed
+702	rook_on_queen_file	1	6	frozen	the king arm holds every linear weight at its seed
+703	rook_on_file_mg	0	21	frozen	the king arm holds every linear weight at its seed
+704	rook_on_file_mg	1	47	frozen	the king arm holds every linear weight at its seed
+705	rook_on_file_eg	0	4	frozen	the king arm holds every linear weight at its seed
+706	rook_on_file_eg	1	25	frozen	the king arm holds every linear weight at its seed
+707	trapped_rook	0	52	frozen	the king arm holds every linear weight at its seed
+708	trapped_rook	1	10	frozen	the king arm holds every linear weight at its seed
+709	trapped_rook_mobility	0	3	excluded	a threshold, cap or bound: it moves a branch, not a term
+710	trapped_rook_factor	0	1	frozen	a multiplier or offset of other weights (the value is bilinear in the pair); held so its partners are linear
+711	trapped_rook_factor	1	1	frozen	a multiplier or offset of other weights (the value is bilinear in the pair); held so its partners are linear
+712	weak_queen	0	49	frozen	the king arm holds every linear weight at its seed
+713	weak_queen	1	15	frozen	the king arm holds every linear weight at its seed
+714	king_attack_weight	0	81	free	
+715	king_attack_weight	1	52	free	
+716	king_attack_weight	2	44	free	
+717	king_attack_weight	3	10	free	
+718	safe_check	0	790	free	
+719	safe_check	1	635	free	
+720	safe_check	2	1080	free	
+721	safe_check	3	780	free	
+722	danger_weak_ring	0	185	free	
+723	danger_unsafe_checks	0	148	free	
+724	danger_blockers	0	98	free	
+725	danger_king_attacks	0	69	free	
+726	danger_flank_attack_mul	0	24	free	
+727	danger_flank_attack_div	0	64	excluded	a divisor of the arithmetic: the value is not linear in it
+728	danger_no_queen	0	873	free	
+729	danger_knight_defender	0	100	free	
+730	danger_shelter_mul	0	6	frozen	the shelter's part of the danger index is bilinear in this multiplier and the shelter's weights, which the fit moves
+731	danger_shelter_div	0	8	excluded	a divisor of the arithmetic: the value is not linear in it
+732	danger_flank_defense	0	4	free	
+733	danger_constant	0	37	free	
+734	danger_threshold	0	100	excluded	a threshold, cap or bound: it moves a branch, not a term
+735	danger_map_mg_div	0	4096	excluded	the danger map's middlegame divisor: an integer step of the curve, held as its scale
+736	danger_map_eg_div	0	16	excluded	the danger map's endgame divisor: its integer grid (16 against 15 or 17) is too coarse to carry a fitted slope
+737	pawnless_flank	0	17	frozen	the king arm holds every linear weight at its seed
+738	pawnless_flank	1	95	frozen	the king arm holds every linear weight at its seed
+739	flank_attacks	0	8	frozen	the king arm holds every linear weight at its seed
+740	flank_attacks	1	0	frozen	the king arm holds every linear weight at its seed
+741	threat_by_minor_mg	0	6	frozen	the king arm holds every linear weight at its seed
+742	threat_by_minor_mg	1	59	frozen	the king arm holds every linear weight at its seed
+743	threat_by_minor_mg	2	79	frozen	the king arm holds every linear weight at its seed
+744	threat_by_minor_mg	3	90	frozen	the king arm holds every linear weight at its seed
+745	threat_by_minor_mg	4	79	frozen	the king arm holds every linear weight at its seed
+746	threat_by_minor_eg	0	32	frozen	the king arm holds every linear weight at its seed
+747	threat_by_minor_eg	1	41	frozen	the king arm holds every linear weight at its seed
+748	threat_by_minor_eg	2	56	frozen	the king arm holds every linear weight at its seed
+749	threat_by_minor_eg	3	119	frozen	the king arm holds every linear weight at its seed
+750	threat_by_minor_eg	4	161	frozen	the king arm holds every linear weight at its seed
+751	threat_by_rook_mg	0	3	frozen	the king arm holds every linear weight at its seed
+752	threat_by_rook_mg	1	38	frozen	the king arm holds every linear weight at its seed
+753	threat_by_rook_mg	2	38	frozen	the king arm holds every linear weight at its seed
+754	threat_by_rook_mg	3	0	frozen	the king arm holds every linear weight at its seed
+755	threat_by_rook_mg	4	51	frozen	the king arm holds every linear weight at its seed
+756	threat_by_rook_eg	0	44	frozen	the king arm holds every linear weight at its seed
+757	threat_by_rook_eg	1	71	frozen	the king arm holds every linear weight at its seed
+758	threat_by_rook_eg	2	61	frozen	the king arm holds every linear weight at its seed
+759	threat_by_rook_eg	3	38	frozen	the king arm holds every linear weight at its seed
+760	threat_by_rook_eg	4	38	frozen	the king arm holds every linear weight at its seed
+761	threat_by_king	0	24	frozen	the king arm holds every linear weight at its seed
+762	threat_by_king	1	89	frozen	the king arm holds every linear weight at its seed
+763	hanging	0	69	frozen	the king arm holds every linear weight at its seed
+764	hanging	1	36	frozen	the king arm holds every linear weight at its seed
+765	restricted_piece	0	7	frozen	the king arm holds every linear weight at its seed
+766	restricted_piece	1	7	frozen	the king arm holds every linear weight at its seed
+767	threat_by_safe_pawn	0	173	frozen	the king arm holds every linear weight at its seed
+768	threat_by_safe_pawn	1	94	frozen	the king arm holds every linear weight at its seed
+769	threat_by_pawn_push	0	48	frozen	the king arm holds every linear weight at its seed
+770	threat_by_pawn_push	1	39	frozen	the king arm holds every linear weight at its seed
+771	knight_on_queen	0	16	frozen	the king arm holds every linear weight at its seed
+772	knight_on_queen	1	12	frozen	the king arm holds every linear weight at its seed
+773	slider_on_queen	0	59	frozen	the king arm holds every linear weight at its seed
+774	slider_on_queen	1	18	frozen	the king arm holds every linear weight at its seed
+775	passed_rank_mg	0	10	frozen	the king arm holds every linear weight at its seed
+776	passed_rank_mg	1	17	frozen	the king arm holds every linear weight at its seed
+777	passed_rank_mg	2	15	frozen	the king arm holds every linear weight at its seed
+778	passed_rank_mg	3	62	frozen	the king arm holds every linear weight at its seed
+779	passed_rank_mg	4	168	frozen	the king arm holds every linear weight at its seed
+780	passed_rank_mg	5	276	frozen	the king arm holds every linear weight at its seed
+781	passed_rank_eg	0	28	frozen	the king arm holds every linear weight at its seed
+782	passed_rank_eg	1	33	frozen	the king arm holds every linear weight at its seed
+783	passed_rank_eg	2	41	frozen	the king arm holds every linear weight at its seed
+784	passed_rank_eg	3	72	frozen	the king arm holds every linear weight at its seed
+785	passed_rank_eg	4	177	frozen	the king arm holds every linear weight at its seed
+786	passed_rank_eg	5	260	frozen	the king arm holds every linear weight at its seed
+787	passed_weight_mul	0	5	frozen	a multiplier or offset of other weights (the value is bilinear in the pair); held so its partners are linear
+788	passed_weight_offset	0	13	frozen	a multiplier or offset of other weights (the value is bilinear in the pair); held so its partners are linear
+789	passed_king_distance_cap	0	5	excluded	a threshold, cap or bound: it moves a branch, not a term
+790	passed_their_king_mul	0	19	frozen	inside a truncating division whose quotient the rank weight multiplies: not linear
+791	passed_their_king_div	0	4	excluded	a divisor of the arithmetic: the value is not linear in it
+792	passed_our_king	0	2	frozen	the king arm holds every linear weight at its seed
+793	passed_free	0	35	frozen	the king arm holds every linear weight at its seed
+794	passed_free	1	20	frozen	the king arm holds every linear weight at its seed
+795	passed_free	2	9	frozen	the king arm holds every linear weight at its seed
+796	passed_free	3	0	frozen	the king arm holds every linear weight at its seed
+797	passed_defended	0	5	frozen	the king arm holds every linear weight at its seed
+798	passed_candidate_div	0	2	excluded	a divisor of the arithmetic: the value is not linear in it
+799	passed_file	0	11	frozen	the king arm holds every linear weight at its seed
+800	passed_file	1	8	frozen	the king arm holds every linear weight at its seed
+801	space_threshold	0	12222	excluded	a threshold, cap or bound: it moves a branch, not a term
+802	space_weight_offset	0	1	frozen	space has no linear weight: its weight is squared
+803	space_divisor	0	16	excluded	a divisor of the arithmetic: the value is not linear in it
+804	complexity	0	9	frozen	the initiative: linear in the complexity, which it caps by the halves, and its endgame correction jumps by twice the complexity where the endgame half changes sign; not read for cycle 1 (RAR-E83), E.9.5's
+805	complexity	1	11	frozen	the initiative: linear in the complexity, which it caps by the halves, and its endgame correction jumps by twice the complexity where the endgame half changes sign; not read for cycle 1 (RAR-E83), E.9.5's
+806	complexity	2	9	frozen	the initiative: linear in the complexity, which it caps by the halves, and its endgame correction jumps by twice the complexity where the endgame half changes sign; not read for cycle 1 (RAR-E83), E.9.5's
+807	complexity	3	12	frozen	the initiative: linear in the complexity, which it caps by the halves, and its endgame correction jumps by twice the complexity where the endgame half changes sign; not read for cycle 1 (RAR-E83), E.9.5's
+808	complexity	4	21	frozen	the initiative: linear in the complexity, which it caps by the halves, and its endgame correction jumps by twice the complexity where the endgame half changes sign; not read for cycle 1 (RAR-E83), E.9.5's
+809	complexity	5	51	frozen	the initiative: linear in the complexity, which it caps by the halves, and its endgame correction jumps by twice the complexity where the endgame half changes sign; not read for cycle 1 (RAR-E83), E.9.5's
+810	complexity	6	43	frozen	the initiative: linear in the complexity, which it caps by the halves, and its endgame correction jumps by twice the complexity where the endgame half changes sign; not read for cycle 1 (RAR-E83), E.9.5's
+811	complexity	7	100	frozen	the initiative: linear in the complexity, which it caps by the halves, and its endgame correction jumps by twice the complexity where the endgame half changes sign; not read for cycle 1 (RAR-E83), E.9.5's
+812	initiative_mg_offset	0	50	frozen	the initiative: linear in the complexity, which it caps by the halves, and its endgame correction jumps by twice the complexity where the endgame half changes sign; not read for cycle 1 (RAR-E83), E.9.5's
+813	opposite_bishops_scale	0	22	frozen	a scale factor of the endgame half, which multiplies the halves: not linear, not read for cycle 1 (RAR-E83), E.9.5's
+814	scale_base	0	36	frozen	a scale factor of the endgame half, which multiplies the halves: not linear, not read for cycle 1 (RAR-E83), E.9.5's
+815	scale_per_pawn	0	2	frozen	a scale factor of the endgame half, which multiplies the halves: not linear, not read for cycle 1 (RAR-E83), E.9.5's
+816	scale_per_pawn	1	7	frozen	a scale factor of the endgame half, which multiplies the halves: not linear, not read for cycle 1 (RAR-E83), E.9.5's
+817	scale_clock_zero	0	3	frozen	a scale factor of the endgame half, which multiplies the halves: not linear, not read for cycle 1 (RAR-E83), E.9.5's
+818	lazy_threshold	0	1400	excluded	the lazy exit's gate: it chooses a path, not a term; the fit takes the exit or not as its weights decide
+819	lazy_material_div	0	64	excluded	the lazy exit's gate: it chooses a path, not a term; the fit takes the exit or not as its weights decide
+820	tempo	0	28	frozen	the king arm holds every linear weight at its seed
+821	known_win	0	10000	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+822	push_to_edges	0	100	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+823	push_to_edges	1	90	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+824	push_to_edges	2	80	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+825	push_to_edges	3	70	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+826	push_to_edges	4	70	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+827	push_to_edges	5	80	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+828	push_to_edges	6	90	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+829	push_to_edges	7	100	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+830	push_to_edges	8	90	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+831	push_to_edges	9	70	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+832	push_to_edges	10	60	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+833	push_to_edges	11	50	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+834	push_to_edges	12	50	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+835	push_to_edges	13	60	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+836	push_to_edges	14	70	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+837	push_to_edges	15	90	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+838	push_to_edges	16	80	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+839	push_to_edges	17	60	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+840	push_to_edges	18	40	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+841	push_to_edges	19	30	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+842	push_to_edges	20	30	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+843	push_to_edges	21	40	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+844	push_to_edges	22	60	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+845	push_to_edges	23	80	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+846	push_to_edges	24	70	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+847	push_to_edges	25	50	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+848	push_to_edges	26	30	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+849	push_to_edges	27	20	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+850	push_to_edges	28	20	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+851	push_to_edges	29	30	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+852	push_to_edges	30	50	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+853	push_to_edges	31	70	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+854	push_to_edges	32	70	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+855	push_to_edges	33	50	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+856	push_to_edges	34	30	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+857	push_to_edges	35	20	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+858	push_to_edges	36	20	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+859	push_to_edges	37	30	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+860	push_to_edges	38	50	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+861	push_to_edges	39	70	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+862	push_to_edges	40	80	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+863	push_to_edges	41	60	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+864	push_to_edges	42	40	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+865	push_to_edges	43	30	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+866	push_to_edges	44	30	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+867	push_to_edges	45	40	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+868	push_to_edges	46	60	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+869	push_to_edges	47	80	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+870	push_to_edges	48	90	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+871	push_to_edges	49	70	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+872	push_to_edges	50	60	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+873	push_to_edges	51	50	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+874	push_to_edges	52	50	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+875	push_to_edges	53	60	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+876	push_to_edges	54	70	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+877	push_to_edges	55	90	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+878	push_to_edges	56	100	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+879	push_to_edges	57	90	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+880	push_to_edges	58	80	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+881	push_to_edges	59	70	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+882	push_to_edges	60	70	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+883	push_to_edges	61	80	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+884	push_to_edges	62	90	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+885	push_to_edges	63	100	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+886	push_to_corners	0	1600	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+887	push_to_corners	1	1280	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+888	push_to_corners	2	960	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+889	push_to_corners	3	640	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+890	push_to_corners	4	320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+891	push_to_corners	5	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+892	push_to_corners	6	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+893	push_to_corners	7	-640	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+894	push_to_corners	8	1280	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+895	push_to_corners	9	960	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+896	push_to_corners	10	640	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+897	push_to_corners	11	320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+898	push_to_corners	12	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+899	push_to_corners	13	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+900	push_to_corners	14	-640	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+901	push_to_corners	15	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+902	push_to_corners	16	960	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+903	push_to_corners	17	640	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+904	push_to_corners	18	160	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+905	push_to_corners	19	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+906	push_to_corners	20	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+907	push_to_corners	21	-800	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+908	push_to_corners	22	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+909	push_to_corners	23	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+910	push_to_corners	24	640	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+911	push_to_corners	25	320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+912	push_to_corners	26	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+913	push_to_corners	27	-960	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+914	push_to_corners	28	-1280	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+915	push_to_corners	29	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+916	push_to_corners	30	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+917	push_to_corners	31	320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+918	push_to_corners	32	320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+919	push_to_corners	33	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+920	push_to_corners	34	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+921	push_to_corners	35	-1280	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+922	push_to_corners	36	-960	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+923	push_to_corners	37	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+924	push_to_corners	38	320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+925	push_to_corners	39	640	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+926	push_to_corners	40	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+927	push_to_corners	41	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+928	push_to_corners	42	-800	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+929	push_to_corners	43	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+930	push_to_corners	44	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+931	push_to_corners	45	160	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+932	push_to_corners	46	640	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+933	push_to_corners	47	960	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+934	push_to_corners	48	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+935	push_to_corners	49	-640	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+936	push_to_corners	50	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+937	push_to_corners	51	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+938	push_to_corners	52	320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+939	push_to_corners	53	640	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+940	push_to_corners	54	960	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+941	push_to_corners	55	1280	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+942	push_to_corners	56	-640	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+943	push_to_corners	57	-320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+944	push_to_corners	58	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+945	push_to_corners	59	320	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+946	push_to_corners	60	640	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+947	push_to_corners	61	960	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+948	push_to_corners	62	1280	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+949	push_to_corners	63	1600	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+950	push_close	0	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+951	push_close	1	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+952	push_close	2	100	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+953	push_close	3	80	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+954	push_close	4	60	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+955	push_close	5	40	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+956	push_close	6	20	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+957	push_close	7	10	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+958	push_away	0	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+959	push_away	1	5	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+960	push_away	2	20	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+961	push_away	3	40	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+962	push_away	4	60	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+963	push_away	5	80	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+964	push_away	6	90	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+965	push_away	7	100	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+966	krkp_drawish	0	80	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+967	krkp_drawish	1	8	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+968	krkp_general	0	200	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+969	krkp_general	1	8	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+970	krpkr_seventh	0	128	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+971	krpkr_seventh	1	2	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+972	krpkr_behind	0	128	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+973	krpkr_behind	1	8	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+974	krpkr_behind	2	2	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+975	krpkr_in_path	0	10	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+976	krpkr_beside	0	24	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+977	krpkr_beside	1	2	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+978	krpkb	0	24	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+979	krpkb	1	48	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+980	krpkb	2	8	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+981	krppkrp_scale	0	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+982	krppkrp_scale	1	9	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+983	krppkrp_scale	2	10	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+984	krppkrp_scale	3	14	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+985	krppkrp_scale	4	21	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+986	krppkrp_scale	5	44	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+987	krppkrp_scale	6	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+988	krppkrp_scale	7	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
+989	scale_1024	0	684	excluded	the conversion to search units: the gauge, one degree of freedom with the link's scale, held fixed
+990	family_scale	0	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
+991	family_scale	1	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
+992	family_scale	2	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
+993	family_scale	3	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
+994	family_scale	4	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
+995	family_scale	5	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
+996	family_scale	6	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
+997	family_scale	7	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
+998	family_scale	8	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
+999	family_scale	9	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
+1000	family_scale	10	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
+1001	family_scale	11	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
+1002	family_scale	12	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale

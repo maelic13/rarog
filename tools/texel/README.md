@@ -165,16 +165,16 @@ own test, and a count of every truncating division. Rows are
 
 ```powershell
 # The trace rebuilds every row's value within its counted truncations.
-rarog-texel --verify rows.csv [--arm linear|joint]
+rarog-texel --verify rows.csv [--arm linear|joint|king]
 # Every weight free, frozen or excluded, with the reason; the counts sum to
 # the weight list.
-rarog-texel --manifest manifest.tsv [--arm linear|joint] [--freeze walked.txt]
+rarog-texel --manifest manifest.tsv [--arm linear|joint|king] [--freeze walked.txt]
 # The fit: the link, slope k0 + k1 x (1 - phase/128) on the value in search
 # units, fitted with the seeds and held; then the arm's free coordinates by
 # damped Gauss-Newton; the checks; the integer and float vectors; the losses
 # by iteration; the loss again from the reloaded vector with the real
 # evaluator.
-rarog-texel --fit fit.csv validation.csv --out DIR [--arm linear|joint] `
+rarog-texel --fit fit.csv validation.csv --out DIR [--arm linear|joint|king] `
     [--with-endgame] [--freeze walked.txt] [--null SEED] [--l2 LAMBDA]
 # The prior's grid: one fit for each lambda, then a table of each integer
 # vector's validation loss with its difference to the best one's (paired by

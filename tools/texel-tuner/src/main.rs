@@ -29,7 +29,8 @@
 //! - `--vector <out> [--arm A] [--weights V]`: the arm's seeds as a vector,
 //!   the compiled-in weights unless `--weights` names others.
 //!
-//! `A` is `linear` (king danger frozen, the default) or `joint`; `V` a
+//! `A` is `linear` (king danger frozen, the default), `joint` (king danger
+//! fitted with the linear weights) or `king` (king danger alone); `V` a
 //! complete `name index value` vector; `W` a `name index` list.
 
 mod fit;
@@ -119,7 +120,8 @@ impl Args {
 
     fn arm(&self) -> Arm {
         self.value("--arm").map_or(Arm::Linear, |text| {
-            Arm::parse(text).unwrap_or_else(|| die(&format!("--arm: linear or joint, not {text}")))
+            Arm::parse(text)
+                .unwrap_or_else(|| die(&format!("--arm: linear, joint or king, not {text}")))
         })
     }
 

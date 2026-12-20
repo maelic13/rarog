@@ -23,7 +23,7 @@ command with its exit status, and each fit's report.
 
 Usage:
     python tools/texel/fit_port.py (--corpus DIR | <fit rows> [<validation rows>])
-        --out DIR [--split-field N] [--arm linear|joint|both] [--null-walk]
+        --out DIR [--split-field N] [--arm linear|joint|king|all] [--null-walk]
         [--null-seed S] [--with-endgame] [--grid [--lambdas L,...]]
         [--tuner-arg=--l2 --tuner-arg=1e-7 ...]
 """
@@ -83,7 +83,7 @@ def main() -> int:
     command.add_argument("--lambdas", help="the grid's strengths, comma-separated")
     command.add_argument("--out", type=Path, required=True)
     command.add_argument("--split-field", type=int)
-    command.add_argument("--arm", choices=("linear", "joint", "both"), default="linear")
+    command.add_argument("--arm", choices=("linear", "joint", "king", "all"), default="linear")
     command.add_argument("--null-walk", action="store_true")
     command.add_argument("--null-seed", type=int, default=1)
     command.add_argument("--with-endgame", action="store_true")
@@ -136,7 +136,7 @@ def main() -> int:
         if run.step(f"verify-{index}", tuner + ["--verify", path]):
             return finish(1)
 
-    arms = ["linear", "joint"] if args.arm == "both" else [args.arm]
+    arms = ["linear", "joint", "king"] if args.arm == "all" else [args.arm]
     reports = {}
     for arm in arms:
         freeze = []
