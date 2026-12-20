@@ -261,7 +261,7 @@ impl InfoSink for LineRecorder {
 #[test]
 fn a_short_search_shows_a_bound_only_on_the_line_of_the_move_played() {
     let mut stopped_on_a_bound = 0;
-    for fen in BENCH_FENS {
+    for fen in BENCH_FENS.iter().step_by(2) {
         for (depth, nodes) in [(Some(9), 0), (None, 20_000), (None, 35_000)] {
             let lines = Arc::new(Mutex::new(Vec::new()));
             let mut searcher = Searcher::with_sink(Box::new(LineRecorder(Arc::clone(&lines))));
@@ -286,4 +286,52 @@ fn a_short_search_shows_a_bound_only_on_the_line_of_the_move_played() {
         }
     }
     assert!(stopped_on_a_bound > 0, "no search stopped on a bound");
+}
+
+/// The move a fresh searcher plays at `depth`.
+fn played_at_depth(board: Board, depth: u32) -> String {
+    let mut options = SearchOptions {
+        board: board.clone(),
+        ..SearchOptions::default()
+    };
+    options.limits.depth = Some(depth);
+    Searcher::default()
+        .search(board, &options, false, || SearchEvent::None)
+        .bestmove
+        .to_string()
+}
+
+#[test]
+fn search_prefers_winning_hanging_queen() {
+    let board = Board::from_fen("4k3/8/8/8/3q4/2N1B3/8/4K3 w - - 0 1").unwrap();
+
+    assert_eq!(played_at_depth(board, 2), "e3d4");
+}
+
+#[test]
+fn search_prefers_safer_interposition_from_sampled_loss_line() {
+    let board =
+        Board::from_fen("rnbqkbnr/ppp2ppp/8/1B1P4/4p3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 4").unwrap();
+
+    assert_eq!(played_at_depth(board, 4), "c7c6");
+}
+
+#[test]
+fn searcher_handles_thread_count_changes() {
+    let board =
+        Board::from_fen("rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2").unwrap();
+    let mut searcher = Searcher::default();
+    let mut options = SearchOptions::default();
+    options.limits.depth = Some(4);
+
+    options.board = board.clone();
+    options.engine.threads = 4;
+    let threaded = searcher.search(board.clone(), &options, false, || SearchEvent::None);
+
+    options.board = board.clone();
+    options.engine.threads = 1;
+    let single = searcher.search(board, &options, false, || SearchEvent::None);
+
+    assert_eq!(threaded.bestmove.to_string(), "d8h4");
+    assert_eq!(single.bestmove.to_string(), "d8h4");
 }

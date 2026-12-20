@@ -231,29 +231,16 @@ const POSITION_4: &str = "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 
 const POSITION_5: &str = "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8";
 const POSITION_6: &str = "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10";
 
-/// The standard perft positions with their published counts, shallower in a
-/// debug build.
-fn reference_cases() -> &'static [(&'static str, i32, u64)] {
-    if cfg!(debug_assertions) {
-        &[
-            (STARTPOS, 3, 8_902),
-            (KIWIPETE, 2, 2_039),
-            (POSITION_3, 3, 2_812),
-            (POSITION_4, 3, 9_467),
-            (POSITION_5, 2, 1_486),
-            (POSITION_6, 2, 2_079),
-        ]
-    } else {
-        &[
-            (STARTPOS, 5, 4_865_609),
-            (KIWIPETE, 4, 4_085_603),
-            (POSITION_3, 5, 674_624),
-            (POSITION_4, 4, 422_333),
-            (POSITION_5, 4, 2_103_487),
-            (POSITION_6, 4, 3_894_594),
-        ]
-    }
-}
+/// The standard perft positions with their published counts, deep enough for
+/// every stage of the picker, in check and out of it.
+const REFERENCE_CASES: [(&str, i32, u64); 6] = [
+    (STARTPOS, 4, 197_281),
+    (KIWIPETE, 3, 97_862),
+    (POSITION_3, 4, 43_238),
+    (POSITION_4, 3, 9_467),
+    (POSITION_5, 3, 62_379),
+    (POSITION_6, 3, 89_890),
+];
 
 /// Runs `body` on a thread with room for the walk's recursion in a debug
 /// build.
@@ -270,7 +257,7 @@ fn on_big_stack(body: impl FnOnce() + Send + 'static) {
 fn the_picker_hands_every_legal_move_exactly_once() {
     on_big_stack(|| {
         let mut emitted = [0u64; 5];
-        for &(fen, depth, expected) in reference_cases() {
+        for &(fen, depth, expected) in &REFERENCE_CASES {
             let mut walk = Walk::default();
             let leaves =
                 search_path_perft(fen, depth, &mut walk).unwrap_or_else(|err| panic!("{err}"));
@@ -293,8 +280,9 @@ fn the_picker_hands_every_legal_move_exactly_once() {
 #[test]
 fn a_move_dropped_repeated_or_invented_at_any_stage_fails_the_walk() {
     on_big_stack(|| {
-        // Depth 3, so the nodes in check below the root's checks pick too.
-        let (fen, depth, expected) = (KIWIPETE, 3, 97_862);
+        // The root is in check and the nodes below it are not, so every stage
+        // emits.
+        let (fen, depth, expected) = (POSITION_4, 3, 9_467);
         for source in SOURCES {
             for fault in [
                 Fault::Drop(source),

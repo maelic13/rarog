@@ -30,7 +30,6 @@ pub fn score_from_f64(x: f64) -> i32 {
 
 /// The low and high 32-bit halves of a word that holds the sum of two
 /// numbers, `(high << 32) + low`: a negative low half borrowed from the high.
-#[cfg(any(not(any(feature = "tune", feature = "texel")), test))]
 #[inline(always)]
 pub(crate) const fn split_i64(word: i64) -> (i32, i32) {
     let low = word as i32;

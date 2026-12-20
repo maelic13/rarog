@@ -234,13 +234,12 @@ purpose, for testing, set the environment variable `RAROG_ISA` to `base`,
 
 ### Tests
 
-In both profiles:
-
 ```bash
 cargo test -p rarog
-cargo test -p rarog --release
 cargo test -p xtask
 ```
+
+They run optimized, with the overflow checks and debug assertions on.
 
 The Texel tuner is its own Cargo workspace:
 

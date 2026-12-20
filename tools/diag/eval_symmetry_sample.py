@@ -1,4 +1,4 @@
-"""The versioned sample behind `tests/eval_invariants.rs`'s colour-symmetry sweep.
+"""The versioned sample behind `tests/classical_contracts.rs`'s colour-symmetry sweep.
 
 The evaluation must score a position and its colour-flipped vertical mirror
 the same. Ten seed games never reached three rooks of one colour, where

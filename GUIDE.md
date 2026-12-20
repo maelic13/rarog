@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.6.1** (`R2`): The read and the card.
+**Now: E.8** (`R2`): The evaluation's structure beside the port's: endgame knowledge where the port loses, and the donor's later terms.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -86,9 +86,9 @@ EBF 2.324.
     - [x] **E.18.2** The adoption card — DONE 2026-12-16
     - [x] **E.18.3** The adoption — DONE 2026-12-16
     - [x] **E.18.4** The re-pin's qualification — DONE 2026-12-16
-- [ ] **E.6** The port's evaluation at the donor's cost: the node read against Stockfish 16's, then behaviour-neutral passes — **R2**
-    - [ ] **E.6.1** The read and the card — **RESEARCH / R2**
-    - [ ] **E.6.2** The passes — **RESEARCH / I2**
+- [x] **E.6** The port's evaluation at the donor's cost: the node read against Stockfish 16's, then behaviour-neutral passes — DONE 2026-12-20
+    - [x] **E.6.1** The read and the card — DONE 2026-12-20
+    - [x] **E.6.2** The passes — DONE 2026-12-20
 - [x] **E.7** The kernel's own mechanisms priced on the clock, under the rebuilt evaluation — CLOSED 2026-12-12
 - [ ] **E.8** The evaluation's structure beside the port's: endgame knowledge where the port loses, and the donor's later terms — **RESEARCH / R2**
 - [ ] **E.9** The evaluation fitted: static cycles on the port's own games, relational forms, then its constants and family scales by games — **R3**

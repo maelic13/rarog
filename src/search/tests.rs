@@ -162,7 +162,7 @@ fn trees_after_earlier_searches_are_pinned() {
 #[test]
 fn the_clock_starts_at_the_go_stamp() {
     use std::time::{Duration, Instant};
-    const MOVE_TIME: usize = 2_000;
+    const MOVE_TIME: usize = 1_000;
 
     on_big_stack(|| {
         let (mut searcher, engine) = searcher();
@@ -181,8 +181,8 @@ fn the_clock_starts_at_the_go_stamp() {
             begun.elapsed()
         };
         let whole = spent(Duration::ZERO);
-        assert!(whole >= Duration::from_millis(1_900), "{whole:?}");
-        let rest = spent(Duration::from_millis(1_500));
-        assert!(rest < Duration::from_millis(1_200), "{rest:?}");
+        assert!(whole >= Duration::from_millis(950), "{whole:?}");
+        let rest = spent(Duration::from_millis(750));
+        assert!(rest < Duration::from_millis(700), "{rest:?}");
     });
 }

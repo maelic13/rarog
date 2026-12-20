@@ -4,7 +4,7 @@
 
 use super::{
     ClassicalParams, Score, adjacent_files, backward, distance, edge_file, file_mask, file_of,
-    forward, forward_file, forward_ranks, frontmost, opposite, passed_pawn_span, pawn_attack_span,
+    forward, forward_file, forward_ranks, opposite, passed_pawn_span, pawn_attack_span,
     pawn_attacks, pawn_double_attacks, pieces_of, rank_mask, rank_of, relative_rank,
     relative_square, up,
 };
@@ -170,6 +170,17 @@ fn evaluate_side(board: &Board, p: &ClassicalParams, us: Color, entry: &mut Pawn
     score
 }
 
+/// The rank of the pawn of `bb` nearest `us`, from its side, 0 when there is
+/// none: without a branch, since a file's pawns follow no pattern.
+#[inline(always)]
+fn nearest_rank(us: Color, bb: Bitboard) -> u8 {
+    let before = match us {
+        Color::White => bb.0.trailing_zeros(),
+        Color::Black => bb.0.leading_zeros(),
+    };
+    crate::infra::to_u8(before >> 3 & 7)
+}
+
 /// The king's shelter: on the king's file and the two beside it (the b and
 /// g files for a king on the edge), our nearest pawn ahead and their storm.
 fn shelter(board: &Board, p: &ClassicalParams, us: Color, king: Square) -> Score {
@@ -181,26 +192,17 @@ fn shelter(board: &Board, p: &ClassicalParams, us: Color, king: Square) -> Score
     let mut bonus = Score::pair(p.shelter_base);
     let center = file_of(king).clamp(1, 6);
     for file in center - 1..=center + 1 {
-        let on_file = ours & file_mask(file);
-        let our_rank = if on_file.any() {
-            relative_rank(us, frontmost(them, on_file))
-        } else {
-            0
-        };
-        let on_file = theirs & file_mask(file);
-        let their_rank = if on_file.any() {
-            relative_rank(us, frontmost(them, on_file))
-        } else {
-            0
-        };
+        let our_rank = nearest_rank(us, ours & file_mask(file));
+        let their_rank = nearest_rank(us, theirs & file_mask(file));
 
         let index = usize::from(edge_file(file)) * 7;
         bonus += Score::new(p.shelter_strength[index + usize::from(our_rank)], 0);
-        if our_rank != 0 && i32::from(our_rank) == i32::from(their_rank) - 1 {
-            bonus -= Score::pair(p.blocked_storm) * i32::from(their_rank == 2);
-        } else {
-            bonus -= Score::new(p.unblocked_storm[index + usize::from(their_rank)], 0);
-        }
+        let blocked = our_rank != 0 && our_rank + 1 == their_rank;
+        let storm = [
+            Score::new(p.unblocked_storm[index + usize::from(their_rank)], 0),
+            Score::pair(p.blocked_storm) * i32::from(their_rank == 2),
+        ];
+        bonus -= storm[usize::from(blocked)];
     }
     bonus
 }
@@ -227,13 +229,13 @@ fn compute_king_safety(
     let mut best = shelter(board, p, us, king);
     if rights & kingside != 0 {
         let castled = shelter(board, p, us, relative_square(us, Square::G1));
-        if best.mg < castled.mg {
+        if best.mg() < castled.mg() {
             best = castled;
         }
     }
     if rights & queenside != 0 {
         let castled = shelter(board, p, us, relative_square(us, Square::C1));
-        if best.mg < castled.mg {
+        if best.mg() < castled.mg() {
             best = castled;
         }
     }

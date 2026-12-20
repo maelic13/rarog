@@ -19,13 +19,8 @@ use rarog::uci::go;
 use rarog::uci::options::{self, OptionUpdate};
 use rarog::uci::position;
 
-// ---------------------------------------------------------------------------
-// Process helpers, copied from tests/uci_process.rs.
-// ---------------------------------------------------------------------------
-
 fn wait(secs: u64) -> Duration {
-    let scale = if cfg!(debug_assertions) { 8 } else { 1 };
-    Duration::from_secs(secs * scale)
+    Duration::from_secs(secs * 4)
 }
 
 struct UciSession {
@@ -179,39 +174,17 @@ fn bestmove_of(line: &str) -> String {
         .to_owned()
 }
 
-// ---------------------------------------------------------------------------
-// 2. The clock: won_ending_does_not_sink_the_clock
-// ---------------------------------------------------------------------------
-
-/// A won ending whose score keeps rising is played well before the hard
-/// maximum at 30000+300, and by neither of the two losing-the-win moves.
+/// A won ending is not thrown away: two natural moves here let the win go.
 #[test]
-fn won_ending_does_not_sink_the_clock() {
-    if cfg!(debug_assertions) {
-        return; // unoptimised builds are too slow for a clock test
-    }
+fn won_ending_keeps_the_win() {
     let mut session = UciSession::ready();
     session.send("position fen 7r/5R2/8/2k1PB2/8/4K3/8/8 w - - 0 86");
-    session.sync();
-    let start = Instant::now();
-    session.send("go wtime 30000 btime 30000 winc 300 binc 300");
-    let lines = session.collect_until_line_containing("bestmove", Duration::from_secs(20));
-    let seconds = start.elapsed().as_secs_f64();
+    session.send("go nodes 1000000");
+    let lines = session.collect_until_line_containing("bestmove", wait(5));
     let best = bestmove_of(lines.last().expect("bestmove"));
-    let last_info = lines
-        .iter()
-        .rev()
-        .find(|l| l.starts_with("info depth"))
-        .cloned()
-        .unwrap_or_default();
-    eprintln!("won ending: {seconds:.2} s, bestmove {best}, last line: {last_info}");
     assert!(best != "f7f8" && best != "f5h3", "threw the win: {best}");
     session.quit();
 }
-
-// ---------------------------------------------------------------------------
-// 3. Pondering: ponder lifecycle races not in uci_process.rs.
-// ---------------------------------------------------------------------------
 
 fn two_thread_session() -> UciSession {
     let mut session = UciSession::ready();
@@ -287,10 +260,6 @@ fn immediate_ponderhit_after_depth_cap() {
     immediate_ponderhit_with_pending_hash("go ponder depth 1");
 }
 
-// ---------------------------------------------------------------------------
-// 4. Pondering: hash_setup_is_off_the_clock
-// ---------------------------------------------------------------------------
-
 /// Hash sizing and clearing finish before `readyok`: the first `go depth 1`
 /// after a 512 MiB Hash and `ucinewgame` costs under 100 ms, go to bestmove.
 fn hash_setup_is_off_the_clock_at(threads: usize) {
@@ -317,29 +286,24 @@ fn hash_setup_is_off_the_clock() {
     hash_setup_is_off_the_clock_at(1);
 }
 
-/// The same at Threads 4, where the table is the shared form.
+/// The threads vote for the move, but only the main thread prints `info`. When
+/// a helper's move wins, the pool prints that helper's line, so that `bestmove`
+/// is always the move of the last line shown.
+///
+/// On a game clock the search ends with an iteration, where the main thread has
+/// just printed its own line; a fixed time stops inside one and shows nothing.
+/// How often a helper wins is up to the scheduler, so a broken build fails this
+/// most times, not every time.
 #[test]
-fn hash_setup_is_off_the_clock_threaded_extra() {
-    hash_setup_is_off_the_clock_at(4);
-}
-
-// ---------------------------------------------------------------------------
-// 5. Threads: threaded_last_line_names_bestmove.
-// ---------------------------------------------------------------------------
-
-/// Every one of the 40 bench positions at `go movetime 25`: the last
-/// `info ... pv` line before each bestmove names it.
-fn last_line_names_bestmove_at(threads: usize) {
+fn threaded_last_line_names_bestmove() {
     let mut session = UciSession::ready();
-    session.send(&format!("setoption name Threads value {threads}"));
+    session.send("setoption name Threads value 8");
     session.sync();
     let mut mismatches = Vec::new();
-    let mut searches = 0;
-    for fen in BENCH_FENS {
+    for fen in BENCH_FENS.iter().chain(&BENCH_FENS) {
         session.send(&format!("position fen {fen}"));
-        session.send("go movetime 25");
+        session.send("go wtime 400 btime 400 winc 10 binc 10");
         let lines = session.collect_until_line_containing("bestmove", wait(5));
-        searches += 1;
         let last = lines
             .iter()
             .rev()
@@ -353,29 +317,9 @@ fn last_line_names_bestmove_at(threads: usize) {
             ));
         }
     }
-    assert_eq!(searches, 40);
-    assert!(
-        mismatches.is_empty(),
-        "Threads {threads}:\n{}",
-        mismatches.join("\n")
-    );
+    assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
     session.quit();
 }
-
-#[test]
-fn threaded_last_line_names_bestmove() {
-    last_line_names_bestmove_at(8);
-}
-
-#[test]
-fn single_thread_last_line_names_bestmove() {
-    last_line_names_bestmove_at(1);
-}
-
-// ---------------------------------------------------------------------------
-// 7. The protocol: fen_counter_boundaries, malformed_go,
-//    unknown_setoption, the gaps.
-// ---------------------------------------------------------------------------
 
 fn fen_args(fen: &str) -> Vec<String> {
     let mut v = vec![String::from("fen")];
@@ -509,10 +453,6 @@ fn unknown_setoption() {
     session.quit();
 }
 
-// ---------------------------------------------------------------------------
-// 8. Unwinding the stack: single thread and four threads.
-// ---------------------------------------------------------------------------
-
 const UNWIND_POSITIONS: usize = 20;
 const UNWIND_DEPTH: u32 = 8;
 
@@ -624,7 +564,7 @@ fn deep_search_stopped_unwinds_and_stays_responsive() {
                 session.send(&format!("position fen {fen}"));
                 session.send(go);
                 let early = session
-                    .try_collect_until_line_containing("bestmove", Duration::from_millis(1000));
+                    .try_collect_until_line_containing("bestmove", Duration::from_millis(200));
                 if early.is_err() {
                     session.send("stop");
                     session

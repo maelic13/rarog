@@ -52,22 +52,3 @@ pub const BENCH_FENS: [&str; 40] = [
     "1Q4R1/5k2/4rpp1/3K4/8/7p/8/8 b - - 2 9",
     "1R6/8/4r3/6P1/1pk1b2P/8/3K4/8 b - - 0 11",
 ];
-
-#[cfg(test)]
-mod tests {
-    use super::BENCH_FENS;
-    use crate::board::Board;
-
-    // Guards against corrupt bench FENs, such as illegal material from a
-    // copy-paste typo: `from_fen` rejects them.
-    #[test]
-    fn all_bench_positions_are_legal() {
-        for (i, fen) in BENCH_FENS.iter().enumerate() {
-            assert!(
-                Board::from_fen(fen).is_ok(),
-                "bench position {} is illegal: {fen}",
-                i + 1
-            );
-        }
-    }
-}

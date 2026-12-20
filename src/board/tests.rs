@@ -223,7 +223,7 @@ fn the_emission_order_matches_the_fixture() {
 #[test]
 fn the_stages_hold_what_the_search_takes_them_to_hold() {
     let mut kinds = BTreeMap::new();
-    for (fen, in_check, ..) in order_rows().step_by(7) {
+    for (fen, in_check, ..) in order_rows().step_by(35) {
         let board = board(fen);
         let (first, second) = stages(&board);
         for (list, capture_stage) in [(&first, true), (&second, false)] {

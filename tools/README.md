@@ -68,7 +68,6 @@ holds the procedures.
 |---|---|---|
 | `diag/bench_counters.py` | Sum diagnostic counters over a whole `bench` run | `docs/rules/measurement.md`; neutrality checks |
 | `diag/phase4_differential.py` | Counter-by-counter differential against the oracle build over `diag/phase4_suite_v1.epd` | `docs/rules/measurement.md`; PROCESS "Matched ablation" |
-| `diag/feature_matrix.py` | `cargo check` every feature subset | CI "Feature matrix" |
 | `diag/check_guide.py` | GUIDE's board against PLAN, PLAN's fingerprint against the rules, GUIDE holding the board only | `docs/rules/documents.md` |
 | `diag/plan_leaf.py` | PLAN's register, the current leaf and the lines of any step: how an agent orients | AGENTS "Token-efficient execution" |
 | `diag/check_rules.py` | The agent rules' budgets, module index, headers and imports; `--triggered` names the modules the changed paths require | AGENTS "Keeping these rules small"; CI |

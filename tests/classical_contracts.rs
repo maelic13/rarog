@@ -105,6 +105,11 @@ fn the_value_equals_its_colour_flip() {
     assert_eq!(sample.len(), 2_016);
     assert_symmetric(&mut evaluator, "eval-parity-v1", &fixture);
     assert_symmetric(&mut evaluator, "eval-symmetry-v1", &sample);
+    // A lopsided position leaves by the lazy exit and never reaches the piece
+    // terms, so both tables are read again without it.
+    evaluator.set_lazy_threshold(i32::MAX);
+    assert_symmetric(&mut evaluator, "eval-parity-v1, no lazy exit", &fixture);
+    assert_symmetric(&mut evaluator, "eval-symmetry-v1, no lazy exit", &sample);
 }
 
 #[test]

@@ -390,6 +390,20 @@ impl Board {
         state.node[color as usize * 7].get()
     }
 
+    /// Both kings' blockers, White's first.
+    #[inline(always)]
+    pub(crate) fn both_blockers(&self) -> [Bitboard; 2] {
+        const BOTH: u8 = 1 << Color::White as u8 | 1 << Color::Black as u8;
+        let state = self.state();
+        if state.known.get() & BOTH != BOTH {
+            self.find_both_blockers();
+        }
+        [
+            state.known_blockers(Color::White),
+            state.known_blockers(Color::Black),
+        ]
+    }
+
     /// `color`'s sliders that pin a man of the other colour to its king.
     #[inline(always)]
     pub fn pinners(&self, color: Color) -> Bitboard {
@@ -453,6 +467,16 @@ impl Board {
             self.set_blockers(state, them);
         }
         state
+    }
+
+    #[inline(never)]
+    fn find_both_blockers(&self) {
+        let state = self.state();
+        for color in [Color::White, Color::Black] {
+            if state.known.get() & 1 << color as u8 == 0 {
+                self.set_blockers(state, color);
+            }
+        }
     }
 
     #[inline(never)]

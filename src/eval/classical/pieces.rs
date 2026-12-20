@@ -47,11 +47,10 @@ pub(super) fn evaluate(
 ) -> Score {
     let mut maps = Maps::new(board, pawns);
     let mut score = Score::ZERO;
-    for piece in [Piece::Knight, Piece::Bishop, Piece::Rook, Piece::Queen] {
-        let terms = maps.pieces(board, p, pawns, Color::White, piece)
-            - maps.pieces(board, p, pawns, Color::Black, piece);
-        score += at_scale(p, family::KNIGHTS + piece as usize - 1, terms);
-    }
+    score += maps.both_sides::<{ Piece::Knight as usize }>(board, p, pawns);
+    score += maps.both_sides::<{ Piece::Bishop as usize }>(board, p, pawns);
+    score += maps.both_sides::<{ Piece::Rook as usize }>(board, p, pawns);
+    score += maps.both_sides::<{ Piece::Queen as usize }>(board, p, pawns);
     score += at_scale(p, family::MOBILITY, maps.mobility[0] - maps.mobility[1]);
 
     let npm: i32 = [Piece::Knight, Piece::Bishop, Piece::Rook, Piece::Queen]
@@ -86,11 +85,8 @@ impl Maps {
             attacks_count: [0; 2],
             mobility_area: [Bitboard::EMPTY; 2],
             mobility: [Score::ZERO; 2],
-            blockers: [Bitboard::EMPTY; 2],
+            blockers: board.both_blockers(),
         };
-        for us in [Color::White, Color::Black] {
-            maps.blockers[us as usize] = board.blockers(us);
-        }
         for us in [Color::White, Color::Black] {
             let them = opposite(us);
             let (u, t) = (us as usize, them as usize);
@@ -126,15 +122,29 @@ impl Maps {
         maps
     }
 
+    /// Both sides' pieces of one kind, from White.
+    fn both_sides<const KIND: usize>(
+        &mut self,
+        board: &Board,
+        p: &ClassicalParams,
+        pawns: &PawnEntry,
+    ) -> Score {
+        let terms = self.pieces::<KIND>(board, p, pawns, Color::White)
+            - self.pieces::<KIND>(board, p, pawns, Color::Black);
+        at_scale(p, family::KNIGHTS + KIND - 1, terms)
+    }
+
     /// One side's pieces of one kind: their attacks, mobility and placement.
-    fn pieces(
+    /// Compiled once for each kind: a piece that branches on its own kind
+    /// costs the engine 2% of its speed.
+    fn pieces<const KIND: usize>(
         &mut self,
         board: &Board,
         p: &ClassicalParams,
         pawns: &PawnEntry,
         us: Color,
-        piece: Piece,
     ) -> Score {
+        let piece = const { Piece::ALL[KIND] };
         let them = opposite(us);
         let (u, t) = (us as usize, them as usize);
         let occupied = board.occupied();
@@ -169,12 +179,7 @@ impl Maps {
             }
 
             let mob = crate::infra::to_usize((attacks & self.mobility_area[u]).count_i32());
-            self.mobility[u] += match piece {
-                Piece::Knight => Score::new(p.mobility_knight_mg[mob], p.mobility_knight_eg[mob]),
-                Piece::Bishop => Score::new(p.mobility_bishop_mg[mob], p.mobility_bishop_eg[mob]),
-                Piece::Rook => Score::new(p.mobility_rook_mg[mob], p.mobility_rook_eg[mob]),
-                _ => Score::new(p.mobility_queen_mg[mob], p.mobility_queen_eg[mob]),
-            };
+            self.mobility[u] += mobility(p, piece, mob);
 
             match piece {
                 Piece::Knight | Piece::Bishop => {
@@ -309,11 +314,11 @@ impl Maps {
             + p.danger_king_attacks[0] * self.attacks_count[t]
             + p.danger_flank_attack_mul[0] * flank_attack * flank_attack
                 / p.danger_flank_attack_div[0]
-            + (self.mobility[t] - self.mobility[u]).mg
+            + (self.mobility[t] - self.mobility[u]).mg()
             - p.danger_no_queen[0] * i32::from(board.pieces(them, Piece::Queen).is_empty())
             - p.danger_knight_defender[0]
                 * i32::from((by_us[Piece::Knight as usize] & by_us[Piece::King as usize]).any())
-            - p.danger_shelter_mul[0] * score.mg / p.danger_shelter_div[0]
+            - p.danger_shelter_mul[0] * score.mg() / p.danger_shelter_div[0]
             - p.danger_flank_defense[0] * flank_defense
             + p.danger_constant[0];
 
@@ -480,6 +485,22 @@ impl Maps {
         let bonus = safe.count_i32() + (behind & safe & !self.all[t]).count_i32();
         let weight = board.color_occ(us).count_i32() - p.space_weight_offset[0];
         Score::new(bonus * weight * weight / p.space_divisor[0], 0)
+    }
+}
+
+/// The weight of a piece that reaches `squares` squares of its mobility area.
+#[cfg(not(any(feature = "tune", feature = "texel", test)))]
+fn mobility(_: &ClassicalParams, piece: Piece, squares: usize) -> Score {
+    super::params::MOBILITY[(piece as usize - 1) & 3][squares & 31]
+}
+
+#[cfg(any(feature = "tune", feature = "texel", test))]
+fn mobility(p: &ClassicalParams, piece: Piece, squares: usize) -> Score {
+    match piece {
+        Piece::Knight => Score::new(p.mobility_knight_mg[squares], p.mobility_knight_eg[squares]),
+        Piece::Bishop => Score::new(p.mobility_bishop_mg[squares], p.mobility_bishop_eg[squares]),
+        Piece::Rook => Score::new(p.mobility_rook_mg[squares], p.mobility_rook_eg[squares]),
+        _ => Score::new(p.mobility_queen_mg[squares], p.mobility_queen_eg[squares]),
     }
 }
 

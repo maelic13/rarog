@@ -29,8 +29,8 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
   Rarog too. It spends more time on the opening moves and plays stronger
   at short time controls.
 - **Faster.** The part that keeps the board and generates moves has been
-  written again, and the engine looks at clearly more positions in the same
-  time.
+  written again, and the evaluation and the ordering of moves have been
+  sped up. The engine looks at clearly more positions in the same time.
 - **The last line of a stopped search.** A search stopped in the middle of a
   depth now always ends with a line for the move it plays. Its score may be
   marked as a lower or upper bound.

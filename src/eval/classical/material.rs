@@ -57,19 +57,20 @@ impl MaterialEntry {
 }
 
 /// The position's material entry, computed when its slot holds another.
-pub(super) fn probe(
-    table: &mut [MaterialEntry],
+pub(super) fn probe<'a>(
+    table: &'a mut [MaterialEntry],
     board: &Board,
     p: &ClassicalParams,
-) -> MaterialEntry {
+) -> &'a MaterialEntry {
     let material = board.material();
     let key = material.key();
     let slot =
         crate::infra::index(key.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 51) & (TABLE_SIZE - 1);
-    if table[slot].key != key {
-        table[slot] = compute(material, p);
+    let entry = &mut table[slot];
+    if entry.key != key {
+        *entry = compute(material, p);
     }
-    table[slot]
+    entry
 }
 
 /// A material's own value function, or mating material against a bare king.

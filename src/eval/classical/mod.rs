@@ -198,7 +198,7 @@ impl ClassicalEvaluator {
             pawn_entry.score[Color::White as usize] - pawn_entry.score[Color::Black as usize],
         );
 
-        let lazy = (score.mg + score.eg) / 2;
+        let lazy = (score.mg() + score.eg()) / 2;
         if lazy.abs() > lazy_threshold.saturating_add(material.non_pawn / p.lazy_material_div[0]) {
             return ClassicalValue {
                 value: from_side_to_move(board, lazy),
@@ -215,12 +215,12 @@ impl ClassicalEvaluator {
         score += at_scale(
             p,
             family::INITIATIVE,
-            initiative(board, p, pawn_entry, &material, score),
+            initiative(board, p, pawn_entry, material, score),
         );
 
-        let sf = scale_factor(board, p, &material, score.eg);
-        let tapered = score.mg * material.phase
-            + score.eg * (PHASE_MIDGAME - material.phase) * sf / SCALE_NORMAL;
+        let sf = scale_factor(board, p, material, score.eg());
+        let tapered = score.mg() * material.phase
+            + score.eg() * (PHASE_MIDGAME - material.phase) * sf / SCALE_NORMAL;
         let value = tapered / PHASE_MIDGAME;
         ClassicalValue {
             value: from_side_to_move(board, value) + p.tempo[0],
@@ -252,7 +252,7 @@ fn at_scale(p: &ClassicalParams, family: usize, score: Score) -> Score {
     if scale == 1024 {
         score
     } else {
-        Score::new(score.mg * scale / 1024, score.eg * scale / 1024)
+        Score::new(score.mg() * scale / 1024, score.eg() * scale / 1024)
     }
 }
 
@@ -272,8 +272,10 @@ fn psq_score(board: &Board, psq: &PsqTables) -> Score {
     for color in [Color::White, Color::Black] {
         for piece in Piece::ALL {
             for sq in board.pieces(color, piece) {
-                score.mg += psq.mg[color as usize][piece as usize][sq.index()];
-                score.eg += psq.eg[color as usize][piece as usize][sq.index()];
+                score += Score::new(
+                    psq.mg[color as usize][piece as usize][sq.index()],
+                    psq.eg[color as usize][piece as usize][sq.index()],
+                );
             }
         }
     }
@@ -309,12 +311,14 @@ fn initiative(
         - c[6] * i32::from(almost_unwinnable)
         - c[7];
 
-    let mg = score.mg.signum()
-        * (complexity + p.initiative_mg_offset[0])
-            .min(0)
-            .max(-score.mg.abs());
-    let eg = score.eg.signum() * complexity.max(-score.eg.abs());
-    Score::new(mg, eg)
+    let (mg, eg) = (score.mg(), score.eg());
+    Score::new(
+        mg.signum()
+            * (complexity + p.initiative_mg_offset[0])
+                .min(0)
+                .max(-mg.abs()),
+        eg.signum() * complexity.max(-eg.abs()),
+    )
 }
 
 /// The endgame half's scale for the side ahead in it: the material entry's,
@@ -345,52 +349,62 @@ fn opposite_bishops(board: &Board) -> bool {
 // --- Scores -------------------------------------------------------------------
 
 /// A middlegame and an endgame value, added and divided separately.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct Score {
-    pub(super) mg: i32,
-    pub(super) eg: i32,
-}
+///
+/// Both halves in one word, the endgame's in the high 32 bits, so one
+/// operation adds, subtracts or multiplies both: the middlegame half borrows
+/// from the high one when it is negative, which reading them gives back.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(super) struct Score(i64);
 
 impl Score {
-    pub(super) const ZERO: Self = Self { mg: 0, eg: 0 };
+    pub(super) const ZERO: Self = Self(0);
 
+    #[inline(always)]
     pub(super) const fn new(mg: i32, eg: i32) -> Self {
-        Self { mg, eg }
+        Self(((eg as i64) << 32) + mg as i64)
     }
 
     /// A `[mg, eg]` weight.
+    #[inline(always)]
     pub(super) const fn pair(weight: [i32; 2]) -> Self {
-        Self {
-            mg: weight[0],
-            eg: weight[1],
-        }
+        Self::new(weight[0], weight[1])
+    }
+
+    #[inline(always)]
+    pub(super) const fn mg(self) -> i32 {
+        crate::infra::split_i64(self.0).0
+    }
+
+    #[inline(always)]
+    pub(super) const fn eg(self) -> i32 {
+        crate::infra::split_i64(self.0).1
     }
 }
 
-impl From<(i32, i32)> for Score {
-    fn from((mg, eg): (i32, i32)) -> Self {
-        Self::new(mg, eg)
+impl std::fmt::Debug for Score {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Score({}, {})", self.mg(), self.eg())
     }
 }
 
 impl Add for Score {
     type Output = Self;
     fn add(self, rhs: Self) -> Self {
-        Self::new(self.mg + rhs.mg, self.eg + rhs.eg)
+        Self(self.0 + rhs.0)
     }
 }
 
 impl Sub for Score {
     type Output = Self;
     fn sub(self, rhs: Self) -> Self {
-        Self::new(self.mg - rhs.mg, self.eg - rhs.eg)
+        Self(self.0 - rhs.0)
     }
 }
 
 impl Neg for Score {
     type Output = Self;
     fn neg(self) -> Self {
-        Self::new(-self.mg, -self.eg)
+        Self(-self.0)
     }
 }
 
@@ -409,40 +423,35 @@ impl SubAssign for Score {
 impl Mul<i32> for Score {
     type Output = Self;
     fn mul(self, rhs: i32) -> Self {
-        Self::new(self.mg * rhs, self.eg * rhs)
+        Self(self.0 * i64::from(rhs))
     }
 }
 
 impl Div<i32> for Score {
     type Output = Self;
     fn div(self, rhs: i32) -> Self {
-        Self::new(self.mg / rhs, self.eg / rhs)
+        Self::new(self.mg() / rhs, self.eg() / rhs)
     }
 }
 
 /// The material and piece-square sum of the compiled-in weights, from White,
 /// which the board keeps as men are placed, lifted and moved: a move changes
 /// two to four of its terms, and the evaluation reads it at every call.
-///
-/// Both halves in one word, the endgame's in the high 32 bits, so one
-/// addition adds both: the middlegame half borrows from the high one when it
-/// is negative, which [`PsqSum::score`] gives back.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct PsqSum(i64);
+pub(crate) struct PsqSum(Score);
 
 impl PsqSum {
     /// No men.
-    pub(crate) const ZERO: Self = Self(0);
+    pub(crate) const ZERO: Self = Self(Score::ZERO);
 
     pub(super) const fn new(score: Score) -> Self {
-        Self(((score.eg as i64) << 32) + score.mg as i64)
+        Self(score)
     }
 
-    /// The two halves.
     #[cfg(any(not(any(feature = "tune", feature = "texel")), test))]
     #[inline(always)]
     pub(super) fn score(self) -> Score {
-        crate::infra::split_i64(self.0).into()
+        self.0
     }
 
     /// The man of this code placed on `sq`.

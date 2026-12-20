@@ -215,10 +215,6 @@ mod malformed_position {
 
     /// Random bytes after `position` end in status 1 with a message or in
     /// carrying on, never in a crash or a hang.
-    ///
-    /// Release builds only: each case starts a process, which takes a debug
-    /// build about 5 s.
-    #[cfg(not(debug_assertions))]
     #[test]
     fn random_position_garbage_never_crashes_or_hangs() {
         let mut rng = super::Rng(0x5EED_0000_FEED_0002);
