@@ -196,3 +196,33 @@ sign was the good one.
 
 **Retry trigger:** none. A missed bishop-and-knight mate in a game at a real
 budget would open the drive's own card.
+
+## ADDENDUM — registered 2026-12-20, after reads 1 to 5 and before read 6
+
+Reads 1 to 5 say that the trees which move are those that meet KBN-K. They do
+not say whether the moves chosen there are as good. Read 6 does, and **it can
+only take the repair out**.
+
+6. **Nearby endings.** Fifteen families one or two steps from KBN-K, White with
+   the bishop or the knight or two pawns: KBN against a pawn, a knight, a
+   bishop, a rook and two pawns; KBNP against a pawn, a knight and a bishop;
+   KBP and KNP against a pawn, KBP against a knight, KNP against a bishop;
+   KBPP, KNPP and KPP against a bare king. Each: 100 won positions with White
+   to move, 50 drawn with White and 50 drawn with Black to move, the clock at
+   0, at random by a fixed seed. Both engines choose a move at 10,000 and at
+   100,000 nodes, the table fresh, no tables in the engine. A move *keeps the
+   result* when its mover's Syzygy verdict stays what it was. `nearby.py`
+   `87D5B021…7B98F1`; the base is the build with counters
+   (`975AA4A7…0241B1`), whose trees equalled the base's in read 2. Run once
+   with the base on both sides, every answer equal.
+
+- **Rule, frozen:** the repair is withdrawn from its branch if at either budget
+  the positions where only the base keeps the result outnumber those where only
+  the repair does, by an exact two-sided sign test at 5% over all positions, or
+  at 1% in any one family. Otherwise it stands. One run, no other family.
+- **What it can see:** a move that throws a result away. Not a slower win, nor
+  a difference in a handful of positions.
+- **Prediction, frozen:** at 100,000 nodes the two searches differ in 15% of
+  the positions [5, 40] and the moves in 3% [1, 10]; the base keeps the result
+  in 99% [97, 100]; only the base or only the repair in at most 10 together
+  (0.8). The repair is withdrawn: 0.03.
