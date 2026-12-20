@@ -128,7 +128,8 @@ $recommendedTotal = <N_FROM_PREFLIGHT>
 # 5. One extraction across pilot + continuation. Set the target from the full
 #    audit; for the current two archives it is exactly 2.30M train rows. Only
 #    a game the rules ended (Termination "normal") gives rows; the others are
-#    counted by termination in the output and the manifest.
+#    counted by termination in the output and the manifest. Beside each
+#    split, <split>.starts names each row's start, line for line.
 python tools\texel\extract_parallel.py `
     tools\texel\data\selfplay-p1025a-zero-n8000-s1-g20000.pgn `
     tools\texel\data\selfplay-p1025a-zero-n8000-s20001-g*.pgn `

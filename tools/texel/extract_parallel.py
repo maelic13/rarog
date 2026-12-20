@@ -242,6 +242,7 @@ def main() -> int:
                 if opening in seen_starts:
                     continue
                 seen_starts.add(opening)
+                start = seq.start_label(opening)
                 totals["games"] += 1
                 totals[f"games_{split}"] += 1
                 for fen, target, bucket, cp in rows:
@@ -254,7 +255,7 @@ def main() -> int:
                     signature = material_signature(fen)
                     material_signatures.add(signature)
                     material_classes[material_class(signature)] += 1
-                    reservoirs[split][bucket].offer((fen, target, cp))
+                    reservoirs[split][bucket].offer((fen, target, cp, start))
 
     rejected = sum(value for key, value in totals.items() if key.startswith("not-by-rules::"))
     print(f"Independent starts={totals['games']:,} recorded_games={totals['recorded_games']:,} "
@@ -315,20 +316,25 @@ def main() -> int:
     names = {"train": args.train, "validation": args.validation, "test": args.test}
     targets = {split: out_dir / names[split] for split in seq.SPLITS}
     manifest_path = out_dir / "manifest.json"
-    for target in (*targets.values(), manifest_path):
+    for target in (*targets.values(), *map(seq.starts_path, targets.values()), manifest_path):
         if target.exists():
             raise FileExistsError(f"refusing to overwrite frozen dataset artifact: {target}")
     out_dir.mkdir(parents=True, exist_ok=True)
     staged = []
     hashes = {}
     shuffle = random.Random(args.seed)
+    start_hashes = {}
     for split in seq.SPLITS:
-        rows = [(fen, target) for phase in reservoirs[split]
-                for fen, target, _cp in phase.items]
+        rows = [(fen, target, start) for phase in reservoirs[split]
+                for fen, target, _cp, start in phase.items]
         shuffle.shuffle(rows)
-        temporary = seq.stage_rows(targets[split], rows)
+        temporary = seq.stage_rows(targets[split], [(fen, target) for fen, target, _start in rows])
         staged.append((temporary, targets[split]))
         hashes[split] = seq.sha256_file(temporary)
+        starts_file = seq.stage_starts(seq.starts_path(targets[split]),
+                                       [start for _fen, _target, start in rows])
+        staged.append((starts_file, seq.starts_path(targets[split])))
+        start_hashes[split] = seq.sha256_file(starts_file)
     manifest = {
         "schema": "rarog-hce-wdl-v2",
         "inputs": [record | {"sha256": seq.sha256_file(path)}
@@ -345,6 +351,7 @@ def main() -> int:
         "phase_quotas": {split: dict(zip(seq.BUCKET_NAMES, quotas[split]))
                          for split in seq.SPLITS},
         "output_sha256": hashes,
+        "starts_sha256": start_hashes,
         "dedup_fields": 5,
         "filters": {"quiet": args.quiet_filter, "skip_start": args.skip_start,
                     "skip_end": args.skip_end,
