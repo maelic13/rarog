@@ -10,16 +10,22 @@ status and any failure stopping the run:
    row within its truncations;
 3. with `--null-walk`, the null refit, whose walked coordinates the fit then
    freezes;
-4. the fit of each arm asked for: the link with the seeds, the free
-   coordinates, the checks, the integer vector and the reports.
+4. the fit of each arm asked for (or with `--grid` the prior's grid): the
+   link with the seeds, the free coordinates, the checks, the integer vector
+   and the reports.
+
+A corpus directory (`--corpus`, as extract.py publishes one) gives the fit
+rows (`train.csv`) and the validation rows (`validation.csv`), each with its
+`.starts` beside it; its `test.csv` is never opened, hashed or passed on.
 
 `run.json` records the inputs' and the tuner's hashes, the revision, every
 command with its exit status, and each fit's report.
 
 Usage:
-    python tools/texel/fit_port.py <fit rows> [<validation rows>] --out DIR
-        [--split-field N] [--arm linear|joint|both] [--null-walk] [--null-seed S]
-        [--with-endgame] [--tuner-arg=--epochs --tuner-arg=4000 ...]
+    python tools/texel/fit_port.py (--corpus DIR | <fit rows> [<validation rows>])
+        --out DIR [--split-field N] [--arm linear|joint|both] [--null-walk]
+        [--null-seed S] [--with-endgame] [--grid [--lambdas L,...]]
+        [--tuner-arg=--l2 --tuner-arg=1e-7 ...]
 """
 
 from __future__ import annotations
@@ -71,7 +77,10 @@ def git(*args: str) -> str:
 
 def main() -> int:
     command = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    command.add_argument("rows", nargs="+", type=Path, help="fit rows, then validation rows unless --split-field")
+    command.add_argument("rows", nargs="*", type=Path, help="fit rows, then validation rows unless --split-field")
+    command.add_argument("--corpus", type=Path, help="a corpus directory: train.csv fits, validation.csv validates, test.csv is never read")
+    command.add_argument("--grid", action="store_true", help="the prior's grid instead of one fit")
+    command.add_argument("--lambdas", help="the grid's strengths, comma-separated")
     command.add_argument("--out", type=Path, required=True)
     command.add_argument("--split-field", type=int)
     command.add_argument("--arm", choices=("linear", "joint", "both"), default="linear")
@@ -80,8 +89,15 @@ def main() -> int:
     command.add_argument("--with-endgame", action="store_true")
     command.add_argument("--tuner-arg", action="append", default=[], help="passed to every --fit")
     args = command.parse_args()
+    if args.corpus is not None:
+        if args.rows or args.split_field is not None:
+            command.error("--corpus takes no row files and no --split-field")
+        args.rows = [args.corpus / "train.csv", args.corpus / "validation.csv"]
+        for path in args.rows:
+            if not path.is_file():
+                command.error(f"the corpus has no {path.name}")
     if (args.split_field is None) != (len(args.rows) == 2) or len(args.rows) > 2:
-        command.error("give two row files, or one with --split-field")
+        command.error("give two row files, or one with --split-field, or --corpus")
     args.out.mkdir(parents=True, exist_ok=False)
     run = Run(args.out.resolve())
     rows = [str(path.resolve()) for path in args.rows]
@@ -90,7 +106,9 @@ def main() -> int:
     record = {
         "revision": git("rev-parse", "HEAD"),
         "dirty": bool(git("status", "--porcelain", "--untracked-files=no")),
-        "inputs": {path: sha256(Path(path)) for path in rows},
+        "inputs": {str(path): sha256(path) for row in rows
+                   for path in (Path(row), Path(row).with_suffix(".starts")) if path.exists()},
+        "corpus": str(args.corpus.resolve()) if args.corpus else None,
         "arm": args.arm,
         "null_walk": args.null_walk,
         "with_endgame": args.with_endgame,
@@ -131,14 +149,21 @@ def main() -> int:
                 return finish(1)
             freeze = ["--freeze", str(null_out / "walked.txt")]
         fit_out = run.out / arm
-        status = run.step(f"fit-{arm}", tuner + ["--fit", *rows, *split, *endgame, "--arm", arm,
-                                                  "--out", str(fit_out), *freeze, *args.tuner_arg])
-        report = fit_out / "report.txt"
+        if args.grid:
+            lambdas = ["--lambdas", args.lambdas] if args.lambdas else []
+            status = run.step(f"grid-{arm}", tuner + ["--grid", *rows, *split, *endgame, "--arm", arm,
+                                                       "--out", str(fit_out), *freeze, *lambdas, *args.tuner_arg])
+            report = fit_out / "grid.txt"
+        else:
+            status = run.step(f"fit-{arm}", tuner + ["--fit", *rows, *split, *endgame, "--arm", arm,
+                                                      "--out", str(fit_out), *freeze, *args.tuner_arg])
+            report = fit_out / "report.txt"
         reports[arm] = report.read_text(encoding="utf-8").splitlines() if report.exists() else []
         record["reports"] = reports
         if status:
             return finish(1)
-        record[f"vector_{arm}_sha256"] = sha256(fit_out / "vector.txt")
+        if not args.grid:
+            record[f"vector_{arm}_sha256"] = sha256(fit_out / "vector.txt")
     return finish(0)
 
 

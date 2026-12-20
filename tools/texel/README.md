@@ -175,7 +175,13 @@ rarog-texel --manifest manifest.tsv [--arm linear|joint] [--freeze walked.txt]
 # by iteration; the loss again from the reloaded vector with the real
 # evaluator.
 rarog-texel --fit fit.csv validation.csv --out DIR [--arm linear|joint] `
-    [--with-endgame] [--freeze walked.txt] [--null SEED]
+    [--with-endgame] [--freeze walked.txt] [--null SEED] [--l2 LAMBDA]
+# The prior's grid: one fit for each lambda, then a table of each integer
+# vector's validation loss with its difference to the best one's (paired by
+# row, clustered by start), the moves and the rows on another path.
+rarog-texel --grid fit.csv validation.csv --out DIR [--lambdas 0,1e-9,...]
+# A vector part of the way from the seeds to a fit, and its validation loss.
+rarog-texel --blend seeds.txt fitted.txt 0.5 fit.csv validation.csv --vector-out half.txt
 # Any vector's values on any rows.
 rarog-texel --dump-scores rows.csv out.csv [--full] [--weights vector.txt]
 ```
@@ -189,9 +195,15 @@ the link and the loss unless `--with-endgame`. `--null` draws the results
 from the seeds' own probabilities; the coordinates its refit moves 8 or more
 (`--walk-threshold`) are written to `walked.txt`, which `--freeze` then holds.
 
+`--l2` adds `lambda x sum((w - seed)^2)` to the mean loss, in the weights'
+own units, over every free coordinate. Errors are clustered by the `.starts`
+file beside a rows file (extract.py writes one per split), or by
+`--split-field`, or else row by row.
+
 `fit_port.py` runs it all in one command (build, the seeds' vector against
-`bake_params.py --check`, verify, the null walk, each arm's fit) and records
-hashes and exit statuses in `run.json`. `bake_params.py <vector.txt>` writes a
+`bake_params.py --check`, verify, the null walk, each arm's fit or grid) and
+records hashes and exit statuses in `run.json`. `--corpus DIR` reads
+`train.csv` and `validation.csv` and never opens `test.csv`. `bake_params.py <vector.txt>` writes a
 vector into `src/eval/classical/params.rs` number by number; the seeds' vector
 reproduces the file byte for byte.
 

@@ -43,9 +43,13 @@ pub enum Optimiser {
     Adam,
 }
 
+#[derive(Clone)]
 pub struct Options {
     pub arm: Arm,
     pub optimiser: Optimiser,
+    /// The prior toward the seeds: `l2 × Σ (w − seed)²` added to the mean
+    /// loss, in the weights' own units, over every free coordinate.
+    pub l2: f64,
     pub seeds: ClassicalParams,
     pub walked: BTreeSet<usize>,
     pub with_endgame: bool,
@@ -150,41 +154,87 @@ fn null_labels(set: &TraceSet, link: Link, seed: u64) -> Vec<f32> {
         .collect()
 }
 
-/// The mean loss of `params` with the real evaluator over `rows`, under
-/// `link`; rows in a specialised ending only `with_endgame`.
-pub fn real_loss(
+/// One row as the real evaluator scores it.
+#[derive(Clone, Copy, Debug)]
+pub struct RealRow {
+    pub loss: f64,
+    /// Whether the loss counts: rows in a specialised ending only
+    /// `with_endgame`.
+    pub counted: bool,
+    pub path: Path,
+}
+
+/// Each row of `rows` scored by the real evaluator at `params` under `link`;
+/// `None` for a row in check, which no fit reads.
+pub fn real_rows(
     rows: &[RawRow],
     params: &ClassicalParams,
     link: Link,
     with_endgame: bool,
-) -> (f64, usize) {
+) -> Vec<Option<RealRow>> {
     let parts = par_chunks(rows, |part| {
         let mut evaluator = ClassicalEvaluator::with_params(params.clone());
-        let (mut sum, mut count) = (0.0, 0usize);
-        for row in part {
-            let board = Board::from_fen(&row.fen).expect("a position");
-            if board.is_in_check() {
-                continue;
-            }
-            let value = evaluator.value(&board);
-            if !with_endgame && value.path == rarog::eval::classical::EvalPath::Endgame {
-                continue;
-            }
-            let white = if board.side_to_move() == Color::White {
-                value.value
-            } else {
-                -value.value
-            };
-            let phase = f64::from(evaluator.trace(&board).phase);
-            sum += cross_entropy(link, f64::from(white), phase, row.result);
-            count += 1;
-        }
-        (sum, count)
+        part.iter()
+            .map(|row| {
+                let board = Board::from_fen(&row.fen).expect("a position");
+                if board.is_in_check() {
+                    return None;
+                }
+                let value = evaluator.value(&board);
+                let white = if board.side_to_move() == Color::White {
+                    value.value
+                } else {
+                    -value.value
+                };
+                let phase = f64::from(evaluator.trace(&board).phase);
+                let path = Path::from(value.path);
+                Some(RealRow {
+                    loss: cross_entropy(link, f64::from(white), phase, row.result),
+                    counted: with_endgame || path != Path::Endgame,
+                    path,
+                })
+            })
+            .collect::<Vec<_>>()
     });
-    let (sum, count) = parts
-        .into_iter()
-        .fold((0.0, 0), |(s, c), (a, b)| (s + a, c + b));
+    parts.into_iter().flatten().collect()
+}
+
+/// The mean loss of the rows counted, and how many.
+pub fn mean_of(rows: &[Option<RealRow>]) -> (f64, usize) {
+    let (sum, count) = rows
+        .iter()
+        .flatten()
+        .filter(|row| row.counted)
+        .fold((0.0, 0usize), |(s, c), row| (s + row.loss, c + 1));
     (sum / count as f64, count)
+}
+
+/// The mean of `a`'s loss less `b`'s over the rows both count, and its
+/// standard error with each cluster's rows taken together (the ratio
+/// estimator's, as RAR-E83 read its gains).
+pub fn paired(a: &[Option<RealRow>], b: &[Option<RealRow>], rows: &[RawRow]) -> (f64, f64) {
+    let mut clusters: std::collections::HashMap<u64, (f64, f64)> = std::collections::HashMap::new();
+    let (mut sum, mut count) = (0.0, 0.0);
+    for ((a, b), row) in a.iter().zip(b).zip(rows) {
+        if let (Some(a), Some(b)) = (a, b)
+            && a.counted
+            && b.counted
+        {
+            let d = a.loss - b.loss;
+            sum += d;
+            count += 1.0;
+            let cell = clusters.entry(row.cluster).or_insert((0.0, 0.0));
+            cell.0 += d;
+            cell.1 += 1.0;
+        }
+    }
+    let mean = sum / count;
+    let c = clusters.len() as f64;
+    let spread: f64 = clusters
+        .values()
+        .map(|&(s, n)| (s - n * mean).powi(2))
+        .sum();
+    (mean, (c / (c - 1.0) * spread).sqrt() / count)
 }
 
 /// The model against the real evaluator at `params` (the model at `delta`),
@@ -247,10 +297,27 @@ fn model_against_real(
     lines
 }
 
+/// What a run found, for a grid to compare.
+pub struct Outcome {
+    pub failures: Vec<String>,
+    /// The validation rows by the real evaluator, at the reloaded integer
+    /// vector and at the seeds; empty in a null refit.
+    pub valid: Vec<Option<RealRow>>,
+    pub seeds_valid: Vec<Option<RealRow>>,
+    /// The largest move and the root-mean-square move of the free
+    /// coordinates after rounding, and how many moved more than 50.
+    pub largest: i32,
+    pub rms: f64,
+    pub over_50: usize,
+    /// Validation rows the evaluator now scores on another path than the
+    /// seeds do.
+    pub path_changes: usize,
+}
+
 /// Fits one arm on `train`, reads `validation`, and writes the record under
-/// `options.out`. The failures, if any, are returned after everything is
-/// written.
-pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Result<(), Vec<String>> {
+/// `options.out`. Everything is written before the outcome, failures and all,
+/// is returned.
+pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcome {
     let out = FsPath::new(&options.out);
     fs::create_dir_all(out).unwrap_or_else(|e| panic!("cannot create {}: {e}", options.out));
     let mut report = Report {
@@ -403,6 +470,10 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Result
         groups.len(),
         groups.iter().map(Vec::len).sum::<usize>()
     ));
+    report.line(format!(
+        "prior toward the seeds: {} x sum of squared moves, added to the mean loss",
+        options.l2
+    ));
     let mut epochs = String::new();
     let delta = match options.optimiser {
         Optimiser::Newton => newton(
@@ -411,6 +482,7 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Result
             link,
             n,
             &groups,
+            options.l2,
             &mut report,
             &mut epochs,
         ),
@@ -461,19 +533,39 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Result
         model_round[0].mean(),
         model_round[1].mean()
     ));
+    let mut valid = Vec::new();
+    let mut seeds_valid = Vec::new();
+    let mut path_changes = 0;
     if options.null.is_none() {
         let reloaded = load_vector(&out.join("vector.txt").to_string_lossy())
             .unwrap_or_else(|e| panic!("the written vector does not load: {e}"));
         assert_eq!(reloaded, fitted, "the vector reloads as written");
+        valid = real_rows(validation, &reloaded, link, options.with_endgame);
+        seeds_valid = real_rows(validation, &seeds, link, options.with_endgame);
         let real = [
-            real_loss(train, &reloaded, link, options.with_endgame),
-            real_loss(validation, &reloaded, link, options.with_endgame),
+            mean_of(&real_rows(train, &reloaded, link, options.with_endgame)),
+            mean_of(&valid),
         ];
-        let real_seeds = real_loss(validation, &seeds, link, options.with_endgame);
+        let real_seeds = mean_of(&seeds_valid);
         let gain = 100.0 * (real_seeds.0 - real[1].0) / real_seeds.0;
+        let (diff, se) = paired(&valid, &seeds_valid, validation);
         report.line(format!(
-            "real evaluator, the integer vector reloaded: fit {:.6} on {} rows, validation {:.6} on {} rows; the seeds' validation {:.6}; held-out gain {gain:+.3}%",
-            real[0].0, real[0].1, real[1].0, real[1].1, real_seeds.0
+            "real evaluator, the integer vector reloaded: fit {:.6} on {} rows, validation {:.6} on {} rows; the seeds' validation {:.6}; held-out gain {gain:+.3}% ({:+.3} ± {:.3}%, clustered)",
+            real[0].0,
+            real[0].1,
+            real[1].0,
+            real[1].1,
+            real_seeds.0,
+            -100.0 * diff / real_seeds.0,
+            100.0 * se / real_seeds.0
+        ));
+        path_changes = valid
+            .iter()
+            .zip(&seeds_valid)
+            .filter(|(a, b)| matches!((a, b), (Some(a), Some(b)) if a.path != b.path))
+            .count();
+        report.line(format!(
+            "validation rows the evaluator scores on another path than at the seeds: {path_changes}"
         ));
         let gap = (real[1].0 - model_round[1].mean()).abs();
         report.line(format!(
@@ -502,8 +594,16 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Result
         );
     }
     fs::write(out.join("moves.tsv"), moved).expect("the moves");
+    let largest = moves.first().map_or(0, |&(_, d)| d.abs());
+    let rms = (moves
+        .iter()
+        .map(|&(_, d)| f64::from(d).powi(2))
+        .sum::<f64>()
+        / n as f64)
+        .sqrt();
+    let over_50 = moves.iter().filter(|&&(_, d)| d.abs() > 50).count();
     report.line(format!(
-        "coordinates moved after rounding: {} of {n}",
+        "coordinates moved after rounding: {} of {n}; largest {largest}, root-mean-square {rms:.2}, {over_50} by more than 50",
         moves.len()
     ));
     if options.null.is_some() {
@@ -532,10 +632,14 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Result
     };
     report.line(format!("checks: {status}"));
     fs::write(out.join("report.txt"), &report.text).expect("the report");
-    if report.failures.is_empty() {
-        Ok(())
-    } else {
-        Err(report.failures)
+    Outcome {
+        failures: report.failures,
+        valid,
+        seeds_valid,
+        largest,
+        rms,
+        over_50,
+        path_changes,
     }
 }
 
@@ -545,17 +649,21 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Result
 /// grows and the step is tried again. The run converges when a step lowers the
 /// mean fit loss by less than 1e-10; one that has not by the last iteration
 /// fails. No step size bounds a coordinate's travel.
+#[expect(clippy::too_many_arguments, reason = "one optimiser's whole state")]
 fn newton(
     train: &Model,
     valid: &Model,
     link: Link,
     n: usize,
     groups: &[Vec<usize>],
+    l2: f64,
     report: &mut Report,
     log: &mut String,
 ) -> Vec<f64> {
     const ITERATIONS: usize = 60;
     const TOLERANCE: f64 = 1e-10;
+    // The objective is the mean loss plus the prior.
+    let prior = |delta: &[f64]| l2 * delta.iter().map(|d| d * d).sum::<f64>();
     let mut delta = vec![0.0; n];
     let mut damping = 1e-3;
     let _ = writeln!(
@@ -573,43 +681,60 @@ fn newton(
     let mut iterations = 0;
     for iteration in 1..=ITERATIONS {
         iterations = iteration;
-        let (loss, mut grad, mut hess) = train.curvature(link, &delta);
+        let (loss, mut grad, mut hess, mut second) = train.curvature(link, &delta);
+        // The model's sums run over rows, so the prior enters them times
+        // the rows counted.
+        let rows = loss.rows as f64;
+        for j in 0..n {
+            grad[j] += 2.0 * rows * l2 * delta[j];
+            hess[j * n + j] += 2.0 * rows * l2;
+        }
+        let objective = loss.mean() + prior(&delta);
         let raw_mean = (0..n).map(|i| hess[i * n + i]).sum::<f64>() / n as f64;
         project(groups, &mut grad);
         project_hessian(groups, &mut hess, n, raw_mean);
+        project_hessian(groups, &mut second, n, 0.0);
         let diagonal: Vec<f64> = (0..n).map(|i| hess[i * n + i]).collect();
         let mean = diagonal.iter().sum::<f64>() / n as f64;
+        let rhs: Vec<f64> = grad.iter().map(|g| -g).collect();
+        let full: Vec<f64> = hess.iter().zip(&second).map(|(h, s)| h + s).collect();
+        let curved = second.iter().any(|&s| s != 0.0);
         let mut accepted = None;
-        while damping < 1e9 {
-            let mut a = hess.clone();
-            for i in 0..n {
-                // A coordinate no row moves keeps a unit of curvature, so the
-                // system stays solvable and its step is zero.
-                a[i * n + i] += damping * diagonal[i].max(mean * 1e-6)
-                    + if diagonal[i] == 0.0 { mean } else { 0.0 };
-            }
-            let rhs: Vec<f64> = grad.iter().map(|g| -g).collect();
-            let Some(mut step) = crate::model::solve(&a, &rhs) else {
-                damping *= 8.0;
-                continue;
-            };
-            project(groups, &mut step);
-            let candidate: Vec<f64> = delta.iter().zip(&step).map(|(d, s)| d + s).collect();
-            let tried = train.loss(link, &candidate, None);
-            if tried.sum < loss.sum {
-                let largest = step.iter().fold(0.0f64, |a, s| a.max(s.abs()));
-                accepted = Some((candidate, tried, largest));
-                damping = (damping / 4.0).max(1e-9);
-                break;
+        'damping: while damping < 1e9 {
+            // At each damping the step of the whole Hessian is tried first,
+            // then the link's curvature alone: the square's curvature holds
+            // only while no index crosses the threshold.
+            for hessian in [&full, &hess].into_iter().take(if curved { 2 } else { 1 }) {
+                let mut a = hessian.clone();
+                for i in 0..n {
+                    // A coordinate no row moves keeps a unit of curvature, so
+                    // the system stays solvable and its step is zero.
+                    a[i * n + i] += damping * diagonal[i].max(mean * 1e-6)
+                        + if diagonal[i] == 0.0 { mean } else { 0.0 };
+                }
+                let Some(mut step) = crate::model::solve(&a, &rhs) else {
+                    continue;
+                };
+                project(groups, &mut step);
+                let candidate: Vec<f64> = delta.iter().zip(&step).map(|(d, s)| d + s).collect();
+                let tried = train.loss(link, &candidate, None);
+                let tried_objective = tried.mean() + prior(&candidate);
+                if tried_objective < objective {
+                    let largest = step.iter().fold(0.0f64, |a, s| a.max(s.abs()));
+                    accepted = Some((candidate, tried, tried_objective, largest));
+                    damping = (damping / 4.0).max(1e-9);
+                    break 'damping;
+                }
             }
             damping *= 8.0;
         }
-        let Some((candidate, tried, largest)) = accepted else {
-            // No damped step lowers the loss: the minimum within rounding.
+        let Some((candidate, tried, tried_objective, largest)) = accepted else {
+            // No damped step lowers the objective: the minimum within
+            // rounding.
             converged = true;
             break;
         };
-        let gain = loss.mean() - tried.mean();
+        let gain = objective - tried_objective;
         delta = candidate;
         let valid_loss = valid.loss(link, &delta, None).mean();
         let _ = writeln!(
@@ -676,6 +801,9 @@ fn adam(
         last = epoch;
         let mut gradient = vec![0.0; n];
         let fit = train_model.loss(link, &delta, Some(&mut gradient));
+        for (g, d) in gradient.iter_mut().zip(&delta) {
+            *g += 2.0 * fit.rows as f64 * options.l2 * d;
+        }
         project(groups, &mut gradient);
         let rate = options.rate / (1.0 + (epoch - 1) as f64 / options.decay);
         travel_bound += rate;
@@ -856,6 +984,40 @@ mod tests {
         assert_eq!(link_at_bound(Link { k0: 1.27, k1: 3.72 }).len(), 1);
         assert_eq!(link_at_bound(Link { k0: 0.26, k1: 4.73 }).len(), 2);
         assert_eq!(link_at_bound(Link { k0: -1.0, k1: 2.0 }).len(), 1);
+    }
+
+    #[test]
+    fn the_paired_error_takes_each_cluster_whole() {
+        // Two clusters of two rows, differences 1, 1 and 3, 3: the mean is 2,
+        // and with whole clusters the error is that of two observations, 1
+        // and 3, not of four.
+        let rows: Vec<RawRow> = [7, 7, 9, 9]
+            .into_iter()
+            .map(|cluster| RawRow {
+                fen: String::new(),
+                result: 0.5,
+                group: None,
+                cluster,
+            })
+            .collect();
+        let real = |loss: f64| {
+            Some(RealRow {
+                loss,
+                counted: true,
+                path: Path::Full,
+            })
+        };
+        let a = vec![real(2.0), real(2.0), real(5.0), real(5.0)];
+        let b = vec![real(1.0), real(1.0), real(2.0), real(2.0)];
+        let (mean, se) = paired(&a, &b, &rows);
+        assert!((mean - 2.0).abs() < 1e-12);
+        // Cluster totals less their share of the mean: -2 and +2; 2/1 x 8
+        // over 4 rows squared, so the error is 1.
+        assert!((se - 1.0).abs() < 1e-12, "{se}");
+        // A row one side does not count leaves the pairing.
+        let mut c = b.clone();
+        c[3] = None;
+        assert!((paired(&a, &c, &rows).0 - 5.0 / 3.0).abs() < 1e-12);
     }
 
     #[test]

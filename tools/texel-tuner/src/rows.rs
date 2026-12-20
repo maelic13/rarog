@@ -7,12 +7,25 @@ use rarog::board::{Board, Color};
 use rarog::eval::classical::trace::{CONSTANT, Target, Trace};
 use rarog::eval::classical::{ClassicalEvaluator, ClassicalParams, EvalPath};
 
-/// A row as read: the position, its label from White, and the field the
-/// parity split reads.
+/// A row as read: the position, its label from White, the field the parity
+/// split reads, and the cluster its errors are counted in (its game's
+/// start).
 pub struct RawRow {
     pub fen: String,
     pub result: f64,
     pub group: Option<i64>,
+    pub cluster: u64,
+}
+
+/// How the rows of a file were clustered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Clusters {
+    /// By the `.starts` file beside the rows: each game's start.
+    Starts,
+    /// By the split's field.
+    Field,
+    /// Each row alone: nothing names its game.
+    Rows,
 }
 
 /// A label as an expected result from White, or `None`.
@@ -28,9 +41,14 @@ pub fn parse_result(text: &str) -> Option<f64> {
 }
 
 /// The rows of `path`, `fen;result[;field...]`, with `group_field` (counted
-/// from the FEN as 0) kept for a parity split. A line that does not parse is
-/// an error: a corpus is read whole or not at all.
-pub fn read_rows(path: &str, group_field: Option<usize>) -> Result<Vec<RawRow>, String> {
+/// from the FEN as 0) kept for a parity split, and how they are clustered:
+/// by the `.starts` file beside them, line for line, when there is one;
+/// otherwise by `group_field`; otherwise each row alone. A line that does not
+/// parse is an error: a corpus is read whole or not at all.
+pub fn read_rows(
+    path: &str,
+    group_field: Option<usize>,
+) -> Result<(Vec<RawRow>, Clusters), String> {
     let text = fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?;
     let mut rows = Vec::new();
     for (number, line) in text.lines().enumerate() {
@@ -57,12 +75,39 @@ pub fn read_rows(path: &str, group_field: Option<usize>) -> Result<Vec<RawRow>, 
             fen: fields[0].to_string(),
             result,
             group,
+            cluster: rows.len() as u64,
         });
     }
     if rows.is_empty() {
         return Err(format!("{path}: no rows"));
     }
-    Ok(rows)
+    let starts = std::path::Path::new(path).with_extension("starts");
+    let clusters = if starts.exists() {
+        let text = fs::read_to_string(&starts)
+            .map_err(|e| format!("cannot read {}: {e}", starts.display()))?;
+        let labels: Vec<&str> = text.lines().collect();
+        if labels.len() != rows.len() {
+            return Err(format!(
+                "{}: {} starts for {} rows",
+                starts.display(),
+                labels.len(),
+                rows.len()
+            ));
+        }
+        for (row, label) in rows.iter_mut().zip(labels) {
+            row.cluster = u64::from_str_radix(label.trim(), 16)
+                .map_err(|_| format!("{}: not a start: {label}", starts.display()))?;
+        }
+        Clusters::Starts
+    } else if group_field.is_some() {
+        for row in &mut rows {
+            row.cluster = row.group.expect("a split field") as u64;
+        }
+        Clusters::Field
+    } else {
+        Clusters::Rows
+    };
+    Ok((rows, clusters))
 }
 
 pub fn threads() -> usize {

@@ -78,11 +78,12 @@ const KING_DANGER_FROZEN: &str =
     "king danger's index: frozen in the linear arm, fitted in the joint";
 const COLLINEAR: &str = "collinear with its piece-square table, whose common shift is the piece's value; the middlegame values also set the phase, the space gate and the material rules";
 const IMBALANCE: &str = "the imbalance: linear in its weights up to the divisor's truncation, not read for cycle 1 (RAR-E83), E.9.5's";
-const INITIATIVE: &str = "the initiative: linear in the complexity, which it caps by the halves; not read for cycle 1 (RAR-E83), E.9.5's";
+const INITIATIVE: &str = "the initiative: linear in the complexity, which it caps by the halves, and its endgame correction jumps by twice the complexity where the endgame half changes sign; not read for cycle 1 (RAR-E83), E.9.5's";
 const SCALE_FACTOR: &str = "a scale factor of the endgame half, which multiplies the halves: not linear, not read for cycle 1 (RAR-E83), E.9.5's";
 const MULTIPLIER: &str = "a multiplier or offset of other weights (the value is bilinear in the pair); held so its partners are linear";
 const DIVISOR: &str = "a divisor of the arithmetic: the value is not linear in it";
 const THRESHOLD: &str = "a threshold, cap or bound: it moves a branch, not a term";
+const LAZY_GATE: &str = "the lazy exit's gate: it chooses a path, not a term; the fit takes the exit or not as its weights decide";
 const ENDGAME: &str = "a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor";
 
 /// Each field, in declaration order. A field missing here, or named here and
@@ -226,14 +227,8 @@ const RULES: &[(&str, Rule)] = &[
     ("scale_base", Rule::Frozen(SCALE_FACTOR)),
     ("scale_per_pawn", Rule::Frozen(SCALE_FACTOR)),
     ("scale_clock_zero", Rule::Frozen(SCALE_FACTOR)),
-    (
-        "lazy_threshold",
-        Rule::Excluded("the lazy exit's gate: it chooses a path, the rows keep the seeds' path"),
-    ),
-    (
-        "lazy_material_div",
-        Rule::Excluded("the lazy exit's gate: it chooses a path, the rows keep the seeds' path"),
-    ),
+    ("lazy_threshold", Rule::Excluded(LAZY_GATE)),
+    ("lazy_material_div", Rule::Excluded(LAZY_GATE)),
     ("tempo", Rule::Free),
     ("known_win", Rule::Excluded(ENDGAME)),
     ("push_to_edges", Rule::Excluded(ENDGAME)),
@@ -417,6 +412,19 @@ impl Manifest {
             self.arm.name(),
             ClassicalParams::FLAT_SIZE
         );
+        let mut reasons: Vec<(Status, usize)> = Vec::new();
+        for &st in &self.status {
+            if st == Status::Free {
+                continue;
+            }
+            match reasons.iter_mut().find(|(seen, _)| *seen == st) {
+                Some((_, count)) => *count += 1,
+                None => reasons.push((st, 1)),
+            }
+        }
+        for (st, count) in reasons {
+            let _ = writeln!(out, "# {} {count}: {}", st.word(), st.reason());
+        }
         let _ = writeln!(out, "# clamps and sign priors: none");
         for &(name, reason) in ZERO_SUM {
             let _ = writeln!(
@@ -505,6 +513,32 @@ mod tests {
         let tempo = ClassicalParams::offset("tempo");
         let manifest = Manifest::new(Arm::Linear, &BTreeSet::from([tempo]));
         assert_eq!(manifest.status[tempo], Status::Frozen(WALKED));
+    }
+
+    /// The tracked manifests are the table the code writes.
+    #[test]
+    fn the_tracked_manifests_are_the_codes() {
+        let tracked = [
+            (
+                Arm::Linear,
+                include_str!("../../texel/port_fit_manifest_linear.tsv"),
+            ),
+            (
+                Arm::Joint,
+                include_str!("../../texel/port_fit_manifest_joint.tsv"),
+            ),
+        ];
+        for (arm, text) in tracked {
+            let table = Manifest::new(arm, &BTreeSet::new())
+                .table(&arm_seeds(arm, &ClassicalParams::DEFAULT));
+            assert_eq!(
+                text.replace("\r\n", "\n"),
+                table,
+                "regenerate with --manifest tools/texel/port_fit_manifest_{}.tsv --arm {}",
+                arm.name(),
+                arm.name()
+            );
+        }
     }
 
     #[test]

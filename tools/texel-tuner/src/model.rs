@@ -278,12 +278,13 @@ impl Model<'_> {
         total
     }
 
-    /// The loss at `delta`, its gradient, and its Hessian: the link's
-    /// curvature (Gauss-Newton), and the value's own through the square of
-    /// each danger index's penalty; all summed over the rows counted. Other
-    /// second derivatives of the value are zero or a jump. The Hessian is
-    /// dense, row-major, and may be indefinite.
-    pub fn curvature(&self, link: Link, delta: &[f64]) -> (Loss, Vec<f64>, Vec<f64>) {
+    /// The loss at `delta`, its gradient, and its Hessian in two parts: the
+    /// link's curvature (Gauss-Newton, positive semi-definite), and the
+    /// value's own through the square of each danger index's penalty, which
+    /// may be indefinite; all summed over the rows counted. Other second
+    /// derivatives of the value are zero or a jump. Both are dense,
+    /// row-major.
+    pub fn curvature(&self, link: Link, delta: &[f64]) -> (Loss, Vec<f64>, Vec<f64>, Vec<f64>) {
         let set = self.set;
         let n = delta.len();
         let rows: Vec<usize> = (0..set.len()).collect();
@@ -291,6 +292,7 @@ impl Model<'_> {
             let mut loss = Loss::default();
             let mut grad = vec![0.0f64; n];
             let mut hess = vec![0.0f64; n * n];
+            let mut second_hess = vec![0.0f64; n * n];
             let mut row = Vec::new();
             let mut danger: [Vec<(usize, f64)>; 2] = [Vec::new(), Vec::new()];
             for &i in part {
@@ -339,7 +341,7 @@ impl Model<'_> {
                             continue;
                         }
                         for &(a, ca) in &danger[side] {
-                            let line = &mut hess[a * n..(a + 1) * n];
+                            let line = &mut second_hess[a * n..(a + 1) * n];
                             for &(b, cb) in &danger[side] {
                                 line[b] += w * ca * cb;
                             }
@@ -347,12 +349,13 @@ impl Model<'_> {
                     }
                 }
             }
-            (loss, grad, hess)
+            (loss, grad, hess, second_hess)
         });
         let mut total = Loss::default();
         let mut grad = vec![0.0f64; n];
         let mut hess = vec![0.0f64; n * n];
-        for (loss, g, h) in parts {
+        let mut second = vec![0.0f64; n * n];
+        for (loss, g, h, s) in parts {
             total.sum += loss.sum;
             total.rows += loss.rows;
             for (a, b) in grad.iter_mut().zip(g) {
@@ -361,8 +364,11 @@ impl Model<'_> {
             for (a, b) in hess.iter_mut().zip(h) {
                 *a += b;
             }
+            for (a, b) in second.iter_mut().zip(s) {
+                *a += b;
+            }
         }
-        (total, grad, hess)
+        (total, grad, hess, second)
     }
 
     /// Each counted row's value at `delta`, with its phase and result.

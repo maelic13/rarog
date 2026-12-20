@@ -33,6 +33,7 @@
 //! complete `name index value` vector; `W` a `name index` list.
 
 mod fit;
+mod grid;
 mod manifest;
 mod model;
 mod rows;
@@ -175,6 +176,73 @@ fn split(rows: Vec<RawRow>) -> (Vec<RawRow>, Vec<RawRow>) {
         .partition(|row| row.group.expect("a split field") % 2 == 0)
 }
 
+/// The options a fit reads.
+const FIT_OPTIONS: &[&str] = &[
+    "--out",
+    "--arm",
+    "--split-field",
+    "--with-endgame",
+    "--seeds",
+    "--freeze",
+    "--null",
+    "--walk-threshold",
+    "--epochs",
+    "--rate",
+    "--decay",
+    "--patience",
+    "--optimiser",
+    "--l2",
+];
+
+/// The fit rows and the validation rows: one file split by `--split-field`
+/// into even (fit) and odd (validation), or two files.
+fn rows_of(positional: &[String], args: &Args) -> (Vec<RawRow>, Vec<RawRow>) {
+    let field: Option<usize> = args
+        .value("--split-field")
+        .map(|_| args.number("--split-field", 0));
+    let read = |path: &str, field| {
+        let (rows, clusters) = read_rows(path, field).unwrap_or_else(|e| die(&e));
+        println!("{path}: {} rows, clustered by {clusters:?}", rows.len());
+        rows
+    };
+    match (positional, field) {
+        ([one], Some(field)) => split(read(one, Some(field))),
+        ([fit, valid], None) => (read(fit, None), read(valid, None)),
+        _ => die("rows: one file with --split-field N, or a fit file and a validation file"),
+    }
+}
+
+fn fit_rows(args: &Args) -> (Vec<RawRow>, Vec<RawRow>) {
+    rows_of(&args.positional, args)
+}
+
+fn fit_options(args: &Args, out: &str) -> fit::Options {
+    let optimiser = match args.value("--optimiser").unwrap_or("newton") {
+        "newton" => fit::Optimiser::Newton,
+        "adam" => fit::Optimiser::Adam,
+        other => die(&format!("--optimiser: newton or adam, not {other}")),
+    };
+    fit::Options {
+        arm: args.arm(),
+        optimiser,
+        l2: args.number("--l2", 0.0),
+        seeds: args.vector("--seeds"),
+        walked: args.walk(),
+        with_endgame: args.switch("--with-endgame"),
+        epochs: args.number("--epochs", 3000),
+        rate: args.number("--rate", 2.0),
+        decay: args.number("--decay", 400.0),
+        patience: args.number("--patience", 100),
+        null: args.value("--null").map(|_| args.number("--null", 0)),
+        walk: args.number("--walk-threshold", 8),
+        out: out.to_string(),
+    }
+}
+
+fn args_base(args: &Args, out: &str) -> fit::Options {
+    fit_options(args, out)
+}
+
 fn main() {
     let all: Vec<String> = std::env::args().skip(1).collect();
     let Some(command) = all.first() else {
@@ -187,7 +255,7 @@ fn main() {
             let [path] = &args.positional[..] else {
                 die("--verify <rows>")
             };
-            let rows = read_rows(path, None).unwrap_or_else(|e| die(&e));
+            let (rows, _) = read_rows(path, None).unwrap_or_else(|e| die(&e));
             let arm = args.arm();
             let params = arm_seeds(arm, &args.vector("--weights"));
             let check = rows::verify(&rows, &params);
@@ -247,60 +315,71 @@ fn main() {
             );
         }
         "--fit" => {
-            args.only(&[
-                "--out",
-                "--arm",
-                "--split-field",
-                "--with-endgame",
-                "--seeds",
-                "--freeze",
-                "--null",
-                "--walk-threshold",
-                "--epochs",
-                "--rate",
-                "--decay",
-                "--patience",
-                "--optimiser",
-            ]);
-            let field: Option<usize> = args
-                .value("--split-field")
-                .map(|_| args.number("--split-field", 0));
-            let (train, validation) = match (&args.positional[..], field) {
-                ([one], Some(field)) => {
-                    split(read_rows(one, Some(field)).unwrap_or_else(|e| die(&e)))
-                }
-                ([fit, valid], None) => (
-                    read_rows(fit, None).unwrap_or_else(|e| die(&e)),
-                    read_rows(valid, None).unwrap_or_else(|e| die(&e)),
-                ),
-                _ => die("--fit <rows> --split-field N, or --fit <fit rows> <validation rows>"),
-            };
-            let out = args
-                .value("--out")
-                .unwrap_or_else(|| die("--fit needs --out <dir>"));
-            let optimiser = match args.value("--optimiser").unwrap_or("newton") {
-                "newton" => fit::Optimiser::Newton,
-                "adam" => fit::Optimiser::Adam,
-                other => die(&format!("--optimiser: newton or adam, not {other}")),
-            };
-            let options = fit::Options {
-                arm: args.arm(),
-                optimiser,
-                seeds: args.vector("--seeds"),
-                walked: args.walk(),
-                with_endgame: args.switch("--with-endgame"),
-                epochs: args.number("--epochs", 3000),
-                rate: args.number("--rate", 2.0),
-                decay: args.number("--decay", 400.0),
-                patience: args.number("--patience", 100),
-                null: args.value("--null").map(|_| args.number("--null", 0)),
-                walk: args.number("--walk-threshold", 8),
-                out: out.to_string(),
-            };
-            if let Err(failures) = fit::run(&train, &validation, &options) {
-                eprintln!("FAIL: {} checks failed", failures.len());
+            args.only(FIT_OPTIONS);
+            let (train, validation) = fit_rows(&args);
+            let options = fit_options(
+                &args,
+                args.value("--out")
+                    .unwrap_or_else(|| die("--fit needs --out <dir>")),
+            );
+            let outcome = fit::run(&train, &validation, &options);
+            if !outcome.failures.is_empty() {
+                eprintln!("FAIL: {} checks failed", outcome.failures.len());
                 exit(2);
             }
+        }
+        "--grid" => {
+            let mut allowed = FIT_OPTIONS.to_vec();
+            allowed.push("--lambdas");
+            args.only(&allowed);
+            let (train, validation) = fit_rows(&args);
+            let out = args
+                .value("--out")
+                .unwrap_or_else(|| die("--grid needs --out <dir>"));
+            let lambdas: Vec<f64> = args
+                .value("--lambdas")
+                .unwrap_or("0,1e-9,1e-8,1e-7,1e-6,1e-5,1e-4")
+                .split(',')
+                .map(|text| {
+                    text.trim()
+                        .parse()
+                        .unwrap_or_else(|_| die(&format!("--lambdas: {text}")))
+                })
+                .collect();
+            if args.value("--null").is_some() {
+                die("--grid reads real results; run the null refit with --fit");
+            }
+            let failed = grid::run(&train, &validation, &args_base(&args, out), &lambdas, out);
+            if failed {
+                exit(2);
+            }
+        }
+        "--blend" => {
+            let mut allowed = FIT_OPTIONS.to_vec();
+            allowed.push("--vector-out");
+            args.only(&allowed);
+            let [seeds_path, fit_path, t, rows @ ..] = &args.positional[..] else {
+                die("--blend <seed vector> <fitted vector> <t> <rows...> --vector-out FILE")
+            };
+            let t: f64 = t
+                .parse()
+                .unwrap_or_else(|_| die(&format!("--blend: t is not a number: {t}")));
+            let rows: Vec<String> = rows.to_vec();
+            let (train, validation) = rows_of(&rows, &args);
+            let seeds = fit::load_vector(seeds_path).unwrap_or_else(|e| die(&e));
+            let fitted = fit::load_vector(fit_path).unwrap_or_else(|e| die(&e));
+            let out = args
+                .value("--vector-out")
+                .unwrap_or_else(|| die("--blend needs --vector-out FILE"));
+            grid::blend(
+                &train,
+                &validation,
+                &seeds,
+                &fitted,
+                t,
+                args.switch("--with-endgame"),
+                out,
+            );
         }
         "--dump-scores" => {
             args.only(&["--full", "--weights"]);
