@@ -102,6 +102,7 @@ holds the procedures.
 | `texel/extract.py`, `texel/extract_parallel.py` | PGN to `FEN;target` datasets | `texel/README.md` |
 | `texel/sample_fens.py`, `texel/build_book.py` | Datagen start books | `texel/README.md` |
 | `texel/relabel_tb.py` | Replace <=6-man labels with Syzygy truth | RAR-E08 |
-| `texel/bake_params.py` | Bake a tuner parameter dump into `src/eval/params.rs` and `src/eval/material.rs` | `texel/README.md` |
+| `texel/bake_params.py` | Bake a weight vector into `src/eval/classical/params.rs` | `texel/README.md` |
+| `texel/fit_port.py` | One static fit of the classical evaluation: verify, null walk, fit, vector | `texel/README.md` |
 | `texel/fit_complete.ps1`, `texel/confirm_hce_fit.ps1` | Complete HCE fit and its confirmation corpus (pin the accepted fingerprint before use) | PROCESS "Texel convergence procedure" |
 | `diag/donor_residual.py` | Held-out outcome loss of Rarog's evaluation with the classical Stockfish total or one of its term families added (a screen that ranks questions; never acceptance) | RAR-E17, PLAN C.0 |

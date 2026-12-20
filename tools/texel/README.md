@@ -126,7 +126,9 @@ $recommendedTotal = <N_FROM_PREFLIGHT>
     -Rounds ($recommendedTotal - 20000) -Start 20001 -Seed 10403
 
 # 5. One extraction across pilot + continuation. Set the target from the full
-#    audit; for the current two archives it is exactly 2.30M train rows.
+#    audit; for the current two archives it is exactly 2.30M train rows. Only
+#    a game the rules ended (Termination "normal") gives rows; the others are
+#    counted by termination in the output and the manifest.
 python tools\texel\extract_parallel.py `
     tools\texel\data\selfplay-p1025a-zero-n8000-s1-g20000.pgn `
     tools\texel\data\selfplay-p1025a-zero-n8000-s20001-g*.pgn `
@@ -135,13 +137,9 @@ python tools\texel\extract_parallel.py `
 # 6. Prefer fit_complete.ps1 for the registered complete schedule. Manual
 #    commands below are diagnostic and must preserve complete-vector chaining.
 
-# 7. Bake, THEN FORMAT, then verify the fingerprint. cargo fmt is not optional:
-#    bake_params.py writes one long line per PST, so `cargo fmt --check` fails
-#    until it runs. Skipping it once already produced a gate binary built from a
-#    tree that would have failed CI (2026-08-04). Formatting cannot change
-#    behaviour, so the bench must be identical before and after.
-python tools\texel\bake_params.py tools\texel\out\eval_params.txt
-cargo fmt
+# 7. Bake, then check the format and the fingerprint. bake_params.py keeps
+#    each literal's layout, so `cargo fmt --check` should pass as it stands.
+python tools\texel\bake_params.py DIR\linear\vector.txt
 cargo fmt --check          # must pass before building anything gated
 ```
 
@@ -158,20 +156,45 @@ named `datagen-v1` adjudication profile in `*.manifest.json`.
 ## The Rust tuner
 
 `tools/texel-tuner` (binary `rarog-texel`), its own Cargo workspace on the
-rarog lib with `features = ["texel"]`, now holds one command: each row's
-evaluation beside its position and label, for the static screens.
+rarog lib with `features = ["texel"]`. It reads the classical evaluation's
+trace (`src/eval/classical/trace.rs`): every weight's coefficient in White's
+two halves, in each king's danger index and in the tempo, the lazy exit's
+own test, and a count of every truncating division. Rows are
+`fen;result[;field...]`.
 
 ```powershell
-cargo run --release --manifest-path tools/texel-tuner/Cargo.toml -- `
-    --dump-scores tools\texel\data\hce-v2\validation.csv out.csv [--full]
+# The trace rebuilds every row's value within its counted truncations.
+rarog-texel --verify rows.csv [--arm linear|joint]
+# Every weight free, frozen or excluded, with the reason; the counts sum to
+# the weight list.
+rarog-texel --manifest manifest.tsv [--arm linear|joint] [--freeze walked.txt]
+# The fit: the link, slope k0 + k1 x (1 - phase/128) on the value in search
+# units, fitted with the seeds and held; then the arm's free coordinates by
+# damped Gauss-Newton; the checks; the integer and float vectors; the losses
+# by iteration; the loss again from the reloaded vector with the real
+# evaluator.
+rarog-texel --fit fit.csv validation.csv --out DIR [--arm linear|joint] `
+    [--with-endgame] [--freeze walked.txt] [--null SEED]
+# Any vector's values on any rows.
+rarog-texel --dump-scores rows.csv out.csv [--full] [--weights vector.txt]
 ```
 
-`--full` holds the lazy exit out of reach. The fitting commands (`--verify`,
-`--tune`, `--tune-kingsafety`, the coverage audit, the dumps by feature and
-group, `--weights`, `--scale`) read the linear trace of Rarog's own
-evaluation, and left with it when the engine moved to Stockfish 11's
-classical evaluation (PLAN E.4.4.2, 2026-12-04). A fit of that evaluation
-needs its own trace first (PLAN E.9.2). The scripts above that drive the
-fit (`fit_complete.ps1`, `confirm_hce_fit.ps1`, `bake_params.py`) and the
-fitting manifests stay as the recipes of the fits that were run; the tuner
-they drove is in Git's history, `tools/texel-tuner/src/main.rs` at `259dd8e`.
+The run fails (exit 2) when a check does: the link's slope within 1% of
+[0.25, 5] at either end; a row the trace does not rebuild; a clamp that moves
+a seed (there are none; each mobility table and king square table keeps its
+sum instead, listed in the manifest); an optimiser that has not converged.
+Rows in a specialised ending carry no weight the fit moves: they stay out of
+the link and the loss unless `--with-endgame`. `--null` draws the results
+from the seeds' own probabilities; the coordinates its refit moves 8 or more
+(`--walk-threshold`) are written to `walked.txt`, which `--freeze` then holds.
+
+`fit_port.py` runs it all in one command (build, the seeds' vector against
+`bake_params.py --check`, verify, the null walk, each arm's fit) and records
+hashes and exit statuses in `run.json`. `bake_params.py <vector.txt>` writes a
+vector into `src/eval/classical/params.rs` number by number; the seeds' vector
+reproduces the file byte for byte.
+
+The scripts above that drive the old evaluation's fit (`fit_complete.ps1`,
+`confirm_hce_fit.ps1`) and its fitting manifests stay as the recipes of the
+fits that were run; the tuner they drove is in Git's history,
+`tools/texel-tuner/src/main.rs` at `259dd8e`.
