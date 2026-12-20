@@ -7,7 +7,7 @@ Indexed under *3. Search and selectivity › Search-oracle observations* in [`do
   maintainer's, about 40 minutes.
 - **Kind:** observation, one fixed match at equal nodes. It accepts no change
   and lands no code.
-- Disposition: open
+- Disposition: observation — played 2026-12-20: the later evaluation reads **+6.3 ± 9.5 Elo** over Rarog's at equal nodes, under the +10 line, so the donor's later terms are not ported (use 1).
 - **Research question:** Rarog plays Stockfish 11's evaluation. Between it and
   `9587eeeb`, the last master before the network was merged, 24 changes to
   the evaluation passed Stockfish's own gain tests. Is that later evaluation
@@ -97,3 +97,51 @@ already holds games, and retries only a start refused for a busy host. Its
 ```powershell
 pwsh -NoProfile -File D:\code\rarog\local\analysis\artifacts\e8-2026-12-20\run_o16.ps1
 ```
+
+## RESULT — played 2026-12-20, read the same day: +6.3 ± 9.5, under the line
+
+Played by the maintainer through `run_o16.ps1` from 14:31 to 14:55 local
+time, from the registration commit `8bea4d6` with a clean tree. Manifest
+`local/tools/results/colosseum_match_rar-o16-sf9587c0_20261220_143127.manifest.txt`.
+
+**Validity, from the manifest:** `run_status: completed`, exit 0, 2,000
+scored games in 1,000 pairs, the pentanomial recount agreeing; no fault, no
+time loss, no abnormal game; `host_idle_waived: False`, the host 0.5% busy at
+the start. The binaries, the base's revision and bench, the runner, the seed,
+Hash 64 and one thread are the registered ones, and the three files still
+hash as registered. `games.pgn` is `48A28CFC…DA00C`.
+
+Colosseum reports the base as engine A: `Elo -6.3 +/- 9.5; nElo -10.0 +/-
+15.2 over 2000 paired games`, pentanomial [41, 245, 463, 211, 40], 564 won,
+836 drawn, 600 lost. The other way round:
+
+| `e8-sf9587c0` over `e8base` | |
+|---|---|
+| Elo | **+6.3 ± 9.5** [−3.2, +15.8] |
+| nElo | +10.0 ± 15.2 |
+| Games | 600 won, 836 drawn, 564 lost |
+| Nodes a move, both arms | 157,287 and 157,281 |
+| Depth without mate scores, both arms | 20.73 and 20.74 |
+
+**The frozen use:** +6.3 is under +10, so **use 1: the later terms are not
+ported, and this part of E.8 closes.**
+
+**What it does not show.** The interval holds both zero and +10, so the later
+evaluation is neither shown to be stronger nor shown to be worth under +10.
+The line was a price, not a test: at about 4% more of a node, some 7 Elo at
+RAR-M92's price, the point estimate leaves nothing over on the clock
+(inferred, not played). The base's search is fitted to the base's evaluation,
+which holds the reading down by an amount this match cannot give. The donor
+arm's 77.8 ms a move against 63.1 holds the bridge's own work and is not the
+terms' cost.
+
+## PREDICTION CALIBRATION
+
+**+3 [−11, +17]** predicted, +6.3 read: inside, 3.3 above the centre. At or
+above +10, 0.25 stated: it did not happen. The most likely failure named, a
+reading below zero, did not happen either. It agrees with RAR-O13's +5.9 for
+`sf_16` over `sf_11`, which two separate matches gave with an interval of
+about ±15.
+
+**Retry trigger:** none for the whole evaluation. A single later term returns
+only if E.9's work on the port's own games finds a residual it describes.
