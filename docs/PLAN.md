@@ -3555,6 +3555,10 @@ and are worked after E.18.4 and before E.17.3; no number changed.
           came out mostly negative: they correct the refitted square. So
           the kill read is whether the gain holds over the surface
           E.9.3's first cycle leaves, the king danger free beside them.
+          It runs in the tools after that cycle and before E.9.4.2
+          builds anything of the family; a gain that is gone drops it
+          with no engine code written. The curve it came with has no
+          step: its retry condition is in EXPERIMENTS' open retry map.
           They sit in the king term of every full evaluation, not in a
           cached entry, so the budget is priced first.
           *Overload, from the field survey of 2026-12-17:* a defender
