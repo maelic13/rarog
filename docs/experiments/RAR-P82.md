@@ -1,4 +1,4 @@
-# RAR-P82 — E.6.1's card: the evaluation's cost in the fitted engine's node, function by function, and what a neutral rewrite of it could take out — REGISTERED 2026-12-19
+# RAR-P82 — E.6.1's card: the evaluation's cost in the fitted engine's node, function by function, and what a neutral rewrite of it could take out — REGISTERED 2026-12-19, READ 2026-12-20
 
 Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -6,7 +6,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   pass or sample. Timed reads on the idle host, a few minutes. Zero games.
 - **Kind:** performance qualification. Evidence layer: nodes a second, nanoseconds
   a node and shares of CPU samples. None is Elo.
-- Disposition: open — registered 2026-12-19, before any build.
+- Disposition: observation — the evaluation is **+3.9 ns** a node over Stockfish 16 HCE's, under the line of 10, but two neutral rewrites of it read faster, +2.34% and +0.52% nodes a second, so E.6.2 opened with them.
 - **Research question:** RAR-P81 read the port's evaluation 4.6 ns a node over
   Stockfish 16 HCE's, under RAR-P77's line of 10. The fit (E.17.2) has since
   changed the tree, and no read has split the evaluation by function on this
@@ -103,3 +103,73 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   compares the kind of piece at run time in its loop. The predictions stand as
   frozen. The two prototypes, *word* and *kind*, were written before the profile so
   that one idle night holds every read; use 3 still decides whether they are read.
+
+## RESULT — read 2026-12-19 and 2026-12-20
+
+The port at `b5e44ef` (`3436323E…A3513649`), Stockfish 16 HCE `041396A4…74D25442`.
+
+**1. Rates.** The first full run on the idle host was disturbed by one pass of
+Stockfish 16 (6% busy before it, standard deviation 2.67%) and was run again, which
+the stop rule gives once. The second, six passes an arm, spread 0.25% and 0.18%:
+
+| Arm | Nodes a second | ns a node, pooled | fastest pass |
+|---|---:|---:|---:|
+| port | 2.875M | 347.8 | 346.9 |
+| Stockfish 16 HCE | 3.233M | 309.4 | 308.7 |
+
+The ratio of the nodes is **1.124**, from 1.087 in RAR-P81: the fit's tree has a
+dearer node.
+
+**2. Blocks** (72,997 samples) beside Stockfish 16's:
+
+| Block | Port | ns a node | Stockfish 16 HCE, ns | Excess |
+|---|---:|---:|---:|---:|
+| Evaluation | 22.74% ± 0.30 | 79.1 | 75.1 | **+3.9** |
+| Search side | 51.23% ± 0.36 | 178.2 | 109.4 | +68.7 |
+| Table | 4.73% ± 0.15 | 16.4 | 36.7 | −20.2 |
+| Board | 21.30% ± 0.30 | 74.1 | 87.5 | −13.4 |
+
+The evaluation's excess is +3.9 ns on the pooled passes and on the fastest ones:
+**under the line of 10.** So neither the count of evaluations in Stockfish 16 nor the
+price match is owed. The evaluation's block holds 0.53% that keeps the piece-square
+sum in make and 1.46% that finds the kings' blockers, which Stockfish 16 does in its
+board.
+
+**3. Inside the evaluation,** helpers charged to the caller: `Maps::pieces` 5.71%,
+`Maps::new` 2.94%, `king` 2.87%, `threats` 1.74%, `passed` 1.52%,
+`ClassicalEvaluator::value` 1.09%, `pieces::evaluate` 1.02%, every other function
+under 1%. The items and their bounds:
+
+| Item | Bound | Prototype, nodes a second | |
+|---|---:|---:|---|
+| The kind of piece, matched at run time in a loop compiled once a side | 1.08% | **+2.34%** [+1.74, +2.93] | accepted by step 1 |
+| The score in one word (the arithmetic 2.18%, about half of it to go) | 1.1% | **+0.52%** [+0.33, +0.72] | accepted by step 2 |
+| The shelter's second slot | 1.04% | −0.65% [−1.06, −0.23] | closed |
+| The material sum counted again | under 0.2% | not tried | |
+
+**What it decides.** Two prototypes are accepted, so by use 4 E.6 does not close at
+the card and **E.6.2 opens with both**. On top of the first the second reads +0.36%
+[+0.01, +0.71]; it lands by E.6.2's own rule, the no-regression check, and because the
+board's piece-square sum and the score become one representation.
+
+**Lesson.** The bound of 1.08% gave 2.34%: samples on a branch's own line do not show
+what its mispredictions cost on the lines after it. A choice made at run time that the
+compiler could make is worth trying at any bound.
+
+## PREDICTION CALIBRATION
+
+| Prediction | Read | |
+|---|---|---|
+| Port 2.98M [2.80, 3.15] | 2.875M | inside |
+| Stockfish 16 HCE 3.20M [3.05, 3.30] | 3.233M | hit |
+| Ratio 1.08 [1.03, 1.14] | 1.124 | inside |
+| Evaluation 24.0% [22, 26.5], +5 ns [−2, +12] | 22.74%, +3.9 | hit |
+| `Maps::pieces` 6.3, `king` 2.8, `threats` 2.2, `value` 1.2, `evaluate` 1.0 | 5.71, 2.87, 1.74, 1.09, 1.02 | near |
+| `Maps::new` 1.8, `passed` 1.0 | 2.94, 1.52 | miss, low |
+| Score arithmetic 2.8% [2.0, 3.6] | 2.18% | inside |
+| Bounded at 1%: the word 0.75, the kind 0.2, the sum 0.05, the shelter 0.05 | yes, yes, no, yes | the kind and the shelter missed |
+| The word +0.6% [−0.5, +1.8], accepted 0.3 | +0.52%, accepted | hit in size |
+| E.6 closes at the card 0.65 | it opens E.6.2 | miss |
+
+I expected the compiler to make a copy of the piece loop for each kind, as it does
+for each side, and did not check before predicting.
