@@ -6,6 +6,11 @@
 //! that blocks a line to its own king attacks only along that line.
 
 use super::pawns::PawnEntry;
+#[cfg(feature = "texel")]
+use super::trace::{
+    Target, add, constant, danger_reads, half, pair, pair_both, record_danger, record_mobility,
+    truncated,
+};
 use super::{
     CENTER, CENTER_FILES, ClassicalParams, CountI32, DARK_SQUARES, KING_FLANK, Score, at_scale,
     distance, down, edge_file, family, file_mask, file_of, forward, forward_file, make_square,
@@ -35,6 +40,10 @@ struct Maps {
     mobility: [Score; 2],
     /// Pieces of either colour alone between a king and an enemy slider.
     blockers: [Bitboard; 2],
+    /// A side's pieces that attack the enemy king ring, by kind from the
+    /// knight, for the trace.
+    #[cfg(feature = "texel")]
+    attackers_by_kind: [[i32; 4]; 2],
 }
 
 /// Pieces, mobility, king safety, threats, passed pawns and space, from
@@ -86,6 +95,8 @@ impl Maps {
             mobility_area: [Bitboard::EMPTY; 2],
             mobility: [Score::ZERO; 2],
             blockers: board.both_blockers(),
+            #[cfg(feature = "texel")]
+            attackers_by_kind: [[0; 4]; 2],
         };
         for us in [Color::White, Color::Black] {
             let them = opposite(us);
@@ -175,11 +186,24 @@ impl Maps {
             if (attacks & self.king_ring[t]).any() {
                 self.attackers_count[u] += 1;
                 self.attackers_weight[u] += p.king_attack_weight[piece as usize - 1];
+                #[cfg(feature = "texel")]
+                {
+                    self.attackers_by_kind[u][piece as usize - 1] += 1;
+                }
                 self.attacks_count[u] += (attacks & self.by[t][Piece::King as usize]).count_i32();
             }
 
             let mob = crate::infra::to_usize((attacks & self.mobility_area[u]).count_i32());
             self.mobility[u] += mobility(p, piece, mob);
+            traced! {
+                let (mg, eg) = match piece {
+                    Piece::Knight => (slot!(mobility_knight_mg), slot!(mobility_knight_eg)),
+                    Piece::Bishop => (slot!(mobility_bishop_mg), slot!(mobility_bishop_eg)),
+                    Piece::Rook => (slot!(mobility_rook_mg), slot!(mobility_rook_eg)),
+                    _ => (slot!(mobility_queen_mg), slot!(mobility_queen_eg)),
+                };
+                record_mobility(us, mg + mob, eg + mob);
+            }
 
             match piece {
                 Piece::Knight | Piece::Bishop => {
@@ -188,15 +212,27 @@ impl Maps {
                     let factor = p.outpost_factor[usize::from(piece == Piece::Bishop)];
                     if outposts.contains(sq) {
                         score += Score::pair(p.outpost) * factor;
+                        traced! {
+                            pair(us, slot!(outpost), f64::from(factor));
+                        }
                     } else if piece == Piece::Knight
                         && (outposts & attacks & !board.color_occ(us)).any()
                     {
                         score += Score::pair(p.reachable_outpost);
+                        traced! {
+                            pair(us, slot!(reachable_outpost), 1.0);
+                        }
                     }
                     if down(us, all_pawns).contains(sq) {
                         score += Score::pair(p.minor_behind_pawn);
+                        traced! {
+                            pair(us, slot!(minor_behind_pawn), 1.0);
+                        }
                     }
                     score -= Score::pair(p.king_protector) * distance(sq, king);
+                    traced! {
+                        pair(us, slot!(king_protector), -f64::from(distance(sq, king)));
+                    }
 
                     if piece == Piece::Bishop {
                         let our_pawns = board.pieces(us, Piece::Pawn);
@@ -209,19 +245,34 @@ impl Maps {
                         score -= Score::pair(p.bishop_pawns)
                             * (our_pawns & same_colour).count_i32()
                             * (p.bishop_pawns_base[0] + (blocked & CENTER_FILES).count_i32());
+                        traced! {
+                            let times = (our_pawns & same_colour).count_i32()
+                                * (p.bishop_pawns_base[0] + (blocked & CENTER_FILES).count_i32());
+                            pair(us, slot!(bishop_pawns), -f64::from(times));
+                        }
                         if (ATTACKS.bishop(sq, all_pawns) & CENTER).more_than_one() {
                             score += Score::pair(p.long_diagonal_bishop);
+                            traced! {
+                                pair(us, slot!(long_diagonal_bishop), 1.0);
+                            }
                         }
                     }
                 }
                 Piece::Rook => {
                     if (file_mask(file_of(sq)) & queens).any() {
                         score += Score::pair(p.rook_on_queen_file);
+                        traced! {
+                            pair(us, slot!(rook_on_queen_file), 1.0);
+                        }
                     }
                     let file = file_mask(file_of(sq));
                     if (board.pieces(us, Piece::Pawn) & file).is_empty() {
                         let open = usize::from((board.pieces(them, Piece::Pawn) & file).is_empty());
                         score += Score::new(p.rook_on_file_mg[open], p.rook_on_file_eg[open]);
+                        traced! {
+                            half(us, Target::Mg, slot!(rook_on_file_mg) + open, 1.0);
+                            half(us, Target::Eg, slot!(rook_on_file_eg) + open, 1.0);
+                        }
                     } else if crate::infra::to_i32(mob) <= p.trapped_rook_mobility[0] {
                         let king_file = file_of(king);
                         if (king_file < 4) == (file_of(sq) < king_file) {
@@ -229,6 +280,11 @@ impl Maps {
                             score -= Score::pair(p.trapped_rook)
                                 * (p.trapped_rook_factor[0]
                                     + p.trapped_rook_factor[1] * cannot_castle);
+                            traced! {
+                                let times = p.trapped_rook_factor[0]
+                                    + p.trapped_rook_factor[1] * cannot_castle;
+                                pair(us, slot!(trapped_rook), -f64::from(times));
+                            }
                         }
                     }
                 }
@@ -237,6 +293,9 @@ impl Maps {
                         board.pieces(them, Piece::Rook) | board.pieces(them, Piece::Bishop);
                     if slider_blockers(board, sliders, sq).any() {
                         score -= Score::pair(p.weak_queen);
+                        traced! {
+                            pair(us, slot!(weak_queen), -1.0);
+                        }
                     }
                 }
             }
@@ -322,6 +381,56 @@ impl Maps {
             - p.danger_flank_defense[0] * flank_defense
             + p.danger_constant[0];
 
+        traced! {
+            let target = Target::Danger(us);
+            let checks = [
+                (knight_checks & safe).any(),
+                bishop_checks.any(),
+                rook_checks.any(),
+                queen_checks.any(),
+            ];
+            for (kind, check) in checks.into_iter().enumerate() {
+                add(target, slot!(safe_check) + kind, f64::from(i32::from(check)));
+            }
+            for kind in 0..4 {
+                let times = self.attackers_count[t] * self.attackers_by_kind[t][kind];
+                add(target, slot!(king_attack_weight) + kind, f64::from(times));
+            }
+            let counts = [
+                (slot!(danger_weak_ring), (self.king_ring[u] & weak).count_i32()),
+                (slot!(danger_unsafe_checks), unsafe_checks.count_i32()),
+                (slot!(danger_blockers), self.blockers[u].count_i32()),
+                (slot!(danger_king_attacks), self.attacks_count[t]),
+                (
+                    slot!(danger_no_queen),
+                    -i32::from(board.pieces(them, Piece::Queen).is_empty()),
+                ),
+                (
+                    slot!(danger_knight_defender),
+                    -i32::from((by_us[Piece::Knight as usize] & by_us[Piece::King as usize]).any()),
+                ),
+                (slot!(danger_flank_defense), -flank_defense),
+                (slot!(danger_constant), 1),
+            ];
+            for (flat, times) in counts {
+                add(target, flat, f64::from(times));
+            }
+            let flank_squared = f64::from(flank_attack * flank_attack);
+            let flank_div = f64::from(p.danger_flank_attack_div[0]);
+            add(target, slot!(danger_flank_attack_mul), flank_squared / flank_div);
+            truncated(target);
+            // The shelter's part is bilinear in its multiplier and the
+            // shelter's weights; the trace carries the weights' side.
+            danger_reads(us, p.danger_shelter_mul[0], p.danger_shelter_div[0]);
+        }
+        traced! {
+            let penalty = if danger > p.danger_threshold[0] {
+                [danger * danger / p.danger_map_mg_div[0], danger / p.danger_map_eg_div[0]]
+            } else {
+                [0, 0]
+            };
+            record_danger(us, danger, penalty);
+        }
         if danger > p.danger_threshold[0] {
             score -= Score::new(
                 danger * danger / p.danger_map_mg_div[0],
@@ -330,8 +439,14 @@ impl Maps {
         }
         if (pieces_of(board, Piece::Pawn) & flank).is_empty() {
             score -= Score::pair(p.pawnless_flank);
+            traced! {
+                pair(us, slot!(pawnless_flank), -1.0);
+            }
         }
         score -= Score::pair(p.flank_attacks) * flank_attack;
+        traced! {
+            pair(us, slot!(flank_attacks), -f64::from(flank_attack));
+        }
         score
     }
 
@@ -353,25 +468,44 @@ impl Maps {
             let minors = self.by[u][Piece::Knight as usize] | self.by[u][Piece::Bishop as usize];
             for sq in (defended | weak) & minors {
                 score += victim_score(board, sq, &p.threat_by_minor_mg, &p.threat_by_minor_eg);
+                traced! {
+                    trace_victim(board, us, sq, slot!(threat_by_minor_mg), slot!(threat_by_minor_eg));
+                }
             }
             for sq in weak & self.by[u][Piece::Rook as usize] {
                 score += victim_score(board, sq, &p.threat_by_rook_mg, &p.threat_by_rook_eg);
+                traced! {
+                    trace_victim(board, us, sq, slot!(threat_by_rook_mg), slot!(threat_by_rook_eg));
+                }
             }
             if (weak & self.by[u][Piece::King as usize]).any() {
                 score += Score::pair(p.threat_by_king);
+                traced! {
+                    pair(us, slot!(threat_by_king), 1.0);
+                }
             }
             let hanging = !self.all[t] | (non_pawn_enemies & self.twice[u]);
             score += Score::pair(p.hanging) * (weak & hanging).count_i32();
+            traced! {
+                pair(us, slot!(hanging), f64::from((weak & hanging).count_i32()));
+            }
         }
 
         let restricted = self.all[t] & !strongly_protected & self.all[u];
         score += Score::pair(p.restricted_piece) * restricted.count_i32();
+        traced! {
+            pair(us, slot!(restricted_piece), f64::from(restricted.count_i32()));
+        }
 
         // Protected or unattacked squares.
         let safe = !self.all[t] | self.all[u];
         let safe_pawns = board.pieces(us, Piece::Pawn) & safe;
         score += Score::pair(p.threat_by_safe_pawn)
             * (pawn_attacks(us, safe_pawns) & non_pawn_enemies).count_i32();
+        traced! {
+            let times = (pawn_attacks(us, safe_pawns) & non_pawn_enemies).count_i32();
+            pair(us, slot!(threat_by_safe_pawn), f64::from(times));
+        }
 
         // Safe pawn pushes that would attack a piece.
         let third_rank = match us {
@@ -383,6 +517,10 @@ impl Maps {
         pushes &= !self.by[t][Piece::Pawn as usize] & safe;
         score += Score::pair(p.threat_by_pawn_push)
             * (pawn_attacks(us, pushes) & non_pawn_enemies).count_i32();
+        traced! {
+            let times = (pawn_attacks(us, pushes) & non_pawn_enemies).count_i32();
+            pair(us, slot!(threat_by_pawn_push), f64::from(times));
+        }
 
         // Threats next move against their only queen.
         let their_queens = board.pieces(them, Piece::Queen);
@@ -391,11 +529,18 @@ impl Maps {
             let safe = self.mobility_area[u] & !strongly_protected;
             let knight_hits = self.by[u][Piece::Knight as usize] & ATTACKS.knight(queen);
             score += Score::pair(p.knight_on_queen) * (knight_hits & safe).count_i32();
+            traced! {
+                pair(us, slot!(knight_on_queen), f64::from((knight_hits & safe).count_i32()));
+            }
             let slider_hits = (self.by[u][Piece::Bishop as usize]
                 & ATTACKS.bishop(queen, occupied))
                 | (self.by[u][Piece::Rook as usize] & ATTACKS.rook(queen, occupied));
             score +=
                 Score::pair(p.slider_on_queen) * (slider_hits & safe & self.twice[u]).count_i32();
+            traced! {
+                let times = (slider_hits & safe & self.twice[u]).count_i32();
+                pair(us, slot!(slider_on_queen), f64::from(times));
+            }
         }
         score
     }
@@ -413,9 +558,15 @@ impl Maps {
         let mut score = Score::ZERO;
 
         for sq in pawns.passed[u] {
+            #[cfg(feature = "texel")]
+            let mark = super::trace::on().then(super::trace::mark);
             let rank = relative_rank(us, sq);
             let index = usize::from(rank) - 1;
             let mut bonus = Score::new(p.passed_rank_mg[index], p.passed_rank_eg[index]);
+            traced! {
+                half(us, Target::Mg, slot!(passed_rank_mg) + index, 1.0);
+                half(us, Target::Eg, slot!(passed_rank_eg) + index, 1.0);
+            }
 
             if rank > 2 {
                 let r = i32::from(rank);
@@ -427,6 +578,16 @@ impl Maps {
                 bonus += Score::new(0, kings * w);
                 if rank != 6 {
                     bonus -= Score::new(0, proximity(us, forward(us, block)) * w);
+                }
+                traced! {
+                    let theirs = proximity(them, block) * p.passed_their_king_mul[0]
+                        / p.passed_their_king_div[0];
+                    constant(us, 0, theirs * w);
+                    let ours = proximity(us, block) * w;
+                    half(us, Target::Eg, slot!(passed_our_king), -f64::from(ours));
+                    if rank != 6 {
+                        constant(us, 0, -proximity(us, forward(us, block)) * w);
+                    }
                 }
 
                 if !board.occupied().contains(block) {
@@ -450,6 +611,22 @@ impl Maps {
                         k += p.passed_defended[0];
                     }
                     bonus += Score::new(k * w, k * w);
+                    traced! {
+                        let free = if unsafe_squares.is_empty() {
+                            0
+                        } else if (unsafe_squares & to_queen).is_empty() {
+                            1
+                        } else if !unsafe_squares.contains(block) {
+                            2
+                        } else {
+                            3
+                        };
+                        let w = f64::from(w);
+                        pair_both(us, slot!(passed_free) + free, w);
+                        if (board.color_occ(us) & behind).any() || self.all[u].contains(block) {
+                            pair_both(us, slot!(passed_defended), w);
+                        }
+                    }
                 }
             }
 
@@ -460,8 +637,15 @@ impl Maps {
                 (board.pieces(them, Piece::Pawn) & passed_pawn_span(us, ahead)).is_empty();
             if !passed_after_push || all_pawns.contains(ahead) {
                 bonus = bonus / p.passed_candidate_div[0];
+                #[cfg(feature = "texel")]
+                if let Some(mark) = mark {
+                    super::trace::divide_since(mark, p.passed_candidate_div[0]);
+                }
             }
             score += bonus - Score::pair(p.passed_file) * i32::from(edge_file(file_of(sq)));
+            traced! {
+                pair(us, slot!(passed_file), -f64::from(edge_file(file_of(sq))));
+            }
         }
         score
     }
@@ -484,6 +668,9 @@ impl Maps {
         behind |= down(us, down(us, behind));
         let bonus = safe.count_i32() + (behind & safe & !self.all[t]).count_i32();
         let weight = board.color_occ(us).count_i32() - p.space_weight_offset[0];
+        traced! {
+            constant(us, bonus * weight * weight / p.space_divisor[0], 0);
+        }
         Score::new(bonus * weight * weight / p.space_divisor[0], 0)
     }
 }
@@ -510,6 +697,18 @@ fn victim_score(board: &Board, sq: Square, mg: &[i32; 5], eg: &[i32; 5]) -> Scor
     match board.piece_at(sq) {
         Some((_, Piece::King)) | None => Score::ZERO,
         Some((_, piece)) => Score::new(mg[piece as usize], eg[piece as usize]),
+    }
+}
+
+/// A threat on the piece on `sq`, traced in the tables at `mg` and `eg`.
+#[cfg(feature = "texel")]
+fn trace_victim(board: &Board, us: Color, sq: Square, mg: usize, eg: usize) {
+    use super::trace::{Target, half};
+    if let Some((_, piece)) = board.piece_at(sq)
+        && piece != Piece::King
+    {
+        half(us, Target::Mg, mg + piece as usize, 1.0);
+        half(us, Target::Eg, eg + piece as usize, 1.0);
     }
 }
 

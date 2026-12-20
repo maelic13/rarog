@@ -279,6 +279,48 @@ fn exact_scaling(counts: &Counts) -> Option<ScaleRule> {
     })
 }
 
+/// The imbalance's weights, traced: each one's coefficient is White's
+/// products less Black's, over the divisor, in both halves. A material with
+/// a value function or a scaling rule of its own has no imbalance.
+#[cfg(feature = "texel")]
+pub(super) fn trace_imbalance(board: &Board, p: &ClassicalParams) {
+    use super::trace::{Target, add, truncated};
+    let counts = &counts(board.material());
+    if value_function(counts, p).is_some() || exact_scaling(counts).is_some() {
+        return;
+    }
+    let mut ours_coef = [0.0; 21];
+    let mut theirs_coef = [0.0; 21];
+    for us in [Color::White, Color::Black] {
+        let extended = |color: Color| {
+            let c = &counts[color as usize];
+            [i32::from(c[2] > 1), c[0], c[1], c[2], c[3], c[4]]
+        };
+        let ours = extended(us);
+        let theirs = extended(opposite(us));
+        let sign = super::trace::sign(us);
+        for a in 0..6 {
+            for b in 0..=a {
+                let index = a * (a + 1) / 2 + b;
+                ours_coef[index] += sign * f64::from(ours[a] * ours[b]);
+                theirs_coef[index] += sign * f64::from(ours[a] * theirs[b]);
+            }
+        }
+    }
+    let divisor = f64::from(p.imbalance_divisor[0]);
+    for (first, coefs) in [
+        (slot!(imbalance_ours), ours_coef),
+        (slot!(imbalance_theirs), theirs_coef),
+    ] {
+        for (index, coef) in coefs.into_iter().enumerate() {
+            add(Target::Mg, first + index, coef / divisor);
+            add(Target::Eg, first + index, coef / divisor);
+        }
+    }
+    truncated(Target::Mg);
+    truncated(Target::Eg);
+}
+
 /// One side's half of the imbalance: the quadratic form over the bishop
 /// pair and the counts, ours against ours and ours against theirs.
 fn imbalance(counts: &Counts, p: &ClassicalParams, us: Color) -> i32 {

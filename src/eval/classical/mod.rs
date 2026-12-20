@@ -24,6 +24,27 @@
 //! A position in check has no defined value: the search never asks for one,
 //! and a tool that does gets a number without a panic.
 
+/// Runs its statements when an evaluation is being traced; nothing outside
+/// `texel` builds.
+macro_rules! traced {
+    ($($body:tt)*) => {
+        #[cfg(feature = "texel")]
+        {
+            if crate::eval::classical::trace::on() {
+                $($body)*
+            }
+        }
+    };
+}
+
+/// A weight's index in the flat list, as a constant.
+#[cfg(feature = "texel")]
+macro_rules! slot {
+    ($field:ident) => {
+        const { crate::eval::classical::ClassicalParams::offset(stringify!($field)) }
+    };
+}
+
 mod endgame;
 mod material;
 mod params;
@@ -31,6 +52,8 @@ mod pawns;
 mod pieces;
 #[cfg(all(test, feature = "texel"))]
 mod sensitivity_tests;
+#[cfg(feature = "texel")]
+pub mod trace;
 
 use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
 
@@ -43,6 +66,8 @@ use params::{PsqTables, build_psq};
 use pawns::PawnEntry;
 
 pub use params::ClassicalParams;
+#[cfg(feature = "texel")]
+use trace::{Target, add, scalars, sign};
 
 /// The phase's steps: 128 is the middlegame, 0 the endgame.
 const PHASE_MIDGAME: i32 = 128;
@@ -172,6 +197,10 @@ impl ClassicalEvaluator {
         let lazy_threshold = self.lazy_threshold;
         let p: &ClassicalParams = &self.params;
         let material = material::probe(&mut self.material, board, p);
+        traced! {
+            let phase = material.phase;
+            scalars(|t| t.phase = phase);
+        }
         if let Some(ending) = material.value_fn {
             return ClassicalValue {
                 value: endgame::value(ending, board, p),
@@ -191,6 +220,10 @@ impl ClassicalEvaluator {
                 family::IMBALANCE,
                 Score::new(material.imbalance, material.imbalance),
             );
+        traced! {
+            trace_psq(board);
+            material::trace_imbalance(board, p);
+        }
         let pawn_entry = pawns::probe(&mut self.pawns, board, p);
         score += at_scale(
             p,
@@ -198,6 +231,15 @@ impl ClassicalEvaluator {
             pawn_entry.score[Color::White as usize] - pawn_entry.score[Color::Black as usize],
         );
 
+        traced! {
+            let npm = material.non_pawn / p.lazy_material_div[0];
+            scalars(|t| {
+                t.lazy_halves = [score.mg(), score.eg()];
+                t.lazy_bound = t.lazy_threshold.saturating_add(npm);
+                t.lazy_terms = t.terms.len();
+                t.lazy_truncations = [t.truncations[0], t.truncations[1]];
+            });
+        }
         let lazy = (score.mg() + score.eg()) / 2;
         if lazy.abs() > lazy_threshold.saturating_add(material.non_pawn / p.lazy_material_div[0]) {
             return ClassicalValue {
@@ -212,6 +254,9 @@ impl ClassicalEvaluator {
         ];
         let pawn_entry: &PawnEntry = pawn_entry;
         score += pieces::evaluate(board, p, pawn_entry, shelter);
+        traced! {
+            scalars(|t| t.halves = [score.mg(), score.eg()]);
+        }
         score += at_scale(
             p,
             family::INITIATIVE,
@@ -219,6 +264,14 @@ impl ClassicalEvaluator {
         );
 
         let sf = scale_factor(board, p, material, score.eg());
+        traced! {
+            let scale = [
+                scale_factor(board, p, material, 1),
+                scale_factor(board, p, material, -1),
+            ];
+            scalars(|t| t.scale = scale);
+            add(Target::Value, slot!(tempo), sign(board.side_to_move()));
+        }
         let tapered = score.mg() * material.phase
             + score.eg() * (PHASE_MIDGAME - material.phase) * sf / SCALE_NORMAL;
         let value = tapered / PHASE_MIDGAME;
@@ -282,6 +335,49 @@ fn psq_score(board: &Board, psq: &PsqTables) -> Score {
     score
 }
 
+/// The material and piece-square terms of every man, traced.
+#[cfg(feature = "texel")]
+fn trace_psq(board: &Board) {
+    use trace::{Target, half};
+    for color in [Color::White, Color::Black] {
+        for piece in Piece::ALL {
+            let (mg, eg) = match piece {
+                Piece::Pawn => (slot!(psq_pawn_mg), slot!(psq_pawn_eg)),
+                Piece::Knight => (slot!(psq_knight_mg), slot!(psq_knight_eg)),
+                Piece::Bishop => (slot!(psq_bishop_mg), slot!(psq_bishop_eg)),
+                Piece::Rook => (slot!(psq_rook_mg), slot!(psq_rook_eg)),
+                Piece::Queen => (slot!(psq_queen_mg), slot!(psq_queen_eg)),
+                Piece::King => (slot!(psq_king_mg), slot!(psq_king_eg)),
+            };
+            for sq in board.pieces(color, piece) {
+                let white = relative_square(color, sq);
+                let (rank, file) = (usize::from(rank_of(white)), usize::from(file_of(white)));
+                let bonus = if piece == Piece::Pawn {
+                    (rank - 1) * 8 + file
+                } else {
+                    rank * 4 + usize::from(edge_file(file_of(white)))
+                };
+                half(color, Target::Mg, mg + bonus, 1.0);
+                half(color, Target::Eg, eg + bonus, 1.0);
+                if piece != Piece::King {
+                    half(
+                        color,
+                        Target::Mg,
+                        slot!(piece_value_mg) + piece as usize,
+                        1.0,
+                    );
+                    half(
+                        color,
+                        Target::Eg,
+                        slot!(piece_value_eg) + piece as usize,
+                        1.0,
+                    );
+                }
+            }
+        }
+    }
+}
+
 /// The initiative: a correction toward the side ahead, from how complex the
 /// position is, which never changes the sign of either half.
 fn initiative(
@@ -311,6 +407,27 @@ fn initiative(
         - c[6] * i32::from(almost_unwinnable)
         - c[7];
 
+    traced! {
+        let factors = [
+            passed,
+            pawns.count_i32(),
+            outflanking,
+            i32::from(infiltration),
+            i32::from(both_flanks),
+            i32::from(npm_none),
+            -i32::from(almost_unwinnable),
+            -1,
+        ];
+        for (index, factor) in factors.into_iter().enumerate() {
+            add(Target::Complexity, slot!(complexity) + index, f64::from(factor));
+        }
+        add(Target::InitiativeOffset, slot!(initiative_mg_offset), 1.0);
+        let offset = p.initiative_mg_offset[0];
+        scalars(|t| {
+            t.complexity = complexity;
+            t.initiative_offset = offset;
+        });
+    }
     let (mg, eg) = (score.mg(), score.eg());
     Score::new(
         mg.signum()

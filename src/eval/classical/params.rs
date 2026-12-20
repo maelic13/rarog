@@ -37,6 +37,33 @@ macro_rules! define_classical_params {
                 $( (stringify!($field), $len), )*
             ];
 
+            /// Every weight's place in the flat list, `NAMES` laid end to end:
+            /// the first index of `name`. A name that is not one fails to
+            /// compile where the offset is a constant.
+            pub const fn offset(name: &str) -> usize {
+                let mut offset = 0;
+                let mut i = 0;
+                while i < Self::NAMES.len() {
+                    if same_name(Self::NAMES[i].0, name) {
+                        return offset;
+                    }
+                    offset += Self::NAMES[i].1;
+                    i += 1;
+                }
+                panic!("unknown classical weight")
+            }
+
+            /// The number of weights in the flat list.
+            pub const FLAT_SIZE: usize = {
+                let mut size = 0;
+                let mut i = 0;
+                while i < Self::NAMES.len() {
+                    size += Self::NAMES[i].1;
+                    i += 1;
+                }
+                size
+            };
+
             /// The weight `name[index]`; panics on a name that is not one.
             pub fn get(&self, name: &str, index: usize) -> i32 {
                 match name {
@@ -60,6 +87,22 @@ macro_rules! define_classical_params {
             }
         }
     };
+}
+
+/// Whether two names are the same, in a constant.
+const fn same_name(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
 }
 
 define_classical_params! {
