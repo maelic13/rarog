@@ -50,6 +50,13 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   again, because they were read: history prefetches and the mailbox table (E.15.7),
   vector sliders, compressed slider tables, large pages for the slider tables
   (`analysis/e158_board_2026-12-13.md`).
+- **Named 2026-12-20, before its read,** a memory change read on game positions and
+  not on `bench 13` (PROCESS, *The game-position read*): *earlykey*, the child's table
+  entry asked for as soon as the picker hands a move out, not when it is made, in the
+  main search and in quiescence (`earlyboth`) and in quiescence alone (`earlyq`). The
+  table of `bench 13` is small and stays in the cache, so the bench shows its cost and
+  not its use: it must also pass the bench's no-regression check. Predicted +0.4%
+  [−0.6, +1.4] on game positions, accepted 0.3.
 - **Stop rule:** the night. The closing reads keep two hours of it.
 - **PRE-REGISTERED PREDICTION (frozen 2026-12-19, before any read):** accepted alone:
   *pages* 0.35, *frame* 0.45, *pawnline* 0.2, *sort32* 0.35, *tables* 0.15, any
