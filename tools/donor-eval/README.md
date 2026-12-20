@@ -183,7 +183,11 @@ branch the base misses, one witness found by bisection. Under `clock0`,
 tag's FEN setter, which reads the FEN's. `write_fixture.py` refuses to
 write unless the bridge and the harness agree on every value, and
 `write_fixture.py check <fixture> <parity.tsv>` holds a table made again
-against the tracked one. RAR-E76 has the inputs' and outputs' hashes; the
+against the tracked one. One ending departs from the donor since RAR-E82: a
+bishop and a knight against a bare king are worth 4,800 less, 69 rows of the
+fixture and 913 of the pool. `write_fixture.py` and `port-check` apply it, so
+a difference they print is another one; the pool's own table still holds the
+donor's values. RAR-E76 has the inputs' and outputs' hashes; the
 pool with its two tables is under
 `local/analysis/artifacts/e441-2026-12-04/`.
 

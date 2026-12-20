@@ -14,6 +14,9 @@
       A `donor-parity` table made again against the tracked fixture: the
       same positions in the same order with the same values. Exit 1 on any
       difference.
+
+The engine departs from the donor in one ending, and both commands apply it:
+a bishop and a knight against a bare king are worth 4,800 less (RAR-E82).
 """
 
 import sys
@@ -24,7 +27,19 @@ HEADER = [
     "# value: from the side to move, in evaluation units, at halfmove clock 0",
     "# path: full, lazy (the lazy exit) or endgame (a specialised value function)",
     "# source: b0 (a position corpus), game (games), syn and clu (random placements of a material signature), fam and man (written out)",
+    "# a bishop and a knight against a bare king: the engine's own level, below every win with one man more",
 ]
+
+
+KBNK_LOWERED = 4800
+
+
+def engine_value(fen: str, donor: int) -> int:
+    """The engine's value where the donor gives `donor`."""
+    men = sorted(man for man in fen.split()[0] if man.isalpha())
+    if men not in (sorted("KBNk"), sorted("kbnK")):
+        return donor
+    return donor - KBNK_LOWERED if donor > 0 else donor + KBNK_LOWERED
 
 
 def read_parity(path: str) -> list[tuple[str, int]]:
@@ -82,7 +97,7 @@ def write(parity_path: str, terms_path: str, tags_path: str, out_path: str) -> i
         path = "endgame" if special else "lazy" if lazy else "full"
         paths[path] += 1
         kinds[tag.split(":")[0]] += 1
-        rows.append(f"{fen}\t{value}\t{path}\t{tag}")
+        rows.append(f"{fen}\t{engine_value(fen, value)}\t{path}\t{tag}")
 
     with open(out_path, "w", encoding="ascii", newline="\r\n") as handle:
         handle.write("\n".join(HEADER + rows) + "\n")
@@ -102,7 +117,7 @@ def check(fixture_path: str, parity_path: str) -> int:
         return 1
     different = 0
     for (fen, value), (other_fen, other_value) in zip(fixture, parity, strict=True):
-        if fen != other_fen or value != other_value:
+        if fen != other_fen or value != engine_value(other_fen, other_value):
             different += 1
             if different <= 10:
                 print(f"differs: fixture {value} {fen} | table {other_value} {other_fen}")

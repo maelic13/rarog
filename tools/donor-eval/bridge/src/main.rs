@@ -202,7 +202,7 @@ mod port_check {
     use std::process;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    use rarog::board::Board;
+    use rarog::board::{Board, Color, Piece};
     use rarog::eval::classical::ClassicalEvaluator;
 
     thread_local! {
@@ -214,9 +214,31 @@ mod port_check {
     /// Evaluations compared, over every thread.
     static COMPARED: AtomicU64 = AtomicU64::new(0);
 
+    /// How much less than the donor the engine gives a bishop and a knight
+    /// against a bare king (RAR-E82), its one departure.
+    const KBNK_LOWERED: i32 = 4_800;
+
+    /// The engine's value where the donor gives `donor`.
+    fn engine_value(board: &Board, donor: i32) -> i32 {
+        let one = |piece| {
+            board.pieces(Color::White, piece).count() + board.pieces(Color::Black, piece).count()
+                == 1
+        };
+        let men = board.occupied().count();
+        let one_side = [Color::White, Color::Black].into_iter().any(|side| {
+            board.pieces(side, Piece::Bishop).any() && board.pieces(side, Piece::Knight).any()
+        });
+        if men == 4 && one(Piece::Bishop) && one(Piece::Knight) && one_side {
+            donor - donor.signum() * KBNK_LOWERED
+        } else {
+            donor
+        }
+    }
+
     /// Stops the process with the position at the first value of the port
     /// that is not the DLL's, both in the donor's units.
     pub(super) fn compare(board: &Board, donor: i32) {
+        let donor = engine_value(board, donor);
         let port = PORT.with_borrow_mut(|port| port.value(board));
         if port.value != donor {
             eprintln!(
