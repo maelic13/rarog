@@ -125,7 +125,11 @@ tuning table puts king danger's inputs and threshold into games
 candidate the admissibility test reads) and **E.9.2** (the port's trace
 carries the derivative through king danger, the winnable term and the
 scale, or says why not). Weiss is the counter-example: it holds king
-danger fixed in its fit and tunes it by games.
+danger fixed in its fit and tunes it by games. *Read 2026-12-20*
+(RAR-E83): the port's king danger refitted on its own games gains +0.404%
+of held-out loss on 85,156 field games, so it joins E.9.3's first cycle
+as a candidate arm and E.9.2's trace carries its derivative; the other
+non-linear parts were not read.
 
 **F2. The fitting recipe and the data.** All three fitters label by game
 result alone, keep quiet positions only, and resample to a set spread of
