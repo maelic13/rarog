@@ -3553,6 +3553,16 @@ and are worked after E.18.4 and before E.17.3; no number changed.
           An independent review is recorded as an amendment before any
           read. It closes with a handoff to E.9.4.2, or `NO_CHANGE`,
           which drops E.9.4.2 and E.9.4.3.
+          *The card, 2026-12-20:* `analysis/e941_relational_forms_2026-12-20.md`,
+          reviewed independently, and its screen's registration, RAR-E85.
+          Six families that cost next to no time are read (two own
+          pawns, an own and an enemy pawn, mobility with the queens
+          off, threats on a defended piece, the king's flank as linear
+          counts, the man ahead of a passed pawn); the king-pawn
+          tables, the ring counts and the queenless square tables are
+          closed by cost, counted on the port: 0.028 pawn-table misses
+          and 0.23 king-safety recomputations a node. The leaf closes
+          when RAR-E85 is read, after E.9.3's first cycle.
           *Candidates from the survey of 2026-12-16* (`analysis/hce_field_survey_2026-12-16.md`,
           F4), each a family for this card's kill read, priors only
           from other engines' own tests: threats by attacker and

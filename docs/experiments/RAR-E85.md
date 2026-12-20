@@ -1,0 +1,116 @@
+# RAR-E85 — The relational forms' static screen: six families that cost next to no time, read on cycle 1's corpus over the surface it leaves — REGISTERED 2026-12-20
+
+Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
+
+- **Date / owner:** registered 2026-12-20 by the agent (PLAN E.9.4.1), before
+  the instrument exists and before the corpus is extracted. Zero games, no
+  engine code. The card is `analysis/e941_relational_forms_2026-12-20.md`,
+  reviewed independently before this registration.
+- **Kind:** a static screen. Evidence layer: held-out loss against game
+  results. It chooses what is built and accepts no strength.
+- Disposition: open — registered 2026-12-20; read after E.9.3's first cycle.
+- **Research question:** does any of six relational families, fitted on game
+  results as a correction to the surface cycle 1 leaves, predict held-out
+  results better by enough to be worth building?
+- **Hypothesis and competitors:** the card's. The leading competitor is that
+  the existing terms hold most of what a pair table can say, so the nets are
+  refits of old values.
+
+## Conditions
+
+- **Rows:** the corpus of E.9.3's first cycle, Syzygy-relabelled, train and
+  validation; the rows the tuner's model uses. Its test split is not read.
+- **Surface:** the values the head holds after cycle 1's gates: a landed
+  vector, or the seeds when none landed. Every weight outside a read's
+  control and family is held at it, in both arms.
+- **Link:** K linear in the phase, fitted once at the surface on validation,
+  held (RAR-E83).
+- **The unit** is the game's start: folds, the least count and the bootstrap
+  all draw starts.
+- **Instrument:** the tuner's trace with each family's counts as further
+  columns, and a screen driver in the tools. Its revision, the tuner's hash
+  and `--verify` on train and validation are recorded before any read.
+
+## The families and their controls
+
+A control is the group of existing slots freed alone and again with the
+family. Only slots the fitting manifest holds free and linear enter one.
+
+| | Family | Cells a half | Control |
+|---|---|---:|---|
+| A | Two own pawns: file distance 0 to 2, both relative ranks, the left pawn's file folded | 348 | `pawn_connected`, `pawn_isolated`, `pawn_backward`, `pawn_doubled`, `psq_pawn_mg`, `psq_pawn_eg` |
+| B | An own and an enemy pawn, the same index | 432 | `pawn_weak_lever`, `pawn_weak_unopposed`, `pawn_backward`, `passed_rank_mg`, `passed_rank_eg`, `psq_pawn_mg`, `psq_pawn_eg` |
+| E | The knight's, bishop's and rook's mobility with both queens off | 38 | the eight `mobility_*` tables |
+| F | `threat_by_minor` and `threat_by_rook` for a victim its side defends | 10 | `threat_by_minor_*`, `threat_by_rook_*`, `hanging`, `restricted_piece`, `threat_by_king` |
+| G | The king's flank: squares attacked, attacked twice, defended, defended twice | 4 | `flank_attacks`, `pawnless_flank`, and the king danger's weights and constant |
+| I | The man ahead of a passed pawn, by kind and colour and the pawn's rank 4 to 7 | 44 | `passed_rank_mg`, `passed_rank_eg`, `passed_free`, `passed_defended`, `passed_file` |
+
+- E's tables are fitted with each piece's cells summing to zero by train-row
+  count in each half; the chosen table feeds the king danger, through the
+  trace's own derivative.
+- A cell seen in fewer than 2,000 train rows or 1,000 starts stays at zero.
+
+## The model and the statistic
+
+- **Both arms** carry a free constant for White, a nuisance and never a slot,
+  and the control with the grid's weakest prior.
+- **The prior** on a family's cells pulls toward zero; its strength is chosen
+  from 1e-11, 1e-10, 1e-9, 1e-8 and 1e-7 by the out-of-fold loss. A family
+  at an edge of the grid is flagged.
+- **Folds:** five, by the hash of the start.
+- **A net** is the out-of-fold loss with the control freed alone, less the
+  loss with the control and the family freed, on the train rows, in percent
+  of the first. The validation net is reported beside it.
+- **The bound** is the net less z standard deviations of a bootstrap over
+  starts (2,000 resamples, seed 9485): z is 2.64 for a family, one-sided
+  0.025 over the six, and 1.96 for the cluster.
+
+## The rule, frozen
+
+1. **Method gates, on the surface, before any family is read.** A failed
+   gate returns the screen to research.
+   - The model reproduces the tuner's own change of the played value when a
+     control is moved: mean absolute error at most 0.25 units of the score,
+     and the path (full, lazy, ending) changes on at most 1% of rows.
+   - `king_protector` and `pawn_connected`, each removed from the surface and
+     offered as a family, are recovered at 90% or more of their cost.
+   - Family A with its counts permuted across rows reads a net under 0.002%
+     in size, its bound not above zero, alone and over its control.
+   - A duplicate of a control term reads a net under 0.001% in size.
+   - Wherever the engine counts the same thing, the screen's counts equal
+     the engine's on every row.
+2. **A family passes** at a net of 0.025% or more with its bound above zero.
+3. **The cluster.** The passing families are fitted together over the union
+   of their controls. It is **admitted** at a joint net of 0.10% or more with
+   its bound above zero, and when the fitted cluster also predicts RAR-E83's
+   field rows better than the surface (above zero, the link fitted for
+   each). *Why 0.10%:* the standing line (RAR-E72, RAR-E81).
+4. **Admitted:** E.9.4.1 closes with a handoff to E.9.4.2 of the passing
+   families and their tables. **Not admitted:** E.9.4 closes `NO_CHANGE`,
+   E.9.4.2 and E.9.4.3 are dropped, and each passing family goes to Phase
+   H's list with its table.
+5. **Before any game of the built cluster** (E.9.4.3): the lazy exit's share
+   with the cluster on, and the time line of the card (−0.9% of pooled nodes
+   a second, one change, one more read).
+
+**Stop rule:** one run, never repeated on the same rows and surface. No
+family, cell, line or control is added after a net is seen. A defect of the
+instrument is fixed, recorded, and the whole run repeated.
+
+## PRE-REGISTERED PREDICTION (frozen 2026-12-20)
+
+| Reading | Prediction |
+|---|---|
+| Every method gate passes | 0.7 |
+| A passes; B; E; F; G; I | 0.6; 0.5; 0.35; 0.3; 0.4; 0.35 |
+| Families passing | 3 of 6, 80% band 1 to 4 |
+| The joint net of the passing families | +0.12%, 80% band +0.04 to +0.30 |
+| A cluster is admitted | 0.5 |
+| The gate, if a cluster is built | +2 Elo, 80% band −3 to +7; passes `[0,3]` 0.25 |
+
+- *Basis:* Basilisk's nets on the same forms (pawn pairs by file the
+  largest), its gate at +1.5 ± 3.1 for a dearer cluster, RAR-E81's flank
+  signal, and RAR-E83's lesson that a static gain appears easily.
+- *Most likely failure:* the nets shrink over a surface the cycle has just
+  fitted, and the joint net lands under the line.
+- *Expected Elo of the screen itself:* none.
