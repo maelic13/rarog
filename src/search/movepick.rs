@@ -395,7 +395,9 @@ impl<'h> MovePicker<'h> {
         Move::NULL
     }
 
-    /// The next move, or `Move::NULL` when none is left.
+    /// The next move, or `Move::NULL` when none is left. Small, since
+    /// [`Self::fill`] is out of line, so the search takes it in.
+    #[inline(always)]
     pub fn next_move(&mut self, pos: &Position, t: &PickerTables<'_>) -> Move {
         let good_quiet_threshold = P.mp_good_quiet_threshold();
         loop {
