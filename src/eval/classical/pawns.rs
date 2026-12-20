@@ -227,13 +227,13 @@ fn compute_king_safety(
     let mut best = shelter(board, p, us, king);
     if rights & kingside != 0 {
         let castled = shelter(board, p, us, relative_square(us, Square::G1));
-        if best.mg < castled.mg {
+        if best.mg() < castled.mg() {
             best = castled;
         }
     }
     if rights & queenside != 0 {
         let castled = shelter(board, p, us, relative_square(us, Square::C1));
-        if best.mg < castled.mg {
+        if best.mg() < castled.mg() {
             best = castled;
         }
     }

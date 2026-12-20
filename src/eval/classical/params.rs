@@ -549,6 +549,28 @@ impl std::ops::Deref for CompiledParams {
     }
 }
 
+/// The compiled-in mobility weights, by the kind of piece from the knight and
+/// the squares it reaches, both halves one load apart.
+#[cfg(not(any(feature = "tune", feature = "texel", test)))]
+pub(super) static MOBILITY: [[Score; 32]; 4] = {
+    const fn row(mg: &[i32], eg: &[i32]) -> [Score; 32] {
+        let mut row = [Score::ZERO; 32];
+        let mut squares = 0;
+        while squares < mg.len() {
+            row[squares] = Score::new(mg[squares], eg[squares]);
+            squares += 1;
+        }
+        row
+    }
+    let p = ClassicalParams::DEFAULT;
+    [
+        row(&p.mobility_knight_mg, &p.mobility_knight_eg),
+        row(&p.mobility_bishop_mg, &p.mobility_bishop_eg),
+        row(&p.mobility_rook_mg, &p.mobility_rook_eg),
+        row(&p.mobility_queen_mg, &p.mobility_queen_eg),
+    ]
+};
+
 /// The compiled-in weights' material and piece-square value of one man, by
 /// its code on the board and its square, from White: the table the board
 /// keeps its [`PsqSum`] with, built at compile time. The codes that name no man are worth nothing.
