@@ -28,6 +28,10 @@ Usage:
       --opponents "Houdini 1.5a" "Critter 1.6a" "Rybka 4" "Fritz 16" \\
                   "Shredder 12" "HIARCS 14" \\
       --json tools/diag/conversion_baseline_v1.json
+
+A stronger engine gets a piece up more often, so a count a game does not
+compare two engines; `chances` (games with a persistent advantage, whatever
+their result) and `chances_endgame` are the denominators that do.
 """
 
 from __future__ import annotations
@@ -166,6 +170,12 @@ def audit(games, engine: str, opponents: set[str] | None, exclude_lone_minor: bo
         outcome = verdict["outcome"]
         counts[{"W": "wins", "D": "draws", "L": "losses", "?": "unfinished"}[outcome]] += 1
 
+        if verdict["persistent_advantage"]:
+            counts["chances"] += 1
+            if verdict["persistent_advantage_endgame"]:
+                counts["chances_endgame"] += 1
+                if outcome in ("D", "L"):
+                    counts["not_won_endgame_chances"] += 1
         if outcome == "D" and verdict["persistent_advantage"]:
             counts["draw_after_persistent_advantage"] += 1
             by_termination[verdict["termination"]] += 1
