@@ -8,7 +8,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 - **Kind:** an audit of stored games. Evidence layer: half points against
   Syzygy's verdicts and games' results, turned into Elo of the match they
   were played in. It accepts nothing.
-- Disposition: open
+- Disposition: observation — read 2026-12-20: perfect play in tablebase endings is worth at most +4.4 Elo at `3+0.03`, spread over families the opponents lose as much in; E.8's items 1 to 4 close by the frozen rules and the tail stays at F.6.
 - **Research question:** is there enough left in the rebuilt engine's endings
   to build anything for, beyond the two repairs E.8 already names?
 - **What it is for, frozen now:** it opens or closes E.8's items 1 to 4 and
@@ -121,3 +121,75 @@ repeated, with the defect recorded. No line moves.
 
 Files: `local/analysis/artifacts/e8-2026-12-20/` (ignored): the script, its
 config, `smoke.txt`, and the read's `e80.txt` and `e80.out.json`.
+
+## RESULT — read 2026-12-20, one run, every wire held
+
+| | `3+0.03`, 6,000 games (decides) | Stockfish 16 HCE, `3+0.03` | Basilisk 1.12.0, `3+0.03` | Stockfish 16 HCE, `10+0.1` |
+|---|---|---|---|---|
+| 1. The bound, Elo | **+4.37 [+3.26, +5.64]** | +4.38 | +4.36 | +4.22 [+1.41, +7.78] |
+| Half points given up, Rarog's | 75 | 50 | 25 | 12 |
+| The opponent's bound | +4.95 | +5.15 | +4.53 | +4.56 |
+| The net | +1.69 | +1.66 | +1.74 | +1.76 |
+| 2. Decided under 10 pawns, both views | **−9.0 [−45.0, +28.5]** | +11.5 [−21.0, +43.5] | −20.5 [−41.0, −2.0] | +3.5 [−10.0, +17.5] |
+| From Rarog's scores, from the opponent's | −54, +36 | −26, +49 | −28, −13 | −7, +14 |
+| 3. The tail's most, Elo | **+0.93** (16 games) | +0.96 | +0.87 | 0 |
+| 4. Chances in an ending not won, Rarog's | 110 of 1,819 | 69 of 1,181 | 41 of 638 | 13 of 292 |
+| The opponent's | 128 of 1,385 | 103 of 904 | 25 of 481 | 19 of 217 |
+| z | **−3.4** | −4.6 | +0.9 | −2.0 |
+| 5. Dead draws off zero, Elo | **+0.06** (1 game) | 0 | +0.17 | 0 |
+
+**By family,** half points at `3+0.03`, Rarog's and the opponents': KRPP-KRP
+19 and 24 (+1.11 Elo, the largest), KRP-KR 9 and 4, KRPP-KR 9 and 4 (swap
+probability 0.113 and 0.062), KRP-KBP 4 and 5, KRP-KNP 3 and 4; at most 3 of
+Rarog's in each other. None is flagged. At `10+0.1` half of the 12 are KQP-KQ,
+6 against the opponent's 7.
+
+**The rules, applied:**
+
+1. The bound is over +3, so item 3 opens only for a family worth +1.5 Elo
+   with Rarog behind in it. There is none: **item 3 closes.**
+2. Read 2's interval holds zero: **item 1 closes.** Against Basilisk alone it
+   lies under zero, by 2 games; the rule reads the pool, and the other two
+   matches read above zero.
+3. +0.93 is under +1: **the tail stays at F.6.** It is close to its line. The
+   figure charges all 16 games to a shallow move that each of them happens to
+   hold, so the cost is lower, by how much is not read. At `10+0.1` no game
+   holds one.
+4. **Item 2 closes:** Rarog fails 6.0% of its chances, the opponents 9.2%.
+   PLAN's *Conversion* row stops being unresolved.
+5. **Item 4 closes.** 43 games entered such a draw with Rarog ahead; one had
+   been a win, a wrong-bishop ending entered at a score of +837.
+6. The `10+0.1` read turns no rule.
+
+**Item 5's exposure.** KBP-K is on the board in 93 of the 6,000 games (1.6%)
+and 21 of the 1,000. Its 89 won entries were all won, and so were all but two
+of KBN-K's 39, both Stockfish's. Rarog promoted to a knight 63 times in the
+7,000 games, 44 of them in an ending the tables call drawn, and no such move
+lowered a tablebase verdict. The repair is a correctness repair and
+no strength can be expected of it.
+
+**What it cannot see.** The tables end at six men and KRPP-KRP. Endings with
+more men are in reads 2 and 4 alone, which are games' results and not truth.
+
+## PREDICTION CALIBRATION
+
+| Prediction | Read | |
+|---|---|---|
+| The bound, `3+0.03`: +4.3 [3.0, 6.0] | +4.37 | inside |
+| The bound, `10+0.1`: +1.7 [0.4, 3.5] | +4.22 [+1.41, +7.78] | miss, above |
+| The net: +1.0 [0.3, 2.0] | +1.69 | inside |
+| No family opens item 3; KRPP-KRP the largest, +1.4 [0.8, 2.2] | none; +1.11 | inside |
+| The last band: +60 [+10, +110] | −9.0 | miss, below |
+| The tail's most: +0.2 [0, 0.6] | +0.93 | miss, above |
+| z: −2 [−5, +1] | −3.4 | inside |
+| Dead draws: +0.1 [0, 0.4] | +0.06 | inside |
+
+The outcome expected, four items closed and the tail left at F.6, is the one
+read. The misses are of magnitude. The last band was assumed to share in the
+match's lead; the games Rarog wins more of are decided with more material on
+the board, as RAR-E74 found of the donor. The longer control was assumed to
+cut the discards by three, as Basilisk's did; on 12 half points it is not
+shown that Rarog's does not.
+
+**Retry trigger:** a later gate's or field read's games in which
+`endgame_game_audit.py --candidate` flags a family against Rarog.
