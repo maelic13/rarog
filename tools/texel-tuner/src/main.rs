@@ -23,7 +23,17 @@
 //!   Adam's). With one file, `--split-field N` sends rows whose
 //!   field N is even to the fit and odd to validation. `--null` replaces the
 //!   results by draws from the seeds' probabilities: the null refit, whose
-//!   `walked.txt` a later `--freeze` reads. Any check failing exits 2.
+//!   `walked.txt` a later `--freeze` reads. `--l2 L` adds the prior
+//!   `L x sum((w - seed)^2)` to the mean loss over the linear weights, and
+//!   `--l2-king L` over king danger's (`--l2`'s when not given). Any check
+//!   failing exits 2.
+//! - `--grid <rows...> --out <dir> [--lambdas L,...] [--grid-prior linear|king]`
+//!   and the fit's options: one fit for each lambda of the linear prior (or
+//!   of king danger's), then a table of each integer vector's validation
+//!   loss against the best one's, paired by row and clustered by start;
+//!   `best.txt` names the best lambda.
+//! - `--blend <seed vector> <fitted vector> <t> <rows...> --vector-out F`: the
+//!   integer vector `seed + t x (fit - seed)` and its validation loss.
 //! - `--dump-scores <rows> <out> [--full] [--weights V]`: `fen;label;score`,
 //!   the score White's raw evaluation in search units.
 //! - `--vector <out> [--arm A] [--weights V]`: the arm's seeds as a vector,
@@ -194,6 +204,7 @@ const FIT_OPTIONS: &[&str] = &[
     "--patience",
     "--optimiser",
     "--l2",
+    "--l2-king",
 ];
 
 /// The fit rows and the validation rows: one file split by `--split-field`
@@ -228,6 +239,9 @@ fn fit_options(args: &Args, out: &str) -> fit::Options {
         arm: args.arm(),
         optimiser,
         l2: args.number("--l2", 0.0),
+        l2_king: args
+            .value("--l2-king")
+            .map(|_| args.number("--l2-king", 0.0)),
         seeds: args.vector("--seeds"),
         walked: args.walk(),
         with_endgame: args.switch("--with-endgame"),
@@ -333,6 +347,7 @@ fn main() {
         "--grid" => {
             let mut allowed = FIT_OPTIONS.to_vec();
             allowed.push("--lambdas");
+            allowed.push("--grid-prior");
             args.only(&allowed);
             let (train, validation) = fit_rows(&args);
             let out = args
@@ -351,7 +366,19 @@ fn main() {
             if args.value("--null").is_some() {
                 die("--grid reads real results; run the null refit with --fit");
             }
-            let failed = grid::run(&train, &validation, &args_base(&args, out), &lambdas, out);
+            let king = match args.value("--grid-prior").unwrap_or("linear") {
+                "linear" => false,
+                "king" => true,
+                other => die(&format!("--grid-prior: linear or king, not {other}")),
+            };
+            let failed = grid::run(
+                &train,
+                &validation,
+                &args_base(&args, out),
+                &lambdas,
+                king,
+                out,
+            );
             if failed {
                 exit(2);
             }

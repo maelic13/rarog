@@ -454,6 +454,15 @@ impl Manifest {
     }
 }
 
+/// Whether the weight at `flat` is one of king danger's, which the joint and
+/// king arms fit.
+pub fn is_king_danger(flat: usize) -> bool {
+    let (name, _) = flat_names()[flat];
+    RULES
+        .iter()
+        .any(|&(field, rule)| field == name && matches!(rule, Rule::KingDanger))
+}
+
 /// Every weight's `(name, index)`, by flat index.
 pub fn flat_names() -> Vec<(&'static str, usize)> {
     ClassicalParams::NAMES
@@ -528,6 +537,16 @@ mod tests {
         assert_eq!(king.free(), expected);
         assert_eq!(king.free().len(), 17);
         assert!(king.zero_sum_groups().is_empty());
+    }
+
+    /// The king danger's prior falls on exactly the king arm's coordinates.
+    #[test]
+    fn king_dangers_prior_takes_the_king_arms_coordinates() {
+        let king = Manifest::new(Arm::King, &BTreeSet::new()).free();
+        let marked: Vec<usize> = (0..ClassicalParams::FLAT_SIZE)
+            .filter(|&flat| is_king_danger(flat))
+            .collect();
+        assert_eq!(marked, king);
     }
 
     #[test]

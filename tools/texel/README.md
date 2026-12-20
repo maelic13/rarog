@@ -196,14 +196,17 @@ from the seeds' own probabilities; the coordinates its refit moves 8 or more
 (`--walk-threshold`) are written to `walked.txt`, which `--freeze` then holds.
 
 `--l2` adds `lambda x sum((w - seed)^2)` to the mean loss, in the weights'
-own units, over every free coordinate. Errors are clustered by the `.starts`
+own units, over the free linear weights, and `--l2-king` over king danger's
+17 (`--l2`'s strength when not given); `--grid-prior king` grids the latter. Errors are clustered by the `.starts`
 file beside a rows file (extract.py writes one per split), or by
 `--split-field`, or else row by row.
 
 `fit_port.py` runs it all in one command (build, the seeds' vector against
 `bake_params.py --check`, verify, the null walk, each arm's fit or grid) and
 records hashes and exit statuses in `run.json`. `--corpus DIR` reads
-`train.csv` and `validation.csv` and never opens `test.csv`. `bake_params.py <vector.txt>` writes a
+`train.csv` and `validation.csv` and never opens `test.csv`. `--plan e84` runs
+RAR-E84's cells (the walk at lambda 1e-8, then L7, L8, Lb, K, J7, J8, Jb), each
+integer vector at `<cell>/vector.txt`, the summary in `cells.txt`. `bake_params.py <vector.txt>` writes a
 vector into `src/eval/classical/params.rs` number by number; the seeds' vector
 reproduces the file byte for byte.
 

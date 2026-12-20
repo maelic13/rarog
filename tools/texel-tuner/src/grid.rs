@@ -29,27 +29,35 @@ struct Cell {
 /// the seeds, its difference to the best one's with the standard error
 /// (paired by row, clustered by start), the largest and the root-mean-square
 /// move, the coordinates moved more than 50, and the rows on another path.
+/// With `king`, the lambdas are king danger's prior (`--l2-king`) and the
+/// linear weights keep `base`'s. The best lambda is written to `best.txt`.
 /// Whether any fit failed a check.
 pub fn run(
     train: &[RawRow],
     validation: &[RawRow],
     base: &Options,
     lambdas: &[f64],
+    king: bool,
     out: &str,
 ) -> bool {
+    let name = if king { "l2-king" } else { "l2" };
     fs::create_dir_all(out).unwrap_or_else(|e| panic!("cannot create {out}: {e}"));
     let mut cells = Vec::new();
     let mut seeds_valid = Vec::new();
     for &lambda in lambdas {
-        let options = Options {
-            l2: lambda,
+        let mut options = Options {
             out: FsPath::new(out)
-                .join(format!("l2-{lambda:e}"))
+                .join(format!("{name}-{lambda:e}"))
                 .to_string_lossy()
                 .into_owned(),
             ..base.clone()
         };
-        println!("== l2 {lambda:e}");
+        if king {
+            options.l2_king = Some(lambda);
+        } else {
+            options.l2 = lambda;
+        }
+        println!("== {name} {lambda:e}");
         let outcome = fit::run(train, validation, &options);
         seeds_valid = outcome.seeds_valid;
         cells.push(Cell {
@@ -71,13 +79,13 @@ pub fn run(
         .map(|(index, _)| index)
         .expect("a grid of one fit or more");
     let mut table = String::from(
-        "l2\tvalidation_loss\tgain_on_seeds_pct\tgain_se_pct\tminus_best\tminus_best_se\twithin_one_se\tlargest_move\trms_move\tmoved_over_50\tpath_changes\tfailed_checks\n",
+        "lambda\tvalidation_loss\tgain_on_seeds_pct\tgain_se_pct\tminus_best\tminus_best_se\twithin_one_se\tlargest_move\trms_move\tmoved_over_50\tpath_changes\tfailed_checks\n",
     );
     let mut text = format!(
-        "validation rows {rows}; the seeds' loss {seeds_loss:.6}; best: l2 {:e}\n\
+        "validation rows {rows}; the seeds' loss {seeds_loss:.6}; best: {name} {:e}\n\
          {:>8} {:>10} {:>16} {:>22} {:>4} {:>7} {:>7} {:>6} {:>6} {:>6}\n",
         cells[best].lambda,
-        "l2",
+        name,
         "loss",
         "gain on seeds %",
         "minus the best",
@@ -123,12 +131,17 @@ pub fn run(
     if let Some(lambda) = strongest {
         let _ = writeln!(
             text,
-            "the strongest prior within one standard error of the best: l2 {lambda:e}"
+            "the strongest prior within one standard error of the best: {name} {lambda:e}"
         );
     }
     print!("{text}");
     fs::write(FsPath::new(out).join("grid.tsv"), table).expect("the grid's table");
     fs::write(FsPath::new(out).join("grid.txt"), text).expect("the grid's report");
+    fs::write(
+        FsPath::new(out).join("best.txt"),
+        format!("{:e}\n", cells[best].lambda),
+    )
+    .expect("the best lambda");
     cells.iter().any(|cell| cell.failures > 0)
 }
 

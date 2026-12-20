@@ -50,6 +50,9 @@ pub struct Options {
     /// The prior toward the seeds: `l2 × Σ (w − seed)²` added to the mean
     /// loss, in the weights' own units, over every free coordinate.
     pub l2: f64,
+    /// The prior on king danger's coordinates, in the danger index's units;
+    /// `l2` when not given.
+    pub l2_king: Option<f64>,
     pub seeds: ClassicalParams,
     pub walked: BTreeSet<usize>,
     pub with_endgame: bool,
@@ -470,9 +473,21 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
         groups.len(),
         groups.iter().map(Vec::len).sum::<usize>()
     ));
+    let l2_king = options.l2_king.unwrap_or(options.l2);
+    let priors: Vec<f64> = free
+        .iter()
+        .map(|&flat| {
+            if crate::manifest::is_king_danger(flat) {
+                l2_king
+            } else {
+                options.l2
+            }
+        })
+        .collect();
     report.line(format!(
-        "prior toward the seeds: {} x sum of squared moves, added to the mean loss",
-        options.l2
+        "prior toward the seeds: {} x sum of squared moves on the linear weights, {l2_king} on king danger's ({}), added to the mean loss",
+        options.l2,
+        priors.iter().zip(&free).filter(|&(_, &flat)| crate::manifest::is_king_danger(flat)).count()
     ));
     let mut epochs = String::new();
     let delta = match options.optimiser {
@@ -482,7 +497,7 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
             link,
             n,
             &groups,
-            options.l2,
+            &priors,
             &mut report,
             &mut epochs,
         ),
@@ -493,6 +508,7 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
             &free,
             &seed_flat,
             &groups,
+            &priors,
             options,
             &mut report,
             &mut epochs,
@@ -656,14 +672,20 @@ fn newton(
     link: Link,
     n: usize,
     groups: &[Vec<usize>],
-    l2: f64,
+    priors: &[f64],
     report: &mut Report,
     log: &mut String,
 ) -> Vec<f64> {
     const ITERATIONS: usize = 60;
     const TOLERANCE: f64 = 1e-10;
     // The objective is the mean loss plus the prior.
-    let prior = |delta: &[f64]| l2 * delta.iter().map(|d| d * d).sum::<f64>();
+    let prior = |delta: &[f64]| {
+        delta
+            .iter()
+            .zip(priors)
+            .map(|(d, l)| l * d * d)
+            .sum::<f64>()
+    };
     let mut delta = vec![0.0; n];
     let mut damping = 1e-3;
     let _ = writeln!(
@@ -686,8 +708,8 @@ fn newton(
         // the rows counted.
         let rows = loss.rows as f64;
         for j in 0..n {
-            grad[j] += 2.0 * rows * l2 * delta[j];
-            hess[j * n + j] += 2.0 * rows * l2;
+            grad[j] += 2.0 * rows * priors[j] * delta[j];
+            hess[j * n + j] += 2.0 * rows * priors[j];
         }
         let objective = loss.mean() + prior(&delta);
         let raw_mean = (0..n).map(|i| hess[i * n + i]).sum::<f64>() / n as f64;
@@ -783,6 +805,7 @@ fn adam(
     free: &[usize],
     seed_flat: &[f64],
     groups: &[Vec<usize>],
+    priors: &[f64],
     options: &Options,
     report: &mut Report,
     epochs: &mut String,
@@ -801,8 +824,8 @@ fn adam(
         last = epoch;
         let mut gradient = vec![0.0; n];
         let fit = train_model.loss(link, &delta, Some(&mut gradient));
-        for (g, d) in gradient.iter_mut().zip(&delta) {
-            *g += 2.0 * fit.rows as f64 * options.l2 * d;
+        for ((g, d), l) in gradient.iter_mut().zip(&delta).zip(priors) {
+            *g += 2.0 * fit.rows as f64 * l * d;
         }
         project(groups, &mut gradient);
         let rate = options.rate / (1.0 + (epoch - 1) as f64 / options.decay);
