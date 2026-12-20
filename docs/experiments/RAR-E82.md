@@ -226,3 +226,24 @@ only take the repair out**.
   the positions [5, 40] and the moves in 3% [1, 10]; the base keeps the result
   in 99% [97, 100]; only the base or only the repair in at most 10 together
   (0.8). The repair is withdrawn: 0.03.
+
+### Result of read 6 — read 2026-12-20: the repair stands
+
+Run once, after the addendum's commit `92e69d5`; `nearby.json`
+`42C186E7…3E0D8F`. 2,975 positions and not 3,000: KNPP-K gave 25 of its 50
+draws with White to move within the script's number of tries.
+
+| Nodes a move | Searches that differ | Moves that differ | Keep the result, base → repair | Only base | Only repair | p |
+|---:|---:|---:|---:|---:|---:|---:|
+| 10,000 | 1,117 | 288 | 2,944 → 2,945 | 4 | 5 | 1.000 |
+| 100,000 | 1,779 | 502 | 2,959 → 2,961 | 1 | 3 | 0.625 |
+
+No family has more than two positions that only the base keeps, and none reads
+under p = 0.5. By the frozen rule the repair stands. The moves do change here,
+in a sixth of the positions at 100,000 nodes, and as many results are kept as
+before. The read does not see a win made slower.
+
+**Calibration.** Searches that differ, 15% [5, 40] predicted, 60% read, and
+moves, 3% [1, 10] predicted, 17% read: both **outside, above**; this near the
+ending most trees meet it. The base keeps 99% [97, 100] predicted, 99.5% read;
+at most 10 discordant, 4 read: inside. Not withdrawn, at 0.97.
