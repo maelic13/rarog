@@ -74,7 +74,7 @@ enum Stage {
 }
 
 /// Which list one generation pass produces and how it is scored, a constant
-/// parameter of [`MovePicker::fill`].
+/// parameter of [`MovePicker::fill_list`].
 type GenType = u8;
 const CAPTURES: GenType = 0;
 const QUIETS: GenType = 1;
@@ -261,7 +261,7 @@ impl<'h> MovePicker<'h> {
     /// Out of line, one copy a list, so that handing out a move already
     /// sorted, which most calls do, saves no registers for this.
     #[inline(never)]
-    fn fill<const KIND: GenType>(&mut self, limit: i32, pos: &Position, t: &PickerTables<'_>) {
+    fn fill_list<const KIND: GenType>(&mut self, limit: i32, pos: &Position, t: &PickerTables<'_>) {
         self.end_cur = self.generate_and_score::<KIND>(pos, t);
         partial_sort(
             &mut self.moves.as_mut_slice()[self.cur..self.end_cur],
@@ -269,7 +269,7 @@ impl<'h> MovePicker<'h> {
         );
     }
 
-    /// Generates and scores [`Self::fill`]'s list, and returns its end.
+    /// Generates and scores [`Self::fill_list`]'s list, and returns its end.
     #[inline(always)]
     fn generate_and_score<const KIND: GenType>(
         &mut self,
@@ -396,7 +396,7 @@ impl<'h> MovePicker<'h> {
     }
 
     /// The next move, or `Move::NULL` when none is left. Small, since
-    /// [`Self::fill`] is out of line, so the search takes it in.
+    /// [`Self::fill_list`] is out of line, so the search takes it in.
     #[inline(always)]
     pub fn next_move(&mut self, pos: &Position, t: &PickerTables<'_>) -> Move {
         let good_quiet_threshold = P.mp_good_quiet_threshold();
@@ -410,9 +410,9 @@ impl<'h> MovePicker<'h> {
                     self.cur = 0;
                     self.end_bad_moves = 0;
                     if self.first_stage == Stage::Evasion {
-                        self.fill::<EVASIONS>(i32::MIN, pos, t);
+                        self.fill_list::<EVASIONS>(i32::MIN, pos, t);
                     } else {
-                        self.fill::<CAPTURES>(i32::MIN, pos, t);
+                        self.fill_list::<CAPTURES>(i32::MIN, pos, t);
                     }
                     self.stage = self.first_stage;
                 }
@@ -434,7 +434,7 @@ impl<'h> MovePicker<'h> {
                         self.start_bad_moves();
                     } else {
                         self.cur = self.end_bad_moves;
-                        self.fill::<QUIETS>(P.mp_quiet_sort_limit() * self.depth, pos, t);
+                        self.fill_list::<QUIETS>(P.mp_quiet_sort_limit() * self.depth, pos, t);
                         self.stage = Stage::GoodQuiet;
                     }
                 }
