@@ -85,11 +85,8 @@ impl Maps {
             attacks_count: [0; 2],
             mobility_area: [Bitboard::EMPTY; 2],
             mobility: [Score::ZERO; 2],
-            blockers: [Bitboard::EMPTY; 2],
+            blockers: board.both_blockers(),
         };
-        for us in [Color::White, Color::Black] {
-            maps.blockers[us as usize] = board.blockers(us);
-        }
         for us in [Color::White, Color::Black] {
             let them = opposite(us);
             let (u, t) = (us as usize, them as usize);

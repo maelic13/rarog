@@ -215,10 +215,10 @@ impl ClassicalEvaluator {
         score += at_scale(
             p,
             family::INITIATIVE,
-            initiative(board, p, pawn_entry, &material, score),
+            initiative(board, p, pawn_entry, material, score),
         );
 
-        let sf = scale_factor(board, p, &material, score.eg());
+        let sf = scale_factor(board, p, material, score.eg());
         let tapered = score.mg() * material.phase
             + score.eg() * (PHASE_MIDGAME - material.phase) * sf / SCALE_NORMAL;
         let value = tapered / PHASE_MIDGAME;

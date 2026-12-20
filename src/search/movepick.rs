@@ -73,13 +73,12 @@ enum Stage {
     ProbCut,
 }
 
-/// Which list one generation pass produces and how it is scored.
-#[derive(Copy, Clone, PartialEq, Eq)]
-enum GenType {
-    Captures,
-    Quiets,
-    Evasions,
-}
+/// Which list one generation pass produces and how it is scored, a constant
+/// parameter of [`MovePicker::fill`].
+type GenType = u8;
+const CAPTURES: GenType = 0;
+const QUIETS: GenType = 1;
+const EVASIONS: GenType = 2;
 
 /// The thread's own tables the picker reads, borrowed for one call: the
 /// search updates them between calls, and a later stage scores with their
@@ -256,20 +255,38 @@ impl<'h> MovePicker<'h> {
         }
     }
 
-    /// Generates one list at `self.cur`, over the moves from there on,
-    /// scores it, and returns its end.
-    fn generate_and_score(&mut self, kind: GenType, pos: &Position, t: &PickerTables<'_>) -> usize {
+    /// Generates one list at `self.cur`, over the moves from there on, scores
+    /// it and sorts it down to `limit`.
+    ///
+    /// Out of line, one copy a list, so that handing out a move already
+    /// sorted, which most calls do, saves no registers for this.
+    #[inline(never)]
+    fn fill<const KIND: GenType>(&mut self, limit: i32, pos: &Position, t: &PickerTables<'_>) {
+        self.end_cur = self.generate_and_score::<KIND>(pos, t);
+        partial_sort(
+            &mut self.moves.as_mut_slice()[self.cur..self.end_cur],
+            limit,
+        );
+    }
+
+    /// Generates and scores [`Self::fill`]'s list, and returns its end.
+    #[inline(always)]
+    fn generate_and_score<const KIND: GenType>(
+        &mut self,
+        pos: &Position,
+        t: &PickerTables<'_>,
+    ) -> usize {
         let us = pos.side_to_move();
 
         let mut threat_by_lesser = [Bitboard::EMPTY; KING + 1];
-        if kind == GenType::Quiets {
+        if KIND == QUIETS {
             threat_by_lesser[KNIGHT] = pos.attacked(AttackedBy::Pawns);
             threat_by_lesser[BISHOP] = threat_by_lesser[KNIGHT];
             threat_by_lesser[ROOK] = pos.attacked(AttackedBy::MinorsOrLess);
             threat_by_lesser[QUEEN] = pos.attacked(AttackedBy::RooksOrLess);
         }
 
-        let pawn_hist = if kind == GenType::Quiets {
+        let pawn_hist = if KIND == QUIETS {
             let pawn_hist = t.shared.pawn_entry(pos.pawn_key());
             // The table is far larger than the cache, and our men's rows are
             // sure to be read: they load while the moves are generated.
@@ -283,23 +300,23 @@ impl<'h> MovePicker<'h> {
         };
 
         let mut ml = MoveList::new();
-        match kind {
-            GenType::Captures => pos.generate_captures(&mut ml),
-            GenType::Quiets => pos.generate_quiets(&mut ml),
-            GenType::Evasions => pos.generate_evasions(&mut ml),
+        match KIND {
+            CAPTURES => pos.generate_captures(&mut ml),
+            QUIETS => pos.generate_quiets(&mut ml),
+            _ => pos.generate_evasions(&mut ml),
         }
 
-        let threats = if kind == GenType::Captures && !ml.is_empty() {
+        let threats = if KIND == CAPTURES && !ml.is_empty() {
             pos.attacked(AttackedBy::Anything)
         } else {
             Bitboard::EMPTY
         };
 
-        let check_squares = (kind == GenType::Quiets).then(|| pos.board().check_squares());
+        let check_squares = (KIND == QUIETS).then(|| pos.board().check_squares());
         let main_hist = &t.main_history[us as usize];
         let ch = &self.continuation_history;
         let ply = crate::infra::to_usize(self.ply);
-        let lph = if kind == GenType::Quiets && ply < LOW_PLY_HISTORY_SIZE {
+        let lph = if KIND == QUIETS && ply < LOW_PLY_HISTORY_SIZE {
             Some(&t.low_ply_history[ply])
         } else {
             None
@@ -314,13 +331,13 @@ impl<'h> MovePicker<'h> {
             let pt = type_of(pc);
             let captured_piece = pos.man_on(to);
 
-            let value = match kind {
-                GenType::Captures => {
+            let value = match KIND {
+                CAPTURES => {
                     let (a, b, c, d) = capture_index(pos, m, threats);
                     t.capture_history[a][b][c][d].get()
                         + P.mp_capture_mvv() * PIECE_VALUE[captured_piece]
                 }
-                GenType::Quiets => {
+                QUIETS => {
                     let raw = m.index();
                     let toi = to.index();
                     let mut value = P.mp_main_hist() * main_hist[raw].get();
@@ -349,7 +366,7 @@ impl<'h> MovePicker<'h> {
                     }
                     value
                 }
-                GenType::Evasions => {
+                _ => {
                     if pos.capture_stage(m) {
                         PIECE_VALUE[captured_piece] + (1 << 28)
                     } else {
@@ -390,12 +407,11 @@ impl<'h> MovePicker<'h> {
                 Stage::InitFirst => {
                     self.cur = 0;
                     self.end_bad_moves = 0;
-                    self.end_cur = if self.first_stage == Stage::Evasion {
-                        self.generate_and_score(GenType::Evasions, pos, t)
+                    if self.first_stage == Stage::Evasion {
+                        self.fill::<EVASIONS>(i32::MIN, pos, t);
                     } else {
-                        self.generate_and_score(GenType::Captures, pos, t)
-                    };
-                    self.sort_from_cur(i32::MIN);
+                        self.fill::<CAPTURES>(i32::MIN, pos, t);
+                    }
                     self.stage = self.first_stage;
                 }
                 Stage::GoodCapture => {
@@ -416,8 +432,7 @@ impl<'h> MovePicker<'h> {
                         self.start_bad_moves();
                     } else {
                         self.cur = self.end_bad_moves;
-                        self.end_cur = self.generate_and_score(GenType::Quiets, pos, t);
-                        self.sort_from_cur(P.mp_quiet_sort_limit() * self.depth);
+                        self.fill::<QUIETS>(P.mp_quiet_sort_limit() * self.depth, pos, t);
                         self.stage = Stage::GoodQuiet;
                     }
                 }
@@ -446,14 +461,6 @@ impl<'h> MovePicker<'h> {
                 }
             }
         }
-    }
-
-    /// Sorts `[cur, end_cur)` by [`partial_sort`].
-    fn sort_from_cur(&mut self, limit: i32) {
-        partial_sort(
-            &mut self.moves.as_mut_slice()[self.cur..self.end_cur],
-            limit,
-        );
     }
 
     /// Points the picker at the moves set aside: bad captures, then bad
