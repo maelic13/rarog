@@ -75,8 +75,8 @@ safety a quarter.
 
 | | Family | Shape | Where, against the lazy exit | Cost a node, doubled |
 |---|---|---|---|---|
-| A | Two own pawns | file distance 0, 1 or 2; both relative ranks; the left pawn's file folded to a to d: 348 cells a half | `pawns.rs`, `evaluate_side`, kept in `PawnEntry.score`: before the exit, which it moves | 0.2 ns (a miss in 35 nodes) |
-| B | An own and an enemy pawn | the same index: 432 cells a half | the same | 0.2 ns |
+| A | Two own pawns | file distance 0, 1 or 2; both relative ranks; a pair and its mirror image one cell: 297 cells a half | `pawns.rs`, `evaluate_side`, kept in `PawnEntry.score`: before the exit, which it moves | 0.2 ns (a miss in 35 nodes) |
+| B | An own and an enemy pawn | the own pawn's file folded, the enemy pawn's file distance toward the centre or the edge, both ranks: 612 cells a half | the same | 0.2 ns |
 | E | Mobility with both queens off | the knight's, bishop's and rook's tables again: 38 cells a half | `pieces.rs`, `Maps::pieces`: one table chosen an evaluation; after the exit | 0 |
 | F | Threats on a defended piece | `threat_by_minor` and `threat_by_rook` again for a victim its side defends: 10 cells a half | `pieces.rs`, `Maps::threats`; after the exit | 0.2 ns |
 | G | The king's flank as linear counts | attacked, attacked twice, defended, defended twice: 4 cells a half | `pieces.rs`, `Maps::king`, which already counts three of the four; after the exit | 0.1 ns |

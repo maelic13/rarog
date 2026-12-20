@@ -114,3 +114,29 @@ instrument is fixed, recorded, and the whole run repeated.
 - *Most likely failure:* the nets shrink over a surface the cycle has just
   fitted, and the joint net lands under the line.
 - *Expected Elo of the screen itself:* none.
+
+## AMENDMENT 1 — 2026-12-21, before the instrument exists and before any read
+
+Three shapes, settled with the implementer before any count is built.
+
+- **A has 297 cells a half, not 348.** The table respects the file mirror: a
+  pair and its mirror image share a cell. By file distance: 60 on one file,
+  129 on neighbouring files, 108 two files apart. The 348 above folded the
+  left pawn's file, which puts a pair and its mirror in different cells.
+- **B has 612 cells a half, not 432,** for the same reason: the own pawn's
+  file folded to a to d; the enemy pawn on the same file, or one or two
+  files toward the centre or toward the edge; both ranks in the owner's
+  view. That is 144, 252 and 216. Each side's pairs are counted in its own
+  view.
+- **I's eleven kinds** are the enemy's pawn, knight, bishop, rook, queen and
+  king and the own knight, bishop, rook, queen and king. The port never
+  counts a pawn with an own pawn ahead as passed, and counts one blocked by
+  an enemy pawn in its supported-lever case. The term is added outside the
+  passer's bonus and is not halved for a candidate.
+
+Also fixed, as the registration left them open: F's defended victim is one
+whose square its own side attacks; G's fourth count is the squares of the
+flank and camp its side attacks twice.
+
+The least count, the prior, the lines and the predictions stand. More cells
+in A and B make the least count bind on more of them and change no line.
