@@ -161,6 +161,18 @@ def test_audit_counts_and_filters_by_opponent():
     assert filtered["thrown_away"] == 2
 
 
+def test_a_converted_advantage_is_a_chance_and_not_a_failure():
+    games = [
+        make_game(ROOK_UP, shuffle_moves(ROOK_UP, 20), "Us", "Them", "1-0"),
+        make_game(ROOK_UP, shuffle_moves(ROOK_UP, 20), "Us", "Them", "1/2-1/2"),
+        make_game(ROOK_UP, shuffle_moves(ROOK_UP, 6), "Us", "Them", "1-0"),
+    ]
+    counts = audit(iter(games), "Us", None, True)["counts"]
+    assert counts["chances"] == 2
+    assert counts["chances_endgame"] == 2
+    assert counts["not_won_endgame_chances"] == 1
+
+
 def test_summary_records_the_parameters_it_used():
     summary = audit(iter([]), "Us", None, False)
     assert summary["parameters"]["exclude_lone_minor"] is False

@@ -89,6 +89,7 @@ holds the procedures.
 | `diag/endgame_floors.py` | Aggregate conversion floors with cohort and schema guards | endgame acceptance |
 | `diag/endgame_budget_bracket.py` | Repeat a family verdict across node budgets | endgame rows |
 | `diag/conversion_audit.py` | Games thrown away after a persistent material advantage | PLAN conversion measurements |
+| `diag/endgame_game_audit.py` | Stored games' endings against Syzygy: half points discarded, by engine and family | PLAN E.8 |
 | `diag/export_tournament_pgn.py` | Export one Colosseum tournament to a PGN archive | conversion and pool rows |
 
 ## Tuning and data

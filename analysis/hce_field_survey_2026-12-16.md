@@ -145,7 +145,10 @@ and passes the sum through a fitted S-curve whose height and offset are
 fitted per phase: +9.6 ± 4.5 at 8+0.08 and +9.8 ± 4.4 at 40+0.4 over its
 earlier form. Stockfish's king danger is an unbounded square with fixed
 weights. Placed: **E.8**, as a candidate structure, its static signal read
-on the port's corpus before any code; it needs F1 to fit.
+on the port's corpus before any code; it needs F1 to fit. *Read 2026-12-20*
+(RAR-E81): the curve adds +0.015% of held-out loss against a line of +0.10%
+and is not taken; its inputs reach the line as plain linear terms and go to
+**E.9.4.1**.
 
 **F4. Forms that price two things together.** Placed: **E.9.4.1**, each
 family by its zero-game kill read:

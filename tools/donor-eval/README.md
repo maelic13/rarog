@@ -13,23 +13,28 @@ correction.
 | Donor | Tag | Patch | DLL | Bridge build |
 |---|---|---|---|---|
 | Stockfish 11 | `sf_11` (`c3483fa9`) | `sf11-bridge.patch` | `sf11_eval.dll` | `--features sf11` |
+| Stockfish, the last master before its network was merged (2020-07-30) | commit `9587eeeb` | `sf9587-bridge.patch` | `sf9587_eval.dll` | `--features sf9587,clock0` |
 | Stockfish 16 | `sf_16` (`68e1e9b3`) | `sf16-bridge.patch` | `sf16_eval.dll` | `--features sf16` |
 
 ## The patches
 
 A patch against Stockfish is Stockfish's code, and the tree holds no other
-engine's code (maintainer decision 2026-12-03). The two patches are under
+engine's code (maintainer decision 2026-12-03). The three patches are under
 `local/tools/donor-eval/`, which Git ignores, and `build_dll.sh` reads
 them there and refuses any other bytes:
 
 | Patch | Applies to | SHA-256 |
 |---|---|---|
 | `sf11-bridge.patch` | Stockfish `sf_11`, `src/` | c7cff4eb6a51e7666c0a5bec5e35296b11e774016c59d4255f308ad1482dd0eb |
+| `sf9587-bridge.patch` | Stockfish `9587eeeb`, `src/` | 91cc7fc6b116a7308637fcefdb23e6e1a8339e87e3393310aee3c0fee8bb7ce2 |
 | `sf16-bridge.patch` | Stockfish `sf_16`, `src/` | 292f5c7e1b61b587d57211ebbcad1a3800c81ca0e215a3fc1c8db5173c6d3c8d |
 
-Without `local/`, each is in Git's history, last on `master` at `60b37dd`
-(`git show 60b37dd:tools/donor-eval/sf11-bridge.patch`), and *What
-crosses* below says everything a patch adds, for writing one again.
+Without `local/`, the first and the last are in Git's history, last on
+`master` at `60b37dd` (`git show 60b37dd:tools/donor-eval/sf11-bridge.patch`);
+`sf9587-bridge.patch` never was: it is `sf_16`'s `set_placement` (with the
+piece lists `sf_11` clears) and `sf_11`'s `rarog_bridge.cpp`, its contempt
+zero too. *What crosses* below says everything a patch adds, for writing one
+again.
 
 ## What crosses
 
@@ -68,7 +73,7 @@ known-win scores; RAR-O13 records them).
 ## Checks
 
     rarog-donor.exe donor-parity <fens> <out.tsv>   # placement against the tag's FEN setter
-    python -I tools/donor-eval/release_check.py <sf11|sf16> <release exe> <out.tsv>
+    python -I tools/donor-eval/release_check.py <sf11|sf9587|sf16> <release exe> <out.tsv>
 
 `donor-parity` evaluates every position not in check through both
 setters at four root scores and exits 1 on any difference; it also counts
@@ -102,6 +107,15 @@ the kernel with Rarog's own draw verdict; since the engine plays the port
 (PLAN E.4.4.2, 2026-12-04) the bridge's kernel asks the port's verdict, a
 stalemated bare king among its draws, and the `clock0` bridge's `bench 13`
 is the engine's, 4,391,755 (`bench 11` 1,303,042 either way).
+
+`9587eeeb` damps its own value by the clock and reads it nowhere else, so
+at `clock0` it is a function of the position alone, and the search damps it
+as it does the port's. Read on 2026-12-20 (PLAN E.8): the commit's own
+engine gives its message's `bench`, 4746616; the bridge equals its FEN setter
+on the 356,719 positions of RAR-E76's pool and its `eval` command on 60,000
+of them. Its scale, 720, is its K over the port's. On the same day the
+`sf11,port-check` bridge gave the engine's own `bench 13`, 1951663, with
+no difference in 931,409 evaluations.
 
 ## The port's parity table
 
@@ -169,7 +183,11 @@ branch the base misses, one witness found by bisection. Under `clock0`,
 tag's FEN setter, which reads the FEN's. `write_fixture.py` refuses to
 write unless the bridge and the harness agree on every value, and
 `write_fixture.py check <fixture> <parity.tsv>` holds a table made again
-against the tracked one. RAR-E76 has the inputs' and outputs' hashes; the
+against the tracked one. One ending departs from the donor since RAR-E82: a
+bishop and a knight against a bare king are worth 4,800 less, 69 rows of the
+fixture and 913 of the pool. `write_fixture.py` and `port-check` apply it, so
+a difference they print is another one; the pool's own table still holds the
+donor's values. RAR-E76 has the inputs' and outputs' hashes; the
 pool with its two tables is under
 `local/analysis/artifacts/e441-2026-12-04/`.
 

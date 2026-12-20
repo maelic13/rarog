@@ -1,8 +1,9 @@
 """The bridge DLL's values against the release binary's `eval` command, to
 the command's printed precision. Usage:
-  python -I release_check.py <sf11|sf16> <engine.exe> <parity.tsv> [count]
+  python -I release_check.py <sf11|sf9587|sf16> <engine.exe> <parity.tsv> [count]
 The TSV holds `fen<TAB>value`, the value from the side to move at root 0.
-SF11 prints `Total evaluation: x (white side)` in PawnValueEg (213);
+SF11 prints `Total evaluation: x (white side)` in PawnValueEg (213),
+9587eeeb `Final evaluation: x (white side)` in its own (206);
 SF16 with NNUE off prints `Classical evaluation x (white side)` in
 NormalizeToPawnValue (328). A value matches when the printed number is
 the value's rounding to two decimals, give or take 0.01."""
@@ -14,6 +15,7 @@ version, exe, tsv = sys.argv[1], sys.argv[2], sys.argv[3]
 count = int(sys.argv[4]) if len(sys.argv) > 4 else 10**9
 unit, pattern = {
     "sf11": (213, re.compile(r"Total evaluation:\s*([+-]?\d+\.\d+)")),
+    "sf9587": (206, re.compile(r"Final evaluation:\s*([+-]?\d+\.\d+)")),
     "sf16": (328, re.compile(r"Classical evaluation\s+([+-]?\d+\.\d+)")),
 }[version]
 
