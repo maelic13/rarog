@@ -9,10 +9,14 @@
 //! the donor's units with, and `donor-scale <fens>` the size ratios it
 //! was chosen over.
 
-#[cfg(not(any(feature = "sf11", feature = "sf16")))]
-compile_error!("build with one donor: --features sf11 or --features sf16");
-#[cfg(all(feature = "sf11", feature = "sf16"))]
-compile_error!("build with one donor, not both");
+#[cfg(not(any(feature = "sf11", feature = "sf9587", feature = "sf16")))]
+compile_error!("build with one donor: --features sf11, sf9587 or sf16");
+#[cfg(any(
+    all(feature = "sf11", feature = "sf9587"),
+    all(feature = "sf11", feature = "sf16"),
+    all(feature = "sf9587", feature = "sf16")
+))]
+compile_error!("build with one donor, not two");
 #[cfg(all(feature = "port-check", not(feature = "sf11")))]
 compile_error!("port-check compares the port of sf_11's evaluation: build it with sf11");
 
@@ -38,15 +42,20 @@ static ALLOCATOR: rarog::large_pages::PageAllocator = rarog::large_pages::PageAl
 /// The tag `rarog_donor_init` must report.
 #[cfg(feature = "sf11")]
 const DONOR_VERSION: i32 = 11;
+#[cfg(feature = "sf9587")]
+const DONOR_VERSION: i32 = 9587;
 #[cfg(feature = "sf16")]
 const DONOR_VERSION: i32 = 16;
 
 /// The donor's units in Rarog's, in 1/1024: the donor's K over Rarog's on
 /// `hce-v4-tb`'s validation rows, positions not in check, by `donor-k`, so
 /// that a score predicts the same result in both (the rule frozen in
-/// RAR-O13 before any game).
+/// RAR-O13 before any game). `sf9587`'s is read against the evaluation
+/// ported from `sf_11`, both at halfmove clock 0.
 #[cfg(feature = "sf11")]
 const SCALE_1024: i32 = 684;
+#[cfg(feature = "sf9587")]
+const SCALE_1024: i32 = 720;
 #[cfg(feature = "sf16")]
 const SCALE_1024: i32 = 717;
 
@@ -90,6 +99,7 @@ impl FenBuffer {
 }
 
 #[cfg_attr(feature = "sf11", link(name = "sf11_eval", kind = "raw-dylib"))]
+#[cfg_attr(feature = "sf9587", link(name = "sf9587_eval", kind = "raw-dylib"))]
 #[cfg_attr(feature = "sf16", link(name = "sf16_eval", kind = "raw-dylib"))]
 // SAFETY: each item is the DLL's `extern "C"` export of that name and
 // signature (`rarog_bridge.cpp`). The position functions read the
@@ -454,7 +464,10 @@ fn main() {
         .unwrap_or(1u32)
         .max(1);
     REPEAT.set(repeat).expect("set once");
-    assert!(rarog::eval::install_foreign_eval(donor_eval), "installed once");
+    assert!(
+        rarog::eval::install_foreign_eval(donor_eval),
+        "installed once"
+    );
     engine_main(args);
     #[cfg(feature = "port-check")]
     port_check::report();

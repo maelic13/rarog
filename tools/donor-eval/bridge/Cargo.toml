@@ -16,6 +16,7 @@ path = "src/main.rs"
 
 [features]
 sf11 = []
+sf9587 = []
 sf16 = []
 # The donor is handed halfmove clock 0 whatever the board's. `sf_11`'s scale
 # factor reads the clock, which Rarog's evaluator may not; this is the
