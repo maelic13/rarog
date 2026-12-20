@@ -17,6 +17,8 @@ Examples:
         --out-dir tools/texel/data/hce-v1
 
 Output is FEN;target, with the target from White's perspective in [0,1].
+Only a game the rules ended (`Termination "normal"`) gives rows; the others
+are counted by their termination and give none.
 Requires python-chess (``pip install chess``).
 """
 
@@ -31,6 +33,7 @@ import os
 import random
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
@@ -95,6 +98,17 @@ def phase_bucket(phase: int) -> int:
 def fen_key(fen: str) -> str:
     """Static-eval identity: retain rule-50 clock, discard fullmove number."""
     return " ".join(fen.split()[:5])
+
+
+def termination(game: "chess.pgn.Game") -> str:
+    """The game's `Termination` header as written, or `<missing>`."""
+    return game.headers.get("Termination", "").strip() or "<missing>"
+
+
+def ended_by_rules(game: "chess.pgn.Game") -> bool:
+    """A result is a label only when the rules ended the game: an adjudicated,
+    forfeited or unterminated game's result says what a runner decided."""
+    return termination(game).lower() == "normal"
 
 
 def start_key(game: "chess.pgn.Game") -> str:
@@ -395,6 +409,7 @@ def main() -> int:
     seen_positions: set[str] = set()
     seen_starts: set[str] = set()
     independent = recorded = skipped = raw = quiet_rejected = parse_errors = missing_evals = 0
+    not_by_rules: Counter[str] = Counter()
 
     for path in paths:
         print(f"Reading {path} ...")
@@ -409,6 +424,9 @@ def main() -> int:
                 if game is None:
                     break
                 recorded += 1
+                if not ended_by_rules(game):
+                    not_by_rules[termination(game)] += 1
+                    continue
                 opening = start_key(game)
                 if opening in seen_starts:
                     continue
@@ -445,8 +463,10 @@ def main() -> int:
             break
 
     print(f"Independent starts={independent:,} recorded_games={recorded:,} "
-          f"paired_replays={recorded-independent:,} skipped={skipped:,} parse_errors={parse_errors:,} "
+          f"paired_replays={recorded-independent-sum(not_by_rules.values()):,} skipped={skipped:,} parse_errors={parse_errors:,} "
           f"raw={raw:,} unique={len(seen_positions):,} quiet_rejected={quiet_rejected:,}")
+    print(f"Not ended by the rules, rejected: {sum(not_by_rules.values()):,}"
+          + "".join(f" {name}={count:,}" for name, count in sorted(not_by_rules.items())))
     if args.blend < 1.0:
         print(f"Missing training evals={missing_evals:,} (pure-WDL fallback)")
 
@@ -506,9 +526,10 @@ def main() -> int:
         "seed": args.seed,
         "independent_starts": independent,
         "recorded_games": recorded,
-        "paired_replays_discarded": recorded - independent,
+        "paired_replays_discarded": recorded - independent - sum(not_by_rules.values()),
         "skipped_games": skipped,
         "parse_errors": parse_errors,
+        "not_ended_by_rules": dict(sorted(not_by_rules.items())),
         "games_by_split": games_by_split,
         "rows": counts,
         "phase_quotas": {split: dict(zip(BUCKET_NAMES, quotas[split])) for split in SPLITS},

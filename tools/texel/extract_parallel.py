@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Parallel front end for extract.py with the identical dataset contract."""
+"""Parallel front end for extract.py with the identical dataset contract,
+which takes rows only from games the rules ended."""
 
 from __future__ import annotations
 
@@ -153,6 +154,9 @@ def worker(task):
         termination = game.headers.get("Termination", "<missing>").strip() or "<empty>"
         stats[f"termination::{termination}"] += 1
         stats[f"termination-result::{termination}::{result_header}"] += 1
+        if not seq.ended_by_rules(game):
+            stats[f"not-by-rules::{seq.termination(game)}"] += 1
+            continue
         opening = seq.start_key(game)
         split = seq.split_for(game, opts["validation_pct"], opts["test_pct"])
         game_audit = {}
@@ -252,8 +256,9 @@ def main() -> int:
                     material_classes[material_class(signature)] += 1
                     reservoirs[split][bucket].offer((fen, target, cp))
 
+    rejected = sum(value for key, value in totals.items() if key.startswith("not-by-rules::"))
     print(f"Independent starts={totals['games']:,} recorded_games={totals['recorded_games']:,} "
-          f"paired_replays={totals['recorded_games']-totals['games']:,} skipped={totals['skipped']:,} "
+          f"paired_replays={totals['recorded_games']-totals['games']-rejected:,} skipped={totals['skipped']:,} "
           f"parse_errors={totals['parse_errors']:,} raw={totals['raw']:,} "
           f"unique={len(seen_positions):,} quiet_rejected={totals['quiet_rejected']:,}")
     if args.blend < 1.0:
@@ -264,7 +269,7 @@ def main() -> int:
     )
     print(
         f"Natural mates={totals['natural_mates']:,} "
-        f"mean_plies={totals['total_plies'] / max(totals['recorded_games'], 1):.2f}"
+        f"mean_plies={totals['total_plies'] / max(totals['recorded_games'] - rejected, 1):.2f}"
     )
     terminations = sorted(
         ((key.removeprefix("termination::"), value)
@@ -272,6 +277,10 @@ def main() -> int:
         key=lambda item: (-item[1], item[0]),
     )
     print("Terminations: " + " | ".join(f"{name}={count:,}" for name, count in terminations))
+    not_by_rules = {key.removeprefix("not-by-rules::"): value
+                    for key, value in sorted(totals.items()) if key.startswith("not-by-rules::")}
+    print(f"Not ended by the rules, rejected: {sum(not_by_rules.values()):,}"
+          + "".join(f" {name}={count:,}" for name, count in not_by_rules.items()))
     termination_results = {
         termination: {result: totals[f"termination-result::{termination}::{result}"]
                       for result in seq.RESULT_MAP}
@@ -328,7 +337,7 @@ def main() -> int:
         "seed": args.seed,
         "independent_starts": totals["games"],
         "recorded_games": totals["recorded_games"],
-        "paired_replays_discarded": totals["recorded_games"] - totals["games"],
+        "paired_replays_discarded": totals["recorded_games"] - totals["games"] - rejected,
         "skipped_games": totals["skipped"],
         "parse_errors": totals["parse_errors"],
         "games_by_split": {split: totals[f"games_{split}"] for split in seq.SPLITS},
@@ -348,8 +357,9 @@ def main() -> int:
         "audit": {
             "game_results": {result: totals[f"result::{result}"] for result in seq.RESULT_MAP},
             "natural_mates": totals["natural_mates"],
-            "mean_plies": totals["total_plies"] / max(totals["recorded_games"], 1),
+            "mean_plies": totals["total_plies"] / max(totals["recorded_games"] - rejected, 1),
             "terminations": dict(terminations),
+            "not_ended_by_rules": not_by_rules,
             "termination_results": termination_results,
             "unique_row_labels": dict(label_counts),
             "distinct_material_signatures": len(material_signatures),
