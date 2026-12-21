@@ -1,4 +1,4 @@
-# RAR-E86 — The relational cluster in games: five families' cells fitted with every present weight held, read as a dose against the seeds, then gated — REGISTERED 2026-12-21
+# RAR-E86 — The relational cluster in games: five families' cells fitted with every present weight held, read as a dose against the seeds, then gated — REGISTERED 2026-12-21; READ 2026-12-21: every cell past the time line, no game played
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -10,7 +10,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   off, `bench 13` 1,951,663. Every candidate is that tree with the switch on
   and a fitted table baked, built from its own commit.
 - **Binaries:** PGO `pext` builds by `tools/build_test.ps1`, `rustc 1.100.1`.
-- Disposition: open — fitted and read 2026-12-21, no game played: all four cells pass the field filter, the parity check, the explosion read and the tree read, and every cell read is past the time line (C5 −2.22% nodes a second, CP −2.14%, CQ −1.88%, against −0.9%); 1.25 points are the feature's own cost with every cell at zero, so the one change allowed before the leaf closes is the implementation's.
+- Disposition: no-change — read 2026-12-21, no game played: the four cells pass the field filter, the parity check, the explosion read and the tree read, and every cell is past the time line of −0.9% nodes a second, before the one change allowed (C5 −2.22%, CP −2.14%, CQ −1.88%) and after it (C5 −2.54%, CP −1.05%, CQ −1.55%), so by the frozen rule none is played.
 - **Research question:** do the five families RAR-E85 admitted (two own
   pawns, an own and an enemy pawn, mobility with the queens off, the king's
   flank as counts, the man ahead of a passed pawn) make the engine stronger
@@ -306,3 +306,85 @@ handed to the implementer on 2026-12-21, with these lines:
    further change is made.
 
 The cells, the line, the games and the gate are unchanged.
+
+## RESULT 2 — the one change and the second time read (2026-12-21): every cell past the line again, no game
+
+**The change.** The implementer's rework, `6a40fcd` and `fc5ebec`: the cells
+have their own table, a family whose cells are all zero compiles to no code,
+and each cell's two halves are read in one load. *The cause it removes:* the
+tables sat in the weight list and were read at a run-time index, so no
+family could fold away and every relational build ran all five. Checked by
+the agent on plain builds with `tools/diag/code_compare.py`: the off build
+at `11f8bca` against the off build at `fc5ebec`, and that against a
+relational build with every cell zero, each **the same instructions**, and
+`bench 13` 1,951,663 on all three. The base and its pool stand.
+
+**The cells again.** Built at `fc5ebec` from the same rounded tables, each
+reproduces its `bench 13` of RESULT 1 (2,724,338, 2,237,259, 1,817,918 and
+2,104,007) and passes the parity check, so the trees and the reads made on
+them stand. Binaries `2C5DF13B…` (C5), `7481AD6F…` (C5s), `2FD4A074…` (CP),
+`C1CC7DCB…` (CQ).
+
+**The second time read**, amendment 1's, each cell's new pool against the
+base's:
+
+| Cell | Before the change | After it | 95% interval |
+|---|---|---|---|
+| C5 | −2.22% | **−2.54%** | −3.26 to −1.82 |
+| CP | −2.14% | **−1.05%** | −1.54 to −0.56 |
+| CQ | −1.88% | **−1.55%** | −1.99 to −1.11 |
+
+C5's second cycle ran while the agent's own session answered the maintainer
+(load outside the run up to 67%, both arms 0.8% lower); its two cycles read
+−2.47% and −2.60%.
+
+**By the frozen rule (amendment 3, item 4)** every cell is past the line
+again. **No cell is played**, no dose read, gate or longer read exists, and
+no further change is made. The engine is unchanged.
+
+**What the reads support.**
+- The form's cost is gone: a cell no longer pays for the families it does
+  not hold, and the halves now add, 1.05 and 1.55 against 2.54 for all five.
+- **The families' own code costs about 2.5% of the node.** The card priced
+  the five at 0.3%. At the 2 Elo a percent this control has measured three
+  times, that is about 5 Elo for C5, 2 for the pawn pairs and 3 for the
+  piece terms, owed before the cells' values earn anything; an inference,
+  not a measurement.
+- CP is the nearest, and its interval holds the line. The rule reads the
+  point estimate, which is past it.
+- *Not explained:* before the change a build with every cell zero ran the
+  same five families' code and read −1.25%, half of what C5 reads with its
+  values in.
+- **Whether these cells gain in games is not known.** The time line decided
+  before any game could.
+
+**Calibration.** The time: −0.4% predicted with a band to −1.0, and −2.5%,
+−1.05% and −1.55% read; a miss in magnitude on every cell, and the band's
+0.8 for "inside the line" was wrong. The dose read's and the gate's
+predictions are not scored: nothing was played.
+
+**Postmortem.** *What was believed:* the card priced each pair table at
+0.2 ns, from a pawn-table miss every 35 nodes, and a mobility table chosen
+once an evaluation at nothing. *What was wrong:* the pairs visit 30 to 40
+pawn pairs a side on each miss, and the piece terms add a branch and loads
+inside the piece loop on a node already bound by memory. *The amendments:*
+2 and 3 were written after the first time read. They kept the registered
+cells and the one change the card allows, and changed nothing the games
+would have been judged by; with or without them no game was owed.
+
+**Lesson, conditional.** A static screen admits a form by its loss alone and
+its time is known only once it is built. A form's time is to be read on a
+build of its code before its registration prices it: forms chosen for
+costing next to nothing, priced at 0.9 ns together, cost about eight times
+that, nearly three times their budget.
+
+**Retry trigger** (ledger, section 9): a relational family again only with a
+build already read inside −0.9% against the head, as its own registration.
+The pawn pairs are nearest at −1.05%. The values would then be fitted by
+games, on E.9.5's surface or after it, not by a static fit (RAR-E84).
+
+**Artifacts.** As RESULT 1's, and the second builds' `e86.cand.*r.*` logs,
+pools `e86-pool-{c5r,cpr,cqr}`, reads `e86-nps-{c5r,cpr,cqr}` and the
+instruction comparison in `e86-compare/`. The candidates' commits lived in
+throwaway worktrees and are not kept; each table's bytes are, and
+`tools/texel/bake_params.py --cells` rebuilds a candidate from one.
