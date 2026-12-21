@@ -12,7 +12,8 @@ values are all equal, and is written out in full otherwise, sixteen values a
 line past sixteen.
 
 The relational cells' tables may be left out of a vector (one written before
-they were weights): the file's values stay. `--cells` writes a cell table, the
+they were weights), and so may a coordinate only the `tune` build has: the
+file's values stay. `--cells` writes a cell table, the
 tuner's `cells.tsv` (`family cell half value`), into them, each value rounded
 half away from zero: the values the cells take over a surface whose cells are
 zero. Without a vector it changes only those cells.
@@ -33,6 +34,9 @@ from pathlib import Path
 
 PARAMS_RS = Path(__file__).resolve().parents[2] / "src" / "eval" / "classical" / "params.rs"
 NUMBER = re.compile(r"-?\d[\d_]*")
+# Tune coordinates only the `tune` build and the tests have: a vector from
+# the tuner leaves them out, and the file's values stay.
+TUNE_ONLY = {"endgame_half_scale"}
 # The relational families the engine builds, by the screen's letter.
 CELL_TABLES = {
     "A": "pawn_pair_own",
@@ -166,10 +170,11 @@ def bake_literal(name: str, literal: str, length: int, values: list[int], newlin
 
 def bake(text: str, vector: dict[str, list[int]]) -> str:
     """`text` with every field of `vector` baked; every field must be named,
-    the relational cells' tables all or none."""
+    the relational cells' tables all or none, a tune-only coordinate either."""
     spans = field_spans(text)
     missing = set(spans) - set(vector)
-    if missing == set(CELL_TABLES.values()):
+    cells = set(CELL_TABLES.values())
+    if missing <= cells | TUNE_ONLY and (missing & cells) in (set(), cells):
         vector = {**current_values(text), **vector}
         missing = set()
     unknown = sorted(set(vector) - set(spans))

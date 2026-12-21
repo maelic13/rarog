@@ -76,6 +76,10 @@ class BakeTests(unittest.TestCase):
         vector = {name: values for name, values in seeds(text).items()
                   if name not in bake_params.CELL_TABLES.values()}
         self.assertEqual(bake_params.bake(text, vector), text)
+        # A tuner's vector also lacks the coordinates only the tune build has.
+        for name in bake_params.TUNE_ONLY:
+            vector.pop(name, None)
+        self.assertEqual(bake_params.bake(text, vector), text)
         del vector["tempo"]
         with self.assertRaises(SystemExit):
             bake_params.bake(text, vector)
