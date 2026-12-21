@@ -12,7 +12,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 - **Binaries:** PGO `pext` builds by `tools/build_test.ps1`, `rustc 1.100.1`.
   The base arm is `rarog-e93seed-pext-pgo.exe` (`9D46FE1C…9F1DB3`, built at
   `67e7dc2`, the same engine inputs).
-- Disposition: open — registered 2026-12-21; the corpus is playing.
+- Disposition: open — the fit is read and seven candidates are built (2026-12-21); the games are pending.
 - **Research question:** does a static fit of the port's game-tuned weights on
   the port's own games make the engine stronger at `3+0.03`, and how far
   along the fit?
@@ -179,3 +179,55 @@ as E.9.2 built it and as RAR-E83's handoff says ("fitted on the cycle's
 corpus with the seeds and then held"). The link is fitted on the train rows.
 Two numbers on 3.5 million rows leave nothing to choose between the two.
 Nothing else changes.
+
+## RESULT 1 — the corpus, the fit and the reads before any game (2026-12-21)
+
+Recorded before the first game. Held-out loss is not Elo: nothing here says
+which arm is stronger.
+
+- **Corpus:** 640,000 games, no engine fault. The extraction used 639,990 and
+  rejected 10 as adjudicated; 8,591,399 unique rows, 3,888,888 published
+  (3,500,000 train, 194,444 validation, 194,444 test). The relabel corrected
+  16,816 train rows (0.48%) and 985 validation rows, no probe failure.
+- **Fit:** `fit_port.py --plan e84`, the tuner of `f4fc186`
+  (`0A0FA0D7…BB34E7`), every cell's checks pass. The link is k0 1.0334,
+  k1 +1.3989 (slope 1.03 at the middlegame end, 2.43 at the endgame end).
+  182,772 validation rows are in the loss; the seeds' loss on them is
+  0.491298. The walk froze nothing: its largest move is 5 units.
+- **Lb's prior** is 1e-10: +1.013% with none, +1.025% at 1e-10, +1.009% at
+  3e-10, +0.973% at 1e-9, +0.886% at 3e-9. **K's prior** is none: +0.211%,
+  then +0.189%, +0.114%, +0.058% at 1e-9, 1e-8, 1e-7. K's largest move is the
+  danger's constant, 37 to 492, with the four safe checks down by 82 to 395.
+
+| Cell | Held-out gain | Largest move, root mean square | Field rows | `bench 13` | Binary | Tree to depth 12: total, geometric mean |
+|---|---|---|---|---|---|---|
+| L7 | +0.428 ± 0.027% | 17, 2.5 | +0.339 ± 0.020% | 2,261,020 | `BBBF4FAD…B35A3D` | ×0.968, ×0.964 |
+| L8 | +0.725 ± 0.041% | 42, 9.3 | +0.563 ± 0.031% | 1,575,741 | `96188012…75C0FC` | ×0.944, ×0.946 — flag |
+| Lb | +1.025 ± 0.056% | 175, 44.6 | +0.716 ± 0.045% | 2,121,607 | `B367D4C4…B234E3` | ×1.069, ×1.007 — flag |
+| K | +0.211 ± 0.027% | 455, 171 | +0.389 ± 0.027% | 2,328,603 | `5CBA4CC0…CE10A5` | ×1.003, ×0.970 |
+| J7 | +0.635 ± 0.039% | 528, 28.8 | +0.736 ± 0.034% | 2,425,039 | `EF138AC7…DDF00D` | ×0.955, ×0.935 — flag |
+| J8 | +0.916 ± 0.048% | 635, 32.8 | +0.917 ± 0.041% | 2,309,423 | `EB002294…639A61` | ×0.925, ×0.924 — flag |
+| Jb | +1.178 ± 0.060% | 953, 57.4 | +0.994 ± 0.052% | 2,054,655 | `1EB28F7F…268400` | ×0.963, ×0.935 — flag |
+
+- **Field filter:** every cell passes on RAR-E83's 650,228 report rows (the
+  column above is all of them). One band is below zero, inside the rule: L7
+  at 45 pawns of piece material or more, −0.061 ± 0.037%.
+- **Builds:** each cell's vector baked into its own commit over `f4fc186` in
+  a throwaway worktree and built as a PGO `pext` binary, none dirty; the
+  vectors are under `local/tools/results/rar-e84-fit`.
+- **Explosion read: no finding in any cell.** No position is left unfinished
+  at depth 20, and no cell has more positions over 10 million nodes than the
+  seeds' one (L7 and L8 have none). The retired clause's jumps, reported
+  only: the seeds 2, L8 1, J8 1, the rest 0.
+- **Tree read:** L8, Lb and the three joint cells are flagged; L7 and K are
+  not. A flag rejects nothing. At depth 16 every cell's geometric mean is
+  within ×0.968 to ×1.017.
+- **Not read:** the lazy exit's share in the searches; the test binaries do
+  not count it. The static stand-in: at most 940 of 194,444 validation rows
+  (Jb) are scored on another path than at the seeds, half a point.
+
+**Calibration.** The four validation gains are inside their bands and all
+below their point predictions, K at its band's low edge (+0.211% in
+[0.2, 0.6]): the cycle's corpus gives less than RAR-S149's rows promised.
+The filter passed all seven (0.85 each predicted). The walk froze 0 (5
+predicted, band [0, 40]). The explosion read found nothing (0.85; 0.6).
