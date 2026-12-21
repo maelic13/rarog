@@ -236,7 +236,7 @@ fn evaluate_side(board: &Board, p: &ClassicalParams, us: Color, entry: &mut Pawn
         }
     }
     #[cfg(feature = "relational")]
-    {
+    if super::relational::PAWN_PAIRS {
         score += super::relational::pawn_pairs(p, us, ours, theirs);
     }
     score

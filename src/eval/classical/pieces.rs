@@ -196,7 +196,7 @@ impl Maps {
             let mob = crate::infra::to_usize((attacks & self.mobility_area[u]).count_i32());
             self.mobility[u] += mobility(p, piece, mob);
             #[cfg(feature = "relational")]
-            if piece != Piece::Queen && queens.is_empty() {
+            if super::relational::QUEENLESS && piece != Piece::Queen && queens.is_empty() {
                 self.mobility[u] += super::relational::queenless_mobility(p, piece, mob);
             }
             traced! {
@@ -454,7 +454,7 @@ impl Maps {
         }
         score -= Score::pair(p.flank_attacks) * flank_attack;
         #[cfg(feature = "relational")]
-        {
+        if super::relational::FLANK {
             let counts = [
                 attacked.count_i32(),
                 attacked_twice.count_i32(),
@@ -675,7 +675,8 @@ impl Maps {
             }
             score += bonus - Score::pair(p.passed_file) * i32::from(edge_file(file_of(sq)));
             #[cfg(feature = "relational")]
-            if (3..=6).contains(&rank)
+            if super::relational::BLOCKER
+                && (3..=6).contains(&rank)
                 && let Some(ahead) = board.piece_at(forward(us, sq))
             {
                 score += super::relational::passed_blocker(p, us, rank, ahead);
