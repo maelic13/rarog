@@ -122,20 +122,15 @@ const fn enemy_pairs() -> PairTable {
     table
 }
 
-/// Cell `cell` of a table of `[mg, eg]` pairs.
-fn cell_of(table: &[i32], cell: usize) -> Score {
-    Score::new(table[2 * cell], table[2 * cell + 1])
-}
-
-/// Where the cells are read. A production build reads its compiled table,
-/// and knows at compile time which families have a cell that is not zero:
-/// a family with every cell zero is no code at all.
+/// Where the cells are read. A production build reads each cell's score in
+/// one load from a table made at compile time, padded to a power of two so
+/// that a masked cell needs no bounds check, and it knows at compile time
+/// which families have a cell that is not zero: a family with every cell
+/// zero is no code at all.
 #[cfg(not(any(feature = "tune", feature = "texel", test)))]
 mod source {
-    use super::super::ClassicalParams;
     use super::super::params::CellTables;
-
-    static CELLS: CellTables = CellTables::DEFAULT;
+    use super::super::{ClassicalParams, Score};
 
     const fn any(table: &[i32]) -> bool {
         let mut i = 0;
@@ -148,34 +143,58 @@ mod source {
         false
     }
 
-    pub(super) const OWN_PAIRS: bool = any(&CellTables::DEFAULT.pawn_pair_own);
-    pub(super) const ENEMY_PAIRS: bool = any(&CellTables::DEFAULT.pawn_pair_enemy);
-    pub(super) const QUEENLESS: bool = any(&CellTables::DEFAULT.mobility_queenless);
-    pub(super) const FLANK: bool = any(&CellTables::DEFAULT.king_flank_counts);
-    pub(super) const BLOCKER: bool = any(&CellTables::DEFAULT.passed_blocker);
+    /// A table of `[mg, eg]` pairs as scores, the rest of `N` zero.
+    const fn scores<const N: usize>(table: &[i32]) -> [Score; N] {
+        let mut scores = [Score::ZERO; N];
+        let mut cell = 0;
+        while 2 * cell < table.len() {
+            scores[cell] = Score::new(table[2 * cell], table[2 * cell + 1]);
+            cell += 1;
+        }
+        scores
+    }
 
-    pub(super) fn own_pairs(_: &ClassicalParams) -> &'static [i32] {
-        &CELLS.pawn_pair_own
+    const CELLS: CellTables = CellTables::DEFAULT;
+
+    pub(super) const OWN_PAIRS: bool = any(&CELLS.pawn_pair_own);
+    pub(super) const ENEMY_PAIRS: bool = any(&CELLS.pawn_pair_enemy);
+    pub(super) const QUEENLESS: bool = any(&CELLS.mobility_queenless);
+    pub(super) const FLANK: bool = any(&CELLS.king_flank_counts);
+    pub(super) const BLOCKER: bool = any(&CELLS.passed_blocker);
+
+    static OWN: [Score; 512] = scores(&CELLS.pawn_pair_own);
+    static ENEMY: [Score; 1024] = scores(&CELLS.pawn_pair_enemy);
+    static MOBILITY: [Score; 64] = scores(&CELLS.mobility_queenless);
+    static KING_FLANK: [Score; 4] = scores(&CELLS.king_flank_counts);
+    static AHEAD: [Score; 64] = scores(&CELLS.passed_blocker);
+
+    #[inline(always)]
+    pub(super) fn own_pair(_: &ClassicalParams, cell: u16) -> Score {
+        OWN[usize::from(cell) & 511]
     }
-    pub(super) fn enemy_pairs(_: &ClassicalParams) -> &'static [i32] {
-        &CELLS.pawn_pair_enemy
+    #[inline(always)]
+    pub(super) fn enemy_pair(_: &ClassicalParams, cell: u16) -> Score {
+        ENEMY[usize::from(cell) & 1023]
     }
-    pub(super) fn queenless(_: &ClassicalParams) -> &'static [i32] {
-        &CELLS.mobility_queenless
+    #[inline(always)]
+    pub(super) fn queenless(_: &ClassicalParams, cell: usize) -> Score {
+        MOBILITY[cell & 63]
     }
-    pub(super) fn flank(_: &ClassicalParams) -> &'static [i32] {
-        &CELLS.king_flank_counts
+    #[inline(always)]
+    pub(super) fn flank(_: &ClassicalParams, cell: usize) -> Score {
+        KING_FLANK[cell & 3]
     }
-    pub(super) fn blocker(_: &ClassicalParams) -> &'static [i32] {
-        &CELLS.passed_blocker
+    #[inline(always)]
+    pub(super) fn blocker(_: &ClassicalParams, cell: usize) -> Score {
+        AHEAD[cell & 63]
     }
 }
 
 /// Where the cells are read: the weights, which can change in these builds,
-/// so every family is read.
+/// so every family is read, and a cell past its table panics.
 #[cfg(any(feature = "tune", feature = "texel", test))]
 mod source {
-    use super::super::ClassicalParams;
+    use super::super::{ClassicalParams, Score};
 
     pub(super) const OWN_PAIRS: bool = true;
     pub(super) const ENEMY_PAIRS: bool = true;
@@ -183,20 +202,25 @@ mod source {
     pub(super) const FLANK: bool = true;
     pub(super) const BLOCKER: bool = true;
 
-    pub(super) fn own_pairs(p: &ClassicalParams) -> &[i32] {
-        &p.pawn_pair_own
+    /// Cell `cell` of a table of `[mg, eg]` pairs.
+    fn cell_of(table: &[i32], cell: usize) -> Score {
+        Score::new(table[2 * cell], table[2 * cell + 1])
     }
-    pub(super) fn enemy_pairs(p: &ClassicalParams) -> &[i32] {
-        &p.pawn_pair_enemy
+
+    pub(super) fn own_pair(p: &ClassicalParams, cell: u16) -> Score {
+        cell_of(&p.pawn_pair_own, usize::from(cell))
     }
-    pub(super) fn queenless(p: &ClassicalParams) -> &[i32] {
-        &p.mobility_queenless
+    pub(super) fn enemy_pair(p: &ClassicalParams, cell: u16) -> Score {
+        cell_of(&p.pawn_pair_enemy, usize::from(cell))
     }
-    pub(super) fn flank(p: &ClassicalParams) -> &[i32] {
-        &p.king_flank_counts
+    pub(super) fn queenless(p: &ClassicalParams, cell: usize) -> Score {
+        cell_of(&p.mobility_queenless, cell)
     }
-    pub(super) fn blocker(p: &ClassicalParams) -> &[i32] {
-        &p.passed_blocker
+    pub(super) fn flank(p: &ClassicalParams, cell: usize) -> Score {
+        cell_of(&p.king_flank_counts, cell)
+    }
+    pub(super) fn blocker(p: &ClassicalParams, cell: usize) -> Score {
+        cell_of(&p.passed_blocker, cell)
     }
 }
 
@@ -217,19 +241,19 @@ pub(super) fn pawn_pairs(
     let mut score = Score::ZERO;
     for a in ours {
         let near = NEAR_FILES[usize::from(file_of(a))];
-        let own = usize::from(relative_square(us, a).0);
+        let own = usize::from(relative_square(us, a).0) & 63;
         // Each pair once: the second pawn on a higher square.
         let higher = Bitboard((u64::MAX << a.0) << 1);
         if source::OWN_PAIRS {
             for b in ours & near & higher {
-                let cell = OWN_PAIR[own][usize::from(relative_square(us, b).0)];
-                score += cell_of(source::own_pairs(p), usize::from(cell));
+                let cell = OWN_PAIR[own][usize::from(relative_square(us, b).0) & 63];
+                score += source::own_pair(p, cell);
             }
         }
         if source::ENEMY_PAIRS {
             for b in theirs & near {
-                let cell = ENEMY_PAIR[own][usize::from(relative_square(us, b).0)];
-                score += cell_of(source::enemy_pairs(p), usize::from(cell));
+                let cell = ENEMY_PAIR[own][usize::from(relative_square(us, b).0) & 63];
+                score += source::enemy_pair(p, cell);
             }
         }
     }
@@ -242,10 +266,7 @@ const MOBILITY_FIRST: [usize; 3] = [0, 9, 23];
 /// What a knight, bishop or rook reaching `squares` adds to its mobility
 /// when both queens are off.
 pub(super) fn queenless_mobility(p: &ClassicalParams, piece: Piece, squares: usize) -> Score {
-    cell_of(
-        source::queenless(p),
-        MOBILITY_FIRST[piece as usize - 1] + squares,
-    )
+    source::queenless(p, MOBILITY_FIRST[piece as usize - 1] + squares)
 }
 
 /// The king's flank by its counts: attacked, attacked twice, defended,
@@ -253,7 +274,7 @@ pub(super) fn queenless_mobility(p: &ClassicalParams, piece: Piece, squares: usi
 pub(super) fn flank_counts(p: &ClassicalParams, counts: [i32; 4]) -> Score {
     let mut score = Score::ZERO;
     for (cell, count) in counts.into_iter().enumerate() {
-        score += cell_of(source::flank(p), cell) * count;
+        score += source::flank(p, cell) * count;
     }
     score
 }
@@ -275,5 +296,5 @@ pub(super) fn passed_blocker(
     } else {
         piece as usize
     };
-    cell_of(source::blocker(p), usize::from(rank - 3) * 11 + man)
+    source::blocker(p, usize::from(rank - 3) * 11 + man)
 }
