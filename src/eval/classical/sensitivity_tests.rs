@@ -11,14 +11,6 @@ const FIXTURE: &str = include_str!("../../../tests/data/eval-parity-v1.tsv");
 /// default, read by `every_family_scale_is_live` instead.
 const TUNE_COORDINATES: &[&str] = &["family_scale", "endgame_half_scale"];
 
-/// The relational cells' tables, which only a build with the `relational`
-/// feature reads: their own tests pin them.
-fn is_cell_table(name: &str) -> bool {
-    use super::trace::family::{ALL, Place};
-    ALL.iter()
-        .any(|f| matches!(f.place, Place::Weights(table) if table == name))
-}
-
 /// Changes no legal position can see: name, index, the changes, reason.
 const UNREACHABLE: &[(&str, usize, &[i32], &str)] = &[
     (
@@ -150,7 +142,7 @@ fn unpinned(
     let mut unpinned = Vec::new();
     let mut weights = 0;
     for &(name, len) in ClassicalParams::NAMES {
-        if TUNE_COORDINATES.contains(&name) || is_cell_table(name) {
+        if TUNE_COORDINATES.contains(&name) {
             continue;
         }
         for index in 0..len {

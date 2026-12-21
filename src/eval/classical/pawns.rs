@@ -102,7 +102,7 @@ pub(super) fn probe<'a>(
             entry.score[us as usize] = evaluate_side(board, p, us, entry);
         }
         #[cfg(feature = "texel")]
-        if super::trace::cells() {
+        if super::trace::families() {
             trace_pawn_pairs(board);
         }
     }
@@ -234,10 +234,6 @@ fn evaluate_side(board: &Board, p: &ClassicalParams, us: Color, entry: &mut Pawn
                 pair(us, slot!(pawn_weak_lever), -f64::from(i32::from(lever.more_than_one())));
             }
         }
-    }
-    #[cfg(feature = "relational")]
-    if super::relational::PAWN_PAIRS {
-        score += super::relational::pawn_pairs(p, us, ours, theirs);
     }
     score
 }

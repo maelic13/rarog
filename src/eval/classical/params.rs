@@ -428,67 +428,6 @@ define_classical_params! {
     /// build and the tests, so a production build has no such step.
     #[cfg(any(feature = "tune", test))]
     endgame_half_scale: 1 = [1024];
-    /// The relational cells ([`CellTables`]), weights where weights can
-    /// change; a production build reads them from their own table, so its
-    /// weights are the same with the `relational` feature or without.
-    #[cfg(any(feature = "tune", feature = "texel", test))]
-    pawn_pair_own: 594 = CellTables::DEFAULT.pawn_pair_own;
-    #[cfg(any(feature = "tune", feature = "texel", test))]
-    pawn_pair_enemy: 1224 = CellTables::DEFAULT.pawn_pair_enemy;
-    #[cfg(any(feature = "tune", feature = "texel", test))]
-    mobility_queenless: 76 = CellTables::DEFAULT.mobility_queenless;
-    #[cfg(any(feature = "tune", feature = "texel", test))]
-    king_flank_counts: 8 = CellTables::DEFAULT.king_flank_counts;
-    #[cfg(any(feature = "tune", feature = "texel", test))]
-    passed_blocker: 88 = CellTables::DEFAULT.passed_blocker;
-}
-
-/// Declares the relational cells' tables, each `[i32; N]`, in their own
-/// struct.
-macro_rules! define_cell_tables {
-    (
-        $(
-            $(#[doc = $doc:literal])*
-            $field:ident : $len:literal = $default:expr;
-        )*
-    ) => {
-        /// The relational cells' values, read only by a build with the
-        /// `relational` feature; each cell an `[mg, eg]` pair, cell `c` at
-        /// `[2c]` and `[2c + 1]`.
-        #[cfg(any(feature = "relational", feature = "tune", feature = "texel", test))]
-        pub(super) struct CellTables {
-            $( $(#[doc = $doc])* pub(super) $field: [i32; $len], )*
-        }
-
-        #[cfg(any(feature = "relational", feature = "tune", feature = "texel", test))]
-        impl CellTables {
-            /// The cells the evaluation is defined with.
-            pub(super) const DEFAULT: Self = Self {
-                $( $field: $default, )*
-            };
-        }
-    };
-}
-
-define_cell_tables! {
-    /// Two own pawns at most two files apart, by both squares in their
-    /// side's view; a pair and its mirror image share a cell.
-    pawn_pair_own: 594 = [0; 594];
-    /// An own and an enemy pawn at most two files apart: the own pawn's file
-    /// folded to a to d, the enemy pawn's file beside it toward the centre or
-    /// the edge, and both ranks in the own side's view.
-    pawn_pair_enemy: 1224 = [0; 1224];
-    /// Added to the knight's, bishop's and rook's mobility when both queens
-    /// are off, by squares reached: the knight's 9 cells, the bishop's 14,
-    /// the rook's 15.
-    mobility_queenless: 76 = [0; 76];
-    /// The king's flank in its camp: squares the enemy attacks, attacks
-    /// twice, the side defends, defends twice; each by its count.
-    king_flank_counts: 8 = [0; 8];
-    /// The man ahead of a passed pawn on its fourth to seventh rank, by the
-    /// rank and the man: the enemy's pawn to king, then the own knight to
-    /// king, eleven cells a rank.
-    passed_blocker: 88 = [0; 88];
 }
 
 /// The material and piece-square sum of one man, by colour, piece and square,

@@ -41,11 +41,6 @@ diag = []
 # production or `tune` builds, and never used for playing strength.
 texel = []
 
-# The relational cells, the last five tables of the evaluation's weights,
-# added to the evaluation: a candidate arm compiled behind a flag. Without
-# it a production build has neither the tables nor the code that reads them.
-relational = []
-
 # Lets a diagnostic program install an evaluation in place of Rarog's. Never
 # in a shipped build; without an installed evaluation nothing changes.
 foreign-eval = []
