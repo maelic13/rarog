@@ -320,7 +320,9 @@ pub fn apply(engine: &mut EngineOptions, args: &[String]) -> OptionUpdate {
 /// list stays short.
 #[cfg(feature = "tune")]
 fn tune_option_lines() -> Vec<String> {
-    crate::search::params::Params::uci_option_strings()
+    let mut lines = crate::search::params::Params::uci_option_strings();
+    lines.extend(crate::eval::classical::tune_options::uci_option_strings());
+    lines
 }
 
 #[cfg(not(feature = "tune"))]
@@ -331,12 +333,17 @@ fn tune_option_lines() -> Vec<String> {
 /// A name the table does not hold: a tuning option in the tuning build,
 /// otherwise unknown.
 #[cfg(feature = "tune")]
-fn apply_tunable(_engine: &mut EngineOptions, name: &str, value: &str) -> OptionUpdate {
+fn apply_tunable(engine: &mut EngineOptions, name: &str, value: &str) -> OptionUpdate {
+    use crate::eval::classical::tune_options::{Setting, set};
     if crate::search::params::P.set_uci_option(name, value) {
         return OptionUpdate::Applied;
     }
-    OptionUpdate::Unknown {
-        name: name.to_string(),
+    match set(&mut engine.eval, name, value) {
+        Setting::Set => OptionUpdate::Applied,
+        Setting::Refused(notice) => OptionUpdate::Rejected { notice },
+        Setting::NotOurs => OptionUpdate::Unknown {
+            name: name.to_string(),
+        },
     }
 }
 

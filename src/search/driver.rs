@@ -47,6 +47,10 @@ pub struct Searcher {
     /// The trace file now open, so an unchanged option keeps it.
     #[cfg(feature = "search-trace")]
     trace_path: String,
+    /// The evaluation's weights every thread reads, set by the tune build's
+    /// options.
+    #[cfg(feature = "tune")]
+    eval: crate::eval::classical::ClassicalParams,
 }
 
 /// What every helper is given before a search: the root, the limits and
@@ -166,6 +170,8 @@ impl Searcher {
             last_syzygy_path: String::new(),
             #[cfg(feature = "search-trace")]
             trace_path: String::new(),
+            #[cfg(feature = "tune")]
+            eval: crate::eval::classical::ClassicalParams::load_from_env(),
         };
         searcher.register_counters();
         searcher.new_game();
@@ -212,9 +218,23 @@ impl Searcher {
             crate::large_pages::set_enabled(options.large_pages);
             self.large_pages = options.large_pages;
         }
-        if backing_changed || options.threads.max(1) != self.threads {
+        let rebuilt = backing_changed || options.threads.max(1) != self.threads;
+        if rebuilt {
             self.set_threads(options.threads.max(1));
         }
+        // New weights reach every thread; a rebuilt thread starts from the
+        // weights file, so it is given them too.
+        #[cfg(feature = "tune")]
+        if rebuilt || options.eval != self.eval {
+            self.eval.clone_from(&options.eval);
+            self.pool.wait_for_search_finished();
+            let eval = &self.eval;
+            self.pool
+                .for_each_state(|state| state.worker.evaluator.set_classical_params(eval.clone()));
+            self.main.evaluator.set_classical_params(eval.clone());
+        }
+        #[cfg(not(feature = "tune"))]
+        let _ = rebuilt;
 
         if hash == HashRequest::Sent && options.hash_mb != self.hash_mb {
             let threads = self.threads;
@@ -567,4 +587,64 @@ impl Searcher {
 /// clock.
 fn engine_nodestime(engine: &EngineOptions) -> i64 {
     i64::try_from(engine.nodestime).unwrap_or(0)
+}
+
+#[cfg(all(test, feature = "tune"))]
+mod tune_tests {
+    use super::*;
+    use crate::search::interface::InfoReport;
+
+    struct Silent;
+
+    impl InfoSink for Silent {
+        fn line(&self, _line: &str) {}
+        fn report(&self, _report: &InfoReport<'_>) {}
+    }
+
+    fn setoption(engine: &mut EngineOptions, name: &str, value: i32) {
+        let args: Vec<String> = format!("name {name} value {value}")
+            .split(' ')
+            .map(str::to_string)
+            .collect();
+        assert!(matches!(
+            crate::uci::options::apply(engine, &args),
+            crate::uci::options::OptionUpdate::Applied
+        ));
+    }
+
+    /// Every thread's weights after `configure`: the main thread's first.
+    fn weights(searcher: &Searcher) -> Vec<crate::eval::classical::ClassicalParams> {
+        let mut all = vec![searcher.main.evaluator.classical_params().clone()];
+        searcher
+            .pool
+            .for_each_state(|state| all.push(state.worker.evaluator.classical_params().clone()));
+        all
+    }
+
+    /// An evaluation option reaches every thread, and a thread built again
+    /// for a new count keeps it.
+    #[test]
+    fn an_evaluation_option_reaches_every_thread() {
+        let mut engine = EngineOptions {
+            hash_mb: 1,
+            threads: 3,
+            ..EngineOptions::default()
+        };
+        let mut searcher = Searcher::with_sink(Box::new(Silent));
+        searcher.configure(&engine, HashRequest::NotSent);
+        setoption(&mut engine, "EvTempo", 40);
+        setoption(&mut engine, "EvFamilyScale8", 1500);
+        searcher.configure(&engine, HashRequest::NotSent);
+        let all = weights(&searcher);
+        assert_eq!(all.len(), 3);
+        assert!(
+            all.iter()
+                .all(|w| w.tempo[0] == 40 && w.family_scale[8] == 1500)
+        );
+        engine.threads = 2;
+        searcher.configure(&engine, HashRequest::NotSent);
+        let all = weights(&searcher);
+        assert_eq!(all.len(), 2);
+        assert!(all.iter().all(|w| *w == engine.eval));
+    }
 }

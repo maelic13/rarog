@@ -9,7 +9,7 @@ const FIXTURE: &str = include_str!("../../../tests/data/eval-parity-v1.tsv");
 
 /// The tune's coordinates, not the evaluation's weights: identity at their
 /// default, read by `every_family_scale_is_live` instead.
-const TUNE_COORDINATES: &[&str] = &["family_scale"];
+const TUNE_COORDINATES: &[&str] = &["family_scale", "endgame_half_scale"];
 
 /// The relational cells' tables, which only a build with the `relational`
 /// feature reads: their own tests pin them.

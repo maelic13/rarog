@@ -66,6 +66,19 @@ impl Evaluator {
         self.classical.clear();
     }
 
+    /// The classical evaluation's weights, which a tune build's options set.
+    #[cfg(all(test, feature = "tune"))]
+    pub(crate) fn classical_params(&self) -> &classical::ClassicalParams {
+        self.classical.params()
+    }
+
+    /// Changes the classical evaluation's weights: its tables are rebuilt
+    /// and emptied.
+    #[cfg(feature = "tune")]
+    pub(crate) fn set_classical_params(&mut self, params: classical::ClassicalParams) {
+        self.classical.set_params(params);
+    }
+
     pub fn evaluate_result(&self, result: GameResult, color: Color, ply: usize) -> i32 {
         let mate = crate::score::mate_in(ply);
         match (result, color) {

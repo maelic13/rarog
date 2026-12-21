@@ -423,6 +423,11 @@ define_classical_params! {
     /// imbalance, pawns, knights, bishops, rooks, queens, mobility, king,
     /// threats, passed pawns, space, initiative.
     family_scale: 13 = [1024; 13];
+    /// The endgame half at this scale in 1024ths where the halves are
+    /// tapered: a tune coordinate, absent from every build but the `tune`
+    /// build and the tests, so a production build has no such step.
+    #[cfg(any(feature = "tune", test))]
+    endgame_half_scale: 1 = [1024];
     /// Relational cells, read only by a build with the `relational` feature
     /// and absent from a production build without it, each a `[mg, eg]`
     /// pair: cell `c` is `[2c]` and `[2c + 1]`. Two own

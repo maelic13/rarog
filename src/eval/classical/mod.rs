@@ -62,6 +62,8 @@ mod relational_tests;
 mod sensitivity_tests;
 #[cfg(feature = "texel")]
 pub mod trace;
+#[cfg(feature = "tune")]
+pub mod tune_options;
 
 use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
 
@@ -282,8 +284,12 @@ impl ClassicalEvaluator {
             scalars(|t| t.scale = scale);
             add(Target::Value, slot!(tempo), sign(board.side_to_move()));
         }
-        let tapered = score.mg() * material.phase
-            + score.eg() * (PHASE_MIDGAME - material.phase) * sf / SCALE_NORMAL;
+        #[cfg(any(feature = "tune", test))]
+        let eg = score.eg() * p.endgame_half_scale[0] / 1024;
+        #[cfg(not(any(feature = "tune", test)))]
+        let eg = score.eg();
+        let tapered =
+            score.mg() * material.phase + eg * (PHASE_MIDGAME - material.phase) * sf / SCALE_NORMAL;
         let value = tapered / PHASE_MIDGAME;
         crate::diag_count!(eval_full);
         ClassicalValue {

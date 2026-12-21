@@ -46,6 +46,10 @@ pub struct EngineOptions {
     /// Nodes per millisecond the clock counts in place of time
     /// (`nodestime`); 0 plays on the clock.
     pub nodestime: u64,
+    /// The classical evaluation's weights, which the tune build's `Ev`
+    /// options set and every thread's evaluator reads.
+    #[cfg(feature = "tune")]
+    pub eval: crate::eval::classical::ClassicalParams,
 }
 
 impl Default for EngineOptions {
@@ -62,6 +66,8 @@ impl Default for EngineOptions {
             #[cfg(feature = "search-trace")]
             trace_file: String::new(),
             nodestime: 0,
+            #[cfg(feature = "tune")]
+            eval: crate::eval::classical::ClassicalParams::load_from_env(),
         }
     }
 }
