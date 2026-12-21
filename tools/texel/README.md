@@ -205,7 +205,11 @@ The relational screen (RAR-E85) traces six families' counts as weights of
 zero past the evaluation's own (`trace::family`) and reads each over its
 control: `--screen-gates` runs the method gates, `--screen` the read, out of
 fold by start, with the families' prior chosen on the folds and a bootstrap
-over starts.
+over starts, each family's fitted table under `tables/` and the summary in
+`screen.tsv`. `--screen-cluster` fits the passing families together over the
+union of their controls and writes the cluster as `cluster/vector.txt` and
+`cluster/cells.tsv`; `--dump-scores ... --weights cluster/vector.txt --cells
+cluster/cells.tsv` gives its played value on any rows.
 
 `fit_port.py` runs it all in one command (build, the seeds' vector against
 `bake_params.py --check`, verify, the null walk, each arm's fit or grid) and

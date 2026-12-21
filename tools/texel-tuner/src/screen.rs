@@ -182,6 +182,10 @@ pub struct Reading {
     pub control_total: f64,
     pub family_total: f64,
     pub converged: bool,
+    /// The family arm fitted on every train row at the chosen prior: each
+    /// freed coordinate's slot and its move from the surface, the constant
+    /// for White left out.
+    pub fitted: Vec<(usize, f64)>,
 }
 
 /// The traced sets of a read: the coordinates freed, the train and
@@ -509,7 +513,188 @@ pub fn read_with(
         control_total: total(&control.oof),
         family_total: total(&with.oof),
         converged: control.converged && with.converged,
+        fitted: fitted(&traced, &with.delta),
     }
+}
+
+/// Each coordinate of `traced` with its value in `delta`.
+fn fitted(traced: &Traced, delta: &[f64]) -> Vec<(usize, f64)> {
+    traced
+        .free
+        .iter()
+        .copied()
+        .zip(delta.iter().copied())
+        .collect()
+}
+
+/// The families fitted together over the union of their controls (rule 3 of
+/// RAR-E85): every cell at its own family's prior, the least count, folds,
+/// constant and control prior of a single read; the joint net and its
+/// spread, and the cluster fitted on every train row.
+pub fn read_cluster(ground: &Ground, families: &[(Family, f64)], log: &mut String) -> Reading {
+    let mut control_fields: Vec<usize> = Vec::new();
+    let mut cells: Vec<usize> = Vec::new();
+    for &(f, _) in families {
+        for slot in control_slots(control(f)) {
+            if !control_fields.contains(&slot) {
+                control_fields.push(slot);
+            }
+        }
+        cells.extend(family_slots(f));
+    }
+    let everything: Vec<usize> = control_fields.iter().chain(&cells).copied().collect();
+    let kept = enough(&trace(ground, &everything), ground, &cells);
+    let traced_control = trace(ground, &control_fields);
+    let control = arm(
+        &traced_control,
+        ground,
+        &vec![GRID[0]; control_fields.len()],
+        &groups(&traced_control, false),
+    );
+    let free: Vec<usize> = control_fields.iter().chain(&kept).copied().collect();
+    let traced = trace(ground, &free);
+    let with_e = families.iter().any(|&(f, _)| f == family::E);
+    let groups = groups(&traced, with_e);
+    let priors: Vec<f64> = traced
+        .free
+        .iter()
+        .map(|&slot| match family::of_slot(slot) {
+            Some((f, _, _)) => {
+                families
+                    .iter()
+                    .find(|&&(g, _)| g == f)
+                    .expect("a family of the cluster")
+                    .1
+            }
+            None => GRID[0],
+        })
+        .collect();
+    let with = arm(&traced, ground, &priors, &groups);
+    assert_eq!(traced.train.source, traced_control.train.source);
+    let clusters: Vec<u64> = (0..traced.train.len())
+        .map(|i| ground.train[traced.train.source[i]].cluster)
+        .collect();
+    let (net, sd) = net_and_sd(&control.oof, &with.oof, &clusters);
+    let (vc, vw) = (total(&control.valid), total(&with.valid));
+    let names: Vec<&str> = families.iter().map(|(f, _)| f.name).collect();
+    let _ = writeln!(
+        log,
+        "  cluster {}: {} control slots, {} cell slots free",
+        names.join("+"),
+        control_fields.len(),
+        kept.len()
+    );
+    Reading {
+        family: format!("cluster {}", names.join("+")),
+        cells_free: kept.len(),
+        cells_held: cells.len() - kept.len(),
+        lambda: f64::NAN,
+        edge: false,
+        net,
+        sd,
+        valid_net: 100.0 * (vc - vw) / vc,
+        control_total: total(&control.oof),
+        family_total: total(&with.oof),
+        converged: control.converged && with.converged,
+        fitted: fitted(&traced, &with.delta),
+    }
+}
+
+/// A family's fitted cells as a table: `family cell half value rows`, the
+/// value its move from zero.
+pub fn table_text(fitted: &[(usize, f64)]) -> String {
+    let mut out = String::from("family\tcell\thalf\tvalue\n");
+    for &(slot, value) in fitted {
+        if let Some((f, cell, eg)) = family::of_slot(slot) {
+            let _ = writeln!(
+                out,
+                "{}\t{cell}\t{}\t{value:.4}",
+                f.name,
+                if eg { "eg" } else { "mg" }
+            );
+        }
+    }
+    out
+}
+
+/// The cells of a table file, by slot.
+pub fn load_table(path: &str) -> Result<Vec<(usize, f64)>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?;
+    let mut cells = Vec::new();
+    for line in text.lines().skip(1).filter(|l| !l.trim().is_empty()) {
+        let parts: Vec<&str> = line.split('\t').collect();
+        let [name, cell, half, value] = parts[..] else {
+            return Err(format!("{path}: expected four fields: {line}"));
+        };
+        let f = family::ALL
+            .into_iter()
+            .find(|f| f.name == name)
+            .ok_or_else(|| format!("{path}: no family {name}"))?;
+        let cell: usize = cell
+            .parse()
+            .map_err(|_| format!("{path}: bad cell: {line}"))?;
+        if cell >= f.cells {
+            return Err(format!(
+                "{path}: cell {cell} past family {name}'s {}",
+                f.cells
+            ));
+        }
+        let eg = match half {
+            "mg" => 0,
+            "eg" => 1,
+            _ => return Err(format!("{path}: bad half: {line}")),
+        };
+        let value: f64 = value
+            .parse()
+            .map_err(|_| format!("{path}: bad value: {line}"))?;
+        cells.push((family::slot(f, cell) + eg, value));
+    }
+    Ok(cells)
+}
+
+/// The control's fitted moves applied to `surface`, rounded: the integer
+/// vector the cluster's weights are.
+pub fn moved_surface(surface: &ClassicalParams, fitted: &[(usize, f64)]) -> ClassicalParams {
+    let mut params = surface.clone();
+    let names = flat_names();
+    for &(slot, value) in fitted {
+        if slot < ClassicalParams::FLAT_SIZE {
+            let (name, index) = names[slot];
+            params.set(
+                name,
+                index,
+                (f64::from(params.get(name, index)) + value).round() as i32,
+            );
+        }
+    }
+    params
+}
+
+/// The played value of every row of `rows` at `params` with the cells of
+/// `cells` at their values, White's, in search units: the tuner's model at
+/// those cells over the trace at `params`, which is the evaluator's own
+/// value when every cell is zero. `None` for a row in check.
+pub fn values_with_cells(
+    rows: &[RawRow],
+    params: &ClassicalParams,
+    cells: &[(usize, f64)],
+) -> Vec<Option<f64>> {
+    let free: Vec<usize> = cells.iter().map(|&(slot, _)| slot).collect();
+    let delta: Vec<f64> = cells.iter().map(|&(_, value)| value).collect();
+    let set = trace_rows(rows, params, &free, true);
+    let model = Model {
+        set: &set,
+        map: Map::of(params),
+        with_endgame: true,
+        labels: None,
+        mask: None,
+        constant: None,
+    };
+    let mut out = vec![None; rows.len()];
+    for i in 0..set.len() {
+        out[set.source[i]] = Some(model.value(i, &delta).0 * crate::model::UNITS);
+    }
+    out
 }
 
 /// Every slot of a family's cells, both halves.
@@ -1015,6 +1200,23 @@ mod tests {
         project(&groups, &mut x);
         assert!((3.0 * x[0] + x[1] + 2.0 * x[2]).abs() < 1e-12, "{x:?}");
         assert_eq!(x[3], 9.0);
+    }
+
+    #[test]
+    fn a_written_table_loads_as_its_cells() {
+        let cells = vec![
+            (family::slot(family::G, 2), 1.5),
+            (family::slot(family::B, 611) + 1, -0.25),
+            (ClassicalParams::offset("tempo"), 9.0),
+        ];
+        let dir = std::env::temp_dir().join(format!("rarog-table-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a directory");
+        let path = dir.join("cells.tsv");
+        std::fs::write(&path, table_text(&cells)).expect("written");
+        let loaded = load_table(&path.to_string_lossy()).expect("loaded");
+        std::fs::remove_dir_all(&dir).expect("removed");
+        // The weight is no cell: a table holds the families' cells alone.
+        assert_eq!(loaded, cells[..2].to_vec());
     }
 
     #[test]
