@@ -154,24 +154,10 @@ impl Args {
         })
     }
 
-    /// A vector; one with relational cells not zero only in a build that
-    /// adds them.
     fn vector(&self, name: &str) -> ClassicalParams {
-        self.value(name)
-            .map_or(ClassicalParams::DEFAULT, load_checked)
-    }
-
-    /// A surface the screen reads its cells over: every cell zero, since a
-    /// fitted cell is a move from it and a cell table holds those moves.
-    fn surface(&self, name: &str) -> ClassicalParams {
-        let params = self.vector(name);
-        let live = manifest::live_cells(&params);
-        if live > 0 {
-            die(&format!(
-                "{name}: {live} relational cells are not zero: the screen and a cell table read cells as moves from zero"
-            ));
-        }
-        params
+        self.value(name).map_or(ClassicalParams::DEFAULT, |path| {
+            fit::load_vector(path).unwrap_or_else(|e| die(&e))
+        })
     }
 
     fn walk(&self) -> BTreeSet<usize> {
@@ -179,19 +165,6 @@ impl Args {
             fit::load_walk(path).unwrap_or_else(|e| die(&e))
         })
     }
-}
-
-/// A vector from `path`; one with relational cells not zero only in a build
-/// that adds them.
-fn load_checked(path: &str) -> ClassicalParams {
-    let params = fit::load_vector(path).unwrap_or_else(|e| die(&e));
-    let live = manifest::live_cells(&params);
-    if live > 0 && !rarog::eval::classical::RELATIONAL {
-        die(&format!(
-            "{path}: {live} relational cells are not zero: build the tuner with --features relational"
-        ));
-    }
-    params
 }
 
 /// `fen;label;score` for every row, the score White's raw evaluation in
@@ -357,21 +330,6 @@ fn main() {
                 unseen.len(),
                 unseen.join(" ")
             );
-            if rarog::eval::classical::RELATIONAL {
-                use rarog::eval::classical::trace::family;
-                let reached: Vec<String> = family::ALL
-                    .into_iter()
-                    .filter(|f| f.built())
-                    .map(|f| {
-                        let first = family::slot(f, 0);
-                        let seen = (first..first + 2 * f.cells)
-                            .filter(|&flat| check.seen[flat])
-                            .count();
-                        format!("{} {seen} of {}", f.name, 2 * f.cells)
-                    })
-                    .collect();
-                println!("  relational cell slots reached: {}", reached.join(", "));
-            }
             if check.failures > 0 {
                 eprintln!("FAIL: {} rows past their bound", check.failures);
                 for example in &check.examples {
@@ -463,8 +421,8 @@ fn main() {
                 .unwrap_or_else(|_| die(&format!("--blend: t is not a number: {t}")));
             let rows: Vec<String> = rows.to_vec();
             let (train, validation) = rows_of(&rows, &args);
-            let seeds = load_checked(seeds_path);
-            let fitted = load_checked(fit_path);
+            let seeds = fit::load_vector(seeds_path).unwrap_or_else(|e| die(&e));
+            let fitted = fit::load_vector(fit_path).unwrap_or_else(|e| die(&e));
             let out = args
                 .value("--vector-out")
                 .unwrap_or_else(|| die("--blend needs --vector-out FILE"));
@@ -489,7 +447,7 @@ fn main() {
                 };
                 let cells = screen::load_table(cells).unwrap_or_else(|e| die(&e));
                 let (rows, _) = read_rows(path, None).unwrap_or_else(|e| die(&e));
-                let values = screen::values_with_cells(&rows, &args.surface("--weights"), &cells);
+                let values = screen::values_with_cells(&rows, &args.vector("--weights"), &cells);
                 let text: String = rows
                     .iter()
                     .zip(&values)
@@ -535,7 +493,7 @@ fn main() {
             let ground = screen::Ground::new(
                 &train,
                 &validation,
-                args.surface("--seeds"),
+                args.vector("--seeds"),
                 args.switch("--with-endgame"),
             );
             let out = args
@@ -614,7 +572,7 @@ fn main() {
             let ground = screen::Ground::new(
                 &train,
                 &validation,
-                args.surface("--seeds"),
+                args.vector("--seeds"),
                 args.switch("--with-endgame"),
             );
             let out = args
@@ -716,7 +674,7 @@ fn main() {
                 die("--prior-scale must be above zero");
             }
             let (train, validation) = fit_rows(&args);
-            let surface = args.surface("--seeds");
+            let surface = args.vector("--seeds");
             let ground = screen::Ground::new(
                 &train,
                 &validation,

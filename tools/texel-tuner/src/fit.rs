@@ -968,13 +968,8 @@ pub fn load_vector(path: &str) -> Result<ClassicalParams, String> {
         }
         params.set(name, index, value);
     }
-    // A vector written before the relational cells were weights has none of
-    // them: they read as zero, as they did then.
-    let is_cell = |flat: usize| rarog::eval::classical::trace::family::of_slot(flat).is_some();
     let missing = seen.iter().filter(|&&s| !s).count();
-    let cells_missing = (0..seen.len()).filter(|&f| !seen[f] && is_cell(f)).count();
-    let cells = (0..seen.len()).filter(|&f| is_cell(f)).count();
-    if missing > 0 && !(missing == cells_missing && cells_missing == cells) {
+    if missing > 0 {
         return Err(format!("{path}: {missing} weights missing"));
     }
     Ok(params)

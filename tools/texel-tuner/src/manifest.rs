@@ -90,7 +90,6 @@ const DIVISOR: &str = "a divisor of the arithmetic: the value is not linear in i
 const THRESHOLD: &str = "a threshold, cap or bound: it moves a branch, not a term";
 const LAZY_GATE: &str = "the lazy exit's gate: it chooses a path, not a term; the fit takes the exit or not as its weights decide";
 const ENDGAME: &str = "a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor";
-const RELATIONAL: &str = "a relational cell: read only by a build with the relational feature, fitted by the screen's cluster with every present weight held, not by an arm";
 
 /// Each field, in declaration order. A field missing here, or named here and
 /// not a field, fails the manifest's test.
@@ -261,11 +260,6 @@ const RULES: &[(&str, Rule)] = &[
             "the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale",
         ),
     ),
-    ("pawn_pair_own", Rule::Excluded(RELATIONAL)),
-    ("pawn_pair_enemy", Rule::Excluded(RELATIONAL)),
-    ("mobility_queenless", Rule::Excluded(RELATIONAL)),
-    ("king_flank_counts", Rule::Excluded(RELATIONAL)),
-    ("passed_blocker", Rule::Excluded(RELATIONAL)),
 ];
 
 /// Weights inside a free field that the fit holds: no position moves them,
@@ -475,18 +469,6 @@ pub fn flat_names() -> Vec<(&'static str, usize)> {
         .iter()
         .flat_map(|&(name, len)| (0..len).map(move |index| (name, index)))
         .collect()
-}
-
-/// The relational cells of `params` that are not zero: a build without the
-/// `relational` feature does not read them.
-pub fn live_cells(params: &ClassicalParams) -> usize {
-    flat_values(params)
-        .iter()
-        .enumerate()
-        .filter(|&(flat, &v)| {
-            v != 0 && rarog::eval::classical::trace::family::of_slot(flat).is_some()
-        })
-        .count()
 }
 
 /// The flat vector of `params`.
