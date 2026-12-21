@@ -10,7 +10,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   off, `bench 13` 1,951,663. Every candidate is that tree with the switch on
   and a fitted table baked, built from its own commit.
 - **Binaries:** PGO `pext` builds by `tools/build_test.ps1`, `rustc 1.100.1`.
-- Disposition: open — registered 2026-12-21; its fit waits for the tuner and its games for E.9.4.2's build.
+- Disposition: open — fitted and read 2026-12-21, no game played: all four cells pass the field filter, the parity check, the explosion read and the tree read, and every cell read is past the time line (C5 −2.22% nodes a second, CP −2.14%, CQ −1.88%, against −0.9%); 1.25 points are the feature's own cost with every cell at zero, so the one change allowed before the leaf closes is the implementation's.
 - **Research question:** do the five families RAR-E85 admitted (two own
   pawns, an own and an enemy pawn, mobility with the queens off, the king's
   flank as counts, the man ahead of a passed pawn) make the engine stronger
@@ -192,3 +192,117 @@ pairs and the piece terms cells before any time was read; dropping a cell
 that is inside the budget because another is not would discard a registered
 candidate for no measured cause. The line itself, the cells, the games and
 the gate are unchanged. It is written after C5's read, and says so.
+
+## RESULT 1 — the fit and the reads before any game (2026-12-21): every cell is past the time line
+
+No game has been played. Evidence layers: held-out loss for the fit and the
+field filter; node counts for the explosion and tree reads; nodes a second
+for the time.
+
+**The fit.** The tuner at `8eaefab` (`--screen-cluster --held`, SHA-256
+`196B8F4A…3DD998`), on `hce-v7-tb`, every present weight at the seeds.
+
+| Cell | Gain out of fold, bound | Validation gain | Priors | Cells free, held | Field rows |
+|---|---|---|---|---|---|
+| C5 | +0.406%, +0.385 | **+0.428%** | A 1e-11, B 1e-10, E 1e-10, G 1e-8, I 1e-11 | 1,552, 438 | +0.370% ± 0.032 |
+| C5s | +0.354%, +0.338 | **+0.351%** | each times 100 | 1,552, 438 | +0.302% ± 0.023 |
+| CP | +0.249%, +0.229 | **+0.265%** | A 1e-11, B 1e-10 | 1,396, 422 | +0.254% ± 0.029 |
+| CQ | +0.173%, +0.164 | **+0.181%** | E 1e-10, G 1e-8, I 1e-11 | 156, 16 | +0.123% ± 0.014 |
+
+A's and I's priors sit at the grid's weak edge. A prior 100 times stronger
+costs C5 an eighth of its gain: C5s is not a much shorter step.
+**The field filter passes all four.** CQ reads −0.106% ± 0.023 on the
+field's rows with 45 pawns of material or more, and gains below.
+
+**The builds.** The base is the head with the switch off, built at `11f8bca`
+(`rarog-e94base-pext-pgo.exe`, `DB439C84…`, `bench 13` 1,951,663). The
+switch is the cargo feature `relational` (E.9.4.2). Each cell's rounded table
+is baked in a throwaway worktree at that commit and built with the feature:
+
+| Cell | Binary | `bench 13` | Tree to depth 12: total, geometric mean | Over 10 million nodes |
+|---|---|---:|---|---:|
+| base | `DB439C84…` | 1,951,663 | | 1 |
+| C5 | `91C79588…` | 2,724,338 | ×0.971, ×0.958 | 1 |
+| C5s | `1E6B69E0…` | 2,237,259 | ×0.964, ×0.990 | 1 |
+| CP | `F04FDE2A…` | 1,817,918 | ×0.997, ×0.951 | 1 |
+| CQ | `09CF6A26…` | 2,104,007 | ×0.990, ×0.977 | 0 |
+
+- **Parity:** the tuner of each candidate's own tree rebuilds every row of
+  train and validation within its bound with the table baked; the rows reach
+  594 of A's 594 cell slots, 1,176 of B's 1,224, all of E's 76 and G's 8,
+  and 84 of I's 88.
+- **The explosion read: no finding in any cell.** Nothing unfinished at
+  depth 20, and no cell has more positions over 10 million nodes than the
+  base.
+- **The tree read flags no cell.** The bench's larger counts do not carry to
+  the 280 positions.
+- **The lazy exit's share** on `bench 13`, counted in `diag` builds
+  (`11f8bca`): 7.84% of 931,409 evaluations on the base, 7.46% of 1,145,632
+  on C5. Under the 2-point line.
+
+**Time** (amendments 1 and 2): the base's pool against each cell's, four PGO
+builds an arm, 200 game positions at 186,000 nodes from a cold state, two
+cycles, the host quiet: at most 1.6% mean load outside the run, with one
+burst to 36% in the first cycle of the zero-cell read, whose two cycles
+agree within 0.1%.
+
+| Arm against the base | Nodes a second | 95% interval | Positions on another tree |
+|---|---|---|---:|
+| C5 | **−2.22%** | −2.54 to −1.89 | 193 |
+| CP | **−2.14%** | −2.62 to −1.66 | 183 |
+| CQ | **−1.88%** | −2.22 to −1.54 | 194 |
+| The feature on, every cell zero (read after the three) | **−1.25%** | −1.64 to −0.86 | 0 |
+
+- **Every cell is past the line of −0.9%.** By amendment 2 none is played
+  as built, and no family's removal brings the five inside: each half alone
+  is past it.
+- **The halves do not add.** The pawn pairs alone and the piece terms alone
+  each cost about 2 points, and all five cost 2.2. The last row says why:
+  a build with the feature on and every cell at zero, which searches the
+  base's own tree on all 200 positions, already pays 1.25 points. The
+  families' own code is the rest, 0.6 to 1.0 a cell by difference, each
+  difference uncertain by about 0.5.
+- **The instrument, checked after the three reads:** two of RAR-E84's
+  candidates, the same code as their base with other constants, read −0.55%
+  and −0.48% on the same read, one build an arm, which is one build's
+  offset. A changed evaluation alone does not move this read by 2 points.
+- *Not shown:* where the zero-cell build pays. The cell tables sit in the
+  weight list, and the compiler orders its fields; that is the first
+  suspect and no more.
+
+**Calibration so far.** The three validation gains are inside their bands
+(+0.43, +0.26 and +0.18 against +0.5, +0.3 and +0.2). All four cells pass
+the field filter (0.75 each). The explosion read finds nothing (0.85). The
+time is a miss in magnitude: −2.22% against −0.4% with a band to −1.0, and
+"inside the line" was given 0.8. *Which assumption failed:* that the cost is
+the families' counted lookups. More than half of it is paid with no cell
+set.
+
+**Artifacts.** `local/tools/results/rar-e86-fit/` (each cell's
+`cluster-held.txt`, cells and rounded table);
+`local/analysis/artifacts/e93-cycle1-2026-12-20/` (`fit_e86.ps1`,
+`cand_e86.ps1`, `nps_e86.ps1`, `nps_cell_e86.ps1`, `nps_null_e86.ps1`,
+`nps_zero_e86.ps1`, their `e86.*` logs, the pools `e86-pool-*` and the reads
+`e86-nps*`).
+
+## AMENDMENT 3 — 2026-12-21, after every time read above, before any game and before the engine changes
+
+**The one change is the implementation's.** The card allows one change
+before the time line closes the leaf, and names it as the dearest family
+taken out. The reads name no family: the feature's presence costs more than
+any family's code. So the one change is a rework of the feature's form,
+handed to the implementer on 2026-12-21, with these lines:
+
+1. The off build keeps its instructions and `bench 13` 1,951,663, so the
+   base and its pool stand.
+2. Each cell is built again from the same rounded table. No cell is fitted
+   again, since no table changes. A rebuilt cell must reproduce its
+   `bench 13` above; the explosion, tree and parity reads then stand, the
+   trees being the same.
+3. Each rebuilt cell's pool is read once by amendment 1's read (seeds
+   2026122161 to 2026122164; C5s is C5's code and is read with it). A cell
+   inside −0.9% is played, in the registered order.
+4. No fix, or every cell past the line again: E.9.4 closes `NO_CHANGE`. No
+   further change is made.
+
+The cells, the line, the games and the gate are unchanged.
