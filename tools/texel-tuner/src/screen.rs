@@ -530,14 +530,23 @@ fn fitted(traced: &Traced, delta: &[f64]) -> Vec<(usize, f64)> {
 /// The families fitted together over the union of their controls (rule 3 of
 /// RAR-E85): every cell at its own family's prior, the least count, folds,
 /// constant and control prior of a single read; the joint net and its
-/// spread, and the cluster fitted on every train row.
-pub fn read_cluster(ground: &Ground, families: &[(Family, f64)], log: &mut String) -> Reading {
+/// spread, and the cluster fitted on every train row. With `held`, no
+/// control: every present weight stays at the surface and only the cells
+/// and the constant for White move.
+pub fn read_cluster(
+    ground: &Ground,
+    families: &[(Family, f64)],
+    held: bool,
+    log: &mut String,
+) -> Reading {
     let mut control_fields: Vec<usize> = Vec::new();
     let mut cells: Vec<usize> = Vec::new();
     for &(f, _) in families {
-        for slot in control_slots(control(f)) {
-            if !control_fields.contains(&slot) {
-                control_fields.push(slot);
+        if !held {
+            for slot in control_slots(control(f)) {
+                if !control_fields.contains(&slot) {
+                    control_fields.push(slot);
+                }
             }
         }
         cells.extend(family_slots(f));
@@ -598,6 +607,20 @@ pub fn read_cluster(ground: &Ground, families: &[(Family, f64)], log: &mut Strin
         converged: control.converged && with.converged,
         fitted: fitted(&traced, &with.delta),
     }
+}
+
+/// Each family's prior chosen again with no control, every present weight
+/// held at the surface: its read alone over the grid.
+pub fn priors_alone(ground: &Ground, families: &[Family], log: &mut String) -> Vec<(Family, f64)> {
+    families
+        .iter()
+        .map(|&f| {
+            let reading = read(ground, f.name, &[], &family_slots(f), f == family::E, log);
+            let _ = writeln!(log, "{}", reading.line(2.64));
+            println!("{}", reading.line(2.64));
+            (f, reading.lambda)
+        })
+        .collect()
 }
 
 /// A family's fitted cells as a table: `family cell half value rows`, the

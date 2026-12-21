@@ -43,6 +43,10 @@
 //!   passed `--screen` in `<dir>` fitted together over the union of their
 //!   controls, once: the joint net at z 1.96, and the cluster's weights and
 //!   cells (`cluster/vector.txt`, `cluster/cells.tsv`) for `--dump-scores`.
+//!   With `--held` there is no control: every present weight stays at the
+//!   surface, each family's prior is chosen again by its read alone, and
+//!   the cells go to `cluster-held/cells.tsv` (report `cluster-held.txt`);
+//!   `--families` then names the families without a `screen.tsv`.
 //! - `--vector <out> [--arm A] [--weights V]`: the arm's seeds as a vector,
 //!   the compiled-in weights unless `--weights` names others.
 //! - `--screen-gates <rows...> --out <dir> [--seeds V] [--gate N,...]`: the
@@ -85,7 +89,7 @@ struct Args {
 }
 
 /// Options that take no value.
-const SWITCHES: &[&str] = &["--full", "--with-endgame", "--unregistered"];
+const SWITCHES: &[&str] = &["--full", "--with-endgame", "--unregistered", "--held"];
 
 impl Args {
     fn parse(args: &[String]) -> Self {
@@ -657,7 +661,9 @@ fn main() {
                 "--out",
                 "--families",
                 "--unregistered",
+                "--held",
             ]);
+            let held = args.switch("--held");
             let (train, validation) = fit_rows(&args);
             let surface = args.vector("--seeds");
             let ground = screen::Ground::new(
@@ -670,7 +676,11 @@ fn main() {
                 .value("--out")
                 .unwrap_or_else(|| die("--screen-cluster needs --out <dir>"));
             let dir = std::path::Path::new(out);
-            let report = dir.join("cluster.txt");
+            let report = dir.join(if held {
+                "cluster-held.txt"
+            } else {
+                "cluster.txt"
+            });
             if report.exists() {
                 die(&format!(
                     "{} exists: the cluster is read once",
@@ -679,27 +689,36 @@ fn main() {
             }
             let fingerprint = screen::fingerprint(&ground);
             let tsv = fs::read_to_string(dir.join("screen.tsv")).unwrap_or_default();
-            if !tsv.starts_with(&format!("# inputs {fingerprint}\n")) {
+            let named = held && args.value("--families").is_some();
+            if !named && !tsv.starts_with(&format!("# inputs {fingerprint}\n")) {
                 die("no screen.tsv of these inputs in --out: run --screen first");
             }
             // Each family read, with the prior its read chose and whether it
             // passed.
-            let reads: Vec<(rarog::eval::classical::trace::family::Family, f64, bool)> = tsv
-                .lines()
-                .skip(2)
-                .map(|line| {
-                    let fields: Vec<&str> = line.split('\t').collect();
-                    (
-                        family_named(fields[0]),
-                        fields[5].parse().expect("a prior"),
-                        fields[4] == "true",
-                    )
-                })
-                .collect();
+            let reads: Vec<(rarog::eval::classical::trace::family::Family, f64, bool)> = if named {
+                args.value("--families")
+                    .into_iter()
+                    .flat_map(|list| list.split(','))
+                    .map(|name| (family_named(name), f64::NAN, true))
+                    .collect()
+            } else {
+                tsv.lines()
+                    .skip(2)
+                    .map(|line| {
+                        let fields: Vec<&str> = line.split('\t').collect();
+                        (
+                            family_named(fields[0]),
+                            fields[5].parse().expect("a prior"),
+                            fields[4] == "true",
+                        )
+                    })
+                    .collect()
+            };
             let chosen: Vec<(rarog::eval::classical::trace::family::Family, f64)> = match args
                 .value("--families")
             {
                 None => reads.iter().filter(|r| r.2).map(|r| (r.0, r.1)).collect(),
+                Some(_) if named => reads.iter().map(|r| (r.0, r.1)).collect(),
                 Some(list) => {
                     if !args.switch("--unregistered") {
                         die("--families overrides the passing families only with --unregistered");
@@ -727,15 +746,26 @@ fn main() {
                 return;
             }
             let mut log = format!(
-                "inputs {fingerprint}{}\n",
-                if args.value("--families").is_some() {
+                "inputs {fingerprint}{}{}\n",
+                if held {
+                    "; HELD: no control, every present weight at the surface, priors chosen again alone"
+                } else {
+                    ""
+                },
+                if args.value("--families").is_some() && !named {
                     "; UNREGISTERED: families chosen by hand"
                 } else {
                     ""
                 }
             );
             let started = std::time::Instant::now();
-            let reading = screen::read_cluster(&ground, &chosen, &mut log);
+            let chosen = if held {
+                let families: Vec<_> = chosen.iter().map(|c| c.0).collect();
+                screen::priors_alone(&ground, &families, &mut log)
+            } else {
+                chosen
+            };
+            let reading = screen::read_cluster(&ground, &chosen, held, &mut log);
             let bound = reading.net - 1.96 * reading.sd;
             let line = format!(
                 "{}: joint net {:+.4}% sd {:.4} bound {bound:+.4} (z 1.96); validation net {:+.4}%; {} cell slots free, {} held; priors {}{} ({:.0} s)",
@@ -760,20 +790,24 @@ fn main() {
             println!("{line}");
             log.push_str(&line);
             log.push('\n');
-            let cluster = dir.join("cluster");
+            let cluster = dir.join(if held { "cluster-held" } else { "cluster" });
             fs::create_dir_all(&cluster)
                 .unwrap_or_else(|e| die(&format!("{}: {e}", cluster.display())));
-            let weights = screen::moved_surface(&surface, &reading.fitted);
-            fs::write(cluster.join("vector.txt"), fit::vector_text(&weights))
-                .unwrap_or_else(|e| die(&format!("{e}")));
             fs::write(
                 cluster.join("cells.tsv"),
                 screen::table_text(&reading.fitted),
             )
             .unwrap_or_else(|e| die(&format!("{e}")));
-            log.push_str(
-                "the cluster's weights: cluster/vector.txt; its cells: cluster/cells.tsv\n",
-            );
+            if held {
+                log.push_str("the cells: cluster-held/cells.tsv, over the surface's weights\n");
+            } else {
+                let weights = screen::moved_surface(&surface, &reading.fitted);
+                fs::write(cluster.join("vector.txt"), fit::vector_text(&weights))
+                    .unwrap_or_else(|e| die(&format!("{e}")));
+                log.push_str(
+                    "the cluster's weights: cluster/vector.txt; its cells: cluster/cells.tsv\n",
+                );
+            }
             fs::write(&report, log).unwrap_or_else(|e| die(&format!("{}: {e}", report.display())));
         }
         other => die(&format!("unknown command {other}")),

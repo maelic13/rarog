@@ -210,6 +210,9 @@ over starts, each family's fitted table under `tables/` and the summary in
 union of their controls and writes the cluster as `cluster/vector.txt` and
 `cluster/cells.tsv`; `--dump-scores ... --weights cluster/vector.txt --cells
 cluster/cells.tsv` gives its played value on any rows.
+With `--held` the cluster has no control: every present weight stays at the
+surface, each family's prior is chosen again by its read alone, and the cells
+go to `cluster-held/cells.tsv`; `--families` names them without a screen.
 
 `fit_port.py` runs it all in one command (build, the seeds' vector against
 `bake_params.py --check`, verify, the null walk, each arm's fit or grid) and
