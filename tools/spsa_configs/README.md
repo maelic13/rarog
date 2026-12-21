@@ -7,6 +7,8 @@ checked by `tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling <N> --c
 2026-12-03). An optional `fixed_<group>.json` holds UCI options applied
 to both sides at fixed values. **The live group is `e174clock`** (PLAN
 E.17.4 and E.17.5, the fit of the ported clock, registered by RAR-R51).
+Open beside it since 2026-12-21: `e93lbblock` (PLAN E.9.3, PROCESS's
+margin block on a fitted evaluation, registered by RAR-E89).
 `e17fit` (PLAN E.17, the fit of the ported search, registered by
 RAR-S149 and baked at E.17.2), `e444block` (PLAN E.4.4.4, the margin block on the compact kernel,
 registered by RAR-S145; its options left with that kernel at E.15.4),
@@ -27,6 +29,21 @@ local/tools/results/<run>` plays it to each checkpoint and reads it there with
 `tools/spsa_read.py`. `d14block1` was registered and run as blocks; its
 `-Iterations` and `-TotalGames` lines are history, and its committed files
 still `--check` in the block form (`--iterations`).
+
+## `e93lbblock` — the margin block on the fitted evaluation, registered by RAR-E89
+
+- **Surface:** PROCESS's 65 evaluation-coupled margins (*Evaluation
+  change under a fitted search*, step 4), the list between the
+  record's surface markers. `value` is `rarog-e93lbfit-tune.exe`'s
+  default, the head's fitted value; `min_value` and `max_value` the
+  listing's range, `step` range/16. That binary is the head with
+  RAR-E84's Lb vector baked into the evaluation's weights. Generated
+  by `local/analysis/artifacts/e89-refit-2026-12-21/surface.py`.
+- **`fixed_e93lbblock.json`:** Hash 64, Threads 1, MultiPV 1.
+- **Run:** `python tools/spsa_config_to_colosseum.py e93lbblock --rule7c
+  --ceiling 6000` wrote the Colosseum files; the record's driver
+  `local/analysis/artifacts/e89-refit-2026-12-21/run_e89.ps1` plays it
+  (seed 2026122181, `local/tools/results/rar-e89-block`).
 
 ## `e174clock` — the fit of the ported clock, registered by RAR-R51
 
