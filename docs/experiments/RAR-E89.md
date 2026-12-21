@@ -1,0 +1,199 @@
+# RAR-E89 — The fitted evaluation under a refitted search: PROCESS's margin block on RAR-E84's Lb vector, a read of what the refit returns, then the gate against the head — REGISTERED 2026-12-21
+
+Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
+
+- **Date / owner:** registered 2026-12-21 by the agent on the maintainer's
+  decision of that day (PLAN E.9.3; RAR-E84 left the block to the
+  maintainer), before the tune build and before any reading. The agent
+  prepares the tune and its reads; the tune and every match are the
+  maintainer's runs.
+- **Baseline / candidate:** the head is the branch after E.9.4's close, the
+  seeds' evaluation and the margins E.17 fitted, `bench 13` 1,951,663. The
+  candidate is that tree with RAR-E84's Lb vector baked into the weight list
+  (SHA-256 `A24398AE…36B40C`, the linear weights at the weakest prior, 175
+  the largest move), the search's 65 evaluation-coupled margins then refitted
+  to it.
+- **Binary:** `./tools/build_test.ps1 -Suffix e93lbfit -Tune` from a commit
+  of the baked vector over this registration's commit, in a throwaway
+  worktree: `tools/test_engines/rarog-e93lbfit-tune.exe`, pext without PGO.
+  Its `bench 13` at its defaults must read **2,121,607**, Lb's in RAR-E84,
+  and its listing must hold the 65 names below. Its SHA-256 is recorded
+  before any reading; every read below and the tune use this one file.
+- Disposition: open — registered 2026-12-21; nothing is built and no game is played.
+- **Research question:** does a search refitted to the fitted evaluation
+  return what that evaluation lost in games (21.7 ± 7.8 Elo over 3,000,
+  RAR-E84), and does the pair then beat the head?
+- **Hypothesis (the maintainer's):** the fitted evaluation predicts results
+  better (+1.03% of held-out loss on its own games, +0.72% on a field's),
+  and its loss in games is the search's margins, fitted to the seeds five
+  days ago, misfit to it; the further an evaluation moves the more they
+  misfit, and the more a refit returns. Lb is the test at full size.
+  *Competing:* (1) the direction is wrong for play, the seeds having been
+  set by games, and the margins carry little of the loss (RAR-E84's
+  conclusion; the tempo's part was read and is nothing, RAR-E88); (2) the
+  margins carry a part, and a block of 65 returns less than the whole.
+- **Why Lb and not L8:** the two are not told apart in games (8.4 ± 10.7
+  Elo). Lb is the hypothesis at its largest, and what it predicts there, a
+  return of 22 Elo or more against a few, is the widest gap a read of 3,000
+  games can see. L8 is the likelier to end above the head; that is not the
+  question asked.
+
+## What was read before this registration
+
+Zero games; scores are not Elo.
+
+- **The ledger's record of static fits.** Every fit that gained did so
+  before any refit of the search (RAR-E12, RAR-E24, RAR-E25, RAR-E60,
+  RAR-E61). A block ran twice after an evaluation change and measured
+  +19.3 ± 9.3 Elo over the untuned margins (RAR-E24) and −0.9 ± 9.0
+  (RAR-E25); the block on the port read +6.4 by the tune's own figure
+  (RAR-S145). A fit better on paper lost in games three times (RAR-E04,
+  RAR-E67, RAR-E84), and none of those was given a refit: no record here
+  shows a refit returning a loss, and none shows it failing to.
+- **What the margins guard** (`residual.py`, 3,487 of 4,000 field positions
+  scored by every engine without a mate): each engine's depth-10 score less
+  its own depth-1 and depth-4 scores. Against the seeds the spread is ×1.00
+  and ×0.99 for Lb, ×1.02 and ×0.98 for L8, ×1.01 and ×1.00 for L7. By this
+  coarse measure (printed scores, depth 1 standing for the static
+  evaluation, no positive control) the fitted arms' shallow scores sit no
+  further from their deeper ones than the seeds' do.
+
+## Surface (frozen): PROCESS's block, 65 coordinates
+
+PROCESS, *Evaluation change under a fitted search*, step 4, unchanged. The
+seeds are the tune binary's defaults, which are the head's fitted values;
+ranges its declared ones; the step a sixteenth of the range and at least 1
+(RAR-S145's rule). Evaluation weights are fixed, the 58 `Ev` options at
+their defaults. Group `e93lbblock`, `fixed_e93lbblock.json` Hash 64,
+Threads 1, MultiPV 1.
+
+<!-- surface -->
+- `EvalMaterialDiv`.
+- `CorrPawnWeight`, `CorrMinorWeight`, `CorrNonPawnWeight`,
+  `CorrCont2Weight`, `CorrCont4Weight`, `CorrCont6Weight`;
+  `CorrUpdateMinor`, `CorrUpdateNonPawn`, `CorrUpdateCont2`,
+  `CorrUpdateCont4`, `CorrUpdateCont6`, `CorrUpdateBestMove`,
+  `CorrUpdateNoBestMove`, `MulticutCorr`; `LmrCorrDiv`, `FutCorrDiv`,
+  `SeCorrDiv`.
+- `HindsightEvalSum`; `EvalDiffMin`, `EvalDiffMax`, `EvalDiffOffset`,
+  `EvalDiffMain`, `EvalDiffPawn`; `RazorMargin`; `FutMultBase`,
+  `FutMultMax`, `FutMultNoTtHit`, `FutImproving`, `FutOppWorsening`;
+  `NmpFailHighBonus`, `NmpDepthMul`, `NmpImproving`, `NmpBase`,
+  `NmpREvalDiv`, `NmpNearMiss`; `ProbcutMargin`, `ProbcutImproving`,
+  `SmallProbcutMargin`.
+- `CapFutBase`, `CapFutLmrDepth`, `CapFutHist`; `QuietFutBase`,
+  `QuietFutLmrDepth`, `QuietFutAboveAlpha`; `SeBetaDepth`, `SeBetaTtPv`,
+  `SeDoublePv`, `SeDoubleQuietTt`, `SeDoubleTtMoveHist`, `SeDoubleDeep`,
+  `SeTripleBase`, `SeTriplePv`, `SeTripleQuietTt`, `SeTripleTtPv`,
+  `SeTripleDeep`; `LmrAlphaEvalMin`, `LmrAlphaEvalMax`, `LmrDeeperMargin`,
+  `LmrShallowerMargin`.
+- `FlEvalMargin`, `FlParentEvalMargin`.
+- `QsFutilityMargin`.
+- `AspDeltaMssDiv`, `AspGrowth`.
+<!-- /surface -->
+
+## Before any game (frozen)
+
+1. **The wire:** `bench 13` at each seed plus and minus its perturbation
+   (two steps, or the room it has), a fresh process each, 120 seconds at
+   most. An option the binary does not list or refuses stops everything. A
+   coordinate neither of whose readings moves the bench is named and
+   **stays**: the surface is PROCESS's, the same for every unit. A reading
+   past 120 seconds is a runaway, named, and RAR-R45's growth read is run at
+   that setting before the smoke.
+2. **PLAN rule 8's sweep**, RAR-S149's driver on `NmpBase`, `SeBetaDepth`,
+   `EvalMaterialDiv`, `FutMultBase` and `RazorMargin` at 0.5x to 2x: `bench
+   13` and WAC at 100,000 nodes, the floor first. It is recorded and stops
+   nothing: the block is PROCESS's step after a failed first read and the
+   maintainer's order, and its test is the read below.
+3. **The files:** `tools/spsa_config_to_colosseum.py e93lbblock --rule7c
+   --ceiling 6000`, then `--check`; the coordinates without two steps of
+   room named.
+4. **The smoke:** 4 iterations of 30 games on the surface converted for a
+   ceiling of 4, seed 7, on an idle host, read for its exit, faults, refused
+   options and clamped first arms only. A time loss or a fault stops the
+   hand-over until explained.
+
+## The run (frozen)
+
+- **Rule 7c's shape, unchanged:** Colosseum `spsa` on the pinned CLI 0.6.0,
+  30 games an iteration on 15 slots, `3+0.03`, Hash 64, one thread, the UHO
+  book, no adjudication, no tables; perturbation two steps, graded by room;
+  `r_end` 0.00155; checkpoints at 2,000 and every 1,000, read by
+  `tools/spsa_read.py`; ceiling **6,000 iterations (180,000 games)**.
+- **Seed** 2026122181; directory `local/tools/results/rar-e89-block`; the
+  driver `local/analysis/artifacts/e89-refit-2026-12-21/run_e89.ps1`
+  (RAR-S149's: the binary's SHA-256 checked, a start refused for a busy
+  host retried once a minute, no fixed fault limit).
+- **The test at each checkpoint:** rule 7c's, at the familywise 5% line for
+  65 coordinates. Quiet stops the tune, and theta is that checkpoint's
+  rounded centres. A centre within one perturbation of a bound with its z
+  outward past the line stops for a new registration of that range. Faults
+  stop for the maintainer. The maintainer may stop at any checkpoint.
+
+## After the stop (frozen; the drivers are written at the stop)
+
+1. **Audit** (`tools/spsa_theta_audit.py`), each full-step mover given a
+   line, and **the explosion read** of the tune binary under theta on
+   RAR-R45's 280 positions by RAR-E84's rule, before any game. A finding is
+   recorded and reported.
+2. **What the refit returns:** theta against the binary's defaults on the
+   tune binary, a fixed match of **3,000 games** at `3+0.03` (seed
+   2026122182, `local/tools/results/rar-e89-return`). The standard error is
+   about 3.7 Elo. **The line is +13 Elo.**
+   - Below it the refit does not return the loss: no gate is played, the
+     fitted evaluation stays out, and static fits of this evaluation stay
+     closed under RAR-E84's retry trigger. *Power:* a true return of 22 Elo
+     reads below the line about once in a hundred; a true 6 reads above it
+     about three times in a hundred.
+   - At or above it gate 2 is played.
+3. **Gate 2** (PROCESS, step 5): the candidate with theta baked, a fresh
+   clean PGO build whose `bench 13` reproduces the tune binary's count under
+   theta, against the head's PGO build: SPRT `[0,3]` nElo, normalized
+   pentanomial GSPRT, α = β = 0.05, cap **20,000 pairs** (seed 2026122183,
+   `local/tools/results/rar-e89-gate2`). *Cap check (RAR-M10):* a true +4
+   Elo reaches the upper bound in about 23,000 games, inside the cap. H1:
+   the vector and its margins land as an engine commit, and E.9.5 starts
+   from that head. H0 or the cap: nothing lands. A read at or above the
+   line with H0 at the gate says a part of the loss was the margins' and
+   leaves L8 for the maintainer, a new registration.
+4. **The longer control:** a landed pair against the head, 1,000 games at
+   `10+0.1` (`match-fixed-ltc.toml`, seed 2026122184). A negative read
+   reopens the landing for the maintainer.
+
+**Stop rule:** the tune once, the read once, the gate once. No coordinate,
+line, size or arm is added after a game is seen. A fault of the harness is
+handled by PROCESS's *Harness* policy, by reference.
+
+## What is not claimed
+
+The read's line tests whether this block returns Lb's loss. It does not
+test a refit of the whole search (the histories, the depths and counts),
+which E.10 owes on the final evaluation, nor any other vector. The tune's
+own figures and its z decide the stop and nothing else.
+
+## PRE-REGISTERED PREDICTION (frozen 2026-12-21, before any reading)
+
+| Reading | Prediction, 80% band |
+|---|---|
+| The tune build's `bench 13` at its defaults is 2,121,607 | 0.9 |
+| The wire: coordinates that move the bench; a runaway | 64 of 65 [61, 65]; none 0.9 |
+| The sweep's floor in WAC solves; a curved coordinate among the five | 8 [4, 12]; 0.5 |
+| The smoke ends clean | 0.9 |
+| The tune reads quiet at 2,000 | 0.6 |
+| The tune's own read of its gain at the stop | +5 Elo [0, +12] |
+| Full-step movers at the stop | 2 [0, 6] |
+| What the refit returns, 3,000 games | +5 Elo [−3, +13] |
+| The read is at or above +13 | 0.1 |
+| Gate 2 is played and reads H1 | 0.05 |
+
+- *Basis:* the blocks measured so far (+19.3 ± 9.3, −0.9 ± 9.0, and +6.4 by
+  a tune's own read); RAR-S149's 159 coordinates and RAR-S145's 69 both read
+  quiet at 2,000; the read above finds the fitted arms' shallow scores no
+  further from their deeper ones; RAR-E88 closed the one cheap part of the
+  question.
+- *Most likely failure:* the read lands between +6 and +13, a part of the
+  loss returned and the question not closed for a shorter step.
+- *Evidence layers:* the wire, the sweep and the tune's figures explain and
+  stop; the fixed read is Elo on the clock and decides only whether gate 2
+  is played; only gate 2 accepts.
