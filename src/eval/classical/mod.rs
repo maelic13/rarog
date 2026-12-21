@@ -210,6 +210,7 @@ impl ClassicalEvaluator {
             scalars(|t| t.phase = phase);
         }
         if let Some(ending) = material.value_fn {
+            crate::diag_count!(eval_endgame);
             return ClassicalValue {
                 value: endgame::value(ending, board, p),
                 path: EvalPath::Endgame,
@@ -250,6 +251,7 @@ impl ClassicalEvaluator {
         }
         let lazy = (score.mg() + score.eg()) / 2;
         if lazy.abs() > lazy_threshold.saturating_add(material.non_pawn / p.lazy_material_div[0]) {
+            crate::diag_count!(eval_lazy);
             return ClassicalValue {
                 value: from_side_to_move(board, lazy),
                 path: EvalPath::Lazy,
@@ -283,6 +285,7 @@ impl ClassicalEvaluator {
         let tapered = score.mg() * material.phase
             + score.eg() * (PHASE_MIDGAME - material.phase) * sf / SCALE_NORMAL;
         let value = tapered / PHASE_MIDGAME;
+        crate::diag_count!(eval_full);
         ClassicalValue {
             value: from_side_to_move(board, value) + p.tempo[0],
             path: EvalPath::Full,
