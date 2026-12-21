@@ -195,6 +195,10 @@ impl Maps {
 
             let mob = crate::infra::to_usize((attacks & self.mobility_area[u]).count_i32());
             self.mobility[u] += mobility(p, piece, mob);
+            #[cfg(feature = "relational")]
+            if piece != Piece::Queen && queens.is_empty() {
+                self.mobility[u] += super::relational::queenless_mobility(p, piece, mob);
+            }
             traced! {
                 let (mg, eg) = match piece {
                     Piece::Knight => (slot!(mobility_knight_mg), slot!(mobility_knight_eg)),
@@ -203,7 +207,7 @@ impl Maps {
                     _ => (slot!(mobility_queen_mg), slot!(mobility_queen_eg)),
                 };
                 record_mobility(us, mg + mob, eg + mob);
-                if super::trace::families() && queens.is_empty() && piece != Piece::Queen {
+                if super::trace::cells() && queens.is_empty() && piece != Piece::Queen {
                     use super::trace::family::{E, MOBILITY, slot};
                     let cell = slot(E, MOBILITY[piece as usize - 1] + mob);
                     record_mobility(us, cell, cell + 1);
@@ -449,6 +453,16 @@ impl Maps {
             }
         }
         score -= Score::pair(p.flank_attacks) * flank_attack;
+        #[cfg(feature = "relational")]
+        {
+            let counts = [
+                attacked.count_i32(),
+                attacked_twice.count_i32(),
+                defended.count_i32(),
+                (self.twice[u] & flank & camp).count_i32(),
+            ];
+            score += super::relational::flank_counts(p, counts);
+        }
         traced! {
             pair(us, slot!(flank_attacks), -f64::from(flank_attack));
             use super::trace::family::{G, slot};
@@ -660,6 +674,12 @@ impl Maps {
                 }
             }
             score += bonus - Score::pair(p.passed_file) * i32::from(edge_file(file_of(sq)));
+            #[cfg(feature = "relational")]
+            if (3..=6).contains(&rank)
+                && let Some(ahead) = board.piece_at(forward(us, sq))
+            {
+                score += super::relational::passed_blocker(p, us, rank, ahead);
+            }
             traced! {
                 pair(us, slot!(passed_file), -f64::from(edge_file(file_of(sq))));
                 if (3..=6).contains(&rank)

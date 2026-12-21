@@ -45,11 +45,19 @@ macro_rules! slot {
     };
 }
 
+/// Whether this build adds the relational cells, the last five tables of
+/// [`ClassicalParams`]: the `relational` feature.
+pub const RELATIONAL: bool = cfg!(feature = "relational");
+
 mod endgame;
 mod material;
 mod params;
 mod pawns;
 mod pieces;
+#[cfg(feature = "relational")]
+mod relational;
+#[cfg(all(test, feature = "relational"))]
+mod relational_tests;
 #[cfg(all(test, feature = "texel"))]
 mod sensitivity_tests;
 #[cfg(feature = "texel")]

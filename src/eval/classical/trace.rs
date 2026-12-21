@@ -162,90 +162,117 @@ pub(super) fn families() -> bool {
     RECORDER.with_borrow(|r| r.as_ref().is_some_and(|r| r.families))
 }
 
-/// The relational families of the static screen: tables the
-/// evaluation does not have, each cell a pair of slots after the weights'
-/// (middlegame, then endgame), counted from each side's own view.
+/// Whether the cells of a family the evaluation adds are traced: in every
+/// trace of a build that adds them, else only with the families' counts.
+pub(super) fn cells() -> bool {
+    if super::RELATIONAL { on() } else { families() }
+}
+
+/// The relational families of the static screen, each cell a pair of slots
+/// (middlegame, then endgame) counted from each side's own view: the built
+/// families' in their weight tables, the others' after the weights.
 pub mod family {
     use crate::eval::classical::ClassicalParams;
 
-    /// A family: its name, its first cell's index among all families' cells,
-    /// and its cells.
+    /// Where a family's cells are.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum Place {
+        /// The `[mg, eg]` pairs of the weight table of this name, which a
+        /// build with the `relational` feature adds.
+        Weights(&'static str),
+        /// Past the weights, from this cell on: slots only the screen reads.
+        Past(usize),
+    }
+
+    /// A family: its name, its cells and where they are.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     pub struct Family {
         pub name: &'static str,
-        pub first: usize,
         pub cells: usize,
+        pub place: Place,
+    }
+
+    impl Family {
+        /// Whether the evaluation has the family's cells as weights.
+        pub const fn built(self) -> bool {
+            matches!(self.place, Place::Weights(_))
+        }
     }
 
     /// Two own pawns at most two files apart, by both squares in the side's
     /// own view; a pair and its mirror image share a cell.
     pub const A: Family = Family {
         name: "A",
-        first: 0,
         cells: 297,
+        place: Place::Weights("pawn_pair_own"),
     };
     /// An own and an enemy pawn at most two files apart: the own pawn's file
     /// folded to a to d, the enemy pawn's file on it or one or two files
     /// toward the centre or the edge, and both ranks in the side's own view.
     pub const B: Family = Family {
         name: "B",
-        first: A.first + A.cells,
         cells: 612,
+        place: Place::Weights("pawn_pair_enemy"),
     };
     /// The knight's, bishop's and rook's mobility with both queens off.
     pub const E: Family = Family {
         name: "E",
-        first: B.first + B.cells,
         cells: 38,
+        place: Place::Weights("mobility_queenless"),
     };
     /// A minor's and a rook's threat on a piece its side defends, by the
     /// victim: pawn to queen.
     pub const F: Family = Family {
         name: "F",
-        first: E.first + E.cells,
         cells: 10,
+        place: Place::Past(0),
     };
     /// The king's flank: squares attacked, attacked twice, defended,
     /// defended twice.
     pub const G: Family = Family {
         name: "G",
-        first: F.first + F.cells,
         cells: 4,
+        place: Place::Weights("king_flank_counts"),
     };
     /// The man ahead of a passed pawn on its fourth to seventh rank, by the
     /// rank and the man: the enemy's pawn to king, then the own knight to
     /// king.
     pub const I: Family = Family {
         name: "I",
-        first: G.first + G.cells,
         cells: 44,
+        place: Place::Weights("passed_blocker"),
     };
 
     pub const ALL: [Family; 6] = [A, B, E, F, G, I];
 
-    /// The cells of every family.
-    pub const CELLS: usize = I.first + I.cells;
-
     /// The first slot after the weights.
     pub const BASE: usize = ClassicalParams::FLAT_SIZE;
 
-    /// Every slot, the weights' and the cells'.
-    pub const SLOTS: usize = BASE + 2 * CELLS;
+    /// Every slot, the weights' and the screen's own.
+    pub const SLOTS: usize = BASE + 2 * F.cells;
 
     /// The middlegame slot of `family`'s cell `cell`; the endgame slot
     /// follows it.
     pub const fn slot(family: Family, cell: usize) -> usize {
-        BASE + 2 * (family.first + cell)
+        match family.place {
+            Place::Weights(name) => ClassicalParams::offset(name) + 2 * cell,
+            Place::Past(first) => BASE + 2 * (first + cell),
+        }
     }
 
-    /// The family and the cell of a slot past the weights, and whether it is
-    /// the endgame half.
+    /// The family and the cell of a slot, and whether it is the endgame
+    /// half; `None` for a slot of no family.
     pub fn of_slot(slot: usize) -> Option<(Family, usize, bool)> {
-        let index = slot.checked_sub(BASE)?;
-        let (cell, eg) = (index / 2, index % 2 == 1);
-        ALL.into_iter()
-            .find(|f| (f.first..f.first + f.cells).contains(&cell))
-            .map(|f| (f, cell - f.first, eg))
+        ALL.into_iter().find_map(|f| {
+            let index = slot.checked_sub(self::slot(f, 0))?;
+            (index < 2 * f.cells).then_some((f, index / 2, index % 2 == 1))
+        })
+    }
+
+    /// Whether the plain trace leaves the family out: the screen's own
+    /// families, and every family in a build without the cells.
+    pub const fn screen_only(family: Family) -> bool {
+        !(super::super::RELATIONAL && family.built())
     }
 
     /// A pawn's square in its side's view: its file 0 to 7 and its rank 1
@@ -341,10 +368,15 @@ pub mod family {
     }
 }
 
-/// `us`'s count `n` of a family's cell, in both halves; nothing unless the
-/// trace asked for the families.
+/// `us`'s count `n` of a family's cell, in both halves: a built family's
+/// when [`cells`] holds, the screen's own only with the families' counts.
 pub(super) fn family_count(us: Color, slot: usize, n: f64) {
-    if families() {
+    let traced = if slot < family::BASE {
+        cells()
+    } else {
+        families()
+    };
+    if traced {
         half(us, Target::Mg, slot, n);
         half(us, Target::Eg, slot + 1, n);
     }
@@ -534,9 +566,15 @@ mod tests {
     /// played path.
     #[test]
     fn the_terms_rebuild_the_halves_and_the_danger_indices() {
-        let weights = flat(&ClassicalParams::DEFAULT);
+        // A build with the relational cells reads them drawn, not zero.
+        #[cfg(feature = "relational")]
+        let params =
+            super::super::relational_tests::with_cells(&super::super::relational_tests::TABLES, 7);
+        #[cfg(not(feature = "relational"))]
+        let params = ClassicalParams::DEFAULT;
+        let weights = flat(&params);
         assert_eq!(weights.len(), ClassicalParams::FLAT_SIZE);
-        let mut evaluator = ClassicalEvaluator::default();
+        let mut evaluator = ClassicalEvaluator::with_params(params);
         let (mut rebuilt, mut lazy) = (0, 0);
         for line in FIXTURE.lines().map(|line| line.trim_end_matches('\r')) {
             if line.is_empty() || line.starts_with('#') {
@@ -658,7 +696,7 @@ mod tests {
     /// trace's; the families' terms fall on their own slots.
     #[test]
     fn the_families_add_terms_and_change_nothing_else() {
-        use super::family::{BASE, SLOTS};
+        use super::family::{SLOTS, of_slot, screen_only};
         let mut evaluator = ClassicalEvaluator::default();
         let mut cells = 0;
         for line in FIXTURE
@@ -679,14 +717,20 @@ mod tests {
                 (plain.value, plain.full_value),
                 (with.value, with.full_value)
             );
-            let (family, rest): (Vec<Term>, Vec<Term>) = with
-                .terms
-                .iter()
-                .partition(|term| term.slot != CONSTANT && usize::from(term.slot) >= BASE);
+            let (family, rest): (Vec<Term>, Vec<Term>) = with.terms.iter().partition(|term| {
+                term.slot != CONSTANT
+                    && of_slot(usize::from(term.slot)).is_some_and(|(f, _, _)| screen_only(f))
+            });
             assert_eq!(rest, plain.terms);
             assert!(family.iter().all(|term| usize::from(term.slot) < SLOTS));
             cells += family.len();
         }
-        assert!(cells > 10_000, "{cells} family terms");
+        // A build with the cells traces only the screen's own family apart.
+        let least = if super::super::RELATIONAL {
+            1_000
+        } else {
+            10_000
+        };
+        assert!(cells > least, "{cells} family terms");
     }
 }

@@ -17,24 +17,31 @@ use super::{PsqSum, Score};
 use crate::board::Color;
 
 /// Declares the weight list as a struct of `[i32; N]` fields, so that each
-/// can be named by `(name, index)`.
+/// can be named by `(name, index)`. A field with a `cfg` exists only in the
+/// builds it names, with its name and its place in the flat list.
 macro_rules! define_classical_params {
-    ( $( $(#[$doc:meta])* $field:ident : $len:literal = $default:expr; )* ) => {
+    (
+        $(
+            $(#[doc = $doc:literal])*
+            $(#[cfg($cfg:meta)])?
+            $field:ident : $len:literal = $default:expr;
+        )*
+    ) => {
         /// The classical evaluation's weights; see the module.
         #[derive(Clone, Debug, PartialEq, Eq)]
         pub struct ClassicalParams {
-            $( $(#[$doc])* pub $field: [i32; $len], )*
+            $( $(#[doc = $doc])* $(#[cfg($cfg)])? pub $field: [i32; $len], )*
         }
 
         impl ClassicalParams {
             /// The weights the evaluation is defined with.
             pub const DEFAULT: Self = Self {
-                $( $field: $default, )*
+                $( $(#[cfg($cfg)])? $field: $default, )*
             };
 
             /// Every weight's name and length, in declaration order.
             pub const NAMES: &'static [(&'static str, usize)] = &[
-                $( (stringify!($field), $len), )*
+                $( $(#[cfg($cfg)])? (stringify!($field), $len), )*
             ];
 
             /// Every weight's place in the flat list, `NAMES` laid end to end:
@@ -67,7 +74,7 @@ macro_rules! define_classical_params {
             /// The weight `name[index]`; panics on a name that is not one.
             pub fn get(&self, name: &str, index: usize) -> i32 {
                 match name {
-                    $( stringify!($field) => self.$field[index], )*
+                    $( $(#[cfg($cfg)])? stringify!($field) => self.$field[index], )*
                     _ => panic!("unknown classical weight: {name}"),
                 }
             }
@@ -75,7 +82,7 @@ macro_rules! define_classical_params {
             /// Sets the weight `name[index]`; panics on a name that is not one.
             pub fn set(&mut self, name: &str, index: usize, value: i32) {
                 match name {
-                    $( stringify!($field) => self.$field[index] = value, )*
+                    $( $(#[cfg($cfg)])? stringify!($field) => self.$field[index] = value, )*
                     _ => panic!("unknown classical weight: {name}"),
                 }
             }
@@ -416,6 +423,32 @@ define_classical_params! {
     /// imbalance, pawns, knights, bishops, rooks, queens, mobility, king,
     /// threats, passed pawns, space, initiative.
     family_scale: 13 = [1024; 13];
+    /// Relational cells, read only by a build with the `relational` feature
+    /// and absent from a production build without it, each a `[mg, eg]`
+    /// pair: cell `c` is `[2c]` and `[2c + 1]`. Two own
+    /// pawns at most two files apart, by both squares in their side's view; a
+    /// pair and its mirror image share a cell.
+    #[cfg(any(feature = "relational", feature = "tune", feature = "texel", test))]
+    pawn_pair_own: 594 = [0; 594];
+    /// An own and an enemy pawn at most two files apart: the own pawn's file
+    /// folded to a to d, the enemy pawn's file beside it toward the centre or
+    /// the edge, and both ranks in the own side's view.
+    #[cfg(any(feature = "relational", feature = "tune", feature = "texel", test))]
+    pawn_pair_enemy: 1224 = [0; 1224];
+    /// Added to the knight's, bishop's and rook's mobility when both queens
+    /// are off, by squares reached: the knight's 9 cells, the bishop's 14,
+    /// the rook's 15.
+    #[cfg(any(feature = "relational", feature = "tune", feature = "texel", test))]
+    mobility_queenless: 76 = [0; 76];
+    /// The king's flank in its camp: squares the enemy attacks, attacks
+    /// twice, the side defends, defends twice; each by its count.
+    #[cfg(any(feature = "relational", feature = "tune", feature = "texel", test))]
+    king_flank_counts: 8 = [0; 8];
+    /// The man ahead of a passed pawn on its fourth to seventh rank, by the
+    /// rank and the man: the enemy's pawn to king, then the own knight to
+    /// king, eleven cells a rank.
+    #[cfg(any(feature = "relational", feature = "tune", feature = "texel", test))]
+    passed_blocker: 88 = [0; 88];
 }
 
 /// The material and piece-square sum of one man, by colour, piece and square,
