@@ -46,7 +46,8 @@
 //!   With `--held` there is no control: every present weight stays at the
 //!   surface, each family's prior is chosen again by its read alone, and
 //!   the cells go to `cluster-held/cells.tsv` (report `cluster-held.txt`);
-//!   `--families` then names the families without a `screen.tsv`.
+//!   `--families` then names the families without a `screen.tsv`, and
+//!   `--prior-scale S` multiplies each chosen prior by `S`.
 //! - `--vector <out> [--arm A] [--weights V]`: the arm's seeds as a vector,
 //!   the compiled-in weights unless `--weights` names others.
 //! - `--screen-gates <rows...> --out <dir> [--seeds V] [--gate N,...]`: the
@@ -662,8 +663,16 @@ fn main() {
                 "--families",
                 "--unregistered",
                 "--held",
+                "--prior-scale",
             ]);
             let held = args.switch("--held");
+            let scale: f64 = args.number("--prior-scale", 1.0);
+            if args.value("--prior-scale").is_some() && !held {
+                die("--prior-scale goes with --held");
+            }
+            if !scale.is_finite() || scale <= 0.0 {
+                die("--prior-scale must be above zero");
+            }
             let (train, validation) = fit_rows(&args);
             let surface = args.vector("--seeds");
             let ground = screen::Ground::new(
@@ -676,6 +685,7 @@ fn main() {
                 .value("--out")
                 .unwrap_or_else(|| die("--screen-cluster needs --out <dir>"));
             let dir = std::path::Path::new(out);
+            fs::create_dir_all(dir).unwrap_or_else(|e| die(&format!("{out}: {e}")));
             let report = dir.join(if held {
                 "cluster-held.txt"
             } else {
@@ -761,7 +771,12 @@ fn main() {
             let started = std::time::Instant::now();
             let chosen = if held {
                 let families: Vec<_> = chosen.iter().map(|c| c.0).collect();
-                screen::priors_alone(&ground, &families, &mut log)
+                let chosen = screen::priors_alone(&ground, &families, &mut log);
+                if scale != 1.0 {
+                    log.push_str(&format!("each chosen prior times {scale}\n"));
+                    println!("each chosen prior times {scale}");
+                }
+                chosen.into_iter().map(|(f, l)| (f, l * scale)).collect()
             } else {
                 chosen
             };
