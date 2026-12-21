@@ -1,0 +1,126 @@
+# RAR-E88 — Three fixed reads before the evaluation tune: the shortest fitted arm with its tempo put back, and the pawn-pair and piece-term cells played regardless of the time line — REGISTERED 2026-12-21
+
+Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
+
+- **Date / owner:** registered 2026-12-21 by the agent on the maintainer's
+  word of that day (PLAN E.9.3 and E.9.4.3), before the one new candidate is
+  built and before any game. The agent prepares the reads; they are played
+  when the maintainer starts them or tells the agent to.
+- **Baseline / candidates:** the base is the head with the `relational`
+  switch off, `bench 13` 1,951,663. Three candidates, each built from its own
+  commit: **L7t**, RAR-E84's L7 vector with the tempo put back from 35 to the
+  seeds' 28 and nothing else changed (SHA-256 `DB49C6F8…4D576A`; 459 of its
+  lines differ from the seeds); **CP** and **CQ**, RAR-E86's pawn-pair and
+  piece-term cells as rebuilt after the rework.
+- **Binaries:** PGO `pext` builds by `tools/build_test.ps1`, `rustc 1.100.1`.
+  The base is `rarog-e94base-pext-pgo.exe` (`DB439C84…536FF9`, built at
+  `11f8bca`); CP is `rarog-e94cpr-pext-pgo.exe` (`2FD4A074…57AFE6`, `bench 13`
+  1,817,918) and CQ `rarog-e94cqr-pext-pgo.exe` (`C1CC7DCB…C725D9`, 2,104,007),
+  both built over `fc5ebec`. L7t is built over the registration's commit,
+  whose engine inputs are `fc5ebec`'s, as `rarog-e93l7t-pext-pgo.exe`. With
+  the switch off `11f8bca` and `fc5ebec` compile to the same instructions
+  (RAR-E86, result 2).
+- Disposition: open — registered 2026-12-21; L7t is to be built and no game is played.
+- **Research question:** (1) how much of L7's loss of 10.8 ± 7.2 Elo does its
+  tempo carry? (2) played on the clock with their measured time cost, do the
+  pawn-pair cells or the piece-term cells read above the base?
+- **Hypothesis:** (1) the tempo is the one constant every margin of the
+  search meets, the search was fitted to the seeds' 28, and a tempo moved by
+  5 alone changes `bench 13` by 16% to 61% (RAR-E87); a part of L7's loss is
+  the search's misfit to it and returns when it is put back. (2) A family
+  that reads above the base while paying its time holds strength a scale on
+  the tune's surface could size.
+  *Competing:* (1) the tempo is a small part of what L7 moves (below) and the
+  loss is the fitted direction itself, as RAR-E84 concluded; (2) the cells
+  are fitted on game results as L7 was and lose as it did, before their time
+  cost.
+
+## What was read before this registration
+
+Zero games; static scores are not Elo. On the 1,359,827 field rows the static
+cycle dumped (`eval_shift.py`, from the side to move's view, the evaluation's
+own units, a pawn 128 in the middlegame):
+
+| Arm | Mean shift | Root-mean-square shift | The same with the mean out | Rows moved by over 20; over 50 | Dose read (RAR-E84) |
+|---|---|---|---|---|---|
+| L7 | +5.5 | 29.7 | 29.2 | 36.4%; 7.7% | −10.8 ± 7.2 |
+| L8 | +5.0 | 45.9 | 45.6 | 53.5%; 20.9% | −13.3 ± 7.4 |
+| Lb | +5.0 | 68.4 | 68.3 | 65.2%; 35.3% | −21.7 ± 7.8 |
+| K | +1.2 | 47.2 | 47.2 | 18.1%; 7.2% | −1.3 ± 7.1 |
+
+- **L7 is not a small change to what the search sees.** Its weights move by
+  2.5 units root-mean-square, and the evaluation of a position by 30.
+- The tempo's part is the mean shift: with it out, the root-mean-square
+  falls from 29.7 to 29.2. It is the one part that moves every position the
+  same way.
+- The shift orders the three linear arms as the games did and fails on K,
+  which moves the evaluation as far as L8 and reads level. No static measure
+  here ranks the four arms.
+
+## Before any game
+
+1. **L7t is built** from a commit of its baked vector in a throwaway
+   worktree, its sidecar not dirty and its `bench 13` recorded. The baked
+   weight list reproduces the vector, and the head's the seeds'
+   (`bake_params.py --check`, each).
+2. **The explosion read and the tree read** of L7t against the base, by
+   RAR-E84's rules. A finding or a flag is recorded and reported and stops
+   nothing (the maintainer's instruction of 2026-12-20).
+3. *Not rerun:* the field filter for L7t. L7 passed it by 17 standard errors
+   and the read is a diagnosis, not a candidate for landing. CP and CQ
+   passed every read of RAR-E86 and their builds are its own.
+
+## The games (frozen)
+
+Each through `tools/colosseum.ps1` on the pinned Colosseum CLI 0.6.0, one
+thread, Hash 64, `3+0.03`, a 20 ms margin, 14 games at a time, the UHO book
+in random order, no adjudication, no tables, `-ExpectBench` on both arms, the
+base's binary as the base arm. L7t, CP and CQ, in that order, each against
+the base: a fixed match of **3,000 games** (seeds 2026122171 to 2026122173,
+directories `local/tools/results/rar-e88-<arm>`). A 95% interval is about
+±7 Elo and the standard error about 3.7.
+
+**What each read decides.** Nothing lands by this record and no gate follows
+inside it.
+
+- **L7t, the line −5.4 Elo** (half of L7's loss). At or above it the tempo
+  carried at least half: the tempo is held in any later static fit, a linear
+  arm with the tempo held may be read by a new registration, and the
+  recommendation against a margin block on a fitted arm is reopened. Below
+  it the fitted direction loses by itself: the linear arms stay closed under
+  RAR-E84's retry trigger and no block is recommended. *Power:* a true 0
+  reads below the line with probability about 0.07, and a true −10.8 above
+  it about 0.07.
+- **CP and CQ, the line zero.** A cell above zero keeps its families in the
+  tree for E.9.5's tune, with one scale a family on the surface. A cell at
+  or below zero sends its families to Phase H's list with their tables.
+  With neither above zero E.9.4 closes `NO_CHANGE` and the `relational`
+  feature's code leaves the tree. RAR-E86's time line stands: a cell lands
+  only through its own gate, a new registration. *Power:* a cell truly at −4
+  reads above zero with probability about 0.14.
+
+**Stop rule:** each match once, 3,000 games. No arm, size or line is added
+after a game is seen. A fault of the harness is handled by PROCESS's
+*Harness* policy, by reference.
+
+## PRE-REGISTERED PREDICTION (frozen 2026-12-21)
+
+| Reading | Prediction, 80% band |
+|---|---|
+| L7t's `bench 13` | between the seeds' 1,951,663 and L7's 2,261,020: 0.5 |
+| The explosion read finds nothing in L7t | 0.9 |
+| L7t, Elo over the base | −7 [−14, 0] |
+| L7t reads at or above −5.4 | 0.35 |
+| CP, Elo over the base | −5 [−12, +3] |
+| CQ, Elo over the base | −4 [−11, +4] |
+| CP above zero; CQ above zero; either | 0.15; 0.2; 0.3 |
+
+- *Basis:* the tempo is 3% of L7's squared shift, which speaks against it,
+  and the one systematic part, which speaks for it; RAR-E86's predictions of
+  −3 and −1 for the cells before their time, and a measured 1.05% and 1.55%
+  of nodes a second at about 2 Elo a percent.
+- *Most likely failure:* L7t reads within 3 Elo of its line and says
+  nothing either way; a cell reads above zero by chance.
+- *Evidence layers:* the static shift explains and predicts nothing by
+  itself; the three reads are Elo on the clock at `3+0.03` and decide only
+  what the section above names.
