@@ -463,7 +463,7 @@ them, and E.8 the same day. E.9.1 was done on 2026-12-20 and left it, and E.9.2 
 | E.9.4 | RESEARCH | R3 | Added 2026-12-06 (maintainer decision). Relational forms: the work is its three leaves below, and it closes with them; after E.9.3's first cycle and before E.9.5 |
 | E.9.4.2 | READY_FOR_IMPLEMENTATION | I2 | Added 2026-12-06. Opened 2026-12-21 on E.9.4.1's handoff (RAR-E85): families A, B, E, G and I behind one switch, off by default with the fingerprint exact, their slots zero in the tree; the tuner carries the slots and fits the cluster with an empty control |
 | E.9.4.3 | RESEARCH | V | Added 2026-12-06. After E.9.4.2. The screen was read at E.9.4.1 (RAR-E85). Re-designed 2026-12-21: the admitted cells fitted with every present weight held at the seeds, the time and lazy-exit reads, a dose read against the seeds and the `[0,3]` gate only for an arm above zero, registered as RAR-E86; a planning prior of 0 to +10, which the agent holds low after RAR-E84 |
-| E.9.5 | RESEARCH | R2 | E.9.4 until 2026-12-06. Not started; after the last static cycle, one SPSA by games over the evaluation's constants no static fit reaches and, since 2026-12-04, its family scales, after its zero-game sweep; a planning prior of 0 to +8; since 2026-12-12 under the margins E.17 fits |
+| E.9.5 | RESEARCH | R2 | E.9.4 until 2026-12-06. Its card written 2026-12-21 (`analysis/e95_eval_tune_surface_2026-12-21.md`): the tune build needs a UCI option for each evaluation coordinate before the sweep can be read. After the last static cycle, one SPSA by games over the evaluation's constants no static fit reaches and, since 2026-12-04, its family scales, after its zero-game sweep; a planning prior of 0 to +8; since 2026-12-12 under the margins E.17 fits |
 | E.10 | RESEARCH | R2 | Rewritten 2026-12-12: the closing fit of the port's whole constant table (331 by the inventory's census) in blocks named at the registration, one rule-7c run each after its zero-game sweep, on the final evaluation and node; 0 to +8, a planning prior void until re-based. Since 2026-12-14 it also owes every constant E.17's run leaves fixed, 76 by class in its text and, of the clock's 50, what E.17.5's run cannot fit (RAR-R51: the slopes across controls and the clock's two shares at a longer control, the `movestogo` constants at a cyclic one) (maintainer direction) |
 | E.11.1 | RESEARCH | V | Added 2026-12-04. The last meter before the gate, on every read that binds it; under the gate's line it opens the small levers by their zero-game reads (the clock at `10+0.1`, four threads, E.0's levers 6 and 7). **Before it is registered, ask the maintainer for the gate's longer control:** the maintainer asked on 2026-12-04 to be reminded here; the proposal on record is `40+0.4`. Its levers restated for the port 2026-12-12 |
 | E.11.2 | RESEARCH | V | E.11 until 2026-12-04. The phase's gate: above Stockfish 16 HCE head to head at `3+0.03` and at `10+0.1`, and first among hand-crafted engines, read since 2026-12-19 head to head against Basilisk's strongest build (maintainer direction; RAR-M100 reads the field's other nine beaten); a `SF_classical` build plays the head once beside E.11.1's meter (maintainer decision 2026-12-19). Its reads at four threads and at one longer control bind it as well (maintainer decision 2026-12-04); the maintainer names the longer control before the registration |
@@ -3800,6 +3800,21 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       middlegame, bishops at 0.63, pawns at 1.84, rooks and mobility
       near 1.5 and space at 2.2. Held-out loss is not Elo, and games
       set these values.
+      *The card, 2026-12-21:* `analysis/e95_eval_tune_surface_2026-12-21.md`,
+      written after RAR-E84, zero games. The tune build cannot carry
+      this surface yet: its evaluation loads weights once from a file
+      and no evaluation weight is a UCI option, so the options are
+      built first, in the `tune` build alone. The surface proposed is
+      about 58 coordinates: what the fitting manifest freezes or
+      excludes beside the endings (the king danger's inputs, the
+      initiative, three scale factors, the gates and phase bounds,
+      three multipliers, eight piece values), eleven family scales and
+      one scale on the endgame half. The material scale is held as the
+      gauge, since all thirteen together are the common scale RAR-O15
+      read flat, and the initiative's scale repeats its own terms. The
+      sweep's five: the king's scale, the mobility scale, `tempo`,
+      `lazy_threshold` and the endgame half's scale. Its registration
+      follows the options.
 - **E.10 The closing fit: the port's whole constant table on the final evaluation and node, one run a block — `R2` sweep, then the maintainer's SPSA and `V`.**
   Added 2026-12-03, C.10's place in this phase and its last fit: the
   search is tuned once the evaluation is final, after E.9.5, and the two
