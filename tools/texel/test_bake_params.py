@@ -106,6 +106,10 @@ class BakeTests(unittest.TestCase):
             path.write_text("family\tcell\thalf\tvalue\nF\t0\tmg\t1.0\n", encoding="utf-8")
             with self.assertRaises(SystemExit):
                 bake_params.load_cells(path)
+            # A negative cell would index the table from its end.
+            path.write_text("family\tcell\thalf\tvalue\nA\t-1\tmg\t1.0\n", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                bake_params.load_cells(path)
 
 
 if __name__ == "__main__":

@@ -1207,12 +1207,15 @@ pub fn fingerprint(ground: &Ground) -> String {
     }
     eat(&[u8::from(ground.with_endgame)]);
     // A cell at zero is left out, so a surface reads as it did before the
-    // cells were weights.
+    // cells were weights; any other cell goes in with its place.
     for (flat, value) in crate::manifest::flat_values(&ground.surface)
         .into_iter()
         .enumerate()
     {
-        if value != 0 || family::of_slot(flat).is_none() {
+        if family::of_slot(flat).is_none() {
+            eat(&value.to_le_bytes());
+        } else if value != 0 {
+            eat(&flat.to_le_bytes());
             eat(&value.to_le_bytes());
         }
     }

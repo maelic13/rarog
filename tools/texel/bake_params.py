@@ -118,6 +118,8 @@ def load_cells(path: Path) -> dict[str, dict[int, int]]:
             raise SystemExit(f"{path}:{number}: family {family} is not built in the engine")
         if half not in ("mg", "eg"):
             raise SystemExit(f"{path}:{number}: half {half} is neither mg nor eg")
+        if not cell.isdigit():
+            raise SystemExit(f"{path}:{number}: cell {cell} is not a cell number")
         index = 2 * int(cell) + (half == "eg")
         number_value = float(value)
         rounded = int(math.copysign(math.floor(abs(number_value) + 0.5), number_value))
