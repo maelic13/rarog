@@ -140,3 +140,20 @@ PROCESS's *Harness* policy, by reference.
   noise, and the gate ends at H0.
 - *Evidence layers:* held-out loss chooses the priors and nothing else; the
   dose read chooses the gated cell; only the gate accepts.
+
+## AMENDMENT 1 — 2026-12-21, while the first candidate is being built and before any timed read
+
+**Time is read on game positions at a fixed budget.** *Before any game*,
+item 2, says "by PROCESS's method", and the card named the two-step read of
+`bench 13`. A cell's build searches another tree than the base, and by that
+tool's own rule arms at different fingerprints are no speed read on a bench
+to a fixed depth. The deciding read is therefore the runner's game-position
+read (PROCESS, *Common commands*): two pools of four PGO builds, C5's and
+the base's, on `tools/nps_positions_v1.jsonl`, 186,000 nodes a position from
+a cold state, two cycles, one thread, Hash 64, seed 2026122135. The line
+stays −0.9% on its point estimate, and the prediction stands. The bench read
+is not run: nothing would use it.
+
+*Seen when this was written:* C5's fit (validation gain +0.43%) and its
+field filter (+0.370% ± 0.032, a pass). No build of a cell has run and no
+speed has been read.
