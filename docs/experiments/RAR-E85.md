@@ -140,3 +140,27 @@ flank and camp its side attacks twice.
 
 The least count, the prior, the lines and the predictions stand. More cells
 in A and B make the least count bind on more of them and change no line.
+
+## AMENDMENT 2 — 2026-12-21, after the method gates ran on RAR-S149's rows and before any registered read
+
+**Gate 1 is restated.** As registered it asked a mean absolute error of at
+most 0.25 units between the model and the evaluator when a control is moved.
+That line was Basilisk's, in its centipawns, and cannot hold here: the
+evaluator truncates in the taper, the danger map and its divisions, so a
+rounded, moved vector differs from the model by the changed remainders. On
+RAR-S149's rows the instrument (`3161be3`) read 0.457 with family A's control
+moved and 0.371 with E's, six rows and none on another path.
+
+Gate 1 now asks what `--verify` asks at the seeds: **at the moved, rounded
+vector every row's model value lies within that row's counted truncation
+bound of the evaluator's, and at most 1% of rows take another path.** The
+mean difference is printed and decides nothing. The model is the tuner's own,
+so a comparison of the two would compare a thing with itself.
+
+*What was seen when this was written:* gate 1's two values above; gates 2 to
+5 passing on those rows (`king_protector` recovered at 105% and
+`pawn_connected` at 117%, the refit beating the old values; the permuted and
+the duplicated family reading nothing; the counts equal on every row); and,
+from the implementer's unregistered timing runs on the same rows, family G
+at +0.054% ± 0.0065 and family F at +0.011%. Those rows are not this
+record's corpus. No family, cell, control, line or prediction changes.
