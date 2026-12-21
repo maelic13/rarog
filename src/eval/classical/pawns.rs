@@ -101,8 +101,44 @@ pub(super) fn probe<'a>(
         for us in [Color::White, Color::Black] {
             entry.score[us as usize] = evaluate_side(board, p, us, entry);
         }
+        #[cfg(feature = "texel")]
+        if super::trace::families() {
+            trace_pawn_pairs(board);
+        }
     }
     entry
+}
+
+/// The pawn-pair families' counts, each side in its own view: two own pawns,
+/// and an own pawn with an enemy one.
+#[cfg(feature = "texel")]
+fn trace_pawn_pairs(board: &Board) {
+    use super::trace::family::{A, B, enemy_pair, own_pair, slot};
+    let view = |color: Color, us: Color| -> Vec<(usize, usize)> {
+        board
+            .pieces(color, Piece::Pawn)
+            .map(|sq| {
+                let own = relative_square(us, sq);
+                (usize::from(file_of(own)), usize::from(rank_of(own)))
+            })
+            .collect()
+    };
+    for us in [Color::White, Color::Black] {
+        let ours = view(us, us);
+        let theirs = view(opposite(us), us);
+        for (i, &a) in ours.iter().enumerate() {
+            for &b in &ours[i + 1..] {
+                if let Some(cell) = own_pair(a, b) {
+                    super::trace::family_count(us, slot(A, cell), 1.0);
+                }
+            }
+            for &b in &theirs {
+                if let Some(cell) = enemy_pair(a, b) {
+                    super::trace::family_count(us, slot(B, cell), 1.0);
+                }
+            }
+        }
+    }
 }
 
 /// One side's pawn structure; fills its passed pawns, attacks and span.

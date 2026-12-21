@@ -104,6 +104,8 @@ struct Recorder {
     mobility_mg: [Vec<u16>; 2],
     /// Each side's shelter in the middlegame half, from its own side.
     shelter_mg: [Vec<(u16, f64)>; 2],
+    /// Whether the relational families' counts are recorded.
+    families: bool,
 }
 
 thread_local! {
@@ -114,6 +116,16 @@ impl ClassicalEvaluator {
     /// The value of `board` and how every weight enters it, the lazy exit
     /// held out of reach while the terms are recorded.
     pub fn trace(&mut self, board: &Board) -> Trace {
+        self.trace_with(board, false)
+    }
+
+    /// [`Self::trace`], with the relational families' counts as terms of
+    /// their cells' slots ([`family`]), each cell a weight of zero.
+    pub fn trace_families(&mut self, board: &Board) -> Trace {
+        self.trace_with(board, true)
+    }
+
+    fn trace_with(&mut self, board: &Board, families: bool) -> Trace {
         let played = self.value(board);
         let threshold = self.lazy_threshold;
         RECORDER.set(Some(Recorder {
@@ -124,6 +136,7 @@ impl ClassicalEvaluator {
             },
             mobility_mg: [Vec::new(), Vec::new()],
             shelter_mg: [Vec::new(), Vec::new()],
+            families,
         }));
         self.lazy_threshold = i32::MAX;
         let full = self.value(board);
@@ -142,6 +155,199 @@ impl ClassicalEvaluator {
 /// Whether an evaluation is being traced.
 pub(super) fn on() -> bool {
     RECORDER.with_borrow(Option::is_some)
+}
+
+/// Whether an evaluation is being traced with the families' counts.
+pub(super) fn families() -> bool {
+    RECORDER.with_borrow(|r| r.as_ref().is_some_and(|r| r.families))
+}
+
+/// The relational families of the static screen: tables the
+/// evaluation does not have, each cell a pair of slots after the weights'
+/// (middlegame, then endgame), counted from each side's own view.
+pub mod family {
+    use crate::eval::classical::ClassicalParams;
+
+    /// A family: its name, its first cell's index among all families' cells,
+    /// and its cells.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct Family {
+        pub name: &'static str,
+        pub first: usize,
+        pub cells: usize,
+    }
+
+    /// Two own pawns at most two files apart, by both squares in the side's
+    /// own view; a pair and its mirror image share a cell.
+    pub const A: Family = Family {
+        name: "A",
+        first: 0,
+        cells: 297,
+    };
+    /// An own and an enemy pawn at most two files apart: the own pawn's file
+    /// folded to a to d, the enemy pawn's file on it or one or two files
+    /// toward the centre or the edge, and both ranks in the side's own view.
+    pub const B: Family = Family {
+        name: "B",
+        first: A.first + A.cells,
+        cells: 612,
+    };
+    /// The knight's, bishop's and rook's mobility with both queens off.
+    pub const E: Family = Family {
+        name: "E",
+        first: B.first + B.cells,
+        cells: 38,
+    };
+    /// A minor's and a rook's threat on a piece its side defends, by the
+    /// victim: pawn to queen.
+    pub const F: Family = Family {
+        name: "F",
+        first: E.first + E.cells,
+        cells: 10,
+    };
+    /// The king's flank: squares attacked, attacked twice, defended,
+    /// defended twice.
+    pub const G: Family = Family {
+        name: "G",
+        first: F.first + F.cells,
+        cells: 4,
+    };
+    /// The man ahead of a passed pawn on its fourth to seventh rank, by the
+    /// rank and the man: the enemy's pawn to king, then the own knight to
+    /// king.
+    pub const I: Family = Family {
+        name: "I",
+        first: G.first + G.cells,
+        cells: 44,
+    };
+
+    pub const ALL: [Family; 6] = [A, B, E, F, G, I];
+
+    /// The cells of every family.
+    pub const CELLS: usize = I.first + I.cells;
+
+    /// The first slot after the weights.
+    pub const BASE: usize = ClassicalParams::FLAT_SIZE;
+
+    /// Every slot, the weights' and the cells'.
+    pub const SLOTS: usize = BASE + 2 * CELLS;
+
+    /// The middlegame slot of `family`'s cell `cell`; the endgame slot
+    /// follows it.
+    pub const fn slot(family: Family, cell: usize) -> usize {
+        BASE + 2 * (family.first + cell)
+    }
+
+    /// The family and the cell of a slot past the weights, and whether it is
+    /// the endgame half.
+    pub fn of_slot(slot: usize) -> Option<(Family, usize, bool)> {
+        let index = slot.checked_sub(BASE)?;
+        let (cell, eg) = (index / 2, index % 2 == 1);
+        ALL.into_iter()
+            .find(|f| (f.first..f.first + f.cells).contains(&cell))
+            .map(|f| (f, cell - f.first, eg))
+    }
+
+    /// A pawn's square in its side's view: its file 0 to 7 and its rank 1
+    /// to 6 (the second rank is 1).
+    pub type Square = (usize, usize);
+
+    fn mirror((file, rank): Square) -> Square {
+        (7 - file, rank)
+    }
+
+    /// The cell of each key, in the keys' order.
+    fn index_of<K: Ord + Copy>(
+        keys: impl Iterator<Item = K>,
+    ) -> std::collections::BTreeMap<K, usize> {
+        let set: std::collections::BTreeSet<K> = keys.collect();
+        set.into_iter().enumerate().map(|(i, k)| (k, i)).collect()
+    }
+
+    fn pawn_squares() -> impl Iterator<Item = Square> {
+        (0..8).flat_map(|file| (1..7).map(move |rank| (file, rank)))
+    }
+
+    /// Family A's key: the two squares in order, the smaller of the pair's
+    /// and its mirror image's.
+    fn own_key(a: Square, b: Square) -> (Square, Square) {
+        let order = |x: Square, y: Square| if x <= y { (x, y) } else { (y, x) };
+        order(a, b).min(order(mirror(a), mirror(b)))
+    }
+
+    /// Family B's key: the own pawn's file folded, the enemy pawn's file
+    /// offset toward the centre (positive) or the edge, both ranks.
+    fn enemy_key(own: Square, enemy: Square) -> (usize, isize, usize, usize) {
+        let (own, enemy) = if own.0 < 4 {
+            (own, enemy)
+        } else {
+            (mirror(own), mirror(enemy))
+        };
+        let offset = enemy.0.cast_signed() - own.0.cast_signed();
+        (own.0, offset, own.1, enemy.1)
+    }
+
+    fn near(a: Square, b: Square) -> bool {
+        a != b && a.0.abs_diff(b.0) <= 2
+    }
+
+    fn own_table() -> &'static std::collections::BTreeMap<(Square, Square), usize> {
+        static TABLE: std::sync::OnceLock<std::collections::BTreeMap<(Square, Square), usize>> =
+            std::sync::OnceLock::new();
+        TABLE.get_or_init(|| {
+            index_of(
+                pawn_squares()
+                    .flat_map(|a| pawn_squares().map(move |b| (a, b)))
+                    .filter(|&(a, b)| near(a, b))
+                    .map(|(a, b)| own_key(a, b)),
+            )
+        })
+    }
+
+    fn enemy_table() -> &'static std::collections::BTreeMap<(usize, isize, usize, usize), usize> {
+        static TABLE: std::sync::OnceLock<
+            std::collections::BTreeMap<(usize, isize, usize, usize), usize>,
+        > = std::sync::OnceLock::new();
+        TABLE.get_or_init(|| {
+            index_of(
+                pawn_squares()
+                    .flat_map(|a| pawn_squares().map(move |b| (a, b)))
+                    .filter(|&(a, b)| a.0.abs_diff(b.0) <= 2)
+                    .map(|(a, b)| enemy_key(a, b)),
+            )
+        })
+    }
+
+    /// Family A's cell of two own pawns, or `None` past two files apart.
+    pub fn own_pair(a: Square, b: Square) -> Option<usize> {
+        near(a, b).then(|| own_table()[&own_key(a, b)])
+    }
+
+    /// Family B's cell of an own pawn and an enemy pawn, or `None` past two
+    /// files apart.
+    pub fn enemy_pair(own: Square, enemy: Square) -> Option<usize> {
+        (own.0.abs_diff(enemy.0) <= 2).then(|| enemy_table()[&enemy_key(own, enemy)])
+    }
+
+    /// Family E's first cell of each kind: knight, bishop, rook.
+    pub const MOBILITY: [usize; 3] = [0, 9, 23];
+
+    /// Family I's cell of the man ahead of a passer on relative rank 3 to 6
+    /// (the fourth to the seventh), the man's kind 0 (pawn) to 5 (king);
+    /// `None` for an own pawn, which no passer has ahead.
+    pub fn ahead_of_passer(rank: usize, own: bool, kind: usize) -> Option<usize> {
+        let man = if own { kind.checked_sub(1)? + 6 } else { kind };
+        Some((rank - 3) * 11 + man)
+    }
+}
+
+/// `us`'s count `n` of a family's cell, in both halves; nothing unless the
+/// trace asked for the families.
+pub(super) fn family_count(us: Color, slot: usize, n: f64) {
+    if families() {
+        half(us, Target::Mg, slot, n);
+        half(us, Target::Eg, slot + 1, n);
+    }
 }
 
 fn with<R>(f: impl FnOnce(&mut Recorder) -> R) -> R {
@@ -410,5 +616,77 @@ mod tests {
             rebuilt > 5_000 && lazy > 100,
             "{rebuilt} rows rebuilt, {lazy} lazy"
         );
+    }
+
+    /// Every cell of the pawn-pair families is reached by some pair of
+    /// squares, and none lies past its family.
+    #[test]
+    fn the_pair_families_fill_their_cells() {
+        use super::family::{A, B, enemy_pair, own_pair};
+        let squares: Vec<(usize, usize)> =
+            (0..8).flat_map(|f| (1..7).map(move |r| (f, r))).collect();
+        let mirror = |(f, r): (usize, usize)| (7 - f, r);
+        let mut own = vec![false; A.cells];
+        let mut enemy = vec![false; B.cells];
+        for &a in &squares {
+            for &b in &squares {
+                if a != b
+                    && let Some(cell) = own_pair(a, b)
+                {
+                    own[cell] = true;
+                    assert_eq!(own_pair(b, a), Some(cell), "the pair is unordered");
+                    assert_eq!(
+                        own_pair(mirror(a), mirror(b)),
+                        Some(cell),
+                        "the mirror's cell"
+                    );
+                }
+                if let Some(cell) = enemy_pair(a, b) {
+                    enemy[cell] = true;
+                    assert_eq!(
+                        enemy_pair(mirror(a), mirror(b)),
+                        Some(cell),
+                        "the mirror's cell"
+                    );
+                }
+            }
+        }
+        assert!(own.iter().all(|&hit| hit) && enemy.iter().all(|&hit| hit));
+    }
+
+    /// With the families the trace's value and its other terms are the plain
+    /// trace's; the families' terms fall on their own slots.
+    #[test]
+    fn the_families_add_terms_and_change_nothing_else() {
+        use super::family::{BASE, SLOTS};
+        let mut evaluator = ClassicalEvaluator::default();
+        let mut cells = 0;
+        for line in FIXTURE
+            .lines()
+            .map(|line| line.trim_end_matches('\r'))
+            .take(2000)
+        {
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let board = Board::from_fen(line.split('\t').next().expect("a FEN")).expect("a FEN");
+            if board.is_in_check() {
+                continue;
+            }
+            let plain = evaluator.trace(&board);
+            let with = evaluator.trace_families(&board);
+            assert_eq!(
+                (plain.value, plain.full_value),
+                (with.value, with.full_value)
+            );
+            let (family, rest): (Vec<Term>, Vec<Term>) = with
+                .terms
+                .iter()
+                .partition(|term| term.slot != CONSTANT && usize::from(term.slot) >= BASE);
+            assert_eq!(rest, plain.terms);
+            assert!(family.iter().all(|term| usize::from(term.slot) < SLOTS));
+            cells += family.len();
+        }
+        assert!(cells > 10_000, "{cells} family terms");
     }
 }

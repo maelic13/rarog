@@ -203,6 +203,11 @@ impl Maps {
                     _ => (slot!(mobility_queen_mg), slot!(mobility_queen_eg)),
                 };
                 record_mobility(us, mg + mob, eg + mob);
+                if super::trace::families() && queens.is_empty() && piece != Piece::Queen {
+                    use super::trace::family::{E, MOBILITY, slot};
+                    let cell = slot(E, MOBILITY[piece as usize - 1] + mob);
+                    record_mobility(us, cell, cell + 1);
+                }
             }
 
             match piece {
@@ -446,6 +451,16 @@ impl Maps {
         score -= Score::pair(p.flank_attacks) * flank_attack;
         traced! {
             pair(us, slot!(flank_attacks), -f64::from(flank_attack));
+            use super::trace::family::{G, slot};
+            let counts = [
+                attacked.count_i32(),
+                attacked_twice.count_i32(),
+                defended.count_i32(),
+                (self.twice[u] & flank & camp).count_i32(),
+            ];
+            for (cell, count) in counts.into_iter().enumerate() {
+                super::trace::family_count(us, slot(G, cell), f64::from(count));
+            }
         }
         score
     }
@@ -470,12 +485,14 @@ impl Maps {
                 score += victim_score(board, sq, &p.threat_by_minor_mg, &p.threat_by_minor_eg);
                 traced! {
                     trace_victim(board, us, sq, slot!(threat_by_minor_mg), slot!(threat_by_minor_eg));
+                    trace_defended_victim(board, us, sq, self.all[t], 0);
                 }
             }
             for sq in weak & self.by[u][Piece::Rook as usize] {
                 score += victim_score(board, sq, &p.threat_by_rook_mg, &p.threat_by_rook_eg);
                 traced! {
                     trace_victim(board, us, sq, slot!(threat_by_rook_mg), slot!(threat_by_rook_eg));
+                    trace_defended_victim(board, us, sq, self.all[t], 5);
                 }
             }
             if (weak & self.by[u][Piece::King as usize]).any() {
@@ -645,6 +662,15 @@ impl Maps {
             score += bonus - Score::pair(p.passed_file) * i32::from(edge_file(file_of(sq)));
             traced! {
                 pair(us, slot!(passed_file), -f64::from(edge_file(file_of(sq))));
+                if (3..=6).contains(&rank)
+                    && let Some((color, man)) = board.piece_at(forward(us, sq))
+                {
+                    use super::trace::family::{I, ahead_of_passer, slot};
+                    let own = color == us;
+                    if let Some(cell) = ahead_of_passer(usize::from(rank), own, man as usize) {
+                        super::trace::family_count(us, slot(I, cell), 1.0);
+                    }
+                }
             }
         }
         score
@@ -709,6 +735,19 @@ fn trace_victim(board: &Board, us: Color, sq: Square, mg: usize, eg: usize) {
     {
         half(us, Target::Mg, mg + piece as usize, 1.0);
         half(us, Target::Eg, eg + piece as usize, 1.0);
+    }
+}
+
+/// Family F: a threat on a piece its side defends, the attacker's first cell
+/// `first` (0 a minor, 5 a rook) plus the victim's kind.
+#[cfg(feature = "texel")]
+fn trace_defended_victim(board: &Board, us: Color, sq: Square, defended: Bitboard, first: usize) {
+    use super::trace::family::{F, slot};
+    if let Some((_, piece)) = board.piece_at(sq)
+        && piece != Piece::King
+        && defended.contains(sq)
+    {
+        super::trace::family_count(us, slot(F, first + piece as usize), 1.0);
     }
 }
 
