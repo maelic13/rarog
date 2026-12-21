@@ -482,6 +482,23 @@ fn worse(miss: [f64; 2], bound: [f64; 2]) -> (f64, f64) {
     (miss[side], bound[side])
 }
 
+/// How far the evaluator's value of a row may lie from the value rebuilt
+/// without truncation from its trace: the truncations the trace counted,
+/// carried to the value, as `--verify` bounds it. Zero for a specialised
+/// ending, which no weight the fit moves reaches. `flat` is `params` by flat
+/// index; `seen` a scratch list of the flat list's length.
+pub fn value_bound(
+    trace: &Trace,
+    params: &ClassicalParams,
+    flat: &[f64],
+    seen: &mut [bool],
+) -> f64 {
+    if trace.path == Some(EvalPath::Endgame) {
+        return 0.0;
+    }
+    reconstruct(trace, params, flat, seen)[2].1
+}
+
 /// The three misses and their bounds: danger indices, halves (those the lazy
 /// exit tests too), value.
 fn reconstruct(

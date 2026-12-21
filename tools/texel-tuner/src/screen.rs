@@ -669,10 +669,14 @@ fn cells_of(traced: &Traced, f: Option<Family>) -> Vec<bool> {
         .collect()
 }
 
-/// Gate 1: with a control fitted on every train row and rounded, the model's
-/// value against the real evaluator's on the validation rows: the mean
-/// absolute difference (the change from the surface, which both share) and
-/// the rows on another path.
+/// Gate 1: with a control fitted on every train row and rounded, each
+/// validation row's model value against the real evaluator's. On a row both
+/// take the same path, the model must lie within the row's counted
+/// truncations of the evaluator: the model moves the surface's value by an
+/// untruncated amount, so the two differ by the surface's truncation error
+/// less the moved vector's, each within the bound `--verify` carries for its
+/// own trace. At most 1% of rows may take another path. The mean difference
+/// is printed and decides nothing.
 pub fn gate_model(ground: &Ground, fields: &[usize]) -> Gate {
     let traced = trace(ground, fields);
     let control = arm(
@@ -700,41 +704,91 @@ pub fn gate_model(ground: &Ground, fields: &[usize]) -> Gate {
         mask: None,
         constant: None,
     };
+    let flat_of = |p: &ClassicalParams| -> Vec<f64> {
+        crate::manifest::flat_values(p)
+            .into_iter()
+            .map(f64::from)
+            .collect()
+    };
+    let (flat_surface, flat_moved) = (flat_of(&ground.surface), flat_of(&params));
     let rows: Vec<usize> = (0..traced.valid.len()).collect();
     let parts = par_chunks(&rows, |part| {
-        let mut evaluator = rarog::eval::classical::ClassicalEvaluator::with_params(params.clone());
-        let (mut sum, mut count, mut paths, mut largest) = (0.0, 0usize, 0usize, 0.0f64);
+        use rarog::eval::classical::ClassicalEvaluator;
+        let mut at_surface = ClassicalEvaluator::with_params(ground.surface.clone());
+        let mut at_moved = ClassicalEvaluator::with_params(params.clone());
+        let mut seen = vec![false; ClassicalParams::FLAT_SIZE];
+        let mut tally = Tally::default();
         for &i in part {
             let row = &ground.validation[traced.valid.source[i]];
             let board = rarog::board::Board::from_fen(&row.fen).expect("a position");
-            let value = evaluator.value(&board);
-            let white = if board.side_to_move() == rarog::board::Color::White {
-                value.value
-            } else {
-                -value.value
-            };
+            let moved = at_moved.trace(&board);
+            let real = f64::from(crate::rows::white_value(&moved));
             let (modelled, _, _, path) = model.value(i, &rounded);
-            let diff = (modelled - f64::from(white)).abs();
-            sum += diff;
-            largest = largest.max(diff);
-            count += 1;
-            paths += usize::from(path != crate::rows::Path::from(value.path));
+            tally.rows += 1;
+            if path != crate::rows::Path::from(moved.path.expect("a finished trace")) {
+                tally.paths += 1;
+                continue;
+            }
+            let surface = at_surface.trace(&board);
+            let bound =
+                crate::rows::value_bound(&surface, &ground.surface, &flat_surface, &mut seen)
+                    + crate::rows::value_bound(&moved, &params, &flat_moved, &mut seen);
+            let diff = (modelled - real).abs();
+            tally.sum += diff;
+            tally.largest = tally.largest.max(diff);
+            tally.bound = tally.bound.max(bound);
+            if diff > bound + 1e-9 {
+                tally.outside += 1;
+                if tally.examples.len() < 5 {
+                    tally.examples.push(format!(
+                        "{} model {modelled:.2} evaluator {real} bound {bound:.2}",
+                        row.fen
+                    ));
+                }
+            }
         }
-        (sum, count, paths, largest)
+        tally
     });
-    let (sum, count, paths, largest) = parts.into_iter().fold((0.0, 0, 0, 0.0f64), |a, b| {
-        (a.0 + b.0, a.1 + b.1, a.2 + b.2, a.3.max(b.3))
-    });
-    let mae = sum / count as f64;
-    let share = 100.0 * paths as f64 / count as f64;
-    let moved = rounded.iter().filter(|&&d| d != 0.0).count();
-    Gate {
-        name: "1, the model against the evaluator".into(),
-        passed: mae <= 0.25 && share <= 1.0,
-        lines: vec![format!(
-            "{moved} of {n} control slots moved: mean |model - evaluator| {mae:.3} (largest {largest:.1}) over {count} validation rows, {paths} rows ({share:.3}%) on another path; lines 0.25 and 1%"
-        )],
+    let mut tally = Tally::default();
+    for part in parts {
+        tally.rows += part.rows;
+        tally.paths += part.paths;
+        tally.outside += part.outside;
+        tally.sum += part.sum;
+        tally.largest = tally.largest.max(part.largest);
+        tally.bound = tally.bound.max(part.bound);
+        tally.examples.extend(part.examples);
     }
+    let compared = tally.rows - tally.paths;
+    let share = 100.0 * tally.paths as f64 / tally.rows as f64;
+    let moved = rounded.iter().filter(|&&d| d != 0.0).count();
+    let mut lines = vec![format!(
+        "{moved} of {n} control slots moved; {} validation rows: {} ({share:.3}%, line 1%) on another path; of the other {compared}, {} outside their bound (largest bound {:.1}); mean |model - evaluator| {:.3}, largest {:.1}, deciding nothing",
+        tally.rows,
+        tally.paths,
+        tally.outside,
+        tally.bound,
+        tally.sum / compared as f64,
+        tally.largest
+    )];
+    lines.extend(tally.examples.iter().take(5).cloned());
+    Gate {
+        name: "1, the model within each row's truncations".into(),
+        passed: tally.outside == 0 && share <= 1.0,
+        lines,
+    }
+}
+
+/// Gate 1's counts over a part of the rows.
+#[derive(Default)]
+struct Tally {
+    rows: usize,
+    paths: usize,
+    outside: usize,
+    sum: f64,
+    largest: f64,
+    bound: f64,
+    examples: Vec<String>,
 }
 
 /// Gate 2: a term zeroed in the surface and offered as a family over the
