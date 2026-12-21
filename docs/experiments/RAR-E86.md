@@ -157,3 +157,38 @@ is not run: nothing would use it.
 *Seen when this was written:* C5's fit (validation gain +0.43%) and its
 field filter (+0.370% ± 0.032, a pass). No build of a cell has run and no
 speed has been read.
+
+## AMENDMENT 2 — 2026-12-21, after C5's time read and before any other, and before any game
+
+**What was seen.** C5's pool against the base's, by amendment 1's read:
+**−2.22%** nodes a second (95% interval −2.54 to −1.89; the cycles agree
+within 0.1%; on the 7 positions of 200 where both arms search the same tree
+−1.8% ± 0.9). Past the line. The card's estimate was 0.3%; my prediction
+−0.4% with a band to −1.0 is a miss in magnitude. Nothing else of a cell's
+time is known, and no game has been played.
+
+**What the registration left unsaid.** *Before any game*, item 2, prices C5
+alone and closes E.9.4 on it, though CP and CQ are cells of their own with
+their own code: a build whose cells of a family are zero carries none of
+that family's code. Settled here, before any of their time is read:
+
+1. **The line holds cell by cell.** A cell is played only if its own pool of
+   four PGO builds reads inside −0.9% against the base by amendment 1's
+   read. C5 is not played as it stands, nor C5s, which is the same code.
+2. **CP and CQ are read next** (seeds 2026122136 and 2026122137). They are
+   also the profile the card asks for: the family code is inlined into the
+   evaluation, where a sampling profile cannot name it.
+3. **The one change the card allows** is taken only if those reads say one
+   family's removal can bring the five inside the line. Where they cannot
+   name the family, builds of C5 with one family's cells zero are read the
+   same way. The reduced cell and its stronger-prior twin are then fitted
+   again, read once, and played only inside the line.
+4. E.9.4 closes `NO_CHANGE` when no cell is inside the line, when none of
+   those played reads above zero, or when the gate reads H0.
+
+*Why this and not the card's letter:* the card had one cluster, and
+"past the line again, `NO_CHANGE`" ended it. This registration made the pawn
+pairs and the piece terms cells before any time was read; dropping a cell
+that is inside the budget because another is not would discard a registered
+candidate for no measured cause. The line itself, the cells, the games and
+the gate are unchanged. It is written after C5's read, and says so.
