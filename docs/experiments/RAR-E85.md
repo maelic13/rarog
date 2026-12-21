@@ -1,4 +1,4 @@
-# RAR-E85 — The relational forms' static screen: six families that cost next to no time, read on cycle 1's corpus over the surface it leaves — REGISTERED 2026-12-20
+# RAR-E85 — The relational forms' static screen: six families that cost next to no time, read on cycle 1's corpus over the surface it leaves — REGISTERED 2026-12-20; READ 2026-12-21: five of six pass, the cluster admitted
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -8,7 +8,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   reviewed independently before this registration.
 - **Kind:** a static screen. Evidence layer: held-out loss against game
   results. It chooses what is built and accepts no strength.
-- Disposition: open — registered 2026-12-20; read after E.9.3's first cycle.
+- Disposition: observation — read 2026-12-21, zero games: every method gate passes; A, B, E, G and I pass (nets +0.166%, +0.093%, +0.027%, +0.081%, +0.058%) and F does not (+0.007%); the five together read a joint net of **+0.338%** (bound +0.319, line 0.10%) and beat the surface on the field's rows, so the cluster is admitted and handed to E.9.4.2. Its fitted vector moves 281 existing slots by 131 units root-mean-square and is no candidate for play.
 - **Research question:** does any of six relational families, fitted on game
   results as a correction to the surface cycle 1 leaves, predict held-out
   results better by enough to be worth building?
@@ -178,3 +178,98 @@ It is recorded because it was seen. The registered read is on cycle 1's
 corpus over the surface the cycle leaves, with every family, line, control
 and prediction as frozen above. The prediction table is scored as written,
 against the registered read alone.
+
+## RESULT — read 2026-12-21, zero games: five of six families pass and the cluster is admitted
+
+Evidence layer: held-out loss against game results. No game and no engine
+code. It chooses what is built and accepts no strength.
+
+**Conditions as run.** Rows: `tools/texel/data/hce-v7-tb`, RAR-E84's corpus,
+3,500,000 train and 194,444 validation rows; the test split not read.
+Surface: the seeds, since cycle 1 landed nothing (RAR-E84). Link: k0 1.0259,
+k1 +1.3984, fitted once at the seeds, held. Instrument: the tuner's source at
+`f4fc186`, built at `861b7f5` (no file under `tools/` or `src/` differs),
+SHA-256 `069EDB9C…CC0C66`; `--verify` passes on train and validation, before
+the read by RAR-E84's build of the same source and after it by this binary.
+One run: gates 850 s, families 2,205 s, cluster 2,717 s. A first start of the
+driver stopped in its own shell before any tuner command ran; nothing was
+read. *Seen before the read:* RAR-E84's dose result (every linear arm below
+zero). No line, family or control changed.
+
+**Rule 1, the method gates: all pass.**
+
+| Gate | Reading |
+|---|---|
+| 5, the counts are the engine's | 3,288,293 train rows, 1,462,362 without queens: 0 differ |
+| 1, the model within each row's truncations | A's control, 108 of 108 slots moved: 6 of 194,444 validation rows (0.003%) on another path, 0 outside their bound. E's control, 131 of 132 moved: 0 and 0 |
+| 2, a removed term recovered | `king_protector` 105.2% of its cost, `pawn_connected` 104.3% (line 90%) |
+| 3, family A permuted | alone −0.0000% (bound −0.0005); over its control −0.0004% (bound −0.0011) |
+| 4, a control term duplicated | `pawn_isolated` again +0.0001% |
+
+**Rule 2, the families.** Nets out of fold on the train rows, in percent of
+the control's loss; the bound at z 2.64.
+
+| | Net | SD | Bound | Validation net | Prior | Cells free, held | |
+|---|---|---|---|---|---|---|---|
+| A | **+0.1665%** | 0.0067 | +0.1487 | +0.1790% | 1e-10 | 488, 106 | passes |
+| B | **+0.0925%** | 0.0059 | +0.0769 | +0.1160% | 1e-10 | 908, 316 | passes |
+| E | **+0.0274%** | 0.0021 | +0.0218 | +0.0232% | 1e-11, the grid's edge | 74, 2 | passes |
+| F | +0.0070% | 0.0008 | +0.0048 | +0.0092% | 1e-11, the grid's edge | 20, 0 | fails, under 0.025% |
+| G | **+0.0809%** | 0.0032 | +0.0724 | +0.0868% | 1e-10 | 8, 0 | passes |
+| I | **+0.0584%** | 0.0030 | +0.0505 | +0.0549% | 1e-11, the grid's edge | 74, 14 | passes |
+
+E passes by 0.0024 points; its validation net is under the line, which the
+rule does not read.
+
+**Rule 3, the cluster.** A, B, E, G and I over the union of their controls,
+284 slots, with 1,552 cell slots free and 438 held: joint net **+0.3380%**,
+SD 0.0097, bound **+0.3189** (z 1.96), validation net +0.3617%. On RAR-E83's
+field rows (650,228 report rows, the link fitted for each) the fitted cluster
+reads **+1.024% ± 0.053** over the surface: by material band +0.862 ± 0.110
+(45 and more), +1.399 ± 0.096, +0.801 ± 0.066 and +1.065 ± 0.132 (under 10).
+Both values are the model's; the surface's loss is 0.475371 there against
+the evaluator's 0.475379.
+
+**Rule 4: the cluster is admitted.** E.9.4.1 closes with a handoff to E.9.4.2
+of A, B, E, G and I. F did not pass and is not built; its table is kept.
+
+### What the fitted cluster is made of (read after the screen; decides nothing here)
+
+- **The control travels far.** The cluster's vector moves 281 existing slots
+  by 131.5 units root-mean-square: `danger_constant` from 37 to 1,193,
+  `psq_pawn_eg` by up to +519, `safe_check` by up to −449, `passed_rank_eg`
+  by up to −418. RAR-E84's longest linear arm moved 44.6 root-mean-square
+  and read −21.7 ± 7.8 Elo.
+- **The cells do not stand without it.** On the field rows the moved control
+  without the cells reads +0.004% ± 0.057, and the cells over the seeds
+  without the moved control **−0.544% ± 0.046**. The gain exists only for
+  the two together.
+- The cells, in the evaluation's units: A 35.9 root-mean-square (largest
+  −131.7), B 15.5 (+77.1), E 47.4 (−199.2), G 6.6 (+10.6), I 78.3 (+271.8).
+
+**What the read supports.** Each admitted form adds to what the freed
+existing terms can say about results, and the instrument reads nothing from
+a permuted or a duplicated family. It does not say the screen's vector plays
+better. A net is measured beside a control freed with the weakest prior,
+which is a step toward the results' optimum, and RAR-E84 found every such
+step from these seeds weaker in games. So the admission buys a build and a
+read in games, and the candidate for that read is not this vector:
+E.9.4.3 fits the cells with every present weight held at the seeds
+(RAR-E84's retry-map row), and reads a dose before any gate.
+
+**Calibration.** Every gate passed (0.7). A (0.6), B (0.5), E (0.35), G (0.4)
+and I (0.35) passed; F (0.3) did not. Five families passed against 3 with a
+band of 1 to 4, and the joint net is +0.338% against +0.12% with a band of
++0.04 to +0.30: both misses above, in magnitude. The cluster is admitted
+(0.5). *Which assumption failed:* that the nets would shrink over a surface
+the cycle had just fitted. The cycle landed nothing, so the surface is the
+seeds, which no fit on these rows set; and this corpus has six times the rows
+of the one the exposure note read, where A stood at +0.056%. The gate's
+prediction above (+2 Elo, passes 0.25) was frozen before RAR-E84; E.9.4.3's
+registration states its own.
+
+**Artifacts.** `local/tools/results/rar-e85-screen/` (`gates.txt`,
+`screen.txt`, `screen.tsv`, `tables/`, `cluster.txt`, `cluster/vector.txt`,
+`cluster/cells.tsv`, the field dumps);
+`local/analysis/artifacts/e93-cycle1-2026-12-20/` (`screen.ps1`, its logs,
+`screen_after.py` and its logs).
