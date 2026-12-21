@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.9.3** (`V`): The static cycles: the corpus, the fit and its gate.
+**Now: E.9.4** (`R3`): Relational forms: terms that price two things together, fitted on the port's own games.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -94,7 +94,7 @@ EBF 2.324.
 - [ ] **E.9** The evaluation fitted: static cycles on the port's own games, relational forms, then its constants and family scales by games — **R3**
     - [x] **E.9.1** The fitting method: an admissible objective — DONE 2026-12-20
     - [x] **E.9.2** The tuner before any fit — DONE 2026-12-21
-    - [ ] **E.9.3** The static cycles: the corpus, the fit and its gate — **RESEARCH / V**
+    - [x] **E.9.3** The static cycles: the corpus, the fit and its gate — NO_CHANGE 2026-12-21
     - [ ] **E.9.4** Relational forms: terms that price two things together, fitted on the port's own games — **RESEARCH / R3**
         - [ ] **E.9.4.1** The card and its registration — **RESEARCH / R3**
         - [ ] **E.9.4.2** The forms behind a switch — **RESEARCH / I2**

@@ -1,4 +1,4 @@
-# RAR-E84 — Static cycle 1: the port's weights fitted on its own games, read as a dose against the seeds, then gated — REGISTERED 2026-12-21
+# RAR-E84 — Static cycle 1: the port's weights fitted on its own games, read as a dose against the seeds, then gated — REGISTERED 2026-12-21; PLAYED 2026-12-21: no arm of the dose read above zero, nothing gated
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -12,7 +12,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 - **Binaries:** PGO `pext` builds by `tools/build_test.ps1`, `rustc 1.100.1`.
   The base arm is `rarog-e93seed-pext-pgo.exe` (`9D46FE1C…9F1DB3`, built at
   `67e7dc2`, the same engine inputs).
-- Disposition: open — the fit is read and seven candidates are built (2026-12-21); the games are pending.
+- Disposition: rejected — played 2026-12-21: no arm of the dose read is above zero (L7 −10.8 ± 7.2 Elo, L8 −13.3 ± 7.4, Lb −21.7 ± 7.8, K −1.3 ± 7.1, 3,000 games each, no fault), so by the frozen rule nothing was gated and cycle 1 lands nothing; the engine is unchanged.
 - **Research question:** does a static fit of the port's game-tuned weights on
   the port's own games make the engine stronger at `3+0.03`, and how far
   along the fit?
@@ -231,3 +231,86 @@ below their point predictions, K at its band's low edge (+0.211% in
 [0.2, 0.6]): the cycle's corpus gives less than RAR-S149's rows promised.
 The filter passed all seven (0.85 each predicted). The walk froze 0 (5
 predicted, band [0, 40]). The explosion read found nothing (0.85; 0.6).
+
+## RESULT 2 — the dose read, played 2026-12-21: no arm above zero, nothing gated
+
+Evidence layer: Elo in games on the clock at `3+0.03`, PGO `pext` builds, one
+thread, 3,000 games an arm against the seeds. Colosseum's figures, each
+manifest's recount of `games.pgn` agreeing.
+
+| Arm | Elo | nElo | Pentanomial | Predicted, 80% band |
+|---|---|---|---|---|
+| L7 | **−10.8 ± 7.2** | −18.7 ± 12.4 | 48, 376, 723, 327, 26 | +2 [−5, +9]: a miss below |
+| L8 | **−13.3 ± 7.4** | −22.4 ± 12.4 | 49, 416, 664, 343, 28 | +1 [−8, +9]: a miss below |
+| Lb | **−21.7 ± 7.8** | −34.6 ± 12.4 | 93, 387, 662, 330, 28 | −6 [−25, +6]: inside |
+| K | **−1.3 ± 7.1** | −2.2 ± 12.4 | 27, 388, 678, 383, 24 | +2 [−6, +9]: inside |
+
+No fault and no time loss in 12,000 games; the host's share of a slot outside
+the run's engines was 0.013 to 0.018 on the worst slot. Manifests:
+`local/tools/results/colosseum_match_rar-e84-dose-<arm>_20261221_*.manifest.txt`.
+
+**By the frozen rule (B):** no linear arm is above zero, so there is no
+linear candidate; K is not above zero, so there is no king candidate.
+**Nothing is gated and cycle 1 does not land.** The engine is unchanged. The
+three joint cells were built and never played. No gate, second gate or
+`10+0.1` read exists.
+
+What the read supports, under these conditions:
+
+- The three linear arms each read below zero with the interval clear of it,
+  and the loss grows with the travel.
+  A static fit of the port's linear weights on its own games' results makes
+  it weaker at this control, at every step tried.
+- **The shortest step already loses.** L7 moves 460 of the 705 free weights,
+  2.5 units root-mean-square and the largest by 17, and reads −10.8 ± 7.2. The loss is
+  not travel that went too far: the direction is wrong for play from its
+  first step.
+- K is not told apart from the seeds: its interval runs from −8.4 to +5.8.
+  It moves the danger's constant from 37 to 492 for no measured change.
+  The rule did not gate it and nothing here says it gains.
+- **Both static measures pointed the other way.** Held-out loss on the port's
+  own games (+0.43% to +1.03%) and on the field's rows (+0.34% to +0.72%)
+  improve with the travel while the games worsen with it. Neither orders
+  candidates by strength here, and the field filter passed every arm that
+  lost. RAR-E85's screen is a loss screen of the same kind, and its record
+  carries this.
+
+**Calibration.** Both short linear arms were predicted near +1 to +2 and read
+−11 and −13: wrong in sign. Lb and K are inside their bands. "A linear
+candidate exists" (0.6) and "a king candidate exists" (0.6) are both false;
+"nothing is gated" was given 0.2 and happened. The gate (H1 0.3) was not
+played, and the cycle (0.25) does not land.
+
+**Postmortem.** *What was believed:* that the fit's direction holds strength
+and only its length is in question, because Rarog's own cycles gained with
+bounded moves (RAR-E60, RAR-E61). *What was wrong:* those cycles moved
+weights a static fit had set. These seeds were set by games, and a move
+toward the results' optimum leaves the games' optimum at once. The competing
+explanation (1) of the registration is what the read supports. The named
+failure mode, every arm within ±7 of zero, was wrong as well: the read
+resolved, against the arms. *Not separated:* whether the search's margins,
+fitted to the seeds (explanation 3), carry part of the loss. A step of 2.5
+units moves no margin's population far, which speaks against it; no read
+here tests it. *Seen and not tested:* the tempo, the one free weight every
+margin meets, moves from 28 to 34 or 35 in all three linear arms.
+
+**Lesson, conditional.** For weights fitted by games, held-out loss on game
+results does not rank candidates by strength, on the engine's own games or
+on a field's, and a prior toward the seeds does not make the step safe. A
+dose read of 3,000 games an arm settled in under three hours what a gate of
+the best static cell would have spent a night on.
+
+**Retry trigger** (ledger, section 9): a static fit of these weights on game
+results again only as a new registration with a changed hypothesis about the
+direction. A stronger prior, a smaller free set or a second pass on the same
+rows is not one. The margin block of PROCESS's *Evaluation change under a
+fitted search* was not run: no gate 1 was played, and whether a block is
+worth its 60,000 games on an arm that lost its dose read is the maintainer's
+decision, a new registration if taken.
+
+**Artifacts.** `local/tools/results/rar-e84-fit/` (every cell's vector,
+report and moves), `local/tools/results/rar-e84-dose-<arm>/` (the games),
+`local/analysis/artifacts/e93-cycle1-2026-12-20/` (the drivers, the field
+filter, the explosion read and their logs). The candidates' commits lived in
+throwaway worktrees and are not kept; each vector's bytes are, and
+`tools/texel/bake_params.py` rebuilds a candidate from one.
