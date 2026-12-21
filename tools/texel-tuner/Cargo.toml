@@ -16,5 +16,9 @@ publish = false
 name = "rarog-texel"
 path = "src/main.rs"
 
+[features]
+# The engine with the relational cells added, to verify or fit them as weights.
+relational = ["rarog/relational"]
+
 [dependencies]
 rarog = { path = "../..", features = ["texel"] }

@@ -71,6 +71,42 @@ class BakeTests(unittest.TestCase):
                                     for i, v in enumerate(values)), encoding="utf-8")
             self.assertEqual(bake_params.load_vector(path), vector)
 
+    def test_a_vector_without_the_cells_keeps_the_files(self):
+        text = read_params()
+        vector = {name: values for name, values in seeds(text).items()
+                  if name not in bake_params.CELL_TABLES.values()}
+        self.assertEqual(bake_params.bake(text, vector), text)
+        del vector["tempo"]
+        with self.assertRaises(SystemExit):
+            bake_params.bake(text, vector)
+
+    def test_a_cell_table_writes_its_cells_rounded_and_long_tables_by_rows(self):
+        text = read_params()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "cells.tsv"
+            path.write_text("family\tcell\thalf\tvalue\nA\t3\teg\t-2.5\nB\t611\tmg\t7.49\nI\t0\tmg\t0.5\n",
+                            encoding="utf-8")
+            cells = bake_params.load_cells(path)
+        baked = bake_params.bake(text, bake_params.with_cells(seeds(text), cells))
+        after = seeds(baked)
+        self.assertEqual(after["pawn_pair_own"][7], -3)
+        self.assertEqual(after["pawn_pair_enemy"][1222], 7)
+        self.assertEqual(after["passed_blocker"][0], 1)
+        self.assertEqual(sum(map(abs, after["pawn_pair_own"])), 3)
+        rest = {name: values for name, values in after.items()
+                if name not in ("pawn_pair_own", "pawn_pair_enemy", "passed_blocker")}
+        self.assertEqual(rest, {name: values for name, values in seeds(text).items() if name in rest})
+        # A long table is written sixteen values a line; the file stays CRLF.
+        self.assertIn("pawn_pair_own: 594 = [\r\n        0, 0, 0, 0, 0, 0, 0, -3, 0,", baked)
+        self.assertEqual(baked.count("\r\n"), baked.count("\n"))
+
+    def test_a_family_the_engine_does_not_build_is_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "cells.tsv"
+            path.write_text("family\tcell\thalf\tvalue\nF\t0\tmg\t1.0\n", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                bake_params.load_cells(path)
+
 
 if __name__ == "__main__":
     unittest.main()

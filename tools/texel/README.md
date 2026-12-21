@@ -201,9 +201,14 @@ own units, over the free linear weights, and `--l2-king` over king danger's
 file beside a rows file (extract.py writes one per split), or by
 `--split-field`, or else row by row.
 
-The relational screen (RAR-E85) traces six families' counts as weights of
-zero past the evaluation's own (`trace::family`) and reads each over its
-control: `--screen-gates` runs the method gates, `--screen` the read, out of
+The relational screen (RAR-E85) traces six families' counts (`trace::family`)
+and reads each over its control. Five of them, A, B, E, G and I, are the
+evaluation's own cell tables, zero in the tree, which only a build with the
+`relational` feature adds; F stays slots past the weights. A tuner built with
+`--features relational` reads a vector whose cells are not zero, and its
+`--verify` names how many of each family's cell slots the rows reach; the
+plain build refuses such a vector, and reads a vector without the cells (one
+written before they were weights) as cells at zero. `--screen-gates` runs the method gates, `--screen` the read, out of
 fold by start, with the families' prior chosen on the folds and a bootstrap
 over starts, each family's fitted table under `tables/` and the summary in
 `screen.tsv`. `--screen-cluster` fits the passing families together over the
@@ -221,7 +226,8 @@ records hashes and exit statuses in `run.json`. `--corpus DIR` reads
 RAR-E84's cells (the walk at lambda 1e-8, then L7, L8, Lb, K, J7, J8, Jb), each
 integer vector at `<cell>/vector.txt`, the summary in `cells.txt`. `bake_params.py <vector.txt>` writes a
 vector into `src/eval/classical/params.rs` number by number; the seeds' vector
-reproduces the file byte for byte.
+reproduces the file byte for byte. `bake_params.py --cells cells.tsv` writes a
+cell table into the relational cells, rounded, with or without a vector.
 
 The scripts above that drive the old evaluation's fit (`fit_complete.ps1`,
 `confirm_hce_fit.ps1`) and its fitting manifests stay as the recipes of the

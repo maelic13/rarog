@@ -676,12 +676,13 @@ pub fn load_table(path: &str) -> Result<Vec<(usize, f64)>, String> {
 }
 
 /// The control's fitted moves applied to `surface`, rounded: the integer
-/// vector the cluster's weights are.
+/// vector the cluster's weights are. The cells stay the surface's: they go
+/// to the cell table.
 pub fn moved_surface(surface: &ClassicalParams, fitted: &[(usize, f64)]) -> ClassicalParams {
     let mut params = surface.clone();
     let names = flat_names();
     for &(slot, value) in fitted {
-        if slot < ClassicalParams::FLAT_SIZE {
+        if slot < ClassicalParams::FLAT_SIZE && family::of_slot(slot).is_none() {
             let (name, index) = names[slot];
             params.set(
                 name,
@@ -1205,8 +1206,15 @@ pub fn fingerprint(ground: &Ground) -> String {
         eat(&row.cluster.to_le_bytes());
     }
     eat(&[u8::from(ground.with_endgame)]);
-    for value in crate::manifest::flat_values(&ground.surface) {
-        eat(&value.to_le_bytes());
+    // A cell at zero is left out, so a surface reads as it did before the
+    // cells were weights.
+    for (flat, value) in crate::manifest::flat_values(&ground.surface)
+        .into_iter()
+        .enumerate()
+    {
+        if value != 0 || family::of_slot(flat).is_none() {
+            eat(&value.to_le_bytes());
+        }
     }
     format!("{hash:016x}")
 }

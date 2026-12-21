@@ -154,10 +154,19 @@ impl Args {
         })
     }
 
+    /// A vector; one with relational cells not zero only in a build that
+    /// adds them.
     fn vector(&self, name: &str) -> ClassicalParams {
-        self.value(name).map_or(ClassicalParams::DEFAULT, |path| {
+        let params = self.value(name).map_or(ClassicalParams::DEFAULT, |path| {
             fit::load_vector(path).unwrap_or_else(|e| die(&e))
-        })
+        });
+        let live = manifest::live_cells(&params);
+        if live > 0 && !rarog::eval::classical::RELATIONAL {
+            die(&format!(
+                "{name}: {live} relational cells are not zero: build the tuner with --features relational"
+            ));
+        }
+        params
     }
 
     fn walk(&self) -> BTreeSet<usize> {
@@ -330,6 +339,21 @@ fn main() {
                 unseen.len(),
                 unseen.join(" ")
             );
+            if rarog::eval::classical::RELATIONAL {
+                use rarog::eval::classical::trace::family;
+                let reached: Vec<String> = family::ALL
+                    .into_iter()
+                    .filter(|f| f.built())
+                    .map(|f| {
+                        let first = family::slot(f, 0);
+                        let seen = (first..first + 2 * f.cells)
+                            .filter(|&flat| check.seen[flat])
+                            .count();
+                        format!("{} {seen} of {}", f.name, 2 * f.cells)
+                    })
+                    .collect();
+                println!("  relational cell slots reached: {}", reached.join(", "));
+            }
             if check.failures > 0 {
                 eprintln!("FAIL: {} rows past their bound", check.failures);
                 for example in &check.examples {
