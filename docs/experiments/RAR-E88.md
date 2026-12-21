@@ -1,4 +1,4 @@
-# RAR-E88 — Three fixed reads before the evaluation tune: the shortest fitted arm with its tempo put back, and the pawn-pair and piece-term cells played regardless of the time line — REGISTERED 2026-12-21
+# RAR-E88 — Three fixed reads before the evaluation tune: the shortest fitted arm with its tempo put back, and the pawn-pair and piece-term cells played regardless of the time line — REGISTERED 2026-12-21; PLAYED 2026-12-21: no read above its line, the pawn-pair match stopped by the maintainer
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -20,7 +20,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   whose engine inputs are `fc5ebec`'s, as `rarog-e93l7t-pext-pgo.exe`. With
   the switch off `11f8bca` and `fc5ebec` compile to the same instructions
   (RAR-E86, result 2).
-- Disposition: open — registered 2026-12-21; L7t is built and read before any game (no finding of the explosion read, the tree read flagged), the three matches are prepared and no game is played.
+- Disposition: no-change — played 2026-12-21: L7t −8.7 ± 7.1 Elo over 3,000 games, below its line of −5.4; CQ −5.9 ± 7.0 over 3,000, below zero; CP stopped by the maintainer at 2,077 games reported (−14.9 ± 8.9), a deviation from the registered 3,000; no cell is kept, the linear arms stay closed and nothing lands.
 - **Research question:** (1) how much of L7's loss of 10.8 ± 7.2 Elo does its
   tempo carry? (2) played on the clock with their measured time cost, do the
   pawn-pair cells or the piece-term cells read above the base?
@@ -150,3 +150,58 @@ above both. The explosion read finds nothing (0.9): true.
 **Artifacts.** `local/analysis/artifacts/e88-reads-2026-12-21/` (the static
 shift, the drivers, the build's and the reads' logs),
 `local/tools/results/rar-e88/L7t/vector.txt`.
+
+## RESULT 2 — the games, played 2026-12-21: no read above its line
+
+Evidence layer: Elo in games on the clock at `3+0.03`, PGO `pext` builds, one
+thread, against the base. Colosseum's figures. The maintainer ran the driver.
+
+| Arm | Games | Elo | nElo | Pentanomial | Line | Predicted, 80% band |
+|---|---|---|---|---|---|---|
+| L7t | 3,000 | **−8.7 ± 7.1** | −15.1 ± 12.4 | 31, 411, 689, 340, 29 | −5.4: below | −7 [−14, 0]: inside |
+| CP | 2,077 reported, stopped | −14.9 ± 8.9 | −25.0 ± 14.9 | 46, 263, 480, 232, 17 | zero: below, not a full read | −5 [−12, +3]: below the band so far |
+| CQ | 3,000 | **−5.9 ± 7.0** | −10.4 ± 12.4 | 31, 380, 733, 321, 35 | zero: below | −4 [−11, +4]: inside |
+
+No fault and no time loss in any match. Manifests:
+`local/tools/results/colosseum_match_rar-e88-{l7t_20261221_135720,cp_20261221_143216,cq_20261221_145636}.manifest.txt`.
+
+**Deviation: CP was stopped by the maintainer** after seeing the runner's
+progress, against the registered 3,000 games. The row is the runner's last
+report; its checkpoint holds 2,083 scored games (532 wins, 934 draws, 617
+losses) and no final report exists. To end above zero the 917 games left
+would have had to score about +32 Elo. The stop is recorded as the
+maintainer's decision; it is not a registered read, and its interval is not
+one either.
+
+**By the frozen rules:**
+
+- **L7t is below its line.** The linear arms stay closed under RAR-E84's
+  retry trigger, the tempo gives no reason to reopen them, and no margin
+  block is recommended by this record.
+- **Neither cell is above zero.** Their families go to Phase H's list with
+  their tables, E.9.4 closes `NO_CHANGE`, and the `relational` feature's
+  code leaves the tree (its last commit `fc5ebec`).
+
+What the reads support, under these conditions:
+
+- With the tempo put back the arm recovers 2.1 Elo of L7's 10.8, with an
+  interval of about ±10 on the difference: nothing told apart from zero.
+  Two matches of nearly the same vector read −10.8 and −8.7, so RAR-E84's
+  loss was not a draw of the noise.
+- CQ's read is about its measured time: 1.55% of nodes a second is near 3
+  Elo, and the games show 2.42 against 2.46 million nodes a second. Its
+  values are not told apart from level.
+- CP's partial read is well past its time (1.05%, near 2 Elo). As far as an
+  unfinished match says anything, the pawn pairs' values lose by themselves,
+  as RAR-E84's fitted weights did.
+- **Not tested:** whether a search fitted to a moved evaluation returns its
+  loss. The tempo was the one cheap part of that question, and it is closed.
+
+**Calibration.** L7t and CQ are inside their bands. "L7t at or above its
+line" (0.35) is false; "a cell above zero" (0.3) is false. CP reads 10 Elo
+under its prediction on an unfinished match: a miss in magnitude if the rest
+had played the same.
+
+**Artifacts.** `local/tools/results/rar-e88-<arm>/` (the games; CP's
+directory holds a run that was stopped),
+`local/analysis/artifacts/e88-reads-2026-12-21/`.
