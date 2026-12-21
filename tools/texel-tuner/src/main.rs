@@ -38,6 +38,12 @@
 //!   the score White's raw evaluation in search units.
 //! - `--vector <out> [--arm A] [--weights V]`: the arm's seeds as a vector,
 //!   the compiled-in weights unless `--weights` names others.
+//! - `--screen-gates <rows...> --out <dir> [--seeds V] [--gate N,...]`: the
+//!   relational screen's method gates (RAR-E85) on the surface `V`; all five
+//!   passing writes `gates.txt` with the inputs' fingerprint.
+//! - `--screen <rows...> --out <dir> [--seeds V] [--family A,B,...]`: the
+//!   screen itself, once, over gates passed on the same inputs in `<dir>`
+//!   (`--unregistered` reads without them, and says so in the report).
 //!
 //! `A` is `linear` (king danger frozen, the default), `joint` (king danger
 //! fitted with the linear weights) or `king` (king danger alone); `V` a
@@ -48,6 +54,7 @@ mod grid;
 mod manifest;
 mod model;
 mod rows;
+mod screen;
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -71,7 +78,7 @@ struct Args {
 }
 
 /// Options that take no value.
-const SWITCHES: &[&str] = &["--full", "--with-endgame"];
+const SWITCHES: &[&str] = &["--full", "--with-endgame", "--unregistered"];
 
 impl Args {
     fn parse(args: &[String]) -> Self {
@@ -181,6 +188,13 @@ fn dump_scores(text: &str, params: &ClassicalParams, full: bool) -> Vec<String> 
         out.push(format!("{fen};{label};{white}"));
     }
     out
+}
+
+fn family_named(name: &str) -> rarog::eval::classical::trace::family::Family {
+    rarog::eval::classical::trace::family::ALL
+        .into_iter()
+        .find(|f| f.name == name)
+        .unwrap_or_else(|| die(&format!("no family {name}")))
 }
 
 fn split(rows: Vec<RawRow>) -> (Vec<RawRow>, Vec<RawRow>) {
@@ -429,6 +443,155 @@ fn main() {
             fs::write(out, fit::vector_text(&params))
                 .unwrap_or_else(|e| die(&format!("{out}: {e}")));
             println!("{} weights written to {out}", ClassicalParams::FLAT_SIZE);
+        }
+        "--screen-gates" => {
+            args.only(&[
+                "--split-field",
+                "--with-endgame",
+                "--seeds",
+                "--out",
+                "--gate",
+            ]);
+            let (train, validation) = fit_rows(&args);
+            let ground = screen::Ground::new(
+                &train,
+                &validation,
+                args.vector("--seeds"),
+                args.switch("--with-endgame"),
+            );
+            let out = args
+                .value("--out")
+                .unwrap_or_else(|| die("--screen-gates needs --out <dir>"));
+            fs::create_dir_all(out).unwrap_or_else(|e| die(&format!("{out}: {e}")));
+            let only = args.value("--gate");
+            let wanted = |n: &str| only.is_none_or(|o| o.split(',').any(|g| g == n));
+            let mut gates = Vec::new();
+            if wanted("5") {
+                gates.push(screen::gate_counts(&ground));
+            }
+            if wanted("1") {
+                for name in ["A", "E"] {
+                    let f = family_named(name);
+                    gates.push(screen::gate_model(
+                        &ground,
+                        &screen::control_slots(screen::control(f)),
+                    ));
+                }
+            }
+            if wanted("2") {
+                gates.push(screen::gate_recovery(&ground, "king_protector"));
+                gates.push(screen::gate_recovery(&ground, "pawn_connected"));
+            }
+            if wanted("3") {
+                gates.push(screen::gate_permuted(&ground));
+            }
+            if wanted("4") {
+                gates.push(screen::gate_duplicate(&ground));
+            }
+            let all = only.is_none() && gates.iter().all(|g| g.passed);
+            let mut text = format!(
+                "inputs {}; link k0 {:.4} k1 {:+.4}\n",
+                screen::fingerprint(&ground),
+                ground.link.k0,
+                ground.link.k1
+            );
+            for gate in &gates {
+                text.push_str(&format!(
+                    "gate {}: {}\n",
+                    gate.name,
+                    if gate.passed { "PASS" } else { "FAIL" }
+                ));
+                for line in &gate.lines {
+                    text.push_str(&format!("  {line}\n"));
+                }
+            }
+            text.push_str(&format!(
+                "gates: {}\n",
+                if all {
+                    "PASS"
+                } else if only.is_some() {
+                    "PARTIAL"
+                } else {
+                    "FAIL"
+                }
+            ));
+            print!("{text}");
+            let file = std::path::Path::new(out).join("gates.txt");
+            fs::write(&file, &text).unwrap_or_else(|e| die(&format!("{}: {e}", file.display())));
+            if gates.iter().any(|g| !g.passed) {
+                exit(1);
+            }
+        }
+        "--screen" => {
+            args.only(&[
+                "--split-field",
+                "--with-endgame",
+                "--seeds",
+                "--family",
+                "--out",
+                "--unregistered",
+            ]);
+            let (train, validation) = fit_rows(&args);
+            let ground = screen::Ground::new(
+                &train,
+                &validation,
+                args.vector("--seeds"),
+                args.switch("--with-endgame"),
+            );
+            let out = args
+                .value("--out")
+                .unwrap_or_else(|| die("--screen needs --out <dir>"));
+            let report = std::path::Path::new(out).join("screen.txt");
+            if report.exists() {
+                die(&format!(
+                    "{} exists: the screen reads once",
+                    report.display()
+                ));
+            }
+            let gates =
+                fs::read_to_string(std::path::Path::new(out).join("gates.txt")).unwrap_or_default();
+            let passed = gates.starts_with(&format!("inputs {};", screen::fingerprint(&ground)))
+                && gates.contains("\ngates: PASS");
+            if !passed && !args.switch("--unregistered") {
+                die("no passing gates on these inputs in --out: run --screen-gates first");
+            }
+            println!(
+                "link at the surface on validation: k0 {:.4} k1 {:+.4}",
+                ground.link.k0, ground.link.k1
+            );
+            let families = args.value("--family").unwrap_or("A,B,E,F,G,I");
+            let mut log = format!(
+                "inputs {}{}\n",
+                screen::fingerprint(&ground),
+                if passed {
+                    ""
+                } else {
+                    "; UNREGISTERED: read without passing gates"
+                }
+            );
+            for name in families.split(',') {
+                let f = family_named(name);
+                let control = screen::control_slots(screen::control(f));
+                let started = std::time::Instant::now();
+                let reading = screen::read(
+                    &ground,
+                    name,
+                    &control,
+                    &screen::family_slots(f),
+                    name == "E",
+                    &mut log,
+                );
+                let line = format!(
+                    "{} ({} control slots, {:.0} s)",
+                    reading.line(2.64),
+                    control.len(),
+                    started.elapsed().as_secs_f64()
+                );
+                println!("{line}");
+                log.push_str(&line);
+                log.push('\n');
+            }
+            fs::write(&report, log).unwrap_or_else(|e| die(&format!("{}: {e}", report.display())));
         }
         other => die(&format!("unknown command {other}")),
     }

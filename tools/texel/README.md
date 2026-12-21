@@ -201,6 +201,12 @@ own units, over the free linear weights, and `--l2-king` over king danger's
 file beside a rows file (extract.py writes one per split), or by
 `--split-field`, or else row by row.
 
+The relational screen (RAR-E85) traces six families' counts as weights of
+zero past the evaluation's own (`trace::family`) and reads each over its
+control: `--screen-gates` runs the method gates, `--screen` the read, out of
+fold by start, with the families' prior chosen on the folds and a bootstrap
+over starts.
+
 `fit_port.py` runs it all in one command (build, the seeds' vector against
 `bake_params.py --check`, verify, the null walk, each arm's fit or grid) and
 records hashes and exit statuses in `run.json`. `--corpus DIR` reads

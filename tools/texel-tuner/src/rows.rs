@@ -246,10 +246,16 @@ impl TraceSet {
 }
 
 /// Traces `rows` at `seeds`, keeping the coefficients of `free` (flat
-/// indices). A free coordinate may feed the halves, the danger indices and
-/// the value; one that feeds the initiative's complexity is refused.
-pub fn trace_rows(rows: &[RawRow], seeds: &ClassicalParams, free: &[usize]) -> TraceSet {
-    let mut free_index = vec![u16::MAX; ClassicalParams::FLAT_SIZE];
+/// indices, the relational families' cells past the weights when `families`).
+/// A free coordinate may feed the halves, the danger indices and the value;
+/// one that feeds the initiative's complexity is refused.
+pub fn trace_rows(
+    rows: &[RawRow],
+    seeds: &ClassicalParams,
+    free: &[usize],
+    families: bool,
+) -> TraceSet {
+    let mut free_index = vec![u16::MAX; rarog::eval::classical::trace::family::SLOTS];
     for (index, &flat) in free.iter().enumerate() {
         free_index[flat] = u16::try_from(index).expect("fewer than 65,535 free coordinates");
     }
@@ -267,7 +273,11 @@ pub fn trace_rows(rows: &[RawRow], seeds: &ClassicalParams, free: &[usize]) -> T
                 set.in_check += 1;
                 continue;
             }
-            let trace = evaluator.trace(&board);
+            let trace = if families {
+                evaluator.trace_families(&board)
+            } else {
+                evaluator.trace(&board)
+            };
             let path = Path::from(trace.path.expect("a finished trace"));
             set.source.push(source);
             set.result.push(row.result as f32);

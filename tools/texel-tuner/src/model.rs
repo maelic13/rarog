@@ -115,6 +115,12 @@ pub struct Model<'a> {
     pub with_endgame: bool,
     /// Labels in place of the rows' own, for the null refit.
     pub labels: Option<&'a [f32]>,
+    /// The rows counted, when not all: a fold, or the rows left out of one.
+    pub mask: Option<&'a [bool]>,
+    /// A coordinate added to White's value on every row the evaluation
+    /// scores (the full path and the lazy exit): a constant for White, which
+    /// games have and a colour-symmetric evaluation cannot.
+    pub constant: Option<usize>,
 }
 
 /// A loss over rows: its sum and the rows counted.
@@ -151,7 +157,8 @@ pub fn cross_entropy(link: Link, value: f64, phase: f64, result: f64) -> f64 {
 
 impl Model<'_> {
     pub fn counts(&self, i: usize) -> bool {
-        self.with_endgame || self.set.path[i] != Path::Endgame
+        (self.with_endgame || self.set.path[i] != Path::Endgame)
+            && self.mask.is_none_or(|mask| mask[i])
     }
 
     fn result(&self, i: usize) -> f64 {
@@ -173,6 +180,16 @@ impl Model<'_> {
         i: usize,
         delta: &[f64],
     ) -> (f64, [f64; 5], usize, Path, [f64; 2]) {
+        let (value, dv, end, path, second) = self.traced_value(i, delta);
+        let constant = match (self.constant, path) {
+            (Some(c), Path::Full | Path::Lazy) => delta[c],
+            _ => 0.0,
+        };
+        (value + constant, dv, end, path, second)
+    }
+
+    /// The value the trace's terms give, without the constant for White.
+    fn traced_value(&self, i: usize, delta: &[f64]) -> (f64, [f64; 5], usize, Path, [f64; 2]) {
         let set = self.set;
         let (start, mark, end) = (set.offsets[i], set.mark[i], set.offsets[i + 1]);
         if set.path[i] == Path::Endgame {
@@ -248,7 +265,7 @@ impl Model<'_> {
                     continue;
                 }
                 let phase = f64::from(set.phase[i]);
-                let (value, dv, last, _) = self.value(i, delta);
+                let (value, dv, last, path) = self.value(i, delta);
                 let r = self.result(i);
                 let scale = link.slope(phase) * UNITS / 400.0;
                 let t = scale * value;
@@ -256,6 +273,11 @@ impl Model<'_> {
                 loss.rows += 1;
                 if want_gradient {
                     let by_value = (sigmoid(t) - r) * scale;
+                    if let Some(c) = self.constant
+                        && path != Path::Endgame
+                    {
+                        grad[c] += by_value;
+                    }
                     for j in set.offsets[i]..last {
                         grad[usize::from(set.slot[j])] +=
                             by_value * dv[usize::from(set.target[j])] * f64::from(set.coef[j]);
@@ -300,7 +322,7 @@ impl Model<'_> {
                     continue;
                 }
                 let phase = f64::from(set.phase[i]);
-                let (value, dv, last, _, second) = self.value_and_curvature(i, delta);
+                let (value, dv, last, path, second) = self.value_and_curvature(i, delta);
                 let r = self.result(i);
                 let scale = link.slope(phase) * UNITS / 400.0;
                 let t = scale * value;
@@ -308,6 +330,11 @@ impl Model<'_> {
                 loss.rows += 1;
                 let p = sigmoid(t);
                 row.clear();
+                if let Some(c) = self.constant
+                    && path != Path::Endgame
+                {
+                    row.push((c, 1.0));
+                }
                 for j in set.offsets[i]..last {
                     let d = dv[usize::from(set.target[j])] * f64::from(set.coef[j]);
                     if d != 0.0 {
@@ -369,6 +396,12 @@ impl Model<'_> {
             }
         }
         (total, grad, hess, second)
+    }
+
+    /// Row `i`'s cross-entropy at `delta` under `link`.
+    pub fn row_loss(&self, link: Link, i: usize, delta: &[f64]) -> f64 {
+        let (value, _, _, _) = self.value(i, delta);
+        cross_entropy(link, value, f64::from(self.set.phase[i]), self.result(i))
     }
 
     /// Each counted row's value at `delta`, with its phase and result.

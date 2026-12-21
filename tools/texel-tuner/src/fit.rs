@@ -70,39 +70,55 @@ pub struct Options {
     pub out: String,
 }
 
-/// `x` with each group's mean taken out: the projection onto the
-/// coordinates that keep every zero-sum table's sum.
-pub fn project(groups: &[Vec<usize>], x: &mut [f64]) {
+/// Coordinates whose weighted sum stays at the seeds': `(index, weight)`.
+pub type Group = Vec<(usize, f64)>;
+
+/// Groups of weight one: the plain sums.
+pub fn plain_groups(groups: Vec<Vec<usize>>) -> Vec<Group> {
+    groups
+        .into_iter()
+        .map(|group| group.into_iter().map(|j| (j, 1.0)).collect())
+        .collect()
+}
+
+/// `x` projected onto the coordinates that keep every group's weighted sum:
+/// each group's part along its weights taken out.
+pub fn project(groups: &[Group], x: &mut [f64]) {
     for group in groups {
-        let mean = group.iter().map(|&j| x[j]).sum::<f64>() / group.len() as f64;
-        for &j in group {
-            x[j] -= mean;
+        let norm: f64 = group.iter().map(|&(_, w)| w * w).sum();
+        let along = group.iter().map(|&(j, w)| w * x[j]).sum::<f64>() / norm;
+        for &(j, w) in group {
+            x[j] -= w * along;
         }
     }
 }
 
 /// The Hessian `h` (`n` by `n`) projected as `P h P + c (I - P)`: the same
-/// curvature inside the zero-sum subspace, and `c` across it, so the system
+/// curvature inside the groups' subspace, and `c` across it, so the system
 /// stays solvable and a step never leaves the subspace.
-fn project_hessian(groups: &[Vec<usize>], h: &mut [f64], n: usize, c: f64) {
+fn project_hessian(groups: &[Group], h: &mut [f64], n: usize, c: f64) {
     for group in groups {
+        let norm: f64 = group.iter().map(|&(_, w)| w * w).sum();
         for column in 0..n {
-            let mean = group.iter().map(|&r| h[r * n + column]).sum::<f64>() / group.len() as f64;
-            for &r in group {
-                h[r * n + column] -= mean;
+            let along = group
+                .iter()
+                .map(|&(r, w)| w * h[r * n + column])
+                .sum::<f64>()
+                / norm;
+            for &(r, w) in group {
+                h[r * n + column] -= w * along;
             }
         }
         for row in 0..n {
             let line = &mut h[row * n..(row + 1) * n];
-            let mean = group.iter().map(|&k| line[k]).sum::<f64>() / group.len() as f64;
-            for &k in group {
-                line[k] -= mean;
+            let along = group.iter().map(|&(k, w)| w * line[k]).sum::<f64>() / norm;
+            for &(k, w) in group {
+                line[k] -= w * along;
             }
         }
-        let share = c / group.len() as f64;
-        for &a in group {
-            for &b in group {
-                h[a * n + b] += share;
+        for &(a, wa) in group {
+            for &(b, wb) in group {
+                h[a * n + b] += c * wa * wb / norm;
             }
         }
     }
@@ -397,8 +413,8 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
         unseen.join(" ")
     ));
 
-    let train_set = trace_rows(train, &seeds, &free);
-    let valid_set = trace_rows(validation, &seeds, &free);
+    let train_set = trace_rows(train, &seeds, &free, false);
+    let valid_set = trace_rows(validation, &seeds, &free, false);
     for (name, set) in [("fit", &train_set), ("validation", &valid_set)] {
         report.line(format!(
             "{name} rows: {} (full {}, lazy {}, specialised ending {}, {}), {} in check dropped; {} terms",
@@ -419,6 +435,8 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
         map,
         with_endgame: options.with_endgame,
         labels: None,
+        mask: None,
+        constant: None,
     };
     let zero = vec![0.0; free.len()];
     let seed_rows = seeds_model.values(&zero);
@@ -449,12 +467,16 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
         map,
         with_endgame: options.with_endgame,
         labels: train_labels.as_deref(),
+        mask: None,
+        constant: None,
     };
     let valid_model = Model {
         set: &valid_set,
         map,
         with_endgame: options.with_endgame,
         labels: valid_labels.as_deref(),
+        mask: None,
+        constant: None,
     };
     let seeds_train = train_model.loss(link, &zero, None);
     let seeds_valid = valid_model.loss(link, &zero, None);
@@ -467,7 +489,7 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
     ));
 
     let n = free.len();
-    let groups = manifest.zero_sum_groups();
+    let groups = plain_groups(manifest.zero_sum_groups());
     report.line(format!(
         "zero-sum tables: {} ({} coordinates); a fit starts at the seeds, inside them",
         groups.len(),
@@ -491,16 +513,35 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
     ));
     let mut epochs = String::new();
     let delta = match options.optimiser {
-        Optimiser::Newton => newton(
-            &train_model,
-            &valid_model,
-            link,
-            n,
-            &groups,
-            &priors,
-            &mut report,
-            &mut epochs,
-        ),
+        Optimiser::Newton => {
+            let (delta, converged, iterations) = newton(
+                &train_model,
+                Some(&valid_model),
+                link,
+                n,
+                &groups,
+                &priors,
+                &mut epochs,
+            );
+            report.line(format!(
+                "optimiser: Newton, damped, {iterations} iterations, {}",
+                if converged {
+                    "converged"
+                } else {
+                    "not converged"
+                }
+            ));
+            if !converged {
+                report.fail(format!(
+                    "Newton did not converge in {iterations} iterations"
+                ));
+            }
+            let largest = delta.iter().fold(0.0f64, |a, d| a.max(d.abs()));
+            report.line(format!(
+                "travel: largest {largest:.1}; no step size bounds it"
+            ));
+            delta
+        }
         Optimiser::Adam => adam(
             &train_model,
             &valid_model,
@@ -665,18 +706,17 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
 /// grows and the step is tried again. The run converges when a step lowers the
 /// mean fit loss by less than 1e-10; one that has not by the last iteration
 /// fails. No step size bounds a coordinate's travel.
-#[expect(clippy::too_many_arguments, reason = "one optimiser's whole state")]
-fn newton(
+pub fn newton(
     train: &Model,
-    valid: &Model,
+    valid: Option<&Model>,
     link: Link,
     n: usize,
-    groups: &[Vec<usize>],
+    groups: &[Group],
     priors: &[f64],
-    report: &mut Report,
     log: &mut String,
-) -> Vec<f64> {
+) -> (Vec<f64>, bool, usize) {
     const ITERATIONS: usize = 60;
+    let valid_loss = |delta: &[f64]| valid.map_or(f64::NAN, |v| v.loss(link, delta, None).mean());
     const TOLERANCE: f64 = 1e-10;
     // The objective is the mean loss plus the prior.
     let prior = |delta: &[f64]| {
@@ -697,7 +737,7 @@ fn newton(
         log,
         "0\t0\t{:.10}\t{:.10}\t0",
         start.mean(),
-        valid.loss(link, &delta, None).mean()
+        valid_loss(&delta)
     );
     let mut converged = false;
     let mut iterations = 0;
@@ -758,39 +798,24 @@ fn newton(
         };
         let gain = objective - tried_objective;
         delta = candidate;
-        let valid_loss = valid.loss(link, &delta, None).mean();
+        let valid_loss = valid_loss(&delta);
         let _ = writeln!(
             log,
             "{iteration}\t{damping:.3e}\t{:.10}\t{valid_loss:.10}\t{largest:.3}",
             tried.mean()
         );
-        println!(
-            "  iteration {iteration}: fit {:.8} validation {valid_loss:.8}, largest step {largest:.2}, damping {damping:.1e}",
-            tried.mean()
-        );
+        if valid.is_some() {
+            println!(
+                "  iteration {iteration}: fit {:.8} validation {valid_loss:.8}, largest step {largest:.2}, damping {damping:.1e}",
+                tried.mean()
+            );
+        }
         if gain < TOLERANCE {
             converged = true;
             break;
         }
     }
-    report.line(format!(
-        "optimiser: Newton, damped, {iterations} iterations, {}",
-        if converged {
-            "converged"
-        } else {
-            "not converged"
-        }
-    ));
-    if !converged {
-        report.fail(format!(
-            "Newton did not converge in {ITERATIONS} iterations"
-        ));
-    }
-    let largest = delta.iter().fold(0.0f64, |a, d| a.max(d.abs()));
-    report.line(format!(
-        "travel: largest {largest:.1}; no step size bounds it"
-    ));
-    delta
+    (delta, converged, iterations)
 }
 
 /// Adam with a decaying rate, stopped when the validation loss has not
@@ -804,7 +829,7 @@ fn adam(
     link: Link,
     free: &[usize],
     seed_flat: &[f64],
-    groups: &[Vec<usize>],
+    groups: &[Group],
     priors: &[f64],
     options: &Options,
     report: &mut Report,
@@ -1045,7 +1070,7 @@ mod tests {
 
     #[test]
     fn the_projection_keeps_each_tables_sum() {
-        let groups = vec![vec![0, 1, 2], vec![4, 5]];
+        let groups = plain_groups(vec![vec![0, 1, 2], vec![4, 5]]);
         let mut x = vec![1.0, 2.0, 6.0, 7.0, -1.0, 3.0];
         project(&groups, &mut x);
         assert_eq!(x, vec![-2.0, -1.0, 3.0, 7.0, -2.0, 2.0]);
@@ -1060,7 +1085,7 @@ mod tests {
         let mut g = vec![0.5, -1.0, 2.0, 1.0, 3.0, -0.5];
         project(&groups, &mut g);
         let step = crate::model::solve(&h, &g).expect("solvable");
-        let sum = |group: &[usize]| group.iter().map(|&j| step[j]).sum::<f64>();
+        let sum = |group: &Group| group.iter().map(|&(j, _)| step[j]).sum::<f64>();
         assert!(
             sum(&groups[0]).abs() < 1e-12 && sum(&groups[1]).abs() < 1e-12,
             "{step:?}"
