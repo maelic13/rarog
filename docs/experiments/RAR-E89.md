@@ -19,7 +19,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   Its `bench 13` at its defaults must read **2,121,607**, Lb's in RAR-E84,
   and its listing must hold the 65 names below. Its SHA-256 is recorded
   before any reading; every read below and the tune use this one file.
-- Disposition: open — registered 2026-12-21; nothing is built and no game is played.
+- Disposition: open — registered 2026-12-21; the tune binary is built and read (65 of 65 coordinates live, the sweep four flat and one monotone, the smoke clean) and the tune is handed to the maintainer; no game of it is played.
 - **Research question:** does a search refitted to the fitted evaluation
   return what that evaluation lost in games (21.7 ± 7.8 Elo over 3,000,
   RAR-E84), and does the pair then beat the head?
@@ -209,3 +209,42 @@ coordinates one registered point lies outside its option's range: 2x for
 reading. **Such a point is read at the range's end and named.** The engine
 could take no other value there, and the tune's own arms are held to the same
 ranges. Nothing else changes: the sweep is recorded and stops nothing.
+
+## Readings (2026-12-21, before any game of the tune)
+
+Zero games but the smoke's 120. Node counts and WAC solves are not Elo.
+
+- **Binary:** `rarog-e93lbfit-tune.exe`, SHA-256
+  `FDFD510915BAE212092F0171E33178083E2E5C7B82D8468A973B64F22857E93A`, built
+  from a commit of the baked vector over `3d2e336`, not dirty. The baked
+  weight list reproduces the vector and the head's the seeds'
+  (`bake_params.py --check`, each). **`bench 13` at its defaults is
+  2,121,607**, Lb's. It lists the 65 names.
+- **The head after E.9.4's close** compiles, with the feature gone, to the
+  same instructions as `fc5ebec` with it off (`code_compare.py`, 0 of 817
+  chunks moved), `bench 13` 1,951,663.
+- **Wire:** 65 of 65 coordinates move the bench and none runs away. No
+  coordinate lacks two steps of room.
+- **Sweep** (amendment 1's points): the floor is 12 WAC solves. `NmpBase`,
+  `SeBetaDepth`, `EvalMaterialDiv` and `FutMultBase` read flat;
+  `RazorMargin` monotone (222 solved at half the seed, 261 at the range's
+  end, 246 at the seed). No coordinate reads curved. It stops nothing, as
+  registered; by itself it is no evidence that the margins sit away from
+  their best for this evaluation.
+- **Files:** `e93lbblock` converted for a ceiling of 6,000 and `--check`
+  passes; the harness's dry run of the tune passes its preflight.
+- **Smoke:** 4 iterations, 120 games, exit 0, no fault and no time loss, no
+  refused option, no arm clamped, none at a rail.
+
+**Calibration of the reads' predictions.** The bench (0.9): true. The wire
+(64 of 65, none runaway): 65, inside. The floor (8, band to 12): 12, at the
+band's edge. A curved coordinate (0.5): none. The smoke (0.9): clean.
+
+**Handed to the maintainer (2026-12-21):** the tune, one command, the driver
+`local/analysis/artifacts/e89-refit-2026-12-21/run_e89.ps1 -Run tune`. At
+the smoke's rate of 4,557 games an hour the first checkpoint, 60,000 games,
+is about 13 hours; at the rate of the day's matches, about 11.6.
+
+**Artifacts.** `local/analysis/artifacts/e89-refit-2026-12-21/` (the
+drivers, `residual.log`, `wire.json`, the smoke),
+`local/tools/results/e89-sweep-2026-12-21/`.
