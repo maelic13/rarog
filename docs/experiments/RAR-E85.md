@@ -164,3 +164,17 @@ the duplicated family reading nothing; the counts equal on every row); and,
 from the implementer's unregistered timing runs on the same rows, family G
 at +0.054% ± 0.0065 and family F at +0.011%. Those rows are not this
 record's corpus. No family, cell, control, line or prediction changes.
+
+## EXPOSURE NOTE — 2026-12-21, before the registered read
+
+After amendment 2 the implementer's development run of all six families
+reached the agent: RAR-S149's rows, the seeds as the surface, unregistered.
+Nets out of fold, with the bound in brackets: A +0.056% (+0.032), B +0.051%
+(+0.024), E +0.019% (+0.008), F +0.011% (+0.005), G +0.054% (+0.038), I
++0.012% (+0.003). On those rows A, B and G would pass and the other three
+would not.
+
+It is recorded because it was seen. The registered read is on cycle 1's
+corpus over the surface the cycle leaves, with every family, line, control
+and prediction as frozen above. The prediction table is scored as written,
+against the registered read alone.
