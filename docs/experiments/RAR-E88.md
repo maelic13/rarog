@@ -20,7 +20,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   whose engine inputs are `fc5ebec`'s, as `rarog-e93l7t-pext-pgo.exe`. With
   the switch off `11f8bca` and `fc5ebec` compile to the same instructions
   (RAR-E86, result 2).
-- Disposition: open — registered 2026-12-21; L7t is to be built and no game is played.
+- Disposition: open — registered 2026-12-21; L7t is built and read before any game (no finding of the explosion read, the tree read flagged), the three matches are prepared and no game is played.
 - **Research question:** (1) how much of L7's loss of 10.8 ± 7.2 Elo does its
   tempo carry? (2) played on the clock with their measured time cost, do the
   pawn-pair cells or the piece-term cells read above the base?
@@ -124,3 +124,29 @@ after a game is seen. A fault of the harness is handled by PROCESS's
 - *Evidence layers:* the static shift explains and predicts nothing by
   itself; the three reads are Elo on the clock at `3+0.03` and decide only
   what the section above names.
+
+## RESULT 1 — the build and the reads before any game (2026-12-21)
+
+Zero games. Node counts are not Elo.
+
+- **L7t** is `rarog-e93l7t-pext-pgo.exe` (`D1C7B800…67DC0A`), built from its
+  own commit over `446ef6f` in a throwaway worktree, not dirty. The baked
+  weight list reproduces the vector and the head's the seeds'
+  (`bake_params.py --check`, each).
+- **`bench 13` is 2,667,423**: 37% over the seeds' and 18% over L7's, so not
+  between them.
+- **Explosion read: no finding.** No position is unfinished at depth 20, and
+  none costs over 10 million nodes (the base has one).
+- **Tree read: flagged.** To depth 12 the total is ×0.914 and the geometric
+  mean ×0.940 against the base (L7's were ×0.968 and ×0.964); at depth 16
+  ×0.972 and ×0.976. A flag rejects nothing.
+- **The matches are prepared:** the harness's dry run of each passes its
+  preflight (both fingerprints, the pinned runner, the resolved
+  configuration); no game is played.
+
+**Calibration.** The bench between the seeds' and L7's (0.5): false, it is
+above both. The explosion read finds nothing (0.9): true.
+
+**Artifacts.** `local/analysis/artifacts/e88-reads-2026-12-21/` (the static
+shift, the drivers, the build's and the reads' logs),
+`local/tools/results/rar-e88/L7t/vector.txt`.
