@@ -197,3 +197,15 @@ own figures and its z decide the stop and nothing else.
 - *Evidence layers:* the wire, the sweep and the tune's figures explain and
   stop; the fixed read is Elo on the clock and decides only whether gate 2
   is played; only gate 2 accepts.
+
+## AMENDMENT 1 — 2026-12-21, before any reading of the sweep
+
+The tune binary declares each option's range around the value it had before
+E.17's fit, and the seeds have moved since. So for each of the five swept
+coordinates one registered point lies outside its option's range: 2x for
+`NmpBase` (766 over 736), `EvalMaterialDiv` (185,680 over 181,298),
+`FutMultBase` (94 over 90) and `RazorMargin` (692 over 678), and 0.5x for
+`SeBetaDepth` (440 under 473). The driver refused at its guard, before any
+reading. **Such a point is read at the range's end and named.** The engine
+could take no other value there, and the tune's own arms are held to the same
+ranges. Nothing else changes: the sweep is recorded and stops nothing.
