@@ -11,7 +11,7 @@ Indexed under *2. Measurement, harness and tuning* in [`docs/EXPERIMENTS.md`](..
 - **Use:** what a tester's similarity check will show for the current Rarog,
   so that the README and any announcement describe it truthfully; and the
   baseline for the same read after the constants' refit (E.10) and after the
-  first network of Rarog's own (Phase F).
+  first network of Rarog's own (Phase G).
 - **The card:** `analysis/similarity_test_2026-12-22.md` owns the community's
   method and its published figures, the three arms (D1, T100, N), the rules for
   the positions, the controls, the frozen reading rule and what was settled at

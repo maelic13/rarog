@@ -1,7 +1,7 @@
 # NNUE architectures: what is standard, what is rare (survey, 2026-12-22)
 
-A web survey made at the maintainer's request as a start for F.0's choice
-of a first architecture and for F.7's ladder. It decides nothing. Its
+A web survey made at the maintainer's request as a start for G.0's choice
+of a first architecture and for G.7's ladder. It decides nothing. Its
 question: which network designs for an alpha-beta engine are standard, and
 which ideas are rare or unused in chess, so that Rarog's network can be as
 much its own as it can while staying competitive on own data only.
@@ -99,7 +99,7 @@ with pawn pairs added in the same change
 - A 512-wide net lost 45 ± 21 to a 256-wide one in a small engine despite
   a lower loss: loss did not rank them.
 - A policy head for move ordering on a network of this size: reported
-  without success, no figures; PLAN's F.0 already carries Triumviratus's
+  without success, no figures; PLAN's G.0 already carries Triumviratus's
   refusal prior for it.
 
 ## 4. Training
@@ -129,7 +129,7 @@ with pawn pairs added in the same change
 - A shared trainer is not held against an engine (a developer's post of
   2026-12-14).
 
-## 6. What it suggests for Phase F (the surveyor's reading, untested)
+## 6. What it suggests for Phase G (the surveyor's reading, untested)
 
 1. The first network is the plain standard one. The gain of a first
    own-data net over a hand-crafted evaluation is in the hundreds of Elo;
@@ -138,7 +138,7 @@ with pawn pairs added in the same change
    a late one.
 3. The two rare ideas that fit Rarog best are the network's features as a
    correction key (one engine has it working) and an error head used by
-   the search (nobody has it working, and F.7.2's quiet/noisy head is its
+   the search (nobody has it working, and G.7.2's quiet/noisy head is its
    neighbour).
 4. Stacks chosen by a learned progress value are unused in chess and cost
    nothing at inference; they belong on the ladder beside the bucket rung.

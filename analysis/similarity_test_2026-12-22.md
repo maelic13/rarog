@@ -16,7 +16,7 @@
 1. What a tester's similarity check will show for the current Rarog, so that
    the README and any announcement describe the engine truthfully.
 2. A baseline for the same read after the constants' refit (E.10) and after
-   the first network of Rarog's own (Phase F).
+   the first network of Rarog's own (Phase G).
 
 ## Why it is asked
 

@@ -209,7 +209,7 @@ classical evaluation once one is shown to be the best there is.
 at `0c18907`, its networks repository at `5f3dc60`) is a second donor, for
 mechanisms only (maintainer decision 2026-11-03). Its mechanisms, failure
 modes and measurement methods may cross; its code and its tuned values do not;
-Phase F's own-data rule excludes its data recipe. Its verdicts were measured
+Phase G's own-data rule excludes its data recipe. Its verdicts were measured
 on a Stockfish-19-shaped search with a material-expert network, on one host
 and often by early-stopped SPRTs, so they order Rarog's tests and never accept
 anything. The snapshot, the checks run against Rarog and the placements are
@@ -796,7 +796,7 @@ meaning across nets; the steps then apply unchanged.
 
 The generic harness is retained. The current roadmap owes SPSA where a
 cluster's registration names its live coordinates (PLAN B.2.3, B.6, C.9,
-C.10, F.6); each is registered fresh with its surface and horizon. An
+C.10, G.6); each is registered fresh with its surface and horizon. An
 undirected broad tune stays forbidden, and HCE and search coordinates are
 never mixed in one run.
 Before any SPSA:
