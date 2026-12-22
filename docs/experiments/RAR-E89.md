@@ -340,3 +340,29 @@ at `c0aff60`, in place of `rarog-e94base-pext-pgo.exe`. Nothing else changes.
   59 of the 65 constants differ from the head's.
 - **Head:** `rarog-e93headpgo-pext-pgo.exe` (`EB5E469D…F56042`), built at
   `c0aff60`, not dirty, `bench 13` 1,951,663.
+
+## The direction read (played 2026-12-22): the pair at 2,000 iterations is 20 Elo under the head
+
+Evidence layer: Elo in games on the clock at `3+0.03`, PGO `pext` builds, one
+thread, 2,000 games, Colosseum's figures. By amendment 2 it decides nothing
+in this record.
+
+| Arm | Elo against the head | nElo | Pentanomial |
+|---|---|---|---|
+| Lb with the centres of iteration 2,000 | **−20.0 ± 9.7** | −31.5 ± 15.2 | 51, 284, 423, 213, 29 |
+
+No fault and no time loss; both sides searched 2.42 to 2.43 million nodes a
+second and to the same depth. Manifest:
+`local/tools/results/colosseum_match_rar-e89-direction-2000_20261222_102318.manifest.txt`.
+
+- The pair is below the head with the interval clear of zero (−29.7 to
+  −10.3), after a refit of 60,000 games.
+- Against the vector's untuned read (−21.7 ± 7.8, RAR-E84, other builds and
+  another day) the refit has returned 1.7 Elo with about ±12 on the
+  difference: nothing told apart from zero, and a return of the whole loss
+  is outside it.
+- The tune's own read of its gain (+10.9) is not borne out by the games;
+  such a read runs high, as the prediction allowed.
+
+**Calibration.** −14 [−23, −5] predicted: −20.0 is inside the band, below its
+centre. "At or above zero" (0.03): false.
