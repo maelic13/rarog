@@ -7,8 +7,7 @@
 #   explicit `CARGO_ENCODED_RUSTFLAGS`/`RUSTFLAGS` overrides this file anyway:
 #     * release assets     -> `cargo xtask build --arch {base,avx2,pext,arm64}`
 #                             pins x86-64 / x86-64-v3 / +bmi2 / generic;
-#     * SPRT/gate binaries -> tools/build_test.ps1 (xtask pext + PGO);
-#     * tune binaries      -> build_test.ps1 sets RUSTFLAGS explicitly.
+#     * gate and tune binaries -> tools/build_test.py, through the same xtask.
 #   Only a bare `cargo build` / `cargo test` ever read it — CI and casual
 #   local builds.
 #
@@ -21,7 +20,7 @@
 #   plain `cargo build --release` produced a machine-specific binary.
 #
 # Want a native build? Ask explicitly: `cargo xtask build --arch native`, or
-# `tools/build_test.ps1 -Native`.
+# `python tools/build_test.py <name> --native`.
 
 [alias]
 xtask = "run --package xtask --"
