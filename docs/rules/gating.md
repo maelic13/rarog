@@ -19,7 +19,11 @@ line below applies; when unsure, read it.
   and say why; a wide bracket resolves a large effect fast (RAR-S57, `[3,10]`,
   2,838 games). Compute the games at the expected value from RAR-M10 first.
 - A removal or simplification uses a bracket that permits a small loss
-  (`[-1.75, 0.25]`). A repair is gated by what it can change:
+  (`[-5, 0]`, shared with Basilisk since 2026-12-22; `[-1.75, 0.25]` before it was
+  never used and costs about 95,000 pairs at true zero against 12,800). It accepts
+  a true −2.5 nElo half the time. `[-10, 0]` (`notworse`) only where the
+  registration argues that level is already an adoption. A repair is gated by what
+  it can change:
   1. One that reproduces the fingerprint in the rated configuration needs no
      strength gate; it gets an activation and correctness read where it is
      active. So does one that moves the fingerprint only through positions
@@ -47,7 +51,7 @@ line below applies; when unsure, read it.
   with the named constants that were tuned around the defect refitted.
   That is a new registration, not a rescue inside the failed one
   (maintainer decision 2026-11-02).
-- Both harnesses run the pentanomial GSPRT (`model=normalized`); the gap to
+- The runner plays the pentanomial GSPRT (`model=normalized`); the gap to
   fishtest is bounds and budget, not the test. A registered experiment names
   its runner and never changes it mid-way.
 - High bounds reject small gains: a true +4 nElo reaches H0 under `[0,10]` in

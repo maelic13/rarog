@@ -145,7 +145,7 @@ recurring source of wrong results here.
 |---|---|
 | `tools/texel/build_book.py` | builds a phase-weighted start book from the store |
 | `tools/diag/book_yield.py` | measures rows/game **by start-position phase** |
-| `tools/datagen.ps1` | self-play generation, writes PGN + provenance manifest |
+| `tools/datagen.py` | self-play generation, writes PGN + provenance manifest |
 | `tools/texel/extract.py` | PGN → labelled CSV splits; also the sizing preflight |
 | `tools/texel/extract_parallel.py` | the same, parallel; what the fit driver calls |
 | `tools/texel/relabel_tb.py` | rewrites ≤6-man labels to Syzygy verdicts |
@@ -225,8 +225,8 @@ Three properties are load-bearing:
 - It reproduces the measured `beast_seed.epd` contract: no in-check, no
   terminal, 50% white to move. (Rebuilding `beast_seed.epd` through it rejects
   0 positions — that is the cross-check.)
-- **It shuffles the output.** `datagen.ps1` hands out contiguous segments from
-  `-Start`; a book grouped by bucket would give each segment a single phase.
+- **It shuffles the output.** Data generation takes contiguous segments from
+  `--start`; a book grouped by bucket would give each segment a single phase.
 
 ### 5.2 Size the run
 
@@ -249,34 +249,22 @@ zero yield, which is exactly what every non-opening start bucket does.
 ### 5.3 Generate
 
 ```bash
-pwsh -File tools\datagen.ps1 -Suffix <engine-suffix> -Rounds <N> -Start 1 -Nodes 8000 -Book tools\texel\data\phase_book_v1.epd -BookFormat epd -ExpectSha256 <sha256> -ExpectFingerprint <bench-13-nodes>
+python tools/datagen.py <engine> --bench <bench-13-nodes> --book tools/texel/data/phase_book_v1.epd --seed <n> --start 1 --games <N> --dir <run>
 ```
 
-- Colosseum plays the games (`-Runner colosseum`, the default), one per
-  opening, from `<book>-s<Seed>.order.epd`: the book in fastchess's seeded
-  order, written by `tools/texel/opening_sequence.py` from earlier fastchess
-  corpora, so every corpus keeps the same starts. A segment past the
-  recovered order is refused. `-Runner fastchess` is the backup and the
-  only runner for the legacy adjudication profiles. An interrupted
-  Colosseum run resumes when the same command is run again.
-- The engine is `tools/test_engines/rarog-<Suffix>-pext-pgo.exe` with a JSON
-  manifest beside it. **Verify its bench fingerprint before generating** — the
-  fit will be attributed to whatever binary actually played. `-ExpectSha256`
-  and `-ExpectFingerprint` make the run do it: a binary that is not the
-  registered one, or benches another count, is refused before the first
-  game, and the verified count is recorded in the run manifest.
-- `-Nodes 8000` is the standing budget. Fixed nodes, not time: results must not
-  depend on machine load.
-- Concurrency is automatic and **oversubscribes** (all 32 logical processors);
-  datagen is node-limited, so oversubscription costs nothing in correctness.
-- The profile is **`datagen-v2` — no adjudication** (default since 2026-09-01).
-  `-Adjudicate` opts back into `datagen-v1`; `-SyzygyPath` selects `datagen-v3`
-  (tablebase game adjudication), which is **untested** and changes the result of
-  every position sampled from the game.
-- Segments never wrap the book; the harness throws instead. Track which opening
-  ranges you have consumed.
-- Output PGN and a `.manifest.json` recording book path, SHA-256, seed, and
-  opening range. That manifest is the provenance the fit driver verifies.
+- One game an opening, in the runner, from the book's order at `--seed`. A
+  segment past the book's end is refused, and the same command resumes an
+  interrupted run. An order file of a corpus from before 2026-12-22
+  (`<book>-s<seed>.order.epd`) is a book to be played `--in-order`.
+- **The fingerprint is part of the command**: the fit is attributed to whatever
+  binary played, and one whose sidecar says another count, or that was built from
+  uncommitted changes, is refused.
+- 8,000 nodes a move is the standing budget. Fixed nodes, not time: results must
+  not depend on machine load, so the runner may fill every logical CPU.
+- No adjudication and, since 2026-12-22, no move cap; rows come only from games
+  the rules ended.
+- Track which opening ranges have been used. `games.manifest.json` beside the PGN
+  records the book, seed and range, and is what the extractor verifies.
 
 Throughput reference: **~1,714 games/min** from `phase_book_v1.epd` at 8,000
 nodes, concurrency 30. Output is ~2.5 KB/game.
@@ -501,7 +489,7 @@ Each of these cost real work in this project.
    enables `texel`, which bypasses the eval and pawn caches and must never be
    measured. Rebuild immediately before measuring.
 3. **Loss is not Elo.** Register an SPRT. `[0,3]` nElo is the default bracket;
-   a removal or simplification wants `[-1.75, 0.25]`.
+   a removal or simplification wants `[-5, 0]`.
 4. **The preflight sizes games, not books.** §6.
 5. **Random seeks on the A: drive** are pathologically slow. Read sequentially.
 6. **Books are gitignored.** The manifest SHA is the evidence. A bare path is

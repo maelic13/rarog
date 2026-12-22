@@ -263,128 +263,90 @@ From a GPL-compatible donor:
 
 ### Adjudication
 
-Every instrument plays games out: the Colosseum run files (`tools/colosseum/`,
-which set no draw, resign or move cap, and `colosseum.ps1` refuses any), tunes
-and datagen (`datagen-v2`). Adjudication ends 52.7% of endgames before they
-are reached and saves about 10% wall time (RAR-M15, RAR-M16, RAR-M17,
-RAR-M18). The adjudicated label contract `datagen-v1` and the tablebase-truth
-contract `datagen-v3` ran on fastchess and retired with it on 2026-12-16
-(PLAN E.18.3); their names stay so the manifests citing them keep their
-meaning. Use fixed
-movetime or nodes only for deterministic diagnostics.
+Every instrument plays games out: gates, matches, tunes and data generation set
+no draw, resign or move cap, and `tools/colosseum.py` refuses a run that resolves
+to one. Adjudication ends 52.7% of endgames before they are reached and saves
+about 10% wall time (RAR-M15, RAR-M16, RAR-M17, RAR-M18). Data generation left
+its cap of 200 moves on 2026-12-22, with the shared tools: the fifty-move rule
+ends every game, and rows come only from games the rules ended. Corpora made
+before that date name their contract (`datagen-v1` to `datagen-v3`) in their
+manifests. Use fixed movetime or nodes only for deterministic diagnostics.
 
 ### Harness
 
-**Colosseum CLI is Rarog's one harness** for gates, fixed matches, tunes,
-null pairs, gauntlets (PLAN B.2.6, maintainer decision 2026-09-21), datagen
-(PLAN C.8.4, 2026-10-14) and, since 2026-12-16, the game-position and
-thread-scaling speed reads (PLAN E.18.3). `tools/colosseum.ps1`
-drives it from the committed run files in `tools/colosseum/`, which carry the
-conditions every Rarog measurement shares; the cap, the seed and the run
-directory stay on the command line, because they belong to the registration in
-`docs/EXPERIMENTS.md`. The runner is pinned by revision and SHA-256 in
-`tools/colosseum/colosseum.pin.json` and staged by `setup_tools.ps1`; a binary
-that is not the pinned one is refused, not substituted. The harness is
-qualified in its own repository (Colosseum PLAN Phase 10, with Rarog as the
-validation engine) and Rarog repeats none of that qualification.
+**Colosseum CLI is Rarog's one harness** for gates, fixed matches, tunes, null
+pairs, gauntlets, data generation and every speed read (maintainer decisions
+2026-09-21, 2026-12-16 and 2026-12-22). It is pinned by SHA-256 for each platform in
+`tools/colosseum/colosseum.pin.json` and staged by `python tools/setup_tools.py`; a
+build that is not the pinned one is refused, not substituted.
 
-**fastchess and weather-factory were retired on 2026-12-16** (maintainer
-direction, PLAN E.18.3), with `sprt.ps1`, `spsa.ps1`, `gauntlet.ps1`,
-`watch.ps1`, the parity checker and datagen's fastchess runner (removed by
-`d68dcd7`; the runners' bytes are kept under `local/tools/`). Colosseum CLI
-0.6.0 does every job they did, and while both ran they agreed at this host's
-resolution: on the B.2.2 arms over 2,000 games each, fastchess read +54.29 ±
-11.12 Elo and Colosseum +55.71 to +65.92 across three runs of the same seed,
-a spread as wide as the gap between the instruments (RAR-M61); on the B.2.4a
-arms both reached H1 under `[0,10]` in about the same number of games
-(RAR-M60). One implementation of every guard stays in
-`tools/harness_common.ps1`, shared by `colosseum.ps1` and `datagen.ps1`.
+**The tools around it are shared with Basilisk** (maintainer direction 2026-12-22;
+`analysis/colosseum_cli_070_adoption_2026-12-22.md`): the same text in both
+projects, in Python, on Windows and Linux. `tools/shared_tools.json` lists them
+with a version and their hashes, and `python tools/diag/check_shared.py --against
+<other checkout>` names a file that has drifted. A shared file is changed by
+agreement of the two projects, listed again with `--write`, and copied. What is
+Rarog's own is in `tools/project.json` and `tools/build_test.py`.
 
-There is no second runner now. A surprising result (a sign nobody predicted,
-a magnitude well outside the registered band, or a gate that resolves far
-faster or slower than RAR-M10 predicts for its bounds) is brought to the
-maintainer, and what to do about it is decided together; nothing is re-run
-by rule, and a result is never given a second chance at acceptance
-(maintainer decision 2026-12-17). The wrapper's recount
-of every `games.pgn` (`tools/diag/colosseum_recount.py`) stays the independent
-check of the runner's report. A re-pin of the runner is qualified as E.18.4
-did: `setup_tools.ps1`'s two digests; the guards suite, whose `-CliPath` and
-`-PinPath` (and `datagen.ps1`'s) also qualify a candidate before its release
-without editing the tree; the wrapper's dry run of every mode; a real match,
-fixed-node match, SPRT, gauntlet and tune smoke through it with their
-recounts; a one-thread against four-thread match, whose four-thread side's
-speed over the one-thread side's (near 4.0) checks the placement; and a
-`datagen.ps1` run (the 4T match added 2026-12-17, from Basilisk's list, on
-the maintainer's direction to unify the two projects' tooling). A scheduler or CPU-topology change on this
-host owes a null pair (RAR-M03); a re-pin does not (maintainer decision
-2026-10-22).
+- `tools/colosseum.py` plays: `sprt`, `match`, `calibrate`, `gauntlet`, `spsa`. The
+  shared conditions and the SPRT brackets are constants in it, and an
+  experiment's own are arguments. Before a game it checks the host, the runner,
+  each build's sidecar against the registered bench fingerprint, the options, and
+  every condition as the runner resolves it. It writes a manifest of the inputs
+  with their hashes, and then the runner's own report.
+- `tools/spsa_read.py` gives rule 7c's verdict on a tune.
+- `tools/nps.py` reads speed, on pools from `tools/nps_pool.py`.
+- `tools/datagen.py` plays the corpora.
 
-**A registered experiment names its runner and never changes it mid-way.**
-Moving an experiment in flight to the other harness voids it.
+**Conditions.** `3+0.03`, Hash 64, one thread, the UHO book in random order, no
+adjudication, a 20 ms margin, engine processes kept from game to game (maintainer
+decision 2026-10-14). The runner places one game a physical core and leaves free the
+core that holds CPU 0, where Windows services most interrupts: 15 games at once on
+this host, for gates as for tunes (14 for gates until 2026-12-22; nothing on record
+asked for the second free core). At more than one thread every thread has a
+physical core of its own, one logical CPU of each: Windows packs an engine's
+threads on SMT siblings where it can, a thread beside its sibling keeps about 0.63
+of its work, and Rarog's four threads read 2.65 times one that way against 4.03
+(RAR-P54, RAR-M82). Unpinned games carry a hidden offset of about ±10 nElo a run
+(RAR-M48).
 
-**The runner's report is trusted (maintainer decision 2026-10-21).** A
-ledger row quotes Colosseum's own result and the wrapper's manifest, which
-already recounts the pentanomial from `games.pgn` and says so on its
-`pentanomial:` line; an agent does not recompute what the report gives.
-It computes only what the report lacks, from the run directory, and names
-the gap so it can be closed in the runner. The gaps named on 2026-10-21
-were closed by CLI 0.4.0, pinned 2026-10-22, and the wrapper's manifest
-quotes what that version reports at the end of a run:
-- each engine's results by colour;
-- how the counted games ended, overall and per engine;
-- faults and time losses by engine;
-- each engine's search: depth with and without mate scores, nodes and time
-  a move, nodes per second, and the harness overhead (`h=`) as p50 to p999
-  and max with the moves over the margin. The manifest labels it
-  `harness_hold_ms`, but it is the charged time less the time in the
-  engine's last `info` line (RAR-R30), so it includes any search the engine
-  reported nothing for, such as an interrupted iteration. The process's hold
-  is the journal's `held_ns`, the charged time less its CPU time (D.7.9);
-- for a tournament, every pair's W/D/L, Elo with its interval and
-  pentanomial, and the standings;
-- for a tune, the arms clamped at a range end per coordinate (`arm_clamps:`)
-  and, at launch, the coordinates whose first arms already leave the range
-  (`rail_warnings:`). Both are warnings, not refusals; RAR-S104 named them.
+**The runner's report is trusted** (maintainer decision 2026-10-21): a ledger row
+quotes it, and nobody recounts it. Since 2026-12-22 the tools do not either; the
+PGN recount after every run is gone. `colosseum-cli stats <run>` gives the result,
+the terminations, faults by engine, each side's depth, nodes and speed, and for two
+sides the ratio of their speeds and both over each fifth of the games, where a
+drift or a disturbance shows. The ratio is a multi-thread run's validity check:
+one thread against four reads near 4.0. A run played before 0.7.0 gives it with
+`--json`. No hand parser of `games.pgn` is written for any of these: a one-off
+regex once skipped 16% of the moves and corrupted four ledger rows.
 
-CLI 0.5.0, pinned 2026-11-01, changes how these are delivered, not what
-they are: the console keeps the command's short report and names
-`results.txt` in the run directory, which holds the lines above as text,
-and every count is in games, an SPRT's cap and terminal point included.
-The manifest still quotes the figures from `run-record.json` and hashes
-`results.txt` beside the other artifacts. Each side's search is its own line
-even when both sides carry one name.
+- *Harness overhead* (`h=`) is the charged time less the time in the engine's last
+  `info` line (RAR-R30), so it holds any search the engine reported nothing for.
+  What held the process itself is the journal's `held_ns`, the charged time less
+  its CPU time (D.7.9); with several threads it says nothing.
+- *A move's figures belong to the side that played it, in one-binary runs too.*
+  Between 2026-12-05 and 2026-12-22 this section said that such a run gives them to
+  the wrong side in half its slots (RAR-S146's wire smokes). Checked on 5,500
+  games of four one-binary and two-binary runs, RAR-S146's own among them, the
+  longest move time in each colour's comments is the journal's for that colour
+  in every game. What the smokes saw is unexplained.
+- *Not in the report:* conversion after a lasting advantage
+  (`tools/diag/conversion_audit.py`).
 
-CLI 0.6.0, pinned 2026-12-16, adds to what the manifest quotes: the run's
-host load (the worst slot's share of CPU time taken by work outside the run's
-engines, as mean, 95th percentile and highest; the runner records it and never
-refuses, and the wrapper's own refusal of a busy host before the run stays);
-for a fixed-node read, each side's node-budget figures against the port's line
-of 1.01 times its budget (E.18.2's card, item 8: the port polls its stop every
-min(512, budget / 1024) calls, Stockfish's rule, and runs over by about one
-interval); the run directory's action (start or resume; a refused one stops
-the wrapper before anything runs, naming the fields that differ); and a tune's
-overlap. Each move's comment ends with the mover's clock after it (`c=`), and
-the PGN's `TimeControl` tag has the standard form (`3+0.03`, `40/6`, `-`, or a
-tag per side); `tools/diag/loss_table.py` reads both. A tune's figures at a
-checkpoint are the runner's `spsa read --json`; `tools/spsa_read.py` holds
-rule 7c's verdict on them.
+There is no second runner. A surprising result (a sign nobody predicted, a
+magnitude well outside the registered band, or a gate that resolves far faster or
+slower than RAR-M10 predicts for its bounds) goes to the maintainer, and what to do
+about it is decided together; nothing is re-run by rule, and a result never gets a
+second chance at acceptance (maintainer decision 2026-12-17). A registered
+experiment names its runner and never changes it mid-way.
 
-A hand parser of `games.pgn` is not written for any of these. A one-off
-PGN regex skipped 16% of move comments and corrupted four ledger rows'
-in-game NPS. Still computed from the run directory, and named as a gap:
-conversion after a persistent advantage (`tools/diag/conversion_audit.py`).
-Per-arm search in a one-binary categorical match is no longer one: the
-wrapper names each arm by its label (since 2026-10-29), and 0.5.0 keeps
-two sides of one name apart as `name (A)` and `name (B)`, so D.1.3's
-`tm_wire_read.py` relabelling from `games.jsonl` is not needed for a new
-run. *Corrected 2026-12-05 (RAR-S146's wire smokes):* in a one-binary
-run the per-move comments (`s=`, `t=`, `n=`) are attributed to the wrong
-side in about half the slots, consistently within a slot, while the
-results and the runner's per-colour clocks are right; a per-arm search
-figure of such a run is not read from its comments, and whether
-two-build runs share the defect is not shown. `tools/diag/colosseum_recount.py` stays as the cross-check of a
-reporter change. It runs inside every wrapper run and agreed on the 0.5.0
-re-pin's smoke runs; it is not run again per row.
+**A new release of the runner** is an edit to the pin. Its qualification is the
+CLI project's; here it owes `setup_tools.py`, the tools' tests
+(`tools/diag/test_harness.py` with builds staged, so that its dry runs of every
+mode run) and, where the release changes how games are played, scored or placed, a
+short run of each changed mode (maintainer decision 2026-12-21). No null pair is
+owed (2026-10-22); a change of this host's scheduler or CPU topology does owe one
+(RAR-M03).
 
 **Faults, stops and estimates** (rule added 2026-10-11 from RAR-E29 and
 RAR-E32). A registration adopts the runner's fault policy by reference
@@ -398,16 +360,6 @@ forfeit of their bound, and both stand as played. The point estimate of an
 SPRT that stopped at its first crossing of a bound overstates the effect;
 it is recorded with the label "first-crossing estimate", never as the
 effect's size.
-
-Shared conditions on both paths: `3+0.03`, Hash 64, one thread, the UHO book
-in random order, no adjudication, a 20 ms margin, and fourteen concurrent
-games on pinned physical cores that never include CPU 0. A tune runs fifteen,
-because both perturbation arms share a slot. `tools/colosseum/README.md` says
-which run file is for what. On Colosseum every run, gauntlets and datagen
-included, keeps each slot's engine processes from game to game (maintainer
-decision 2026-10-14, with Colosseum 0.3.0); fresh processes per game
-(`--engine-processes per-game`) return only for a measured problem with kept
-engines.
 
 **Opponents' clock options** (maintainer decision 2026-10-22). An opponent
 plays with the smallest safe overhead for the 20 ms margin, not its shipped
@@ -444,15 +396,16 @@ which share the driver. PLAN D.7.8.5 reads the rule itself.
 
 ### Toolchain and harness notes
 
-`build_test.ps1` manifests bind every test asset to its executable hash, source
-tree, compiler, build flavor and benchmark qualification. `colosseum.ps1`
-and `datagen.ps1` validate those sidecars before launch.
-Do not recreate or hand-edit a sidecar to bypass a mismatch; rebuild the asset.
-Successful matches additionally reject crashes, time forfeits above the rate
-ceiling and protocol failures, and archive hashes of their logs and PGNs.
-Measure only on an idle host: `colosseum.ps1` refuses when another engine,
-harness or build is running, or when the host is above 15% CPU, and
-`-AllowBusyHost` records the waiver in the run's manifest.
+`tools/build_test.py` writes a sidecar beside every test engine: its hash, source
+tree, compiler, kind of build and bench fingerprint. The measuring tools read it
+and refuse an engine it does not describe. Do not write or edit one by hand to get
+past a mismatch; build again. A run is void when one of our engines crashes, plays
+an illegal move or breaks the protocol, or loses more than 0.5% of its games on
+time, and when a foreign engine faults in more than 1% of its games (since
+2026-12-22 for every mode; `--max-time-loss-percent 0` is for a clock experiment).
+Measure only on an idle host: the tools refuse one where another engine, runner or
+build is running or that is above 15% CPU, and `--allow-busy` puts the waiver in
+the manifest.
 
 xtask takes `llvm-profdata` and the other LLVM tools from the toolchain's own
 `llvm-tools` before PATH: the raw profile format follows rustc's LLVM, and an
@@ -490,16 +443,15 @@ its own branch with a ledger row; RAR-P74 is the model. In order:
    `cargo clippy --all-targets` and `cargo clippy -p xtask --all-targets`
    at zero warnings; `cargo test`; `cargo test --features texel --lib` and
    `--features tune --lib`; `cargo test -p xtask`; `cargo build --release` then `bench 13` at the
-   fingerprint; `tools/build_test.ps1` for the xtask PGO path. A lint or
+   fingerprint; `tools/build_test.py` for the xtask PGO path. A lint or
    test the new compiler fails is fixed in its own exact commit before the
    pin; a fix that would change behaviour stops the bump. The pin commit
    changes `rust-toolchain.toml`'s channel and, at a minor release,
    `rust-version` in `Cargo.toml` and `tools/donor-eval/bridge/Cargo.toml`.
 5. **Compare the code before any timed read.** Two pext PGO builds and two
    plain builds a compiler, from clean trees: the base at the registration,
-   before the pin, the candidate at the pin (`tools/nps_build_pool.ps1
-   -Arch pext -Builds 2 -ExpectFingerprint <n> -OutDir <dir>`, and again
-   with `-NoPgo`). Then `python tools/diag/code_compare.py <base pool>
+   before (`python tools/nps_pool.py build <dir>
+   --bench <n> --builds 2`, and again with `-- --no-pgo`). Then `python tools/diag/code_compare.py <base pool>
    <candidate pool>` for each mode, which first refuses a pool that is not
    one image. Bytes are no test: a compiler that changes no code generation
    still moves data, and every displacement into it changes the code's bytes
@@ -527,126 +479,54 @@ drifted to windows-gnu, so the pinned toolchain resolves to its gnu variant
 and PGO training refuses. `rust-toolchain.toml` pins the channel, not the host
 triple, so it cannot catch this — check `rustup show active-toolchain` first.
 
-Games are pinned to physical cores, because unpinned Zen 3 runs carry a
-hidden per-run offset of roughly ±10 nElo (RAR-M48). Colosseum does it with
-`--placement auto` and one physical core of headroom, never CPU 0, where
-Windows services most interrupts. An auto slot at one thread holds both SMT
-siblings of its core. A thread beside its sibling keeps about 0.63 of its
-work, so before 0.6.0 Rarog's four threads read 2.65 times one in an auto slot
-and 4.03 sibling-free (RAR-P54, RAR-M82, 2026-11-03), and a multi-thread read
-named its game cores by hand. Since 0.6.0 auto gives an engine that runs more
-than one thread one logical CPU per physical core, and the wrapper requires
-that rule (`siblings: one-logical-cpu-per-core` in the resolved placement) at
-Threads above 1; `--cores-per-game` gives the slot as many cores as threads,
-and an explicit list of game cores stays accepted. The 1T harness is
-null-calibrated and shared with Basilisk;The 1T harness is
-null-calibrated and shared with Basilisk; a new null pair (the same executable
-on both arms, `-Mode calibrate`) is owed only after a scheduler or topology
-change, never for a symmetric adjudication toggle (RAR-M03) and never for a
-re-pin of Colosseum, which is qualified in its own repository (maintainer
-decision 2026-10-22, on the 0.4.0 re-pin). Even on its trigger the agent
-asks before handing one over.
+**Speed reads (`tools/nps.py`; one method for Rarog and Basilisk since
+2026-12-22).** Two pools of builds, by the runner, on positions from play. Before
+that date `bench 13 3` decided, read by a script of our own; the bench is now the
+fingerprint and times nothing. The two reads had agreed (D.16.2,
+`analysis/d162_bench_vs_play_2026-11-23.md`), and figures of the two kinds are not
+compared with each other.
 
-NPS work: validate on a self pair first (it must read about 0.00%), pool
-several PGO builds per arm because two PGO builds of identical source differ
-by about 0.36% (RAR-P17, RAR-P18; not since 2026-11-23 at the latest: the profile
-training is deterministic, so a pool of four is one image read in four sets of
-processes, and the pool script's whole-file duplicate guard cannot see it, RAR-P74;
-changing the method is the maintainer's), and keep compilation, profiling and unrelated load off the
-match host. **The read, revised 2026-10-02 (RAR-P32,
-`analysis/nps_method_study_2026-10-02.md`; two steps by maintainer
-decision):** four pext PGO builds an arm from clean trees, interleaved
-cycles of `bench 13 3`, each reading the best of its three runs, one warm-up
-reading per build, every run archived. The estimate is the difference
-between the arms' means of per-build medians, its interval a t-interval on
-the per-build medians.
-- **Step 1, two cycles, about 6 minutes (±0.4%).** At +0.9% or more the
-  change is accepted; at +0.1% or less it closes `NO_CHANGE`.
-- **Step 2, only in between: four more cycles, six in all, about 8 more
-  minutes (±0.3%).** Accepted at +0.5% or more with the lower bound above 0.
-  On a change that moves code, an accept below +1% is recorded as
-  possibly code layout, because builds of one source can share a
-  placement (Basilisk's BAS-P20 read −0.58% with identical hot code,
-  gone with 64-byte function alignment; maintainer decision 2026-11-02).
-- **A no-regression check** on a neutral change uses the same steps against
-  −0.5%: step 1 passes at −0.1% or above and fails at −0.9% or below.
-- **Disturbance:** load moves whole cycles by 2% to 4%. In step 1 the two
-  cycles of an arm must agree within 1%, or the step is repeated; over six
-  cycles a cycle more than 1% from its arm's median cycle is disturbed, the
-  medians absorb two, and with three or more the read is repeated.
-
-Twenty cycles reach only ±0.25%, because the builds set the limit, not the
-cycles. The read is `tools/nps_read.py` (`--base <pool> --cand <pool> --out
-<dir>` for step 1, `--extend <dir>` for step 2, `--report <dir>` to recompute
-from the archive, `--no-regression` for a neutral change); its tests are
-`tools/diag/test_nps_read.py`, and on RAR-P32's archived runs it reproduces the
-study's deltas. It also reads a Linux pool in WSL, where the host measure is
-the same, run through Windows' PowerShell, with the Linux side's processes
-added; Linux PGO builds of one source are byte-identical (RAR-P57), so a WSL
-read compares arms that differ by options on copies of one binary
-(RAR-P62). `--smp` reads a multi-thread cell beside a read: no fingerprint
-check and no verdict. It cannot yet read one on `bench 13`: at `Threads=4`
-a depth-13 search on bench position 15 can run for minutes (RAR-P62). `nps_multibuild.ps1`'s bootstrap interval is not this interval
-and is not quoted as one; that tool is kept only to compare with earlier rows.
-The read refuses a busy host before step 1 and step 2 by the harness's own
-measure (`--allow-busy-host` waives it, archived), and its per-cycle CPU
-figure is that measure; the one-shot `LoadPercentage` it replaced read its own
-start-up, 12–14% on an idle host. That measure is the kernel's
-`GetSystemTimes`: WMI's raw processor counters, used before, read −35% to
-+23% on a quiet host when Basilisk's identical reader was checked on
-2026-10-29. Fresh executables are scanned by antivirus (RAR-M48), so a new
-read first runs one short `bench 8 1` per build, which sets the scan off,
-and then step 1 and step 2 both wait for 60 s under 10% load with no
-competing process (`--quiet-seconds`); a scan still running holds the wait,
-and a host never quiet in 30 minutes is refused. An idle start does not make a read clean:
-the host's level wanders by about 3% in half an hour, and two of six reads
-started idle were disturbed and wrong (RAR-P37), so the disturbance rule
-stands and a disturbed read is repeated. Two pools of one source and
-compiler read within ±0.4% of each other, so four builds an arm resolve a
-change of 1% or more. To split a compiler's code generation from its use of
-the profile, `nps_build_pool.ps1 -NoPgo` builds plain pools: its copies must
-be the same code apart from the link's own stamps, and they are read as a
-pool, because one binary's processes alone vary by up to 6% (RAR-P38). A
-PGO build's processes also fall at random into one of two states on the same
-tree, 0.40% apart in NPS, cause unknown (D.4.6's card), so a read of few
-processes can draw them unevenly. A
-plain build embeds its build directory's path, so it reproduces per
-directory only.
-
-**The game-position read (D.16.1, 2026-11-23; Colosseum CLI's since
-2026-12-16, PLAN E.18.3).** The same pools, steps and thresholds as the bench
-read, on positions from play instead of `bench 13 3`:
-`tools/nps_positions_v1.jsonl`, 200 positions frozen by `tools/nps_positions.py`
-from RAR-S139's games, the latest gate: moves drawn in proportion to their
-thinking time, at most one a game, no mate or tablebase score, so its phase
-mix is the games' (41/23/25/11% by non-pawn material against the games'
-38/24/30/8% of time). Its manifest records the source's hash, the rule, the
-seed and the budget, the median node count of the drawn moves, **186,000**;
-the set is stored byte-exact (`-text`), and its SHA-256 is checked against the
-manifest before a read. The read is the runner's `nps` in a run directory:
-each pool's builds as the arm's builds, `--positions-file` the set, `--nodes
-186000`, `--state cold --cold-init-depth 1` (a fresh process a search, warmed
-by `go depth 1` before the charged one), `--option Hash=64 --option
-Threads=1` (the gates'), two cycles for step 1, and step 2 the same command
-with `--cycles 6`, which runs only the new four. The runner reports each
-build's rate in each cycle, each arm's level, the difference with pooled and
-Welch intervals, and how many searches differ in move or node count from
-their arm's first search of the position: the tree check, which a read with
-any divergent search does not pass. The step-1 and step-2 rules above are
-applied to its difference and pooled interval. It agreed with this tool's
-earlier read on pools `2191ab2` and `9f3c512` (the arms' levels within 0.11%;
-+1.02% [+0.88, +1.15] against +1.21% [+0.77, +1.65]; no divergent search;
-`analysis/colosseum_cli_060_adoption_2026-12-16.md`), and `nps_read.py
---report` still recomputes an earlier read from its `raw.json`.A cycle takes under three minutes, step 1 about seven minutes.
-The self pair (two four-build pools of `415ec4f`, engine source as at
-`4ea670f`) read **−0.16%
-[−0.41%, +0.08%]** over 2 cycles. D.16.2 (2026-11-24) kept the bench read as
-the speed read: on a memory change and a node-work change the two reads
-agreed within their combined intervals, the memory change by 0.007
-points. On the memory change the bench read's step 1 did not exclude zero
-where this read's did, so a registration of a small memory change may
-name this read beside it, before its reads
-(`analysis/d162_bench_vs_play_2026-11-23.md`).
+- **Pools.** `python tools/nps_pool.py build <dir> --bench <n> [--revision <sha>]`:
+  four PGO builds of one clean revision. The profile training has been
+  deterministic since 2026-11-23 at the latest (RAR-P74), so the four are one image
+  in four files, and the interval holds the processes' noise, not a build's luck.
+  On Linux the four files are the same bytes, which the runner refuses: a read
+  there waits for the runner's replicates of one binary, asked for when an
+  experiment needs them. Plain builds (`-- --no-pgo`) split a compiler's code
+  generation from its use of the profile.
+- **The ordinary read** decides every speed change: `tools/nps_positions_v1.jsonl`,
+  200 positions drawn from a gate's games in proportion to thinking time (D.16.1),
+  186,000 nodes each, a fresh process a search, one engine at a time. Two cycles
+  take about seven minutes, the four more of `extend` about twelve.
+- **Its verdict.** Two cycles: accepted at +0.9% or more, `NO_CHANGE` at +0.1% or
+  less, otherwise extend. Six: accepted at +0.5% or more with the lower bound above
+  zero. `--no-regression`: passes at −0.1% or more, fails at −0.9% or less,
+  otherwise extend; at six it fails at −0.5% or less with the upper bound below
+  zero. The interval is Welch's on the builds' medians. On a change that moves
+  code, an accept under +1% is recorded as possibly code layout (Basilisk's BAS-P20
+  read −0.58% on identical hot code; maintainer decision 2026-11-02).
+- **What is not judged.** With two cycles, an arm whose cycles differ by more than
+  1%; with six, an arm with three or more cycles over 1% off its median; a build
+  over 1% off the median of its arm's builds; a search that differs within an arm.
+  The read is repeated once, into a new directory with `--repeat-of`. The same
+  build slow again is rebuilt; another one slow leaves the change undecided and
+  goes to the maintainer. RAR-P83's closing read had such a build, 3.4% slow with
+  its siblings' instructions, cause unknown.
+- **The loaded read** (`tools/nps.py loaded`) is for a change to memory traffic: a
+  prefetch, an entry's size, a probe saved. Fourteen engines search at once, each
+  on a core of its own and timed by its CPU time, six cycles on
+  `tools/game_cohort_v1.epd`. Such a change stays when the ordinary read accepts
+  it, or when the loaded read is +1.0% or more with its lower bound above zero and
+  the ordinary read shows no resolved loss: above −0.5% with its upper bound at zero
+  or more. Basilisk found that one prefetch can read −0.62% on a bench and +0.71% on
+  game positions.
+- **The host.** The tool starts every engine once, because Windows scans a new
+  program, and then waits for a minute under 10% load with no engine, runner or
+  build process. Windows starts maintenance of its own about four minutes after the
+  last input, so a read left alone can lose a cycle to it, which the rule absorbs;
+  so can the desktop session that started it. The level wanders by about 3% in half
+  an hour (RAR-P37), which is why the arms alternate.
+- **Thread scaling** is `colosseum-cli nps --scale-threads`.
 
 Speed to Elo at `3+0.03`: roughly 2 Elo per 1% NPS, measured twice on
 behaviour-neutral speed passes, +10.35% NPS for +20.3 ± 7.1 Elo and +18.4%
@@ -687,7 +567,7 @@ Rarog: `--features ablate` once restored as above, which compiles every guard aw
    being set.** fastchess only warned and then played the whole match at the
    default, a completed run that measured nothing; that happened twice here,
    once from a malformed option name, once from a binary that predated the
-   switch. If `colosseum.ps1` aborts with "does not advertise", rebuild the
+   switch. If `tools/colosseum.py` refuses it with "has no option", rebuild the
    arm; never work around it by dropping the option.
 1. **Prove every bit live before trusting any number from it.** Nodes to a
    fixed depth must MOVE for each bit. A guard that reads x1.00 is dead — one
@@ -884,11 +764,11 @@ PLAN Phase C's cluster shape carries them for Phase C):
    SPRT `[0,3]` at `3+0.03`. Gate 2 accepts. A unit that fails both gates
    is a worse function for this engine; one that fails gate 1 and passes
    gate 2 is accepted with its margins, and its record says what they
-   moved. An equal-node companion read (`colosseum.ps1 -Mode match -Nodes
+   moved. An equal-node companion read (`tools/colosseum.py match --nodes
    150000`) may be registered to tell time from per-node loss; it accepts
    nothing.
 6. **Longer control.** An accepted unit gets a `10+0.1` direction read
-   (1,000 games, `match-fixed-ltc.toml`); a negative read reopens it. A
+   (1,000 games, `--tc 10+0.1`); a negative read reopens it. A
    unit that fails gate 2 above −5 Elo and whose cost is nodes, not speed,
    may be re-gated once at `10+0.1`, registered before the read.
 7. **Attribution inside a unit** uses family masks for tree reads or
@@ -930,16 +810,16 @@ Before any SPSA:
    gain (`r_end` 0.00155), the checkpoints and the estimator, before
    launch. The test, the checkpoints and the ceiling never change after
    the first game.
-8. Check the surface against the tune binary's listing and with the
-   converter's `--check` (below; the coverage audit's script left the
-   tree at D.18's prune, 2026-12-03), and register surface, fixed values,
+8. `tools/colosseum.py spsa` checks the surface against the tune binary's own
+   options and makes the runner's tune file from it for each run, so no generated
+   file is kept (since 2026-12-22; the files of earlier tunes stay as records).
+   `python tools/spsa_surface.py <name> --ceiling <N>` prints that file and the
+   coordinates without two steps of room. Register surface, fixed values,
    iterations, games per iteration, slots, the budget in games, gain and
-   estimator before launch. On Colosseum the shape is **15 slots and 30 games
-   per iteration**, so the ceiling's budget is `iterations x 30` games
-   (RAR-M62); `tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling
-   <N>` converts the registered surface for that ceiling, prints the
-   coordinates without two steps of room, and `--check` refuses a file that
-   has drifted from it. The conversion grades each perturbation by its room,
+   estimator before launch. The shape is **15 slots and 30 games per
+   iteration**, so the ceiling's budget is `iterations x 30` games (RAR-M62). A
+   seed that is not the engine's default is stated in the surface
+   (`engine_default`). The conversion grades each perturbation by its room,
    which is the rule for the hazard below: a seed within `c0` of a range end plays one arm
    clamped at the rail (the engine clamps the option) until the
    perturbation decays below the gap, which biases that estimate's
@@ -1247,43 +1127,37 @@ cargo xtask verify-isa
 ```
 
 ```powershell
-# MAIN PATH — Colosseum. The gate: [0,3] nElo, the default bracket; -Bracket
-# removal | repair | wide for the three registered alternatives (repair is
-# [-5,5], docs/rules/gating.md's third repair case). The cap comes from RAR-M10 at the
-# EXPECTED value, before any game is played.
-./tools/colosseum.ps1 -Mode sprt -EngineA <candidate.exe> -EngineB <baseline.exe> `
-  -NameA candidate -NameB baseline -MaxPairs <cap> -Seed <n> `
-  -ExpectRevision <sha> -Dir local/tools/results/<experiment>
+# The tools run on the project's environment (tools/README.md, Python).
+# A gate: [0,3] nElo by default; --bracket removal | notworse | repair | wide. The cap
+# comes from RAR-M10 at the expected value, before any game is played.
+python tools/colosseum.py sprt <candidate> <baseline> --name-a candidate --name-b baseline `
+  --bench-a <n> --bench-b <n> --max-pairs <cap> --seed <n> --dir local/tools/results/<experiment>
 
-# A measurement with an interval, which decides nothing, except as the
-# registered 2,000-game harm read of docs/rules/gating.md's second repair case
-./tools/colosseum.ps1 -Mode match -EngineA <a.exe> -EngineB <b.exe> `
-  -Games 2000 -Seed <n> -Dir local/tools/results/<name>
+# A measurement with an interval, which decides nothing except as the registered
+# 2,000-game harm read of docs/rules/gating.md. --tc, --nodes or --movetime; --threads-b,
+# --tc-b, --nodes-b for odds; --foreign-b <sha256> for an engine that is not ours
+python tools/colosseum.py match <a> <b> --bench-a <n> --bench-b <n> --games 2000 `
+  --seed <n> --dir local/tools/results/<name>
 
-# A tune (PLAN rule 7c): one run to its ceiling, 15 slots, 30 games an
-# iteration, read at 2,000 and every 1,000 after; the same command resumes it
-python tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling 6000
-./tools/colosseum.ps1 -Mode spsa -Engine <tune.exe> -ConfigGroup <group> `
-  -Ceiling 6000 -Seed <n> -Dir local/tools/results/<experiment>
+# A tune (PLAN rule 7c): one run to its ceiling; the same command resumes it
+python tools/colosseum.py spsa <tune build> --bench-a <n> --surface <name> --ceiling 6000 `
+  --seed <n> --dir local/tools/results/<experiment>
 
-# Null pair, only after a scheduler or topology change (RAR-M03), never for a re-pin
-./tools/colosseum.ps1 -Mode calibrate -EngineA <same.exe> -EngineB <same.exe> `
-  -Seed <n> -Dir local/tools/results/<name>
+# A field from a file (its form: python tools/colosseum.py --help), and the null pair
+python tools/colosseum.py gauntlet <field.toml> --cycles 200 --dir local/tools/results/<name>
+python tools/colosseum.py calibrate <engine> --bench-a <n> --dir local/tools/results/<name>
 ```
 
 ```powershell
-# Test/tune binaries, the SPSA coverage audit, and the harness's own checks
-./tools/build_test.ps1 -Suffix <s>
-# Pooled-PGO NPS: four builds an arm from a clean tree, then the two-step read
-./tools/nps_build_pool.ps1 -Arch pext -Builds 4 -OutDir local/analysis/artifacts/<name>/pool -ExpectFingerprint 11171726
-python tools/nps_read.py --base <base pool> --cand <cand pool> --out local/analysis/artifacts/<name>/read --label "<experiment>"
-python tools/nps_read.py --extend local/analysis/artifacts/<name>/read
-# The game-position read: the same pools and steps on the frozen set (D.16.1), by the runner
-./tools/bin/colosseum-cli.exe nps <base pool>/pext-1.exe --against <cand pool>/pext-1.exe `
-  --a-build <base pool>/pext-2.exe --a-build <base pool>/pext-3.exe --a-build <base pool>/pext-4.exe `
-  --b-build <cand pool>/pext-2.exe --b-build <cand pool>/pext-3.exe --b-build <cand pool>/pext-4.exe `
-  --positions-file tools/nps_positions_v1.jsonl --nodes 186000 --cycles 2 --state cold --cold-init-depth 1 `
-  --option Hash=64 --option Threads=1 --seed <n> --dir local/analysis/artifacts/<name>/games
-# The guards; -CliPath and -PinPath qualify a candidate runner
-pwsh -NoProfile -File tools/diag/test_colosseum_guards.ps1
+# Test engines, and two pools for a speed read
+python tools/build_test.py <suffix>            # --tune for a tune build, --features for an arm
+python tools/nps_pool.py build local/analysis/artifacts/<name>/base --bench <n> --revision <sha>
+python tools/nps_pool.py build local/analysis/artifacts/<name>/cand --bench <n>
+python tools/nps.py read --base <base pool> --cand <cand pool> --out local/analysis/artifacts/<name>/read
+python tools/nps.py extend local/analysis/artifacts/<name>/read     # when it says EXTEND
+# A corpus, a segment of the book's order at a time
+python tools/datagen.py <engine> --bench <n> --book <book.epd> --seed <n> --games 20000 --dir <run>
+# The tools' own tests, with dry runs of every mode when builds are staged
+python tools/diag/test_harness.py
+python tools/diag/test_nps.py
 ```
