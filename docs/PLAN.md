@@ -461,6 +461,9 @@ them, and E.8 the same day. E.9.1 was done on 2026-12-20 and left it, and E.9.2 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | E.9.5 | RESEARCH | R2 | E.9.4 until 2026-12-06. Its card written 2026-12-21 (`analysis/e95_eval_tune_surface_2026-12-21.md`): the tune build needs a UCI option for each evaluation coordinate, built 2026-12-21 (`2045818`), and RAR-E87's reads the same day opened the tune's preparation (58 of 58 live, the mobility scale curved). E.9.4.3 closed `NO_CHANGE` on 2026-12-21 and left the head as it was. RAR-E89, the margin block on RAR-E84's Lb vector that the maintainer ordered first, was stopped on 2026-12-22 with the fitted evaluation 20 Elo under the head after its refit, so the tune starts from the seeds; registered 2026-12-22 as RAR-E90, on Colosseum CLI 0.7.0, and prepared the same day (58 of 58 live on the tune build, the smoke clean); the tune is the maintainer's run. After the last static cycle, one SPSA by games over the evaluation's constants no static fit reaches and, since 2026-12-04, its family scales, after its zero-game sweep; a planning prior of 0 to +8; since 2026-12-12 under the margins E.17 fits |
+| E.19.1 | RESEARCH | R3 | Added 2026-12-22 (maintainer direction, after RAR-M102). Next after E.9.5, zero games: which part carries the engine's agreement with classical Stockfish, read on RAR-M102's instrument with builds that separate the search from the evaluation; then the card: what could replace each part, at what expected cost, the meter's line and the stop rule. It brings the maintainer one decision: what is replaced in this phase and what is left to Phase F's network |
+| E.19.2 | RESEARCH | I2 | Opens on E.19.1's card and the maintainer's decision: the replacements it admits, one a gate, none at a loss |
+| E.19.3 | RESEARCH | V | After E.19.2: RAR-M102's read and the source comparison again on the final head, and what the README may then say, which the maintainer decides |
 | E.10 | RESEARCH | R2 | Rewritten 2026-12-12: the closing fit of the port's whole constant table (331 by the inventory's census) in blocks named at the registration, one rule-7c run each after its zero-game sweep, on the final evaluation and node; 0 to +8, a planning prior void until re-based. Since 2026-12-14 it also owes every constant E.17's run leaves fixed, 76 by class in its text and, of the clock's 50, what E.17.5's run cannot fit (RAR-R51: the slopes across controls and the clock's two shares at a longer control, the `movestogo` constants at a cyclic one) (maintainer direction) |
 | E.11.1 | RESEARCH | V | Added 2026-12-04. The last meter before the gate, on every read that binds it; under the gate's line it opens the small levers by their zero-game reads (the clock at `10+0.1`, four threads, E.0's levers 6 and 7). **Before it is registered, ask the maintainer for the gate's longer control:** the maintainer asked on 2026-12-04 to be reminded here; the proposal on record is `40+0.4`. Its levers restated for the port 2026-12-12 |
 | E.11.2 | RESEARCH | V | E.11 until 2026-12-04. The phase's gate: above Stockfish 16 HCE head to head at `3+0.03` and at `10+0.1`, and first among hand-crafted engines, read since 2026-12-19 head to head against Basilisk's strongest build (maintainer direction; RAR-M100 reads the field's other nine beaten); a `SF_classical` build plays the head once beside E.11.1's meter (maintainer decision 2026-12-19). Its reads at four threads and at one longer control bind it as well (maintainer decision 2026-12-04); the maintainer names the longer control before the registration |
@@ -558,6 +561,11 @@ on the maintainer's two answers; E.16.2 to E.16.7 closed on 2026-12-14, and E.16
 *2026-12-15* (maintainer decision): E.18, Colosseum CLI 0.6.0, follows E.17.2 (amended the same day; first after E.17) and precedes the clock's fit (E.17.4, E.17.5) and E.17.3, which play on the released 0.6.0: the
 pre-release build verified (E.18.1, the CLI project's check before its release), the release, then
 Rarog's adoption of it (E.18.2 to E.18.4).
+
+*2026-12-22* (maintainer direction): **E.19** is new, the engine made its own, after RAR-M102 read the head
+inside the classical Stockfish family at 100 ms. By the agent's decision, which the maintainer asked for,
+it is worked after E.9.5 and before E.10: the closing fit, the gate and the release then read the engine
+as it will be published. The order from here: E.9.5, E.19, E.10, E.11, E.12.
 
 ## Phase E — The classical line: the evaluation rebuilt, then first among hand-crafted engines
 
@@ -3867,6 +3875,84 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       all 58 are live and a smoke of 120 games ended clean, its
       journal reading as 0.6.0's did. Next: the maintainer's run,
       then theta's audit, the explosion read and the gate.
+- **E.19 The engine made its own: which parts carry Stockfish's form, and what replaces them at no loss — `R3` card, then `I2`/`V`.**
+  Added 2026-12-22 on the maintainer's direction, in their words: "to
+  evaluate and try out replacing parts of the search and HCE, whichever
+  necessary, to keep strength and lessen the stockfish influence. I would
+  like to claim originality with ideas and methods and techniques used, not
+  have 'port of stockfish' or 'clone' or 'copy'."
+  *What the reads say of this head.* In play (RAR-M102, 2026-12-22): at
+  100 ms the head agrees with Stockfish 10, 11 and 16 hand-crafted on
+  64.45% to 67.65% of 2,000 positions, as those three agree with one
+  another (64.35% to 66.05%), where Rarog 2.8.0 read 57.70% to 59.35% and
+  unrelated pairs average 58.91%; at depth 1 it reads 60.17% with Stockfish
+  11 against 2.8.0's 52.01%. In the source
+  (`analysis/port_literalness_2026-12-22.md`, counted by hand, not checked
+  twice): 22 of the search's 24 steps and 9 of quiescence's 10 have the
+  donor's structure, 120 of 285 search and clock constants its values, 924
+  of 989 evaluation weights Stockfish 11's, and thirteen of fourteen design
+  decisions its form; 45% of `src/` sits in files that are transliterations.
+  The claim cannot be made of this head.
+  *Its place* (the agent's decision, which the maintainer asked for): after
+  E.9.5 and before E.10, E.11 and E.12. E.10 fits the search's constants
+  once and last, and a part replaced after it strands that fit; E.11 gates
+  and E.12 releases and asks the rating lists, and both must read the
+  engine that is published. E.9.5 stays before it: its tune is prepared and
+  handed over, and where this step later replaces a form the tune's value
+  for that form is lost and said so.
+  *What it must not become.* A form changed only to differ is not an idea
+  of Rarog's. Each replacement names what it is for in Rarog's own
+  measurements; where two forms read level, Rarog's own is kept; a loss is
+  not taken for difference's sake (the maintainer's "keep strength").
+  *Priors the card starts from,* each untested here:
+  1. refitting numbers does not leave the family: Basilisk 1.13.0, its
+     evaluation refitted on its own games, reads 68.08% with Stockfish 16
+     hand-crafted at depth 1 (RAR-M102), and the source comparison finds
+     the changed search constants moved by a median of 3%;
+  2. the evaluation probably carries most of what the test reads (its
+     author's own finding, and the depth-1 arm points at the evaluation's
+     source), and Phase F replaces the evaluation whole: a rewritten
+     hand-crafted evaluation lives in the classical release and as the
+     network's first teacher, and nowhere after F.9;
+  3. Rarog's last evaluation in a form of its own read 79.4 ± 10.3 Elo
+     below the port in the same search (RAR-E77);
+  4. the search before the port was shaped on a donor as well, and read
+     28.2 ± 8.6 below the fitted port (RAR-S151): no earlier search of
+     Rarog's is its own design at this strength;
+  5. each replaced decision of the search is a change, a tune and a gate,
+     a night or two of games, and there are fourteen of them.
+    - **E.19.1 What carries the agreement, and the card — `R3`.** Zero
+      games. First the attribution, on RAR-M102's instrument with its
+      twelve engines and two arms and the fixed-node arm added as the
+      repeatable meter: the head beside builds that separate the parts,
+      the pre-rebuild head (the old kernel on the ported evaluation,
+      RAR-M96's base, by its record's recipe) and 2.8.0 (the old kernel on
+      the old evaluation), so that the search's share and the evaluation's
+      are read and not assumed. Registered with a prediction before the
+      builds. Then the card. For the search: each of the fourteen decisions
+      with at least one other form, published or Rarog's own, what it is
+      expected to cost, and the cheapest test of it. For the evaluation:
+      the three routes priced against each other, keeping the port until
+      the network replaces it, returning to the form of 2.8.0 and closing
+      its 79, or rewriting the forms family by family. The meter's line,
+      frozen there: the head's agreement with each classical Stockfish at
+      100 ms and at depth 1 back inside what unrelated engines of its
+      strength read in the same panel, and the source comparison's counts.
+      Each replacement's gate by `docs/rules/gating.md`, no loss accepted.
+      The stop rule: a part whose replacement cannot be had at no loss
+      keeps the donor's form and is named as such in the README. It closes
+      by bringing the maintainer one decision: what is replaced in this
+      phase, what is left to Phase F, and whether the classical release
+      waits for it.
+    - **E.19.2 The replacements the card admits — `I2`, then `V`.** One
+      part a gate, in the order of the card's expected effect on the meter
+      for the games it costs. Opens on the maintainer's decision at
+      E.19.1's close.
+    - **E.19.3 The read again, and what may be said — `V`.** RAR-M102's
+      panel and arms and the source comparison on the final head, beside
+      this head's figures; then the README's wording, which the maintainer
+      decides on those figures. E.10 follows on the search as it then
+      stands.
 - **E.10 The closing fit: the port's whole constant table on the final evaluation and node, one run a block — `R2` sweep, then the maintainer's SPSA and `V`.**
   Added 2026-12-03, C.10's place in this phase and its last fit: the
   search is tuned once the evaluation is final, after E.9.5, and the two

@@ -100,6 +100,10 @@ EBF 2.324.
         - [x] **E.9.4.2** The forms behind a switch — DONE 2026-12-21
         - [x] **E.9.4.3** The screen, the fit and the gate — NO_CHANGE 2026-12-21
     - [ ] **E.9.5** The evaluation's constants fitted by games: one SPSA over what a static fit cannot reach — **RESEARCH / R2**
+- [ ] **E.19** The engine made its own: which parts carry Stockfish's form, and what replaces them at no loss — **R3**
+    - [ ] **E.19.1** What carries the agreement, and the card — **RESEARCH / R3**
+    - [ ] **E.19.2** The replacements the card admits — **RESEARCH / I2**
+    - [ ] **E.19.3** The read again, and what may be said — **RESEARCH / V**
 - [ ] **E.10** The closing fit: the port's whole constant table on the final evaluation and node, one run a block — **RESEARCH / R2**
 - [ ] **E.11** The hand-crafted gate: above Stockfish 16's hand-crafted evaluation and first in the field — **V**
     - [ ] **E.11.1** The last meter, and what it opens — **RESEARCH / V**
