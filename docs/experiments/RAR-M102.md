@@ -1,0 +1,96 @@
+# RAR-M102 — What a move-similarity test says about Rarog: 23 engines on 8,000 game positions at depth 1, at 100 ms by SIM03's method and at 200,000 nodes — REGISTERED 2026-12-22, before the tool was written and before any search
+
+Indexed under *2. Measurement, harness and tuning* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
+
+- **Date / owner:** registered 2026-12-22. The maintainer asked for it; the
+  design is the main session's (R3), the tool and the read another session's.
+  RAR-M101 is taken on the branch `e9-evaluation-fit`.
+- Disposition: open — registered 2026-12-22; nothing has been searched.
+- **Kind:** an observation by a new instrument. It accepts and rejects no
+  engine change. Evidence layer: move agreement, which is not Elo.
+- **Use:** what a tester's similarity check will show for the current Rarog,
+  so that the README and any announcement describe it truthfully; and the
+  baseline for the same read after the constants' refit (E.10) and after the
+  first network of Rarog's own (Phase F).
+- **The card:** `analysis/similarity_test_2026-12-22.md` owns the community's
+  method and its published figures, the three arms (D1, T100, N), the rules for
+  the positions, the controls, the frozen reading rule and what was settled at
+  the build.
+- **Earlier answers:** none. No record here has measured move agreement
+  between whole engines as a test of kinship. RAR-O10 to RAR-O12 scored moves
+  against Stockfish 19's, for strength.
+
+## Panel
+
+`D:\chess\engines\` unless a full path is given; hashed 2026-12-22.
+
+| Engine | File | SHA-256 |
+|---|---|---|
+| Rarog head | `rarog\rarog-dev-20261222-fb617dee-windows-x64-pext.exe`, built from `fb617dee`, `bench 13` 1,951,663 | `610D1C99D55D55293686EC6D7338651285ADA3BA7052C4BE2A45938C8B82BEBD` |
+| Rarog 2.8.0 | `rarog\rarog-2.8.0-windows-x64-pext.exe` | `4AF183CB3DC3510EBDB8C143956DC56271F73263E3961E959AD5917F41206D8C` |
+| Rarog 2.4.0 | `rarog\rarog-v2.4.0-windows-pext-pgo.exe` | `FDECF86B82408AA4A3780DB65005D2C36ACE0CBA1ECED8FDD580EDBB8D6894C5` |
+| Basilisk 1.12.0 | `basilisk\basilisk-1.12.0-windows-x64-pext.exe` | `009755EC083112AD9073B62D54CBB5C54800B96EC1086C935E32BCEF82146E38` |
+| Basilisk 1.13.0 | `D:\code\basilisk\tools\test_engines\basilisk-1.13.0-pext-pgo.exe` | `50D24DB194A4B141822102071F581C27EBBB71CD78AC1C6186B42FD4780BB741` |
+| Stockfish 10 | `stockfish\stockfish-10-x64-bmi2.exe` | `25108B8C3DB1F9E54B06722BA0049FC7BA3CD425B401F21DB818E00214ABA0F4` |
+| Stockfish 11 | `stockfish\stockfish-11-x64-bmi2.exe` | `271B62DCE0226789433A86CBAD8A5A14A1DD06E846974D9501CFD82DD1DA5B02` |
+| Stockfish 15.1 | `stockfish\stockfish-15.1-x64-bmi2.exe` | `CCB8B79B1A234D9E24063676003718BFCB239C5F406CBC3C7F6A83C29DC0D9F3` |
+| Stockfish 16 hand-crafted | `stockfish-16-x64-bmi2-classical-pgo.exe` | `041396A4B14EC25BAE0B57F90E917A17E7FCEB1FBBAB80859EE2EC3774D25442` |
+| Stockfish 18 | `stockfish\stockfish-18-windows-x86-64-bmi2.exe` | `BF2D8BF60AC6F3BA58DF08B1B0C5F4DEC759B994D8F4532B07FE62986DC03288` |
+| Stockfish 19 | `stockfish\stockfish-19-windows-x86-64-universal.exe` | `45BC8E4969147DB9C2EB533810637994619BFF0EACC81CCFD9854394901BCBD0` |
+| Ethereal 14.40 | `Ethereal-14.40-pext-pgo.exe` | `317A21DBE9A3C37D8E7B86843712CE061569CB8FC7BD94B0E08DA1B69F74BCD8` |
+| Berserk 4.7.0 | `berserk-4.7.0-hce-native-pgo.exe` | `2F1D85FA6E86315D1E03610E539E448AA750C9F697322C252BEA73AD1E4257BF` |
+| Weiss 2.1-dev | `weiss-2.1-dev-c735b8f-pext-pgo.exe` | `EC81CD42E580B4FC03114C7440927AF41C9CF2D19B3376BD4C9AE92BE3E41B9F` |
+| Sirius dev | `sirius-dev-c2abbc57-native-pgo.exe` | `554BCE836FED837A6FCD881DBE1CACE58AF4DFA1331EB61B108ECFA4C4AA951B` |
+| Koivisto 4.83 | `Koivisto_4.83-x64-windows-popcnt-avx.exe` | `A42384F33EAB487671A4B49B1F7C5A846985BB60BE7CDBC2859168C04EFC44D4` |
+| Fruit 2.1 | `fruit_21.exe` | `7F321A960887AF6C52B5768A2C5B5A85720358398A8790FD8DEB281FE2CB2565` |
+| Fire 8.3 | `Fire_8.3_x64_bmi2.exe` | `C2967A3DF8824EF65B8E1FD8CBDC92E5DC9B2ECEEF48A3AE34E1661ADFAA1D9A` |
+| Critter 1.6a | `Critter_1.6a_64bit.exe` | `A8988AC94B0513B29A4F91DB9618F412B01DACCBAC0B32C2E98205D05B3E63D2` |
+| Komodo 14.1 | `komodo\komodo-14.1-64bit-bmi2.exe` | `0D32BCBD0D4276219C74F1CA0AAAAAA004248E2C6F31C74A53F5B7697B4A77FD` |
+| Houdini 6.03 | `houdini\Houdini_6.03_Pro_pext_x64.exe` | `E5C0FDC5A8115387350AB484C78959E6BD68ACA32A9F67DF8BE03584041B7CBB` |
+| Deep Rybka 4.1 | `rybka\Deep Rybka 4.1 SSE42 x64.exe` | `15901A12179EBD773871AE556CCFC05CAB85C30D014345F6EA64B77F44DC9923` |
+| Reckless 0.10.0-dev | `reckless\reckless-dev-20261126-8d7d1dd8-windows-avx2-pgo.exe` | `427673F9B11C51966DA2562A228636144BEED3C9503476DA8C78098802A0AA8D` |
+
+Options sent: Hash 64 and one thread to all (`Threads`; Rybka's `Max CPUs`;
+Fruit has one thread and no option). The clock's reserve at its minimum:
+`Move Overhead` 0 for Rarog, Basilisk, Stockfish and Houdini, `MoveOverhead` 0
+for Ethereal, Berserk and Reckless and 1 for Sirius, `Overhead ms` 0 for
+Komodo, `TC Buffer` 0 for Rybka; no arm has a clock, so it should not matter.
+`Use NNUE` false for Stockfish 16. Books off: `OwnBook` false for Koivisto,
+Fruit, Critter and Komodo, `Own Book` for Houdini, `NoobBook` for Weiss.
+Tablebases off: no path is set, `Use Syzygy` false for Komodo, `Tablebase
+Usage` `Disable` for Critter. `Ponder` false for Komodo, whose default is on;
+`NUMA Enabled` false for Houdini. Everything else is at its default.
+
+## Conditions
+
+- One engine process on one physical core of its own, pinned, one logical CPU
+  of it; the core of CPU 0 left free. T100 runs at most 8 engines at once on
+  this 16-core host, D1 and N up to 15.
+- An idle host by the harness's own check. If another harness, engine or build
+  appears during the read, the read stops, keeps what is complete and says so.
+- Order: D1, then N, then T100 with its second pass. Over three hours of wall
+  time in all, D1 and N are read in full and T100 for the Rarog, Basilisk and
+  Stockfish engines and four others, and the rest is named as left out. The
+  read is not shortened for any other reason once a number is seen.
+- Outputs: `local/tools/results/rar-m102-*`.
+
+## Prediction, frozen
+
+The card's table, *Predictions, frozen before any run*: nine pairs with 80%
+bands. The two that carry the question are the Rarog head against Stockfish 11,
+**62%** [55, 70] in T100 and **78%** [65, 90] in D1, with a probability of 0.6
+and 0.8 that the pair is in the derivative band.
+
+## Proving the instrument, before the read
+
+1. Unit tests of the position filter and of the agreement count.
+2. A smoke on 50 positions with three engines in every arm.
+3. Arm N twice on 200 positions for the Rarog head gives the same moves.
+4. An engine against itself in N scores 100%, and Stockfish 11 against
+   Stockfish 19 visibly less.
+5. The driver's moves in N equal those of `colosseum-cli suite --nodes` on the
+   same positions.
+
+## Result
+
+Not read.
