@@ -20,3 +20,5 @@ tests/fixtures/syzygy/*.rtbz -text -diff
 # The game-position NPS sets: their manifests hash these exact bytes.
 tools/nps_positions_v*.jsonl -text
 tools/game_cohort_v*.epd -text
+# The similarity test's positions, for the same reason.
+tools/similarity_positions_v*.jsonl -text
