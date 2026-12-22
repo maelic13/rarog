@@ -492,7 +492,8 @@ compared with each other.
   deterministic since 2026-11-23 at the latest (RAR-P74), so the four are one image:
   on Windows 20 to 24 bytes of 2 million differ, all of them stamps of the linker,
   its time and the debug record's ID. Four files are still needed. Each keeps a small
-  speed of its own from read to read, about 0.13%, and now and then one runs far
+  speed of its own from read to read, about 0.13%, most likely from the physical
+  memory Windows loaded it into, and now and then one runs far
   slower (3.5% in RAR-P83's closing read), which only its siblings show. One file a
   side read for the same time is noisier, 0.26% against 0.21%, and hides that case
   (`analysis/colosseum_cli_070_adoption_2026-12-22.md`). `pool.json` counts the images. Linux
