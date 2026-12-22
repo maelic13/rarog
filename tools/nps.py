@@ -116,9 +116,13 @@ def decide(read: Read) -> tuple[str, str]:
 
 
 def after_repeat(read: Read, earlier: Read) -> str:
-    """What a second read says of the builds that voided the first."""
+    """What a second read says of the first one."""
     if not read.slow_builds:
-        return "no build is slow this time: the earlier one was chance, and this read decides"
+        if decide(read)[0] == "REPEAT":
+            return "void again, so neither read decides; it goes to the maintainer"
+        if earlier.slow_builds:
+            return "no build is slow this time: the earlier one was chance, and this read decides"
+        return "the earlier read was void for its cycles or searches; this read decides"
     if set(read.slow_builds) == set(earlier.slow_builds):
         return f"slow again: {', '.join(read.slow_builds)}. Rebuild it and read again"
     return "another build is slow: this change is not decided by these reads; it goes to the maintainer"
@@ -211,6 +215,10 @@ def start(args: argparse.Namespace, form: str) -> pathlib.Path:
     stated = {"form": form, "label": args.label or args.out.name, "base": str(args.base.resolve()),
               "cand": str(args.cand.resolve()), "base_options": args.base_option, "cand_options": args.cand_option,
               "seed": args.seed, "repeat_of": str(args.repeat_of.resolve()) if args.repeat_of else None}
+    if args.repeat_of:
+        earlier = load_json(args.repeat_of.resolve() / "read.json")
+        if other := [key for key in ("form", "base", "cand", "base_options", "cand_options") if earlier[key] != stated[key]]:
+            raise Refused(f"{args.repeat_of} is no earlier try of this read: it differs in {', '.join(other)}")
     out, path = args.out.resolve(), args.out.resolve() / "read.json"
     if path.is_file() and load_json(path) != stated:
         raise Refused(f"{out} holds another read")

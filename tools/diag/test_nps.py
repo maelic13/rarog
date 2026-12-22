@@ -78,6 +78,10 @@ class TheRule(unittest.TestCase):
         self.assertIn("chance", nps.after_repeat(read(None), read(3)))
         self.assertIn("Rebuild", nps.after_repeat(read(3), read(3)))
         self.assertIn("maintainer", nps.after_repeat(read(0), read(3)))
+        disturbed = nps.from_result(result(rates=[0, 3]), "gain")
+        self.assertIn("void again", nps.after_repeat(disturbed, read(3)))
+        self.assertIn("void again", nps.after_repeat(disturbed, disturbed))
+        self.assertIn("for its cycles", nps.after_repeat(read(None), disturbed))
 
     def test_one_build_gives_no_interval(self):
         single = result()
@@ -120,6 +124,8 @@ class Pools(unittest.TestCase):
                               (self.engine("g", git_dirty=True), "uncommitted")):
             with self.subTest(reason), self.assertRaisesRegex(Refused, reason):
                 self.adopt(first, other, name=f"with-{other.name}")
+        with self.assertRaisesRegex(Refused, "an earlier try"):
+            nps_pool.main(["build", str(self.folder), "--bench", "100"])
         with self.assertRaisesRegex(Refused, "at least two"):
             self.adopt(first, name="one")
 
@@ -154,6 +160,10 @@ class Pools(unittest.TestCase):
         self.assertIn("--loaded 14 --cores 4,6,8,10,12,14,16,18,20,22,24,26,28,30", text)
         with self.assertRaisesRegex(Refused, "holds another read"):
             parsed(("seed", 2))
+        again = ("repeat_of", self.folder / "read"), ("out", self.folder / "again")
+        parsed(*again)
+        with self.assertRaisesRegex(Refused, "differs in cand_options"):
+            parsed(*again, ("cand_option", ["X=2"]))
         with self.assertRaisesRegex(Refused, "null read"):
             parsed(("cand", base), ("cand_option", []))
         changed = copy.deepcopy(project)

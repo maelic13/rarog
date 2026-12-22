@@ -102,6 +102,8 @@ def main(argv: list[str] | None = None) -> int:
     directory = args.directory.resolve()
     if (directory / "pool.json").is_file():
         raise Refused(f"{directory} is a pool already")
+    if args.command == "build" and any(directory.glob("*.json")):
+        raise Refused(f"{directory} holds builds of an earlier try; empty it, adopt them, or name another directory")
     directory.mkdir(parents=True, exist_ok=True)
     builds = (build_pool(directory, args.builds, args.revision, extra, args.arm) if args.command == "build"
               else [read_sidecar(engine) for engine in args.engines])
