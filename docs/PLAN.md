@@ -462,7 +462,7 @@ them, and E.8 the same day. E.9.1 was done on 2026-12-20 and left it, and E.9.2 
 |---|---|---|---|
 | E.9.5 | RESEARCH | R2 | E.9.4 until 2026-12-06. Its card written 2026-12-21 (`analysis/e95_eval_tune_surface_2026-12-21.md`): the tune build needs a UCI option for each evaluation coordinate, built 2026-12-21 (`2045818`), and RAR-E87's reads the same day opened the tune's preparation (58 of 58 live, the mobility scale curved). E.9.4.3 closed `NO_CHANGE` on 2026-12-21 and left the head as it was. RAR-E89, the margin block on RAR-E84's Lb vector that the maintainer ordered first, was stopped on 2026-12-22 with the fitted evaluation 20 Elo under the head after its refit, so the tune starts from the seeds; registered 2026-12-22 as RAR-E90, on Colosseum CLI 0.7.0, and prepared the same day (58 of 58 live on the tune build, the smoke clean); the tune is the maintainer's run. After the last static cycle, one SPSA by games over the evaluation's constants no static fit reaches and, since 2026-12-04, its family scales, after its zero-game sweep; a planning prior of 0 to +8; since 2026-12-12 under the margins E.17 fits |
 | E.19.1 | RESEARCH | R3 | Added 2026-12-22 (maintainer direction, after RAR-M102). Next after E.9.5, zero games: which part carries the engine's agreement with classical Stockfish, read on RAR-M102's instrument with builds that separate the search from the evaluation; then the card: what could replace each part, at what expected cost, the meter's line and the stop rule. It brings the maintainer one decision: what is replaced in this phase and what is left to Phase F's network |
-| E.19.2 | RESEARCH | I2 | Opens on E.19.1's card and the maintainer's decision: the replacements it admits, one a gate, none at a loss |
+| E.19.2 | RESEARCH | I2 | Opens on E.19.1's card and the maintainer's decision: the replacements it admits, built and fitted together as one cluster and gated once against the step's budget of 5 to 10 Elo for all of them |
 | E.19.3 | RESEARCH | V | After E.19.2: RAR-M102's read and the source comparison again on the final head, and what the README may then say, which the maintainer decides |
 | E.10 | RESEARCH | R2 | Rewritten 2026-12-12: the closing fit of the port's whole constant table (331 by the inventory's census) in blocks named at the registration, one rule-7c run each after its zero-game sweep, on the final evaluation and node; 0 to +8, a planning prior void until re-based. Since 2026-12-14 it also owes every constant E.17's run leaves fixed, 76 by class in its text and, of the clock's 50, what E.17.5's run cannot fit (RAR-R51: the slopes across controls and the clock's two shares at a longer control, the `movestogo` constants at a cyclic one) (maintainer direction) |
 | E.11.1 | RESEARCH | V | Added 2026-12-04. The last meter before the gate, on every read that binds it; under the gate's line it opens the small levers by their zero-game reads (the clock at `10+0.1`, four threads, E.0's levers 6 and 7). **Before it is registered, ask the maintainer for the gate's longer control:** the maintainer asked on 2026-12-04 to be reminded here; the proposal on record is `40+0.4`. Its levers restated for the port 2026-12-12 |
@@ -3900,10 +3900,17 @@ and are worked after E.18.4 and before E.17.3; no number changed.
   engine that is published. E.9.5 stays before it: its tune is prepared and
   handed over, and where this step later replaces a form the tune's value
   for that form is lost and said so.
-  *What it must not become.* A form changed only to differ is not an idea
-  of Rarog's. Each replacement names what it is for in Rarog's own
-  measurements; where two forms read level, Rarog's own is kept; a loss is
-  not taken for difference's sake (the maintainer's "keep strength").
+  *The rule for a replacement* (maintainer direction 2026-12-22, replacing
+  the agent's first wording, which refused a form changed only to differ):
+  a form may be changed for the sake of being different, as long as the
+  result does not lose. The budget is the step's, whole: all of E.19's
+  changes together cost no more than 5 to 10 Elo, and the engine then reads
+  as independent. The changes are designed and fitted together, as one
+  cluster, and are not judged one by one: single forms have read weaker
+  alone here before and may work together (the cluster method of Phases B
+  and C). The aim is an engine with Stockfish as its starting point.
+  Staying in Stockfish's family of ideas is accepted; being a port or a
+  clone is not.
   *Priors the card starts from,* each untested here:
   1. refitting numbers does not leave the family: Basilisk 1.13.0, its
      evaluation refitted on its own games, reads 68.08% with Stockfish 16
@@ -3919,8 +3926,16 @@ and are worked after E.18.4 and before E.17.3; no number changed.
   4. the search before the port was shaped on a donor as well, and read
      28.2 ± 8.6 below the fitted port (RAR-S151): no earlier search of
      Rarog's is its own design at this strength;
-  5. each replaced decision of the search is a change, a tune and a gate,
-     a night or two of games, and there are fourteen of them.
+  5. a cluster is one fit and one gate, but the fit is large: the ported
+     search read 50.7 ± 9.1 below the head it replaced until one tune of
+     159 constants over 60,000 games gave back 29.3 ± 4.9 (RAR-M96,
+     RAR-S150);
+  6. a kept search under another evaluation does not show in the move
+     test: the head reads 58.50% at 100 ms and 36.40% at depth 1 with
+     Stockfish 19, whose search is of the port's line, inside the unrelated
+     range, and 2.8.0, whose kernel was shaped on another engine, read
+     55.55% and 39.28% with that engine (RAR-M102). For the search the
+     meter is the source comparison, not the move test.
     - **E.19.1 What carries the agreement, and the card — `R3`.** Zero
       games. First the attribution, on RAR-M102's instrument with its
       twelve engines and two arms and the fixed-node arm added as the
@@ -3938,16 +3953,20 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       frozen there: the head's agreement with each classical Stockfish at
       100 ms and at depth 1 back inside what unrelated engines of its
       strength read in the same panel, and the source comparison's counts.
-      Each replacement's gate by `docs/rules/gating.md`, no loss accepted.
-      The stop rule: a part whose replacement cannot be had at no loss
-      keeps the donor's form and is named as such in the README. It closes
+      The cluster's gate by `docs/rules/gating.md`, against the step's
+      budget of 5 to 10 Elo for all changes together. Whether the cluster
+      is rewritten on the hand-crafted evaluation or after the first
+      network, since the search's constants are fitted to the evaluation
+      they run on. The stop rule: a part the cluster cannot carry inside
+      the budget keeps the donor's form and is named as such in the
+      README. It closes
       by bringing the maintainer one decision: what is replaced in this
       phase, what is left to Phase F, and whether the classical release
       waits for it.
-    - **E.19.2 The replacements the card admits — `I2`, then `V`.** One
-      part a gate, in the order of the card's expected effect on the meter
-      for the games it costs. Opens on the maintainer's decision at
-      E.19.1's close.
+    - **E.19.2 The replacements the card admits — `I2`, then `V`.** Built
+      together as one cluster, fitted, and gated once against the step's
+      budget; a part is tried alone only to explain a cluster that failed.
+      Opens on the maintainer's decision at E.19.1's close.
     - **E.19.3 The read again, and what may be said — `V`.** RAR-M102's
       panel and arms and the source comparison on the final head, beside
       this head's figures; then the README's wording, which the maintainer
