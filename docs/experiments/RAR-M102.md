@@ -5,7 +5,7 @@ Indexed under *2. Measurement, harness and tuning* in [`docs/EXPERIMENTS.md`](..
 - **Date / owner:** registered 2026-12-22. The maintainer asked for it; the
   design is the main session's (R3), the tool and the read another session's.
   RAR-M101 is taken on the branch `e9-evaluation-fit`.
-- Disposition: open — registered 2026-12-22; nothing has been searched.
+- Disposition: open — registered 2026-12-22; the tool is built and proved, and the read is the maintainer's one command (*The run*).
 - **Kind:** an observation by a new instrument. It accepts and rejects no
   engine change. Evidence layer: move agreement, which is not Elo.
 - **Use:** what a tester's similarity check will show for the current Rarog,
@@ -74,6 +74,26 @@ Usage` `Disable` for Critter. `Ponder` false for Komodo, whose default is on;
   read is not shortened for any other reason once a number is seen.
 - Outputs: `local/tools/results/rar-m102-*`.
 
+## The run
+
+One command, the maintainer's (their direction of 2026-12-22): about 2.5 hours
+of an idle host, by the smoke's rates: D1 8 minutes, N 45, T100 with its second
+pass 95. It waits for an idle host before each arm. The same command resumes
+it after a stop. It is started in the worktree or checkout that holds this
+branch, from PowerShell or a terminal with the system's ordinary PATH: Houdini
+does not start from Git Bash.
+
+```powershell
+D:\code\rarog\.venv\Scripts\python.exe tools\similarity.py run d1 nodes t100 --out rar-m102
+```
+
+Then `tools/similarity.py report` on each arm's directory, seconds each, with
+`--engine rarog-head` and the controls as `--pair`.
+
+The building session had started D1 and stopped it on that direction, with
+54,458 of its 184,000 searches answered. They are kept and the command goes on
+from them; no agreement was counted on them.
+
 ## Prediction, frozen
 
 The card's table, *Predictions, frozen before any run*: nine pairs with 80%
@@ -90,6 +110,33 @@ and 0.8 that the pair is in the derivative band.
    Stockfish 19 visibly less.
 5. The driver's moves in N equal those of `colosseum-cli suite --nodes` on the
    same positions.
+
+### Proved 2026-12-22, before the read
+
+- *The set:* `tools/similarity_positions_v1.jsonl`, 8,000 positions, SHA-256
+  `8FD59CFAEE789F452D5A44733349C2AA70743D8180EE7310A518A85B68FDA1C4`, seed
+  20261222. 9,059 games were drawn from: 718 positions in check, 339 with seven
+  pieces or fewer, one with a single legal move and one duplicate were
+  rejected. 5,374 come from RAR-M100, 1,611 from RAR-R53, 1,015 from RAR-M99.
+- *The smoke* took the whole panel, not three engines: 50 positions in every
+  arm, no fault. Fruit 2.1, Komodo 14.1 and Deep Rybka 4.1 do not implement
+  `go nodes` and searched until the 30 s limit; by the card's rule they are
+  left out of N, which has 20 engines.
+- *Determinism:* the Rarog head, Stockfish 11 and Stockfish 19 each gave the
+  same 200 moves twice in N.
+- *The wire:* those are the self-agreements of 100%; Stockfish 11 against
+  Stockfish 19 agreed on 111 of the 200.
+- *Against the runner's `suite`,* 50 positions: the same moves for all 23
+  engines at depth 1 and for 19 of 20 at 200,000 nodes. Fire 8.3 gave 45 of 50,
+  and it differs from itself: 91 of 100 on two passes of this driver, with
+  other node counts. N is not deterministic for Fire.
+- *The timed arm:* `stop` left 100.3 ms after `go` at the median for every
+  engine and 101.0 ms at the latest; every answer came within 4.2 ms of it.
+- *Unit tests:* `tools/diag/test_similarity.py`, 26 on Windows. On Linux (WSL2,
+  Ubuntu 24.04) the 22 of the position rules, the driver, the pinning and the
+  whole run with stand-in engines passed; the count and the report need numpy,
+  which that system lacks, and wait for CI. macOS was not run: it cannot pin a
+  process, which the tool then writes into the manifest.
 
 ## Result
 
