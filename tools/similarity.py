@@ -2,13 +2,14 @@
 """How often engines choose the same move: the community's similarity test, on our own positions.
 
     python tools/similarity.py positions --source NAME=games.pgn ... --out SET.jsonl
-    python tools/similarity.py run ARM --out DIR [--engines a,b] [--passes 2] [--limit 200]
-    python tools/similarity.py report DIR --engine NAME
+    python tools/similarity.py run ARM ... --out NAME [--engines a,b] [--limit 200]
+    python tools/similarity.py report NAME-ARM --engine KEY
 
 `positions` draws one position a game from finished games and freezes them with a
 manifest. `run` gives every position to every engine of the panel
-(tools/similarity_panel.json) in one arm and writes one line per engine and position;
-the same command resumes it. `report` counts the agreement of every pair and applies
+(tools/similarity_panel.json) in each arm named, one arm after another, and writes one
+line per engine and position under NAME-ARM; the same command resumes it. A timed arm is
+played twice, since an engine's agreement with itself is then the most a pair can show. `report` counts the agreement of every pair and applies
 the reading rule of analysis/similarity_test_2026-12-22.md, which owns the method.
 
 The arms:
@@ -18,8 +19,9 @@ The arms:
     nodes  go nodes 200000: the same answer on any host
 
 Every search follows a `ucinewgame`, on one thread, in a process pinned to a physical
-core of its own. An engine that crashes, overruns or answers with an illegal move has a
-fault recorded for that position, and a position without a move agrees with nothing.
+core of its own; macOS cannot pin one, and the manifest says so. An engine that crashes,
+overruns or answers with an illegal move has a fault recorded for that position, and a
+position without a move agrees with nothing.
 
 The runner's `suite` command searches a position set too, but it cannot stop a search
 after 100 ms, reports no depth or nodes, and ends its run at an engine's first fault.
@@ -30,6 +32,7 @@ from __future__ import annotations
 import argparse
 import collections
 import concurrent.futures
+import contextlib
 import ctypes
 import datetime
 import io
@@ -58,6 +61,7 @@ PANEL = TOOLS / "similarity_panel.json"
 POSITIONS = TOOLS / "similarity_positions_v1.jsonl"
 RESAMPLES = 2000
 START_SECONDS = 60
+CAN_PIN = WINDOWS or hasattr(os, "sched_setaffinity")
 GIVE_UP = 5  # faults in a row after which an engine is not playing the arm at all
 
 
@@ -200,24 +204,30 @@ class EngineFault(Exception):
     """What an engine did instead of answering; its text is what is recorded."""
 
 
-def pin(process: subprocess.Popen, cpu: int) -> None:
-    if WINDOWS:
-        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-        kernel.SetProcessAffinityMask.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
-        if not kernel.SetProcessAffinityMask(int(process._handle), 1 << cpu):
-            raise Refused(f"process {process.pid} could not be pinned to CPU {cpu}: error {ctypes.get_last_error()}")
+def affinity(handle: int = -1, cpus: set[int] | None = None) -> set[int]:
+    """Windows: the CPUs a process may run on, after setting them where given. -1 is this process."""
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    process, mask, system = ctypes.c_void_p(handle), ctypes.c_size_t(), ctypes.c_size_t()
+    if cpus is not None and not kernel.SetProcessAffinityMask(process, ctypes.c_size_t(sum(1 << cpu for cpu in cpus))):
+        raise Refused(f"a process could not be pinned to CPU {sorted(cpus)}: error {ctypes.get_last_error()}")
+    if not kernel.GetProcessAffinityMask(process, ctypes.byref(mask), ctypes.byref(system)):
+        raise Refused(f"a process's CPUs could not be read: error {ctypes.get_last_error()}")
+    return {cpu for cpu in range(64) if mask.value >> cpu & 1}
 
 
-def pin_self(cpus: list[int]) -> None:
-    """Keep the driver's own threads off the engines' cores."""
-    if WINDOWS:
-        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-        kernel.GetCurrentProcess.restype = ctypes.c_void_p
-        kernel.SetProcessAffinityMask.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
-        if not kernel.SetProcessAffinityMask(kernel.GetCurrentProcess(), sum(1 << cpu for cpu in cpus)):
-            raise Refused(f"the driver could not be pinned: error {ctypes.get_last_error()}")
-    else:
-        os.sched_setaffinity(0, cpus)
+@contextlib.contextmanager
+def driver_on(cpus: list[int]):
+    """Keep the driver's own threads off the engines' cores, for one arm: what it starts
+    afterwards inherits its CPUs, the runner's reading of the host among it."""
+    if not CAN_PIN or not cpus:
+        yield
+        return
+    before = affinity() if WINDOWS else os.sched_getaffinity(0)
+    affinity(cpus=set(cpus)) if WINDOWS else os.sched_setaffinity(0, cpus)
+    try:
+        yield
+    finally:
+        affinity(cpus=before) if WINDOWS else os.sched_setaffinity(0, before)
 
 
 class Engine:
@@ -241,8 +251,8 @@ class Engine:
         self.reader = threading.Thread(target=self._read, daemon=True)
         self.reader.start()
         try:
-            if cpu is not None:
-                pin(self.process, cpu)
+            if cpu is not None and WINDOWS:
+                affinity(int(self.process._handle), {cpu})
             self.send("uci")
             said = self.until("uciok", START_SECONDS)
             self.name = next((line[8:].strip() for line in said if line.startswith("id name ")), "")
@@ -429,22 +439,27 @@ def watch(patterns: list[str], session: Session, found: list[str], finished: thr
 
 
 def run(args) -> int:
-    if harness.MACOS:
-        raise Refused("this system cannot pin a process to a core")
-    arm, project, runner = ARMS[args.arm], harness.load_project(), harness.pinned_cli()
+    return max(run_arm(args, name) for name in args.arm)
+
+
+def run_arm(args, arm_name: str) -> int:
+    arm, project, runner = ARMS[arm_name], harness.load_project(), harness.pinned_cli()
+    passes = args.passes or (2 if arm.timed else 1)
     engines = load_panel(args.panel, args.engines)
-    if deaf := [key for key, engine in engines.items() if args.arm in engine.get("ignores", [])]:
+    if deaf := [key for key, engine in engines.items() if arm_name in engine.get("ignores", [])]:
         print(f"left out, they ignore this arm's limit: {', '.join(deaf)}")
         engines = {key: engine for key, engine in engines.items() if key not in deaf}
     check_panel(engines)
     chosen = load_positions(args.positions)[:args.limit or None]
-    physical = harness.physical_cores(runner)
+    physical = harness.physical_cores(runner) if CAN_PIN else list(range(harness.core_count(runner)))
     cpus = engine_cpus(physical, arm, args.jobs)
-    state = harness.assert_idle(runner, project, allow=args.allow_busy)
+    print(f"{now()} arm {arm_name}: {len(engines)} engines, {passes} pass(es), {len(cpus)} at once; waiting for an idle host", flush=True)
+    state = harness.assert_idle(runner, project, allow=True) if args.allow_busy else \
+        harness.wait_quiet(runner, project, seconds=10, max_busy_percent=15)
 
-    out = (args.out if args.out.is_absolute() else project["results_dir"] / args.out).resolve()
+    out = (project["results_dir"] / f"{args.out}-{arm_name}").resolve()
     out.mkdir(parents=True, exist_ok=True)
-    fixed = {"arm": args.arm, "go": arm.go, "stop_after_ms": arm.stop_after and 1000 * arm.stop_after,
+    fixed = {"arm": arm_name, "go": arm.go, "stop_after_ms": arm.stop_after and 1000 * arm.stop_after,
              "positions": args.positions.name, "positions_sha256": sha256(args.positions), "count": len(chosen)}
     manifest = harness.load_json(out / "manifest.json") if (out / "manifest.json").exists() else fixed | {"engines": {}, "sessions": []}
     if other := [key for key in fixed if manifest[key] != fixed[key]]:
@@ -453,7 +468,8 @@ def run(args) -> int:
         entry = manifest["engines"].setdefault(key, {**engine, "passes": {}})
         if any(entry[field] != engine[field] for field in ("sha256", "options")):
             raise Refused(f"{out} holds {key} with another binary or other options")
-    record = {"began": now(), "runner": runner.version, "tool_sha256": sha256(__file__), "engine_cpus": cpus,
+    record = {"began": now(), "runner": runner.version, "tool_sha256": sha256(__file__), "pinned": CAN_PIN,
+              "engine_cpus": cpus if CAN_PIN else None, "engines_at_once": len(cpus),
               "host_busy_percent": round(state.busy_percent, 1), "busy_waived": state.waived, "busy_reasons": state.reasons}
     manifest["sessions"].append(record)
     write_json(out / "manifest.json", manifest)
@@ -461,9 +477,7 @@ def run(args) -> int:
     session = Session(arm, chosen, out, threading.Event(), {os.getpid()})
     finished, found, free = threading.Event(), [], queue.SimpleQueue()
     for cpu in cpus:
-        free.put(cpu)
-    if own := [cpu for cpu in physical if cpu not in cpus]:
-        pin_self(own)
+        free.put(cpu if CAN_PIN else None)
     patterns = [] if args.allow_busy else project["busy_processes"]
     threading.Thread(target=watch, args=(patterns, session, found, finished), daemon=True).start()
 
@@ -471,12 +485,12 @@ def run(args) -> int:
         cpu = free.get()
         try:
             engine = engines[key]
-            return key, turn, session.play(key, [engine["path"]], engine["options"], turn, cpu)
+            return key, turn, session.play(key, [engine["path"], *engine.get("arguments", [])], engine["options"], turn, cpu)
         finally:
             free.put(cpu)
 
-    with concurrent.futures.ThreadPoolExecutor(len(cpus)) as pool:
-        tasks = [pool.submit(task, key, turn) for turn in range(1, args.passes + 1) for key in engines]
+    with driver_on([cpu for cpu in physical if cpu not in cpus]), concurrent.futures.ThreadPoolExecutor(len(cpus)) as pool:
+        tasks = [pool.submit(task, key, turn) for turn in range(1, passes + 1) for key in engines]
         try:
             for done in concurrent.futures.as_completed(tasks):
                 key, turn, said = done.result()
@@ -616,13 +630,13 @@ def main(argv: list[str] | None = None) -> int:
     make.add_argument("--fewest", type=int, default=4000, help="refuse a smaller set")
     make.add_argument("--seed", type=int, default=20261222)
     make.add_argument("--jobs", type=int, default=8)
-    play = commands.add_parser("run", help="one arm, for a panel; the same command resumes")
-    play.add_argument("arm", choices=ARMS)
-    play.add_argument("--out", type=pathlib.Path, required=True, metavar="DIR", help="under the project's results unless absolute")
+    play = commands.add_parser("run", help="each arm named, for a panel; the same command resumes")
+    play.add_argument("arm", nargs="+", choices=ARMS)
+    play.add_argument("--out", required=True, metavar="NAME", help="an arm's directory is NAME-ARM, under the project's results unless absolute")
     play.add_argument("--panel", type=pathlib.Path, default=PANEL)
     play.add_argument("--positions", type=pathlib.Path, default=POSITIONS)
     play.add_argument("--engines", default="", metavar="KEY,KEY", help="default: the whole panel")
-    play.add_argument("--passes", type=int, default=1, help="2 also reads each engine against itself")
+    play.add_argument("--passes", type=int, default=0, help="default: 2 for a timed arm, 1 for another")
     play.add_argument("--limit", type=int, default=0, help="only the first positions, for a smoke test")
     play.add_argument("--jobs", type=int, default=0, help="engines at once; default: what the arm and the cores allow")
     play.add_argument("--allow-busy", action="store_true", help="run on a busy host, and say so in the manifest")

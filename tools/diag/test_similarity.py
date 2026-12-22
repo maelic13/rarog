@@ -12,6 +12,7 @@ import collections
 import contextlib
 import io
 import json
+import os
 import pathlib
 import sys
 import tempfile
@@ -24,7 +25,7 @@ import numpy
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import similarity  # noqa: E402
-from harness import Refused  # noqa: E402
+from harness import WINDOWS, Refused  # noqa: E402
 from similarity import Arm, Engine, EngineFault  # noqa: E402
 
 START = chess.STARTING_FEN
@@ -53,6 +54,13 @@ for line in sys.stdin:
         print("info depth 9 nodes 900\\nbestmove d2d4 ponder d7d5")
     sys.stdout.flush()
 '''
+
+
+def affinity(process=None) -> set[int]:
+    """The CPUs a process may run on; this one's without an argument."""
+    if WINDOWS:
+        return similarity.affinity(int(process._handle) if process else -1)
+    return os.sched_getaffinity(process.pid if process else 0)
 
 
 def game(moves: str, fen: str = "", name: str = "x") -> str:
@@ -146,14 +154,16 @@ class TheCount(unittest.TestCase):
         self.assertEqual({name: arm.raw_band for name, arm in similarity.ARMS.items()}, {"d1": 60, "t100": 60, "nodes": None})
 
 
-class TheDriver(unittest.TestCase):
-    QUICK, STOPPED = Arm("go nodes 5", 2), Arm("go depth 50", 2, 0.1)
-
+class WithAStandIn(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.out = pathlib.Path(folder.name)
         (self.out / "engine.py").write_text(STAND_IN, encoding="utf-8")
+
+
+class TheDriver(WithAStandIn):
+    QUICK, STOPPED = Arm("go nodes 5", 2), Arm("go depth 50", 2, 0.1)
 
     def command(self, *kind):
         return [sys.executable, str(self.out / "engine.py"), *kind]
@@ -182,6 +192,13 @@ class TheDriver(unittest.TestCase):
         self.assertRaisesRegex(EngineFault, "crashed", self.engine("crash").search, START, self.QUICK)
         self.assertRaisesRegex(EngineFault, "overran", self.engine("hang").search, START, Arm("go nodes 5", 0.2))
         self.assertRaisesRegex(EngineFault, "does not offer the option Threads", Engine, self.command("answer"), {"Threads": "1"})
+
+    @unittest.skipUnless(similarity.CAN_PIN, "this system cannot pin a process")
+    def test_an_engine_is_pinned_and_the_driver_is_not_moved(self):
+        engine = Engine(self.command("answer"), {}, cpu=1)
+        self.addCleanup(engine.close)
+        self.assertEqual(affinity(engine.process), {1})
+        self.assertGreater(len(affinity()), 1)
 
     def test_castling_is_one_move_however_it_is_written(self):
         fen = "4k2r/8/8/8/8/8/PPPPPP2/R3K2R w KQk - 0 1"
@@ -239,6 +256,56 @@ class TheRun(unittest.TestCase):
             self.assertLessEqual(set(engine.get("ignores", [])), set(similarity.ARMS), key)
             self.assertEqual(engine["options"]["Hash"], "64", key)
         self.assertRaisesRegex(Refused, "no engine nobody", similarity.load_panel, similarity.PANEL, "nobody")
+
+
+class TheWholeRun(WithAStandIn):
+    """`run` from the command line to the manifest, with a stand-in for the engines and
+    for what the runner says of the host, so that it runs on every system."""
+
+    def run_tool(self, *more, arms=("d1",), busy=()):
+        cores, state = [0, 1, 2, 3], similarity.harness.HostState(1.0)
+        with mock.patch.multiple("harness", pinned_cli=mock.DEFAULT, physical_cores=mock.DEFAULT, core_count=mock.DEFAULT,
+                                 wait_quiet=mock.DEFAULT, busy_processes=mock.DEFAULT) as host, \
+                contextlib.redirect_stdout(io.StringIO()):
+            host["pinned_cli"].return_value.version = "a runner"
+            host["physical_cores"].return_value, host["core_count"].return_value = cores, len(cores)
+            host["wait_quiet"].return_value, host["busy_processes"].return_value = state, list(busy)
+            status = similarity.main(["run", *arms, "--out", str(self.out / "run"), "--panel", str(self.out / "panel.json"),
+                                      "--limit", "3", *more])
+        return status, json.loads((self.out / f"run-{arms[-1]}" / "manifest.json").read_text(encoding="utf-8"))
+
+    def panel(self, **kinds):
+        digest = similarity.sha256(sys.executable)
+        (self.out / "panel.json").write_text(json.dumps({"engines": {
+            key: {"name": key, "path": sys.executable, "sha256": digest, "family": key, "options": {"Hash": "4"},
+                  "arguments": [str(self.out / "engine.py"), *kind], **more} for key, (kind, more) in kinds.items()}}), encoding="utf-8")
+
+    def test_from_the_command_to_the_manifest(self):
+        self.panel(good=(["answer"], {}), bad=(["illegal"], {}), deaf=(["answer"], {"ignores": ["d1"]}))
+        status, manifest = self.run_tool("--passes", "2")
+        self.assertEqual(status, 0)
+        self.assertEqual({key: {turn: said["state"] for turn, said in engine["passes"].items()} for key, engine in manifest["engines"].items()},
+                         {key: {"1": "complete", "2": "complete"} for key in ("good", "bad")})
+        self.assertEqual((manifest["sessions"][0]["pinned"], manifest["sessions"][0]["stopped_for"]), (similarity.CAN_PIN, []))
+        self.assertEqual(len(similarity.read_lines(self.out / "run-d1" / "good.pass2.jsonl")), 3)
+        self.assertEqual({row["fault"] for row in similarity.read_lines(self.out / "run-d1" / "bad.jsonl")}, {"illegal move 'e2e5'"})
+        self.assertEqual(len(self.run_tool("--passes", "2")[1]["sessions"]), 2)
+        self.assertRaisesRegex(Refused, "holds another run: its count", self.run_tool, "--limit", "2")
+
+    def test_arms_follow_one_another_and_the_timed_one_is_played_twice(self):
+        self.panel(good=(["answer"], {}))
+        before = affinity() if similarity.CAN_PIN else None
+        status, timed = self.run_tool(arms=("d1", "t100"))
+        if similarity.CAN_PIN:  # else the next arm's reading of the host sees the driver's cores alone
+            self.assertEqual(affinity(), before)
+        first = json.loads((self.out / "run-d1" / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual((status, list(first["engines"]["good"]["passes"]), sorted(timed["engines"]["good"]["passes"])), (0, ["1"], ["1", "2"]))
+
+    def test_a_system_that_cannot_pin_runs_and_says_so(self):
+        self.panel(good=(["answer"], {}))
+        with mock.patch("similarity.CAN_PIN", False), mock.patch("similarity.affinity", side_effect=AssertionError):
+            status, manifest = self.run_tool()
+        self.assertEqual((status, manifest["sessions"][0]["pinned"], manifest["sessions"][0]["engine_cpus"]), (0, False, None))
 
 
 class TheReport(unittest.TestCase):
