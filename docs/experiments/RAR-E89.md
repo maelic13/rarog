@@ -248,3 +248,54 @@ is about 13 hours; at the rate of the day's matches, about 11.6.
 **Artifacts.** `local/analysis/artifacts/e89-refit-2026-12-21/` (the
 drivers, `residual.log`, `wire.json`, the smoke),
 `local/tools/results/e89-sweep-2026-12-21/`.
+
+## The tune's first checkpoint: live at 2,000 iterations (read 2026-12-22)
+
+The tune started 2026-12-21 23:01 and reached iteration 2,000 after 60,000
+games with no fault, no clamped arm and no rail. The tune's figures decide
+the stop and nothing else; they are not a gate.
+
+- **Verdict: CONTINUE.** No coordinate passes the familywise line (max |z|
+  2.85 against 3.36, `FutImproving`), and the window is live by its sum:
+  `Σz² − n` is +27.6 against the line 22.8. Over the whole run the mean z² is
+  1.994 against a null 95% bound of 1.296.
+- **The tune's own read of its gain since iteration 0: +10.9 Elo** (null SD
+  4.6); its forecast for the next 2,000 iterations is at most +5.1 ± 2.1.
+- **Travel:** the centres moved by 4.1% of their seeds on average and 12.7%
+  at most. The audit names three full-step movers (`FutImproving` 2438 →
+  2128, `EvalDiffMin` −178 → −197, `NmpDepthMul` 14 → 15.4) and no
+  reversal; by the rounded centres 25 of 65 moved half a step or more.
+- The maintainer paused the tune at iteration 2,023 on 2026-12-22 for the
+  read below. Its command resumes it.
+
+**Calibration so far.** "Quiet at 2,000" (0.6): false, the window is live.
+The own read (+5, band to +12): +10.9 at this checkpoint, inside. Full-step
+movers (2, band to 6): 3 at this checkpoint, inside.
+
+## AMENDMENT 2 — 2026-12-22, after the first checkpoint and before any game of this read
+
+At the maintainer's request, one read is added while the tune is paused: **the
+centres at iteration 2,000 on the fitted evaluation against the head**, a
+fixed match of **2,000 games** at `3+0.03` (seed 2026122185,
+`local/tools/results/rar-e89-direction-2000`), the matches' conditions of
+RAR-E88 otherwise.
+
+- **Arms:** `rarog-e93lbfit-tune.exe` with the 65 values of
+  `theta-2000.txt` set, against `rarog-e93headfit-tune.exe`, a tune build of
+  the head at this amendment's commit at its defaults (`bench 13`
+  1,951,663): the seeds' evaluation with the margins E.17 fitted. Both are
+  pext builds without PGO from the same engine inputs, differing in the
+  baked weight list and the 65 values. PROCESS's step 10 plays such a read
+  on the tune build with the tune paused, from values copied out of the run
+  directory, which is only read.
+- **What it decides: nothing.** The stop rule above added no read after a
+  game was seen, and this one is added after 60,000. It therefore changes no
+  rule of this record: the tune resumes and stops by rule 7c (the maintainer
+  may stop it at any checkpoint, as before), theta is the stop's centres, the
+  return read at the stop keeps its line of +13 Elo, and gate 2 alone
+  accepts. The read says where the pair stands after 2,000 iterations,
+  within about ±9 Elo.
+- **Prediction (frozen):** −14 Elo [−23, −5] against the head. Untuned the
+  vector read −21.7 ± 7.8 (RAR-E84, PGO builds); a tune's own read of its
+  gain runs high, so about +6 of the +10.9 is expected to be real. At or
+  above zero: 0.03.
