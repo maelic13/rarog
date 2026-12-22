@@ -318,3 +318,25 @@ there, before any game. The read's arms are therefore the gate's kind:
 The head's tune build of amendment 2 (`rarog-e93headfit-tune.exe`, `bench
 13` 1,951,663) was built and is not used. The games, the seed, the
 directory, what the read decides (nothing) and its prediction are unchanged.
+
+## AMENDMENT 4 — 2026-12-22, before any game of the read: the head arm is built again
+
+A Windows SDK installation ran on the host this morning (10:01 to about
+10:05, not the agent's) and rewrote the SDK's libraries, so a build made
+after it and one made before it may differ in what they link. Whether the
+version changed is not known. The head arm is therefore built again beside
+the candidate: `rarog-e93headpgo-pext-pgo.exe`, a PGO pext build of the tree
+at `c0aff60`, in place of `rarog-e94base-pext-pgo.exe`. Nothing else changes.
+
+**The read's builds (2026-12-22, before any game).**
+
+- The tune binary with the 65 centres of iteration 2,000 set reads `bench
+  13` **1,951,750** (its defaults 2,121,607). By chance that is 87 nodes
+  from the head's 1,951,663; the driver holds each arm to its own count.
+- **Candidate:** `rarog-e93lbt2k-pext-pgo.exe` (`5675127C…5B0F90`), from a
+  commit of the Lb vector and those centres over `c0aff60`, not dirty,
+  `bench 13` 1,951,750: the bake reproduces the tune binary under the same
+  values. The weight list reproduces the vector (`bake_params.py --check`);
+  59 of the 65 constants differ from the head's.
+- **Head:** `rarog-e93headpgo-pext-pgo.exe` (`EB5E469D…F56042`), built at
+  `c0aff60`, not dirty, `bench 13` 1,951,663.
