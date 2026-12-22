@@ -189,7 +189,7 @@ def report(directory: pathlib.Path) -> Read:
     stated = load_json(directory / "read.json")
     read = from_result(load_json(directory / "run" / "result.json"), stated["form"])
     if all(load_json(pathlib.Path(stated[arm]) / "pool.json").get("images") == 1 for arm in ("base", "cand")):
-        read.notes.append("each pool is one image: the interval holds the processes' noise, not a build's luck")
+        read.notes.append("each pool is one image: its files differ in placement and noise, not in code")
     verdict, reason = decide(read)
     lines = [f"{stated['label']} ({stated['form']}, {read.cycles} cycles)",
              f"cand over base: {read.difference:+.2f}% [{read.low:+.2f}, {read.high:+.2f}], Welch 95%",

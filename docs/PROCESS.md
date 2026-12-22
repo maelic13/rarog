@@ -491,8 +491,11 @@ compared with each other.
   four PGO builds of one clean revision. The profile training has been
   deterministic since 2026-11-23 at the latest (RAR-P74), so the four are one image:
   on Windows 20 to 24 bytes of 2 million differ, all of them stamps of the linker,
-  its time and the debug record's ID. The interval then holds the processes' noise
-  and not a build's luck; `pool.json` counts the images, and the read says so. Linux
+  its time and the debug record's ID. Four files are still needed. Each keeps a small
+  speed of its own from read to read, about 0.13%, and now and then one runs far
+  slower (3.5% in RAR-P83's closing read), which only its siblings show. One file a
+  side read for the same time is noisier, 0.26% against 0.21%, and hides that case
+  (`analysis/colosseum_cli_070_adoption_2026-12-22.md`). `pool.json` counts the images. Linux
   programs carry no such stamps, so the four files are the same bytes there, which
   the runner refuses: a read on Linux waits for the runner's replicates of one
   binary, asked for with the move to Linux. Plain builds (`-- --no-pgo`) split a compiler's code

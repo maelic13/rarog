@@ -87,6 +87,30 @@ out a neutral one a third of the time. Repairs already decided stand as played.
 too: two Linux builds of one source under names of different length differ in 3,919
 bytes and read as the same instructions, and one changed constant is found.
 
+## Four files of one image are still needed
+
+Asked by the maintainer: is one build a side enough, now that the four are one image?
+Read from the kept searches of 13 reads of the new kind with four files a side, 26
+arms, two of them Basilisk's.
+
+- A file keeps a speed of its own. In seven reads of one base pool on 2026-12-20 its
+  second file was faster than its third every time, by 0.2 to 0.8%.
+- Without the two arms holding a file about 1% or more off, the lasting spread between
+  files is 0.13% (sd) and a cycle's noise in one file 0.38%. With them the lasting
+  spread is 0.38%.
+- One file a side against all four, over the 208 pairs: sd 0.52%, at most 2.81%.
+
+| A side | sd of the difference | slow file |
+|---|---:|---|
+| 4 files, 2 cycles (now) | 0.21% | seen |
+| 1 file, 8 cycles, the same reading time | 0.26% | not seen |
+| 1 file, 2 cycles, a quarter of the time | 0.42% | not seen |
+| 4 files, 6 cycles (now, extended) | 0.14% | seen |
+| 1 file, 24 cycles, the same reading time | 0.21% | not seen |
+
+The three builds saved cost 45 to 66 seconds a pool. The runner also gives no interval
+with one file a side. So the pool of four stays.
+
 ## Two corrections
 
 - PROCESS said since 2026-12-05 that a one-binary match gives per-move figures to
@@ -97,7 +121,8 @@ bytes and read as the same instructions, and one changed constant is found.
   The warning is withdrawn; what RAR-S146's smokes saw is not explained.
 - A pool of four builds is one image in four files since 2026-11-23 at the latest
   (RAR-P74): in three pools of 2026-12-20, 20 to 24 bytes of 2 million differ, all in
-  the linker's stamps, and `.text`, `.data` and `.pdata` are identical. So the interval of a speed read holds process noise only.
+  the linker's stamps, and `.text`, `.data` and `.pdata` are identical. So a
+  read's interval holds noise and each file's own placement, not differences in code.
 
 ## How it was checked
 
