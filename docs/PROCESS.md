@@ -714,7 +714,7 @@ PLAN Phase C's cluster shape carries them for Phase C):
    withdraws the same day's rule that ran the block only on a gate-1
    failure). **Inside Phase E** (maintainer decision 2026-12-04) a
    flagged unit that passes gate 1 lands on gate 1 with the head's
-   margins, its flag recorded, and E.10's closing fit, which holds
+   margins, its flag recorded, and F.4's closing fit, which holds
    these 65 coordinates, is its block; RAR-E24's gain is collected
    there, once, on the final evaluation. A unit that fails gate 1
    runs its block and gate 2 as above, which refits for every unit

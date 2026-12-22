@@ -10,7 +10,7 @@ Indexed under *2. Measurement, harness and tuning* in [`docs/EXPERIMENTS.md`](..
   engine change. Evidence layer: move agreement, which is not Elo.
 - **Use:** what a tester's similarity check will show for the current Rarog,
   so that the README and any announcement describe it truthfully; and the
-  baseline for the same read after the constants' refit (E.10) and after the
+  baseline for the same read after the constants' refit (F.4) and after the
   first network of Rarog's own (Phase G).
 - **The card:** `analysis/similarity_test_2026-12-22.md` owns the community's
   method and its published figures, the three arms (D1, T100, N), the rules for
@@ -296,7 +296,7 @@ another and beside 2.8.0.
 the registered run's 54,458 answers, unread.
 
 **Retry trigger or `closed`:** closed as an observation. Read again, with
-the same 12 engines and arms, after E.10's refit and after the first network
+the same 12 engines and arms, after F.4's refit and after the first network
 of Rarog's own; the fixed-node arm joins then if a repeatable figure is
 wanted. A read meant to predict a tester's number needs the tester's
 positions.
