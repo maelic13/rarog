@@ -20,47 +20,41 @@ py -3.15 -m venv .venv
 .venv\Scripts\python -m pip install --group tools
 ```
 
-`uv sync --group tools` makes the same `.venv`. Every `.ps1` driver finds
-the interpreter through `Get-RarogPython` (`harness_common.ps1`): an
-activated environment of any name (venv, uv or conda) first, else the
-repository's `.venv`, else a refusal that says how to make one. To run a
-tool by hand, activate the environment (`.venv\Scripts\Activate.ps1`) or
-call `.venv\Scripts\python tools/diag/<tool>.py`.
+`uv sync --group tools` makes the same `.venv`; on Linux it is
+`python3 -m venv .venv` and `.venv/bin/python`. Activate the environment, or call
+its interpreter by path: `.venv\Scripts\python tools/<tool>.py`. The harness tools
+below need the standard library alone, and start each other with the interpreter
+they run on.
 
-## Games and harness
+## Games, tunes and speed
 
-Colosseum CLI is Rarog's one harness. fastchess, weather-factory and the
-scripts that drove them were retired on 2026-12-16 (PLAN E.18.3), when
-Colosseum CLI 0.6.0 did every job they did; PROCESS's *Harness* section
-holds the procedures.
+Colosseum CLI plays and measures; these tools hold what it is asked for and refuse
+what could not be believed afterwards (PROCESS, *Harness* and *Speed reads*). They
+are **shared with Basilisk**: `shared_tools.json` lists them, and a change is agreed
+with that project. `python tools/<tool>.py --help` is each one's guide.
 
-### Colosseum CLI
+| Tool | Purpose |
+|---|---|
+| `colosseum.py` | A gate (`sprt`), a fixed match, a null pair, a gauntlet or a tune: host, runner, builds, options and resolved conditions checked before a game, a manifest beside the results, the runner's report after it |
+| `spsa_surface.py` | A registered tune surface as the runner's tune file, with each seed's room; `colosseum.py spsa` uses it |
+| `spsa_read.py` | Rule 7c's verdict on a tune at a checkpoint, from the runner's `spsa read`: live or quiet, rails, floor, forecast; theta at a stop; `--accept-faults` records the maintainer's acceptance |
+| `nps.py` | A speed read of two pools: the ordinary one, the loaded one, and the rule for each verdict |
+| `nps_pool.py` | A pool of builds of one revision, built or adopted |
+| `datagen.py` | A self-play corpus for a static fit, one game an opening |
+| `setup_tools.py` | Stage the pinned runner and the UHO book, on Windows or Linux |
+| `harness.py` | What the tools above share: the runner's pin, the idle host, a build's sidecar, the fault rule |
+| `colosseum/colosseum.pin.json` | The runner's version and its SHA-256 for each platform |
+| `nps_positions_v1.jsonl`, `game_cohort_v1.epd` | The positions of the ordinary and the loaded speed read, stored byte for byte; `nps_positions.py` drew the first, Basilisk the second |
+| `diag/check_shared.py` | The shared files against their list, and against another checkout with `--against` |
+| `diag/test_harness.py`, `diag/test_nps.py`, `diag/test_shared.py` | Every refusal watched as it fires; dry runs of every mode where the runner and builds are staged |
 
-| Tool | Purpose | Used by |
-|---|---|---|
-| `colosseum.ps1` | Gate, fixed match, null pair, tune or gauntlet on Colosseum CLI from the committed run files, with every provenance, equality, revision, fingerprint, policy and idle-host guard, a per-run manifest, and a post-run verdict, fault check and recount; resumes an existing `-Dir` at its recorded seed | PROCESS "Harness", "Common commands"; every run from B.2.6 on |
-| `colosseum/` | The run files that hold Rarog's conditions, and `colosseum.pin.json`, which pins the runner by revision and SHA-256 | `colosseum.ps1`, `setup_tools.ps1`; `colosseum/README.md` |
-| `spsa_config_to_colosseum.py` | Convert a registered surface to Colosseum's tune and run files: `--rule7c --ceiling N` for a tune under PLAN rule 7c (two steps graded by room, `r_end` 0.00155), `--iterations N` only to check a historical block group; `--check` refuses a file that has drifted from its JSON | `colosseum.ps1 -Mode spsa`; PROCESS "SPSA go/no-go procedure" |
-| `spsa_read.py` | Rule 7c's verdict on the runner's `spsa read --json` at a checkpoint: live or quiet, rails, the floor and a frozen forecast scored against the runner's gain reads; records the verdict and writes theta at a stop; `--accept-faults` records the maintainer's acceptance | `colosseum.ps1 -Mode spsa` at every checkpoint; PLAN rule 7c |
-| `diag/colosseum_recount.py` | Recount W-D-L, pentanomial, Elo and nElo from a run's PGN and check them against its record | RAR-M60, RAR-M61; re-reading a finished run |
-| `diag/test_colosseum_guards.ps1` | Break one input per case and require the refusal that names it | the guard contract; run after touching a guard |
+Rarog's own beside them:
 
-### Shared
-
-| Tool | Purpose | Used by |
-|---|---|---|
-| `build_test.ps1` | Build a PGO or tune test binary, of the default arm or a feature arm (`-Features <arm>`), with a bench-verified provenance sidecar into `tools/test_engines` | PROCESS "Common commands"; every gate and tune |
-| `harness_common.ps1` | One implementation of every guard: idle host (its load read by the runner's `host-load`), runner pin, sidecar provenance, flavour and compiler equality, advertised options, tune surface, and the result formats the manifests quote | dot-sourced by `colosseum.ps1`, `datagen.ps1`, `build_test.ps1` and others |
-| `setup_tools.ps1` | Stage the pinned Colosseum CLI and the UHO book | PROCESS "Toolchain and harness notes" |
-
-## Speed
-
-| Tool | Purpose | Used by |
-|---|---|---|
-| `nps_build_pool.ps1` | Build N PGO binaries of one tier (or of a feature arm with `-Features`) at a clean head, fingerprint-checked, with a hash manifest; the N have been one image since 2026-11-23 at the latest (RAR-P74) | PLAN performance qualification; RAR-P24 |
-| `nps_read.py` | The two-step pooled-PGO `bench 13 3` read, its thresholds and the idle wait; `--report` recomputes any read from its `raw.json` | PROCESS "Harness notes"; RAR-P32 |
-| `colosseum-cli nps` | Game-position reads (`--dir --positions-file --state cold --cold-init-depth 1`, a pool per arm) and thread scaling (`--scale-threads`), since 2026-12-16 | PROCESS "Harness notes" |
-| `diag/code_compare.py` | Whether two builds, or two pools each of one image, run the same instructions: addresses normalised, functions compared as multisets | PROCESS "Toolchain and harness notes", toolchain updates; RAR-P74 |
+| Tool | Purpose |
+|---|---|
+| `project.json` | What the shared tools need to know of this project: names, directories, the book, the pool's build command |
+| `build_test.py` | A gate, tune or feature-arm engine through `cargo xtask build`, with its sidecar |
+| `diag/code_compare.py` | Whether two builds or pools run the same instructions (PROCESS, toolchain updates; RAR-P74) |
 
 ## Search diagnostics (`--features diag` builds)
 
@@ -97,11 +91,10 @@ holds the procedures.
 | Tool | Purpose | Used by |
 |---|---|---|
 | `spsa_convergence_model.py` | Compare SPSA horizons under the live schedule | SPSA registration |
-| `datagen.ps1` | Deterministic self-play PGN segments for Texel data, on Colosseum CLI (`-CliPath`/`-PinPath` for a candidate runner) | PROCESS "Texel convergence procedure" |
 | `texel-tuner/` | The Rust Texel tuner, its own Cargo workspace | `texel/README.md` |
 | `texel/extract.py`, `texel/extract_parallel.py` | PGN to `FEN;target` datasets | `texel/README.md` |
 | `texel/sample_fens.py`, `texel/build_book.py` | Datagen start books | `texel/README.md` |
 | `texel/relabel_tb.py` | Replace <=6-man labels with Syzygy truth | RAR-E08 |
 | `texel/bake_params.py` | Bake a tuner parameter dump into `src/eval/params.rs` and `src/eval/material.rs` | `texel/README.md` |
-| `texel/fit_complete.ps1`, `texel/confirm_hce_fit.ps1` | Complete HCE fit and its confirmation corpus (pin the accepted fingerprint before use) | PROCESS "Texel convergence procedure" |
+| `texel/fit_complete.ps1`, `texel/confirm_hce_fit.ps1` | Recipes of the fits of Rarog's former evaluation; they no longer run (the evaluation left 2026-12-04, their helpers 2026-12-22) | RAR-E06 and the fits after it |
 | `diag/donor_residual.py` | Held-out outcome loss of Rarog's evaluation with the classical Stockfish total or one of its term families added (a screen that ranks questions; never acceptance) | RAR-E17, PLAN C.0 |

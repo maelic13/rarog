@@ -6,8 +6,8 @@ sampled from where games actually go: generated placements are mostly not
 game-like, and above six men no tablebase can label them anyway. This takes a
 `rarog-texel --dump-scores ... --scale` file of self-play positions (from a
 corpus the rule was not fitted on), keeps the opposite-bishop positions of
-seven men or more in two strata, and writes an EPD book for `colosseum.ps1
--Book`:
+seven men or more in two strata, and writes an EPD book for `colosseum.py
+--book`:
 
   pure    one bishop each on opposite colours, pawns, nothing else; at least
           three pawns (seven men or more)

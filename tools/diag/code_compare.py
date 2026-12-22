@@ -6,7 +6,7 @@ and every instruction that addresses them changes its bytes. A byte or
 section-hash comparison of the code then reads "different" for code that is
 the same (RAR-P74). This compares instructions instead.
 
-Each side is one executable, or a pool directory of them (`nps_build_pool.ps1`
+Each side is one executable, or a pool directory of them (`tools/nps_pool.py`
 output). A pool's executables must be one image once the linker's own stamps
 are zeroed, the header's time stamp and checksum, each debug directory's time
 stamp and the CodeView record's PDB GUID and age: PGO builds of one tree are
@@ -124,7 +124,7 @@ def section_bytes(data: bytes, section: Section) -> bytes:
 
 def stamp_free_hash(data: bytes, what: str = "image") -> str:
     """SHA-256 of a PE32+ image with the link's own stamps zeroed; the same
-    fields `nps_build_pool.ps1`'s `Get-PeContentHash` zeroes."""
+    fields a second link of the same code changes."""
     image = bytearray(data)
     pe = struct.unpack_from("<I", image, 0x3C)[0]
     if image[pe:pe + 4] != b"PE\0\0":

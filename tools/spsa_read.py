@@ -79,7 +79,7 @@ from pathlib import Path
 from statistics import NormalDist
 
 ROOT = Path(__file__).resolve().parents[1]
-# The pinned runner, staged by tools/setup_tools.ps1; its name carries .exe on Windows only.
+# The pinned runner, staged by tools/setup_tools.py; its name carries .exe on Windows only.
 DEFAULT_CLI = ROOT / "tools" / "bin" / ("colosseum-cli.exe" if sys.platform == "win32" else "colosseum-cli")
 NULL_REPS = 40
 FORECAST_SPAN = 2000

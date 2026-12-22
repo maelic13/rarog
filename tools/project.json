@@ -1,0 +1,25 @@
+{
+  "name": "Rarog",
+  "results_dir": "local/tools/results",
+  "test_engines_dir": "tools/test_engines",
+  "surfaces_dir": "tools/spsa_configs",
+  "book": "tools/books/UHO_Lichess_4852_v1.epd",
+  "book_source": "D:/chess/books",
+  "busy_processes": [
+    "rarog*", "basilisk*", "stockfish*", "reckless*",
+    "colosseum-cli*", "cutechess*", "fastchess*",
+    "cargo*", "rustc*", "clang*", "cmake*", "ninja*",
+    "pext-[0-9]*", "avx2-[0-9]*", "x86-64-[0-9]*", "base-[0-9]*"
+  ],
+  "node_budget_excess": { "nodes": 100, "percent": 1 },
+  "tune_fixed_options": { "Hash": "64", "Threads": "1", "MultiPV": "1" },
+  "pool_build_command": [
+    "{python}", "{root}/tools/build_test.py", "{suffix}", "--source", "{source}", "--out", "{out_dir}"
+  ],
+  "nps_options": { "Hash": "64", "Threads": "1" },
+  "nps_positions": { "path": "tools/nps_positions_v1.jsonl", "sha256": "54aef9880840736cdc9895da391a41c6b3c5c2f0ced3bf95e4ac4c519517f607" },
+  "loaded_positions": {
+    "path": "tools/game_cohort_v1.epd",
+    "sha256": "3c34ea7585452f6e6a8cbdb5e9dce4a2c007c69892c3471f2cbf5c317f1e056f"
+  }
+}

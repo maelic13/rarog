@@ -102,7 +102,7 @@ The calibration is `analysis/d73_parity_instrument_2026-11-16.md`.
 terminations, each engine's time a move, and in a node-budget match the
 moves above a budget. Those matches ran through the backup harness
 (`tools/sprt.ps1`); a fixed-node read now runs through Colosseum
-(`colosseum.ps1 -Nodes`), and the script left the tree in Phase D's
+(`tools/colosseum.py match --nodes`), and the script left the tree in Phase D's
 second sweep: it is `local/tools/oracle-hybrids/pgn_limits.py`, and in
 Git at `3a21f74`.
 

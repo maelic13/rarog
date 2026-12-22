@@ -27,7 +27,7 @@ fit improved offline loss but lost 17.11 Elo. We copy Hydra's reliable
 five-reservoir sampling design, not its label source.
 
 ```
-Beast FENs ──sample_fens.py──▶ beast_seed.epd ──datagen.ps1──▶ selfplay.pgn ──extract.py──▶ train.csv + validation.csv + test.csv
+Beast FENs ──sample_fens.py──▶ beast_seed.epd ──datagen.py──▶ selfplay.pgn ──extract.py──▶ train.csv + validation.csv + test.csv
 ```
 
 ### Path B — Stockfish-WDL labels (archived diagnostic; rejected for Rarog)
@@ -53,11 +53,11 @@ copied**. Treat it as an immutable position pool.
 | Script | What it does |
 |---|---|
 | `sample_fens.py` | Streams the Beast pool into five equal phase reservoirs and writes a validated, deduped EPD seed book. Default 750k starts; 7 GB-safe. |
-| `datagen.ps1` (in `tools/`) | Runs one deterministic self-play game per independent book entry. EPD books are rejected if any four-field FEN repeats; a fixed shuffle seed plus non-overlapping `Start`/`Rounds` segments makes pilot and continuation reproducible; each completed archive gets a provenance manifest. |
+| `datagen.py` (in `tools/`) | Plays one deterministic self-play game per opening in the runner, a segment of the book's seeded order at a time, and writes `games.manifest.json` beside `games.pgn`. A book with a repeated position is refused. |
 | `extract.py` | Reads PGN archives into exact phase quotas for train/validation/frozen-test. Whole supplied starts are assigned by stable hash, replay leakage is rejected, rule-50 identity is retained, and outputs plus a hash-complete manifest publish atomically. `--preflight-games` sizes the run first. |
 | `extract_parallel.py` | Parallel front end with the same deterministic dataset contract; validates datagen sidecars/ranges and reports result, termination, mate, label and material coverage. |
-| `fit_complete.ps1` | One-command qualified corpus publication plus complete alternating nonlinear/linear fit, verification, bake/test/bench artifact capture and safe source/binary restoration. |
-| `confirm_hce_fit.ps1` | One-command untouched confirmation of the fixed production fit: 150k unused independent openings, pure self-play WDL, exact source-to-rounded-candidate report. |
+| `fit_complete.ps1` | (A recipe; no longer runs.) One-command qualified corpus publication plus complete alternating nonlinear/linear fit, verification, bake/test/bench artifact capture and safe source/binary restoration. |
+| `confirm_hce_fit.ps1` | (A recipe; no longer runs.) One-command untouched confirmation of the fixed production fit: 150k unused independent openings, pure self-play WDL, exact source-to-rounded-candidate report. |
 
 ---
 
@@ -88,10 +88,8 @@ mode refuses tracked worktree changes.
 
 ## Full self-play workflow (Path A)
 
-Run from the repo root. **Hardware note:** auto-concurrency leaves two physical
-cores free (14 games on a Ryzen 9 5950X). Pass a higher value such as 24 only
-when maximum throughput matters more than responsiveness. Fixed-node games are
-deterministic either way.
+Run from the repo root. **Hardware note:** the runner fills all but
+two logical CPUs; fixed-node games are the same however many run at once.
 
 ```powershell
 # 0. The accepted post-capstone label generator is already built and has a
@@ -106,30 +104,26 @@ python tools\texel\sample_fens.py "A:\Chess\Beast\data\evaluated" `
 
 # 2. Validate, then run ONLY a 20k pilot. Seed 10403 defines one reproducible
 #    shuffled order; later segments retain it and begin at opening 20001.
-.\tools\datagen.ps1 -Suffix p1025a-zero -Nodes 8000 -Rounds 20000 `
-    -Start 1 -Seed 10403 -SetupOnly
-.\tools\datagen.ps1 -Suffix p1025a-zero -Nodes 8000 -Rounds 20000 `
-    -Start 1 -Seed 10403
+python tools\datagen.py <engine> --bench <n> --book tools\texel\data\beast_seed.epd `
+    --seed 10403 --games 20000 --dir tools\texel\data\pilot --dry-run      # then without --dry-run
 
 # 3. Size the corpus BEFORE generating the expensive continuation. It reports
 #    the limiting phase and a conservative recommended TOTAL game count.
 python tools\texel\extract.py `
-    tools\texel\data\selfplay-p1025a-zero-n8000-s1-g20000.pgn `
+    tools\texel\data\pilot\games.pgn `
     --preflight-games 20000
 
 # 4. Substitute the reported total N. This continuation is exactly N-20,000
 #    games and cannot overlap the pilot or wrap around the 750k book.
 $recommendedTotal = <N_FROM_PREFLIGHT>
-.\tools\datagen.ps1 -Suffix p1025a-zero -Nodes 8000 `
-    -Rounds ($recommendedTotal - 20000) -Start 20001 -Seed 10403 -SetupOnly
-.\tools\datagen.ps1 -Suffix p1025a-zero -Nodes 8000 `
-    -Rounds ($recommendedTotal - 20000) -Start 20001 -Seed 10403
+python tools\datagen.py <engine> --bench <n> --book tools\texel\data\beast_seed.epd `
+    --seed 10403 --start 20001 --games ($recommendedTotal - 20000) --dir tools\texel\data\rest
 
 # 5. One extraction across pilot + continuation. Set the target from the full
 #    audit; for the current two archives it is exactly 2.30M train rows.
 python tools\texel\extract_parallel.py `
-    tools\texel\data\selfplay-p1025a-zero-n8000-s1-g20000.pgn `
-    tools\texel\data\selfplay-p1025a-zero-n8000-s20001-g*.pgn `
+    tools\texel\data\pilot\games.pgn `
+    tools\texel\data\rest\games.pgn `
     --out-dir tools\texel\data\hce-v2 --target-train 2300000 --jobs 14
 
 # 6. Prefer fit_complete.ps1 for the registered complete schedule. Manual
@@ -149,9 +143,9 @@ The completion contract is the **largest prospectively audited exact
 equal-five-phase target**, not a copied corpus size or rough global estimate.
 For the current inputs that is 2,300,000 / 127,778 / 127,778. Short input exits
 2 without touching an existing dataset and reports the exact missing quota.
-Keep the same book hash and seed for every segment; `datagen.ps1` records both
-plus engine SHA-256/source commit, fastchess version, range, node limit and the
-named `datagen-v1` adjudication profile in `*.manifest.json`.
+Keep the same book and seed for every segment; `datagen.py` records both with the
+engine, the runner, the range, the node limit and how the games ended. An order
+file of an older corpus (`*.order.epd`) is a book to be played `--in-order`.
 
 ---
 

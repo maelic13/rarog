@@ -9,7 +9,6 @@
 31d9cd6	Reckless commit (form reference)
 40425b2ddc86e94f	SHA-256 prefix of RAR-M54's 2.4.0 conversion summary
 40a15b1	Colosseum cli-v0.1.0 revision
-40a15b1b	Colosseum cli-v0.1.0 revision
 41768fe9	Colosseum tournament ID
 58cf8f9c3	rustc 1.99.1 commit hash
 49ea5ded	Stockfish master commit of 2026-09-30 (the time-management reading of RAR-R14)
@@ -26,16 +25,16 @@
 7b9d8031972de60258ae4314cd78ec2386f1fb66	Colosseum CLI 0.6.0's release candidate, approved 2026-12-16 (E.18)
 3ae2fd2	Colosseum CLI v0.6.0 release commit (E.18)
 3ae2fd2d0b4365dbc201c4a4fa17160f45f9ec90	Colosseum CLI v0.6.0 release commit (E.18)
+cab6d10	Colosseum CLI v0.7.0 release commit
+cab6d1045ca05a757e1f5923cd61b938aceb1976	Colosseum CLI v0.7.0 release commit
 086e6b8760d36be9a5e055ae2d1f6cc013b7893b	Colosseum CLI v0.6.0's tree, the candidate's (E.18)
 91b56c2	Reckless commit of the binary RAR-M20 measured
 9587eeeb	Stockfish commit (the C.0 donor instrument)
 edb0d9db	Stockfish 19 commit (Basilisk's B.7.2 board harness, PLAN D.12.2)
 9587eeeb5ed29f834d4f956b92e0e732877c47a7	Stockfish commit (the C.0 donor instrument, full)
 def601cc	Stockfish commit (2026-11-10, RAR-O08's Stockfish dev hybrid)
-9c72539	Colosseum cli-v0.4.0 revision (pinned 2026-10-22 to 2026-11-01)
 aec5cb2	Reckless head of 2026-10-29 (the fail-low store and IIR reading of RAR-S116)
 ca05dfa	Colosseum cli-v0.2.0 revision (pinned 2026-09-25 to 2026-10-14)
-ca05dfa2	Colosseum cli-v0.2.0 revision (pinned 2026-09-25 to 2026-10-14)
 cb12cd3	Colosseum cli-v0.3.0 revision (pinned 2026-10-14 to 2026-10-22)
 cb8575cdc51dda07	SHA-256 prefix of RAR-M54's Basilisk conversion summary
 cfea92a7	SHA-256 prefix of rarog-c03-tune.exe (RAR-E19)

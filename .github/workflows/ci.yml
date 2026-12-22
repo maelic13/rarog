@@ -51,7 +51,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             files="$(git diff --name-only HEAD^1 HEAD)"
             echo "$files"
-            grep -qvE '^(docs|analysis)/|^[^/]+\.md$|^tools/.*\.(py|ps1|md)$' <<<"$files" || engine=false
+            grep -qvE '^(docs|analysis)/|^[^/]+\.md$|^tools/.*\.(py|ps1|md|json|epd)$' <<<"$files" || engine=false
           fi
           echo "engine=$engine" | tee -a "$GITHUB_OUTPUT"
 
@@ -201,7 +201,7 @@ jobs:
         shell: bash
         run: |
           failed=0
-          for check in guide rules comments citations dispositions freeze; do
+          for check in guide rules comments citations dispositions freeze shared; do
             echo "== check_$check"
             python "tools/diag/check_$check.py" || failed=1
           done
