@@ -31,8 +31,8 @@ takes 3.0M rows from 1,090,116 games to 436,127.
 Supply is not a constraint: the store is ~125M positions, 36.8% of them
 opening-bucket, with a 0.02% exact-duplicate rate. 150,000 was a quota.
 
-THE OUTPUT IS SHUFFLED, AND THAT IS LOAD-BEARING. fastchess consumes openings
-in order from `-Start`, and `datagen.ps1` hands out contiguous segments. A book
+THE OUTPUT IS SHUFFLED, AND THAT IS LOAD-BEARING. A book may be played in its own
+order, a contiguous segment at a time (`datagen.py --in-order`). A book
 grouped by bucket would give each segment a single phase. Shuffling makes every
 contiguous segment carry the target composition.
 

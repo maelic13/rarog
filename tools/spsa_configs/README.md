@@ -1,11 +1,13 @@
 # SPSA surfaces
 
 This directory holds the SPSA surface of a **registered** tune, one
-`config_<group>.json` per group, converted to the tune's Colosseum files and
-checked by `tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling <N> --check`
-(`tools/audit_spsa_coverage.ps1` left the tree at D.18's prune,
-2026-12-03). An optional `fixed_<group>.json` holds UCI options applied
-to both sides at fixed values. **The live group is `e174clock`** (PLAN
+`config_<name>.json` a surface: each coordinate's seed (`value`), range and
+`step`, and `engine_default` where the seed is not the engine's own.
+`fixed_<name>.json` holds options both sides play, over `tools/project.json`'s
+`tune_fixed_options`; `clock_<name>.json` another control than `3+0.03`.
+`tools/colosseum.py spsa --surface <name>` makes the runner's tune file from these
+for each run. The files under `colosseum/` were generated for tunes up to
+2026-12-22 and stay as their records. **The live group is `e174clock`** (PLAN
 E.17.4 and E.17.5, the fit of the ported clock, registered by RAR-R51).
 `e93lbblock` (PLAN E.9.3, PROCESS's margin block on a fitted
 evaluation, registered by RAR-E89) was stopped on 2026-12-22 and is a
@@ -18,18 +20,13 @@ RAR-S135), `d76fit` and its pilot (PLAN D.7.6, the compact
 kernel's first fit, registered by RAR-S128) and `d14block1` (PLAN D.1.4's
 clock fit, registered by RAR-R15) are records, listed in
 `historical.txt`. A tune build of the current head is
-`./tools/build_test.ps1 -Suffix <name> -Tune`.
+`python tools/build_test.py <name> --tune`.
 The groups that named the classic kernel's options were deleted with it
 (PLAN D.7.7); their records keep their surfaces' recipes.
 
-**Since 2026-11-13 a tune is one run read at checkpoints** (PLAN rule 7c):
-`python tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling 6000`
-writes the group's files, and `./tools/colosseum.ps1 -Mode spsa -Engine
-<tune.exe> -ConfigGroup <group> -Ceiling 6000 -Seed <n> -Dir
-local/tools/results/<run>` plays it to each checkpoint and reads it there with
-`tools/spsa_read.py`. `d14block1` was registered and run as blocks; its
-`-Iterations` and `-TotalGames` lines are history, and its committed files
-still `--check` in the block form (`--iterations`).
+**Since 2026-11-13 a tune is one run read at checkpoints** (PLAN rule 7c).
+The commands in the sections below are those of their day; today's is at the end
+of this file.
 
 ## `e93lbblock` — the margin block on the fitted evaluation, registered by RAR-E89
 
@@ -202,12 +199,8 @@ with the donor's, so the engine no longer has their options.
    running one. State is transactional, logs append, and the schedule is fixed
    at first launch.
 
-Run the mechanical audit before registering a tune; `src/search/params.rs` is
-the source of truth for defaults:
-
-```powershell
-./tools/audit_spsa_coverage.ps1
-```
+`tools/colosseum.py spsa` refuses a surface that does not match the tune build's
+own options, defaults and ranges.
 
 A group whose tune has been baked into the engine is listed in
 `historical.txt`: its seeds are the registration's, kept as evidence, so the
@@ -227,7 +220,8 @@ iterations (PLAN rule 7c; Colosseum CLI 0.6.0).
 Once PLAN names the experiment, its surface and gates:
 
 ```powershell
-./tools/build_test.ps1 -Suffix <name> -Tune
-python tools/spsa_config_to_colosseum.py <group> --rule7c --ceiling <N>
-./tools/colosseum.ps1 -Mode spsa -Engine tools/test_engines/<tune build>.exe -ConfigGroup <group> -Ceiling <N> -Seed <n> -Dir local/tools/results/<experiment> -DryRun
+python tools/build_test.py <name> --tune
+python tools/spsa_surface.py <surface> --ceiling <N>
+python tools/colosseum.py spsa tools/test_engines/rarog-<name>-tune.exe --bench-a <n> --surface <surface> `
+  --ceiling <N> --seed <n> --dir local/tools/results/<experiment> --dry-run
 ```

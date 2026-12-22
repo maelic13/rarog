@@ -18,36 +18,34 @@ line below applies; when unsure, read it.
 - `[0,3]` nElo is the default bracket. Widen only for a genuinely large prior
   and say why; a wide bracket resolves a large effect fast (RAR-S57, `[3,10]`,
   2,838 games). Compute the games at the expected value from RAR-M10 first.
-- A removal or simplification uses a bracket that permits a small loss
-  (`[-1.75, 0.25]`). A repair is gated by what it can change:
-  1. One that reproduces the fingerprint in the rated configuration needs no
-     strength gate; it gets an activation and correctness read where it is
-     active. So does one that moves the fingerprint only through positions
-     a static differential confines to the repair's domain, with that
-     differential as its correctness read (maintainer decision 2026-10-15).
-  2. One expected near zero, where a small loss is acceptable for
-     correctness, takes a pre-registered 2,000-game fixed read with a harm
-     rule; the registration states the threshold and its power. Scaled from
-     RAR-S94's interval (±17.3 nElo at 1,552 games) the standard error is
-     about 7.8 nElo; a 5% false alarm at true zero puts the threshold near
-     −13 nElo, which catches a true −5 with probability 0.16, −10 with 0.36,
-     −20 with 0.82 and −25 with 0.94. "Kept" therefore means no harm beyond
-     roughly −20 nElo.
-  3. One that changes shared search or evaluation signals in the rated
-     configuration, or could be large either way, keeps the symmetric
-     `[-5,5]` with its cap (RAR-S62; about 12,000 games), which excludes
-     harm near −5.
-- A repair's registration states its measured exposure: the share of
-  recent gate games that reach the repair's domain, from Colosseum's
-  database, so its cap and harm rule are read against how often it can
-  matter (maintainer decision 2026-11-02).
-- A correct repair that fails its harm rule leaves `master` by the gate,
+- A removal or simplification uses `[-5,0]` (`removal`). It accepts a true −2.5
+  nElo half the time; the `[-1.75,0.25]` of before costs seven times as many games.
+- A repair is a correction kept because it is correct, unless it costs strength. A
+  change that claims strength is not one and takes `[0,3]`. (One rule with Basilisk
+  since 2026-12-22; it replaces the 2,000-game fixed read and the long `[-5,5]`,
+  which threw out a neutral repair one time in three.)
+  1. It cannot change a move in the rated configuration, shown by the same bench
+     and a check of what the bench does not reach, such as a static differential
+     that confines it to its domain: no games.
+  2. Its measured exposure, the share of recent gate games that reach it, is under
+     2%: SPRT `[-5,5]` (`repair`) capped at 1,500 pairs. It rejects a true −10 nElo
+     about half the time and a true −20 in 0.93 of cases.
+  3. Anything else: SPRT `[-10,0]` (`notworse`) capped at 6,000 pairs. It rejects a
+     true −10 nElo in 0.84 of cases, but lets a true −5 through two times in three.
+
+  In 2 and 3, H1 and the cap keep the repair and H0 rejects it. The registration
+  states the exposure.
+- A correct repair that its gate rejects leaves `master`,
   but the revert never closes its defect: the defect stays open in its
   owner leaf, and a rework is registered as a new experiment, the repair
   with the named constants that were tuned around the defect refitted.
   That is a new registration, not a rescue inside the failed one
   (maintainer decision 2026-11-02).
-- Both harnesses run the pentanomial GSPRT (`model=normalized`); the gap to
+- A null pair is owed only after a new host or a change of its scheduler or CPU
+  topology, and the maintainer is asked first. A new version of the runner owes none.
+- No compiler step, not even a patch release, falls between the arms of a
+  measurement, except in a read that compares compilers.
+- The runner plays the pentanomial GSPRT (`model=normalized`); the gap to
   fishtest is bounds and budget, not the test. A registered experiment names
   its runner and never changes it mid-way.
 - High bounds reject small gains: a true +4 nElo reaches H0 under `[0,10]` in

@@ -1,32 +1,22 @@
 {
-  "_comment": [
-    "The Colosseum CLI build this repository measures with. `revision` records where",
-    "the binary came from; `sha256` is the executable hash that tools/setup_tools.ps1",
-    "and every wrapper run actually enforce. Since 0.6.0 `--version` also names the",
-    "commit, but the hash stays the enforced identity.",
-    "`archive` is the published asset: `sha256` there is the digest GitHub serves for",
-    "the asset itself (the release has no SHA256SUMS file), checked on download,",
-    "while the top-level `sha256` is checked on the extracted executable. Re-pinning",
-    "to a later release is an edit to this file and to nothing else in the tree.",
-    "0.6.0 replaced 0.5.0 on 2026-12-16 (PLAN E.18.3); its executable differs from",
-    "the release candidate Rarog checked, 7b9d803, only by the commit compiled into",
-    "it (analysis/colosseum_cli_060_adoption_2026-12-16.md)."
-  ],
-  "revision": "3ae2fd2d0b4365dbc201c4a4fa17160f45f9ec90",
-  "sha256": "8D24E00E0D5D3A80D362CF12631FB9AB84B08C67C0A49C4A38CD651322E3C8E5",
-  "version": "colosseum-cli 0.6.0 (3ae2fd2d0b4365dbc201c4a4fa17160f45f9ec90)",
-  "pinned_utc": "2026-12-16",
-  "source": {
-    "kind": "release-archive",
-    "repository": "https://github.com/maelic13/colosseum-cli",
-    "build_command": "cargo build --release -p colosseum-cli",
-    "artifact": "target/release/colosseum-cli.exe"
-  },
-  "archive": {
-    "tag": "v0.6.0",
-    "asset": "colosseum-cli-0.6.0-windows-x64.zip",
-    "url": "https://github.com/maelic13/colosseum-cli/releases/download/v0.6.0/colosseum-cli-0.6.0-windows-x64.zip",
-    "sha256": "5723F8D4C30BDC5DFB516279F7E7556C958C06E94A0BDEA87DB4CEBC320A3137",
-    "size_bytes": 3486635
+  "version": "colosseum-cli 0.7.0 (cab6d1045ca05a757e1f5923cd61b938aceb1976)",
+  "revision": "cab6d1045ca05a757e1f5923cd61b938aceb1976",
+  "release": "https://github.com/maelic13/colosseum-cli/releases/download/v0.7.0",
+  "builds": {
+    "windows-x64": {
+      "archive": "colosseum-cli-0.7.0-windows-x64.zip",
+      "archive_sha256": "730888658CF4B8F691FDE08AF89D2CFD6ABCFE8971256840A2B06FF0B8C6DD80",
+      "sha256": "EA16D94DA23A63D9254CDE99FB0CC3FD52B8BAA48322C37C92B75406905957DA"
+    },
+    "linux-x64": {
+      "archive": "colosseum-cli-0.7.0-linux-x64.tar.gz",
+      "archive_sha256": "EECD2C8E8B5A90135B03B63A6510AA9F67C7C901B3105D7CC886B07D93E787D6",
+      "sha256": "6CB9C87A65D9129198DC5A9A7D5EC8A3AEC6360576ACA2F6F165BB4CC9EC9B93"
+    },
+    "macos-arm64": {
+      "archive": "colosseum-cli-0.7.0-macos-arm64.tar.gz",
+      "archive_sha256": "68886189ADF8E1AAA3CFF16B27C473574452ABBBB2BFC99A95E4E2B9C185D18D",
+      "sha256": "4FF356ED1831CD9384C5096E315D05FC9222BA52251A3C0FBE17848A48C2C88A"
+    }
   }
 }

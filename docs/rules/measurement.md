@@ -22,21 +22,22 @@ line below applies; when unsure, read it.
 
 ## Measurement
 
-- Colosseum CLI is the one harness for gates, fixed matches, tunes, null
-  pairs, gauntlets, datagen and the game-position and thread-scaling speed
-  reads; `tools/colosseum.ps1` and `tools/datagen.ps1` drive it and carry
-  every guard. fastchess and weather-factory, the backup runners kept on
-  review 2026-10-04 and 2026-10-14, were retired by maintainer decision on
-  2026-12-16, when Colosseum CLI 0.6.0 did every job they did. PROCESS's
-  *Harness* section says how a surprising result and a re-pin are checked
-  without a second runner.
+- Colosseum CLI is the one harness for games, tunes, data generation and speed
+  reads. `tools/colosseum.py`, `tools/nps.py` and `tools/datagen.py` drive it and
+  carry every guard; they are shared with Basilisk, so a change to one is agreed
+  with it (PROCESS, *Harness*). What the runner reports is quoted, never
+  recomputed by a script of our own. No script is written for a job the runner
+  does: check `colosseum-cli --help` and its guide first (maintainer direction
+  2026-12-22).
+- A tool that is written or rewritten is Python and runs on Windows and Linux
+  (maintainer direction 2026-12-22).
 - Never measure a `--all-features` binary: it enables `texel`, which bypasses
   the eval and pawn caches. If a number you are not changing changes, check
   the binary.
 - Measure only on an idle host: check CPU use and running engine or harness
   processes first, and if the machine is busy stop and ask rather than measure
   (RAR-M48's first pool was discarded for this). Keep builds, profiling and
-  unrelated load off a match host while it plays. `colosseum.ps1` refuses a
+  unrelated load off a match host while it plays. The tools refuse a
   busy host; a waiver is recorded in the run's manifest, so it cannot be
   forgotten.
 - Rebuild before measuring, with the exact feature set: `cargo test`,

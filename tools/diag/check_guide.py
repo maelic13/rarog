@@ -333,7 +333,10 @@ def repository_path_exists(path):
     """On disk, or a path Git ignores: raw evidence lives in ignored places
     (`local/analysis/artifacts/`, `local/tools/results/`, the books) on the machine that
     made it, and a fresh clone, such as CI's, never has it."""
-    if (ROOT / path.rstrip("/")).exists():
+    # With a trailing slash, Git on Windows takes a blank CRLF line of .gitignore
+    # for a pattern that matches every folder.
+    path = path.rstrip("/")
+    if (ROOT / path).exists():
         return True
     ignored = subprocess.run(["git", "check-ignore", "-q", "--no-index", path],
                              cwd=ROOT, capture_output=True, check=False)

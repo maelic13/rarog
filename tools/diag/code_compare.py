@@ -1,41 +1,37 @@
 """Do two builds of one source run the same instructions?
 
-A compiler update that changes no code generation still moves data: a string
-in the standard library changes length, the static tables after it shift,
-and every instruction that addresses them changes its bytes. A byte or
-section-hash comparison of the code then reads "different" for code that is
-the same (RAR-P74). This compares instructions instead.
+    python tools/diag/code_compare.py BASE CAND [--objdump PATH] [--diff FILE]
 
-Each side is one executable, or a pool directory of them (`nps_build_pool.ps1`
-output). A pool's executables must be one image once the linker's own stamps
-are zeroed, the header's time stamp and checksum, each debug directory's time
-stamp and the CodeView record's PDB GUID and age: PGO builds of one tree are
-deterministic, so a pool of distinct images means the build is not. The
-first executable of each side is then compared:
+A compiler update that changes no code generation still moves data: a string in a
+library changes length, the tables after it shift, and every instruction that
+addresses them changes its bytes. Bytes then read "different" for code that is the
+same. This compares instructions instead, on Windows and Linux programs.
 
-1. `.text` is disassembled by the toolchain's `llvm-objdump` in Intel syntax.
-2. It is cut into chunks at the function starts `.pdata` lists and at runs of
-   `int3` padding, which also separate the leaf functions `.pdata` omits.
-3. Each instruction is normalised. A RIP-relative displacement becomes
-   `[rip+D]`; a branch or call target inside its chunk becomes its offset
-   from the chunk's start and one outside becomes `EXT`; a displacement that
-   lands in a data section (a table read through a register holding the
-   image base) becomes `R`. Registers, immediates and every other operand
-   are kept. A field offset as large as a data section's address (above
-   about 670 KB in Rarog's images) would be replaced too, a blind spot no
-   engine structure reaches today.
-4. The multisets of normalised chunks are compared. Two chunks are also the
-   same when one side cut a run of instructions in two places where the other
-   cut it once (two functions laid out with no padding between them): the
-   instructions are compared in order across the cut.
+Each side is one program, or a pool of them (tools/nps_pool.py). The builds of a pool
+must be one image once the linker's own stamps are zeroed: the time stamps, the
+checksum and the debug record's identity on Windows, the build ID on Linux. The
+first of each side is then compared:
 
-Equal means every function's instructions are the same and only their
-placement differs; the report counts the chunks whose start moved.
+1. `.text` is disassembled by llvm-objdump in Intel syntax.
+2. It is cut into chunks at the function starts the unwind tables list (`.pdata`,
+   `.eh_frame_hdr`) and at runs of `int3`, which also separate the leaf functions
+   those tables may leave out.
+3. Each instruction is normalised. A RIP-relative displacement becomes `[rip+D]`; a
+   branch or call target inside its chunk becomes its offset from the chunk's start
+   and one outside becomes `EXT`; on Windows a displacement that lands in a data
+   section (a table read through a register holding the image base) becomes `R`.
+   Registers, immediates and every other operand are kept. A field offset as large
+   as a data section's address would be replaced too, a blind spot.
+4. The multisets of normalised chunks are compared. Two chunks are also the same when
+   one side cut a run of instructions in two places where the other cut it once.
 
-  python tools/diag/code_compare.py BASE CAND [--objdump PATH] [--diff FILE]
+Equal means every function's instructions are the same and only their placement
+differs; the report counts the chunks whose start moved.
 
-Exit 0 when the instructions are the same, 1 when they differ, 2 on an input
-that cannot be read or a pool that is not one image.
+Exit 0 when the instructions are the same, 1 when they differ, 2 on a program that
+cannot be read or a pool that is not one image.
+
+Shared by the engine projects that measure with Colosseum CLI (tools/harness.py).
 """
 
 from __future__ import annotations
@@ -43,7 +39,9 @@ from __future__ import annotations
 import argparse
 import difflib
 import hashlib
+import json
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -54,11 +52,16 @@ from pathlib import Path
 LINE = re.compile(r"^\s*([0-9a-f]+):\s+(.*)$")
 RIP = re.compile(r"\[rip ?[+-] ?0x[0-9a-f]+\]")
 TARGET = re.compile(r"^(j\w+|call|loop\w*)\s+(0x[0-9a-f]+|[0-9a-f]+)(\s*<[^>]*>)?\s*$")
+NOP = re.compile(r"^(data16\s+|cs\s+)*nop\b|^xchg\s+ax, ax$")
 COMMENT = re.compile(r"\s*#.*$")
 DISPLACEMENT = re.compile(r" \+ (0x[0-9a-f]+)\]")
 PE32_PLUS = 0x20B
 IMAGE_DEBUG_TYPE_CODEVIEW = 2
 RSDS = 0x53445352
+SHT_NOBITS = 8
+# Version 1; the frame pointer relative to itself, the count plain, and the table of
+# signed 32-bit offsets from the section, sorted by function.
+EH_FRAME_HDR = b"\x01\x1b\x03\x3b"
 
 
 class InputError(Exception):
@@ -79,10 +82,41 @@ class Image:
     image_base: int
     sections: tuple[Section, ...]
     function_starts: tuple[int, ...]
+    tables_by_base: bool = True  # whether code reaches tables by their offset from the image base
 
     def data_ranges(self) -> tuple[tuple[int, int], ...]:
-        """RVA ranges of every section other than the code."""
-        return tuple((s.rva, s.rva + s.virtual_size) for s in self.sections if s.name != ".text")
+        """RVA ranges of every section other than the code, where code names them."""
+        return tuple((s.rva, s.rva + s.virtual_size) for s in self.sections if s.name != ".text") \
+            if self.tables_by_base else ()
+
+
+def parse(data: bytes, what: str = "image") -> Image:
+    return parse_elf(data, what) if data[:4] == b"\x7fELF" else parse_pe(data, what)
+
+
+def parse_elf(data: bytes, what: str = "image") -> Image:
+    """A 64-bit little-endian ELF program: its sections, and the function starts in the
+    sorted table of `.eh_frame_hdr`."""
+    if data[4:6] != b"\x02\x01":
+        raise InputError(f"{what}: not a 64-bit little-endian program")
+    table, size, count, names = *struct.unpack_from("<Q", data, 0x28), *struct.unpack_from("<HHH", data, 0x3A)
+    rows = [struct.unpack_from("<IIQQQQ", data, table + size * index) for index in range(count)]
+    strings = rows[names][4]
+    sections = []
+    for name, kind, _flags, address, offset, length in rows:
+        text = data[strings + name:data.index(b"\0", strings + name)].decode("ascii", "replace")
+        sections.append(Section(text, address, length, offset, 0 if kind == SHT_NOBITS else length))
+    if not any(section.name == ".text" for section in sections):
+        raise InputError(f"{what}: no .text section")
+    starts: list[int] = []
+    for section in sections:
+        if section.name == ".eh_frame_hdr":
+            body = section_bytes(data, section)
+            if body[:4] != EH_FRAME_HDR:
+                raise InputError(f"{what}: an unwind table of a form this tool does not read")
+            entries = struct.unpack_from("<I", body, 8)[0]
+            starts = [section.rva + struct.unpack_from("<i", body, 12 + 8 * index)[0] for index in range(entries)]
+    return Image(0, tuple(sections), tuple(sorted(set(starts))), tables_by_base=False)
 
 
 def parse_pe(data: bytes, what: str = "image") -> Image:
@@ -123,9 +157,16 @@ def section_bytes(data: bytes, section: Section) -> bytes:
 
 
 def stamp_free_hash(data: bytes, what: str = "image") -> str:
-    """SHA-256 of a PE32+ image with the link's own stamps zeroed; the same
-    fields `nps_build_pool.ps1`'s `Get-PeContentHash` zeroes."""
+    """SHA-256 of a program with the link's own stamps zeroed: the fields a second link
+    of the same code changes."""
     image = bytearray(data)
+    if data[:4] == b"\x7fELF":
+        for section in parse_elf(data, what).sections:
+            if section.name == ".note.gnu.build-id":
+                image[section.raw_offset:section.raw_offset + section.raw_size] = bytes(section.raw_size)
+        return hashlib.sha256(image).hexdigest()
+    if data[:2] != b"MZ":
+        raise InputError(f"{what}: neither a Windows nor a Linux program")
     pe = struct.unpack_from("<I", image, 0x3C)[0]
     if image[pe:pe + 4] != b"PE\0\0":
         raise InputError(f"{what}: no PE signature")
@@ -168,7 +209,8 @@ def parse_disassembly(text: str) -> list[tuple[int, str]]:
 
 
 def chunks(instructions: list[tuple[int, str]], starts: tuple[int, ...]) -> list[list[tuple[int, str]]]:
-    """Cut at each function start and at each run of `int3` padding."""
+    """Cut at each function start and at each run of `int3`, and leave out the `nop`s
+    that pad a function's end."""
     starting = set(starts)
     cut: list[list[tuple[int, str]]] = [[]]
     for address, insn in instructions:
@@ -179,6 +221,9 @@ def chunks(instructions: list[tuple[int, str]], starts: tuple[int, ...]) -> list
         if address in starting and cut[-1]:
             cut.append([])
         cut[-1].append((address, insn))
+    for chunk in cut:
+        while chunk and NOP.match(chunk[-1][1]):
+            chunk.pop()
     return [chunk for chunk in cut if chunk]
 
 
@@ -262,31 +307,30 @@ def compare(chunks_a: list[tuple[int, tuple[str, ...]]], chunks_b: list[tuple[in
 
 
 def default_objdump() -> Path:
-    """The pinned toolchain's own `llvm-objdump` (component `llvm-tools`)."""
-    sysroot = subprocess.run(["rustc", "--print", "sysroot"], capture_output=True, text=True, check=True).stdout.strip()
-    host = next(line.split(": ", 1)[1] for line in subprocess.run(
-        ["rustc", "-vV"], capture_output=True, text=True, check=True).stdout.splitlines()
-        if line.startswith("host: "))
-    name = "llvm-objdump.exe" if sys.platform == "win32" else "llvm-objdump"
-    path = Path(sysroot) / "lib" / "rustlib" / host / "bin" / name
-    if not path.is_file():
-        raise InputError(f"no {path}: install the toolchain's llvm-tools component")
-    return path
+    """The Rust toolchain's own llvm-objdump where there is one, else the one on PATH."""
+    if shutil.which("rustc"):
+        say = lambda *args: subprocess.run(["rustc", *args], capture_output=True, text=True).stdout
+        host = re.search(r"^host: (.+)$", say("-vV"), re.MULTILINE)
+        folder = Path(say("--print", "sysroot").strip()) / "lib" / "rustlib" / (host[1] if host else "") / "bin"
+        if found := shutil.which("llvm-objdump", path=str(folder)):
+            return Path(found)
+    if found := shutil.which("llvm-objdump"):
+        return Path(found)
+    raise InputError("no llvm-objdump: install LLVM or the toolchain's llvm-tools, or name one with --objdump")
 
 
 def side(path: Path) -> tuple[Path, int]:
-    """The executable to compare, and how many identical images stand behind it."""
+    """The program to compare, and how many builds of the same image stand behind it."""
     if path.is_file():
         return path, 1
-    executables = sorted(path.glob("*.exe")) if path.is_dir() else []
-    if not executables:
-        raise InputError(f"{path}: not an executable or a directory holding one")
-    hashes = {exe: stamp_free_hash(exe.read_bytes(), str(exe)) for exe in executables}
-    distinct = sorted(set(hashes.values()))
-    if len(distinct) != 1:
-        listing = ", ".join(f"{exe.name} {digest[:16]}" for exe, digest in hashes.items())
-        raise InputError(f"{path}: {len(distinct)} distinct images ({listing}); the build is not deterministic")
-    return executables[0], len(executables)
+    if not (path / "pool.json").is_file():
+        raise InputError(f"{path}: neither a program nor a pool (tools/nps_pool.py)")
+    builds = [path / build["path"] for build in json.loads((path / "pool.json").read_text(encoding="utf-8"))["builds"]]
+    hashes = {build: stamp_free_hash(build.read_bytes(), str(build)) for build in builds}
+    if len(set(hashes.values())) != 1:
+        listing = ", ".join(f"{build.name} {digest[:16]}" for build, digest in hashes.items())
+        raise InputError(f"{path}: {len(set(hashes.values()))} distinct images ({listing}); the build is not deterministic")
+    return builds[0], len(builds)
 
 
 def disassemble(objdump: Path, exe: Path) -> list[tuple[int, str]]:
@@ -313,7 +357,7 @@ def write_diff(path: Path, result: Comparison) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("base", type=Path)
     parser.add_argument("cand", type=Path)
     parser.add_argument("--objdump", type=Path, help="llvm-objdump; default: the pinned toolchain's")
@@ -324,7 +368,7 @@ def main(argv: list[str] | None = None) -> int:
         images = []
         for label, path in (("base", args.base), ("candidate", args.cand)):
             exe, copies = side(path)
-            image = parse_pe(exe.read_bytes(), str(exe))
+            image = parse(exe.read_bytes(), str(exe))
             images.append(normalised_chunks(disassemble(objdump, exe), image))
             print(f"{label}: {exe} ({copies} identical image{'s' if copies > 1 else ''})")
     except (InputError, subprocess.CalledProcessError, OSError) as error:
