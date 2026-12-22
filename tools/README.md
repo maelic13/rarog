@@ -44,6 +44,7 @@ are **shared with Basilisk**, and a change is agreed with that project. `python 
 | `harness.py` | What the tools above share: the runner's pin, the idle host, a build's sidecar, the fault rule |
 | `colosseum/colosseum.pin.json` | The runner's version and its SHA-256 for each platform |
 | `nps_positions_v1.jsonl`, `game_cohort_v1.epd` | The positions of the ordinary and the loaded speed read, stored byte for byte; `nps_positions.py` drew the first, Basilisk the second |
+| `diag/code_compare.py` | Whether two programs or pools run the same instructions, for a compiler update (Windows and Linux) |
 | `spsa_theta_audit.py` | After a tune: the coordinates that moved a full step, ended at a rail or turned back, each owed a line in its analysis |
 | `diag/test_harness.py`, `diag/test_nps.py`, `diag/test_spsa_read.py`, `diag/test_spsa_theta_audit.py` | Every refusal watched as it fires; dry runs of every mode where the runner and builds are staged |
 
@@ -53,7 +54,6 @@ Rarog's own beside them:
 |---|---|
 | `project.json` | What the shared tools need to know of this project: names, directories, the book, the pool's build command |
 | `build_test.py` | A gate, tune or feature-arm engine through `cargo xtask build`, with its sidecar |
-| `diag/code_compare.py` | Whether two builds or pools run the same instructions (PROCESS, toolchain updates; RAR-P74) |
 
 ## Search diagnostics (`--features diag` builds)
 

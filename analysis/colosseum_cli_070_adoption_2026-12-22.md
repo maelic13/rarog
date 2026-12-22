@@ -67,6 +67,26 @@ to be referred for a decision.
 - **No list of hashes holds the files together** (maintainer, 2026-12-22): agreement
   and a diff do.
 
+## Three rules made one, on the maintainer's word
+
+Repairs, compiler updates and null pairs; the wording is in `docs/rules/gating.md` and
+PROCESS. Share of true effects rejected and mean games, simulated with normal
+increments, 20,000 runs a cell; Basilisk's own simulation agrees within 0.01:
+
+| Rule for a repair | true 0 | −5 nElo | −10 | −20 |
+|---|---|---|---|---|
+| Rarog's fixed read, 1,000 pairs, line −13 | 0.05, 2,000 | 0.15, 2,000 | 0.35, 2,000 | 0.82, 2,000 |
+| `[-5,5]`, cap 1,500 (now, exposure under 2%) | 0.06, 2,914 | 0.20, 2,832 | 0.46, 2,576 | 0.93, 1,783 |
+| `[-5,5]`, cap 6,000 (Rarog's case 3) | 0.33, 8,053 | 0.84, 6,089 | 0.99, 3,638 | 1.00, 1,824 |
+| `[-10,0]`, cap 6,000 (now, the rest) | 0.04, 6,031 | 0.33, 8,060 | 0.84, 6,097 | 1.00, 2,432 |
+
+A long symmetric SPRT asks whether a repair is good, not whether it harms, and throws
+out a neutral one a third of the time. Repairs already decided stand as played.
+
+`tools/diag/code_compare.py` is shared for the compiler rule. It reads Linux programs
+too: two Linux builds of one source under names of different length differ in 3,919
+bytes and read as the same instructions, and one changed constant is found.
+
 ## Two corrections
 
 - PROCESS said since 2026-12-05 that a one-binary match gives per-move figures to
@@ -76,7 +96,8 @@ to be referred for a decision.
   with no exception, and `stats` reads `rar-m97-threads` at 4.09 times one thread.
   The warning is withdrawn; what RAR-S146's smokes saw is not explained.
 - A pool of four builds is one image in four files since 2026-11-23 at the latest
-  (RAR-P74), so the interval of a speed read holds process noise only.
+  (RAR-P74): in three pools of 2026-12-20, 20 to 24 bytes of 2 million differ, all in
+  the linker's stamps, and `.text`, `.data` and `.pdata` are identical. So the interval of a speed read holds process noise only.
 
 ## How it was checked
 
@@ -110,11 +131,9 @@ Rarog and Linux:
    the two still played, build on Linux; their readings start afresh. A closed
    one (Houdini, Fritz, Rybka, Critter, Komodo, Dragon) needs a Linux version of its
    own or Wine; that was not looked into.
-3. *`tools/diag/code_compare.py`* reads Windows programs only; the next Rust update
-   needs it.
-4. *Python 3.15* with `chess`, `numpy` and `pytest`, which Ubuntu 24.04 does not
+3. *Python 3.15* with `chess`, `numpy` and `pytest`, which Ubuntu 24.04 does not
    carry; the tools passed on 3.12.
-5. *Paths:* `book_source` in `tools/project.json`, the tablebases and the position
+4. *Paths:* `book_source` in `tools/project.json`, the tablebases and the position
    store in commands.
 
 On macOS the engine builds and is tested by CI and the runner plays, but no process

@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 
+from diag.code_compare import InputError, stamp_free_hash
 from harness import ROOT, Build, Refused, check_build, load_json, load_project, read_sidecar, run_tool, sidecar_path
 
 
@@ -76,9 +77,14 @@ def describe(directory: pathlib.Path, builds: list[Build], bench: int) -> dict:
         if any(value != values[0] for value in values):
             raise Refused(f"the builds differ in their {name}: {values}")
         shared[name] = values[0]
+    try:
+        images = {stamp_free_hash(build.path.read_bytes(), build.path.name) for build in builds}
+    except InputError:
+        images = set()  # a program of a form that tool does not read
     paths = [build.path.relative_to(directory, walk_up=True) if sys.version_info >= (3, 12) else build.path
              for build in builds]
     return {"schema_version": 1, "name": directory.name, **shared, "bench_nodes": bench,
+            "images": len(images) or None,  # different programs once the linker's stamps are left out
             "git_tree": load_json(sidecar_path(builds[0].path)).get("git_tree"),
             "created_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "builds": [{"path": path.as_posix(), "sha256": build.sha256} for path, build in zip(paths, builds)]}
@@ -109,7 +115,8 @@ def main(argv: list[str] | None = None) -> int:
               else [read_sidecar(engine) for engine in args.engines])
     pool = describe(directory, builds, args.bench)
     (directory / "pool.json").write_text(json.dumps(pool, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(f"{len(builds)} builds of {pool['git_sha'][:9]}, {builds[0].flavor}, bench {args.bench}: "
+    print(f"{len(builds)} builds of {pool['git_sha'][:9]}, {pool['images'] or 'an unknown number of'} image(s), "
+          f"{builds[0].flavor}, bench {args.bench}: "
           f"{directory / 'pool.json'}")
     return 0
 

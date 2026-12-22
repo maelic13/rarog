@@ -112,9 +112,15 @@ class Pools(unittest.TestCase):
     def test_a_pool_is_read_back(self):
         pool = nps.load_pool(self.adopt(self.engine("a"), self.engine("b")))
         self.assertEqual([pathlib.Path(build["path"]).name for build in pool["builds"]], ["a", "b"])
+        self.assertIsNone(pool["images"], "these files are no programs")
         (self.folder / "b").write_text("rebuilt", encoding="utf-8")
         with self.assertRaisesRegex(Refused, "is not the build"):
             nps.load_pool(self.folder / "pool")
+
+    def test_the_images_of_a_pool_are_counted(self):
+        engines = [self.engine(name) for name in "abc"]
+        with mock.patch.object(nps_pool, "stamp_free_hash", side_effect=["one", "one", "two"]):
+            self.assertEqual(nps.load_pool(self.adopt(*engines))["images"], 2)
 
     def test_what_is_no_pool(self):
         first = self.engine("a")

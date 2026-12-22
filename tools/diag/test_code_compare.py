@@ -1,6 +1,7 @@
 """Tests for the instruction comparison: the PE reading, the stamp-free hash,
 the disassembly's chunks and normalisation, and the verdict."""
 
+import json
 import pathlib
 import struct
 import sys
@@ -73,18 +74,59 @@ class StampFreeHash(unittest.TestCase):
                             cc.stamp_free_hash(build_pe(code=b"\x90" * 15 + b"\xc3")))
 
 
+def write_pool(pool: pathlib.Path) -> None:
+    (pool / "pool.json").write_text(json.dumps({"builds": [{"path": "pext-1.exe"}, {"path": "pext-2.exe"}]}))
+
+
+def build_elf(code: bytes = b"\x90" * 16, build_id: bytes = b"\x01" * 20, starts: tuple[int, ...] = (0x1000, 0x1008)) -> bytes:
+    """A minimal ELF program: .text, .eh_frame_hdr listing `starts`, a build ID and the names."""
+    names = b"\0.text\0.eh_frame_hdr\0.note.gnu.build-id\0.shstrtab\0"
+    header = cc.EH_FRAME_HDR + struct.pack("<iI", 0, len(starts)) + b"".join(
+        struct.pack("<ii", start - 0x2000, 0) for start in starts)
+    data, rows = bytearray(64), [(0,) * 6]
+    for name, address, body in ((b".text", 0x1000, code), (b".eh_frame_hdr", 0x2000, header),
+                                (b".note.gnu.build-id", 0x3000, build_id), (b".shstrtab", 0, names)):
+        rows.append((names.index(name), 1, 0, address, len(data), len(body)))
+        data += body
+    struct.pack_into("<4sBB", data, 0, b"\x7fELF", 2, 1)
+    struct.pack_into("<Q", data, 0x28, len(data))
+    struct.pack_into("<HHH", data, 0x3A, 64, len(rows), len(rows) - 1)
+    return bytes(data) + b"".join(struct.pack("<IIQQQQ24x", *row) for row in rows)
+
+
+class ElfReading(unittest.TestCase):
+    def test_sections_and_function_starts(self):
+        image = cc.parse(build_elf())
+        self.assertEqual([s.name for s in image.sections if s.name][:2], [".text", ".eh_frame_hdr"])
+        self.assertEqual((image.image_base, image.function_starts, image.data_ranges()), (0, (0x1000, 0x1008), ()))
+
+    def test_only_the_build_id_is_a_stamp(self):
+        self.assertEqual(cc.stamp_free_hash(build_elf()), cc.stamp_free_hash(build_elf(build_id=b"\x02" * 20)))
+        self.assertNotEqual(cc.stamp_free_hash(build_elf()), cc.stamp_free_hash(build_elf(code=b"\xc3" * 16)))
+
+    def test_an_unwind_table_of_another_form_is_refused(self):
+        with self.assertRaisesRegex(cc.InputError, "does not read"):
+            cc.parse(build_elf().replace(cc.EH_FRAME_HDR, b"\x01\x1b\x03\x00"))
+
+
 class Pools(unittest.TestCase):
     def test_a_pool_of_one_image_compares_its_first_copy(self):
         with tempfile.TemporaryDirectory() as folder:
             pool = pathlib.Path(folder)
+            write_pool(pool)
             (pool / "pext-1.exe").write_bytes(build_pe(stamp=1))
             (pool / "pext-2.exe").write_bytes(build_pe(stamp=2))
             exe, copies = cc.side(pool)
         self.assertEqual((exe.name, copies), ("pext-1.exe", 2))
 
+    def test_a_folder_that_is_no_pool_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder, self.assertRaisesRegex(cc.InputError, "nor a pool"):
+            cc.side(pathlib.Path(folder))
+
     def test_a_pool_of_two_images_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:
             pool = pathlib.Path(folder)
+            write_pool(pool)
             (pool / "pext-1.exe").write_bytes(build_pe())
             (pool / "pext-2.exe").write_bytes(build_pe(code=b"\xcc" * 16))
             with self.assertRaisesRegex(cc.InputError, "2 distinct images"):
@@ -124,6 +166,10 @@ class Disassembly(unittest.TestCase):
         instructions = cc.parse_disassembly(DISASSEMBLY)
         cut = cc.chunks(instructions, (0x140001000, 0x140001018))
         self.assertEqual([len(c) for c in cut], [5, 1, 2])
+
+    def test_padding_at_a_functions_end_is_left_out(self):
+        padded = [(0, "ret"), (1, "nop word ptr cs:[rax + rax]"), (11, "nop")]
+        self.assertEqual(cc.chunks(padded, ()), [[(0, "ret")]])
 
 
 class Normalise(unittest.TestCase):

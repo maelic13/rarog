@@ -135,8 +135,8 @@ games until the end destroys attribution and lets losing structures hide.
    candidate scope, expected direction, gate, cap and stop rule, before games.
    Bounds default to `[0,3]` nElo; widen only for a genuinely large prior and
    justify it in the row. Removals need a bracket permitting a small loss;
-   a repair takes the gate of its case in `docs/rules/gating.md` (none, a
-   registered 2,000-game harm read, or `[-5,5]`). Size from RAR-M10 at the
+   a repair takes the gate of its case in `docs/rules/gating.md` (none, a capped
+   `[-5,5]`, or `[-10,0]`). Size from RAR-M10 at the
    EXPECTED value before choosing (`tools/spsa_convergence_model.py`).
 3. **Implement** — the smallest dependency-complete cluster. Substeps may be
    compiled and diagnosed separately, but are not expected to pass standalone
@@ -413,8 +413,8 @@ MSYS2 LLVM on PATH refused rustc 1.99's profiles (RAR-P36).
 
 **Toolchain updates.** Rarog follows the latest stable Rust whenever
 possible; a bump is qualified and recorded, and a measured slowdown does not
-revert it (maintainer decision 2026-10-21). It is measured only when its code
-differs, and every minor release it crosses is surveyed for features worth
+revert it (maintainer decision 2026-10-21). A feature release is measured when its
+code differs, and every minor release it crosses is surveyed for features worth
 using (maintainer decision 2026-12-03). A bump is a between-units change on
 its own branch with a ledger row; RAR-P74 is the model. In order:
 
@@ -448,10 +448,12 @@ its own branch with a ledger row; RAR-P74 is the model. In order:
    pin; a fix that would change behaviour stops the bump. The pin commit
    changes `rust-toolchain.toml`'s channel and, at a minor release,
    `rust-version` in `Cargo.toml` and `tools/donor-eval/bridge/Cargo.toml`.
-5. **Compare the code before any timed read.** Two pext PGO builds and two
-   plain builds a compiler, from clean trees: the base at the registration,
-   before (`python tools/nps_pool.py build <dir>
-   --bench <n> --builds 2`, and again with `-- --no-pgo`). Then `python tools/diag/code_compare.py <base pool>
+5. **At a feature release (`1.x.0`), compare the code before any timed read**; a
+   patch release needs neither (one rule with Basilisk since 2026-12-22, whose
+   feature release is a new LLVM major). Two pext PGO builds and two plain builds a
+   compiler, from clean trees: the base before the pin, the candidate at it
+   (`python tools/nps_pool.py build <dir> --bench <n> --builds 2 --revision <sha>`,
+   and again with `-- --no-pgo`). Then `python tools/diag/code_compare.py <base pool>
    <candidate pool>` for each mode, which first refuses a pool that is not
    one image. Bytes are no test: a compiler that changes no code generation
    still moves data, and every displacement into it changes the code's bytes
@@ -459,9 +461,8 @@ its own branch with a ledger row; RAR-P74 is the model. In order:
    - **The same instructions in both modes:** no timed read. The record says
      so and how much moved; what placement alone does is not measured, and
      that is accepted.
-   - **Different instructions:** the PGO no-regression read of *NPS work*
-     below, on an idle host, with its pools built as that paragraph says;
-     the plain read only when the maintainer asks to localise a change.
+   - **Different instructions:** the ordinary no-regression read (*Speed reads*,
+     below), recorded; the plain read only when the maintainer asks to localise a change.
 6. **Record** the result and calibration in the ledger row; PLAN's
    *Fingerprint* and *Development head* rows name the compiler; one
    `[Unreleased]` changelog line, "Building from source needs Rust
@@ -488,11 +489,13 @@ compared with each other.
 
 - **Pools.** `python tools/nps_pool.py build <dir> --bench <n> [--revision <sha>]`:
   four PGO builds of one clean revision. The profile training has been
-  deterministic since 2026-11-23 at the latest (RAR-P74), so the four are one image
-  in four files, and the interval holds the processes' noise, not a build's luck.
-  On Linux the four files are the same bytes, which the runner refuses: a read
-  there waits for the runner's replicates of one binary, asked for when an
-  experiment needs them. Plain builds (`-- --no-pgo`) split a compiler's code
+  deterministic since 2026-11-23 at the latest (RAR-P74), so the four are one image:
+  on Windows 20 to 24 bytes of 2 million differ, all of them stamps of the linker,
+  its time and the debug record's ID. The interval then holds the processes' noise
+  and not a build's luck; `pool.json` counts the images, and the read says so. Linux
+  programs carry no such stamps, so the four files are the same bytes there, which
+  the runner refuses: a read on Linux waits for the runner's replicates of one
+  binary, asked for with the move to Linux. Plain builds (`-- --no-pgo`) split a compiler's code
   generation from its use of the profile.
 - **The ordinary read** decides every speed change: `tools/nps_positions_v1.jsonl`,
   200 positions drawn from a gate's games in proportion to thinking time (D.16.1),
@@ -1133,8 +1136,7 @@ cargo xtask verify-isa
 python tools/colosseum.py sprt <candidate> <baseline> --name-a candidate --name-b baseline `
   --bench-a <n> --bench-b <n> --max-pairs <cap> --seed <n> --dir local/tools/results/<experiment>
 
-# A measurement with an interval, which decides nothing except as the registered
-# 2,000-game harm read of docs/rules/gating.md. --tc, --nodes or --movetime; --threads-b,
+# A measurement with an interval, which decides nothing. --tc, --nodes or --movetime; --threads-b,
 # --tc-b, --nodes-b for odds; --foreign-b <sha256> for an engine that is not ours
 python tools/colosseum.py match <a> <b> --bench-a <n> --bench-b <n> --games 2000 `
   --seed <n> --dir local/tools/results/<name>

@@ -166,7 +166,7 @@ order and acceptance in this roadmap.
    paired UHO on Colosseum CLI under `--placement auto` with a core of
    headroom, concurrency 15 (14 until 2026-12-22), unless the registration states otherwise and
    why. Multi-thread gates take one logical CPU per core (0.6.0's auto rule,
-   which the wrapper requires) and calibrate a null pair first.
+   which the wrapper requires).
 7b. **A cluster may be fitted before its gate, with an argument.** B.2 read
    +65.09 ± 23.26 Elo unfitted and +138.60 ± 30.66 fitted (RAR-S73), so donor
    constants can understate a mechanism by more than its whole margin and a
