@@ -320,6 +320,13 @@ one thread against four reads near 4.0. A run played before 0.7.0 gives it with
 `--json`. No hand parser of `games.pgn` is written for any of these: a one-off
 regex once skipped 16% of the moves and corrupted four ledger rows.
 
+- *The sides' speed is checked before a close result is trusted* (maintainer decision
+  2026-12-22): one that a few Elo would turn, whichever side it favours. A match plays
+  one file a side, and identical files differ in speed, usually by up to 0.5% and once
+  by 3.5% (*Speed reads*); 1% is about 2 Elo. The report's ratio of the two speeds is
+  held against the one expected: that of the arms' speed read, or 1 for a change that
+  should cost no time. More than 1% apart without a reason goes to the maintainer with
+  the result, before it is recorded as accepted or rejected.
 - *Harness overhead* (`h=`) is the charged time less the time in the engine's last
   `info` line (RAR-R30), so it holds any search the engine reported nothing for.
   What held the process itself is the journal's `held_ns`, the charged time less
