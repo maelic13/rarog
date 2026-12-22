@@ -54,6 +54,8 @@ Rarog's own beside them:
 |---|---|
 | `project.json` | What the shared tools need to know of this project: names, directories, the book, the pool's build command |
 | `build_test.py` | A gate, tune or feature-arm engine through `cargo xtask build`, with its sidecar |
+| `similarity.py` | How often engines choose the same move, the community's derivative test, on our own positions: `positions`, `run`, `report` (`analysis/similarity_test_2026-12-22.md`; RAR-M102) |
+| `similarity_positions_v1.jsonl`, `similarity_panel.json` | Its 8,000 positions with their manifest, stored byte for byte, and its engines by hash, options and family; `diag/test_similarity.py` tests all three |
 
 ## Search diagnostics (`--features diag` builds)
 

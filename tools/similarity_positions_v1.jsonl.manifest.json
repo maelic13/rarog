@@ -1,0 +1,50 @@
+{
+  "set": "similarity_positions_v1.jsonl",
+  "sha256": "8FD59CFAEE789F452D5A44733349C2AA70743D8180EE7310A518A85B68FDA1C4",
+  "positions": 8000,
+  "seed": 20261222,
+  "rule": "one ply a game, uniform over 16..120 as far as the game went; not in check; 8 pieces or more; two legal moves or more; no FEN twice by its first four fields",
+  "sources": [
+    {
+      "name": "rar-m100",
+      "path": "D:\\code\\rarog\\local\\analysis\\artifacts\\hce-frontier-2026-12-19\\hce_frontier.pgn",
+      "sha256": "16E34B705E056F9245FF6BB3A6E357F69D73D02808525EBEC3B2ADE58288B37E",
+      "games": 20369
+    },
+    {
+      "name": "rar-m99-sf16-stc",
+      "path": "D:\\code\\rarog\\local\\tools\\results\\rar-m99-sf16-stc\\games.pgn",
+      "sha256": "8556144DDFF0B524DDDB88837BBCD858012E0B91334C533AB835DB9D75517193",
+      "games": 4000
+    },
+    {
+      "name": "rar-r53-gate",
+      "path": "D:\\code\\rarog\\local\\tools\\results\\rar-r53-gate\\games.pgn",
+      "sha256": "917298EE8239CBF3DD8D417944CCA4C82DC03719BF7DAC1F4A4682851FC280A2",
+      "games": 6000
+    }
+  ],
+  "games_available": 30369,
+  "games_drawn": 9059,
+  "rejected": {
+    "in check": 718,
+    "seven pieces or fewer": 339,
+    "under two legal moves": 1,
+    "duplicate": 1
+  },
+  "kept_by_source": {
+    "rar-m100": 5374,
+    "rar-r53-gate": 1611,
+    "rar-m99-sf16-stc": 1015
+  },
+  "ply_quartiles": [
+    38.0,
+    60.0,
+    84.0
+  ],
+  "piece_quartiles": [
+    14.0,
+    20.0,
+    26.0
+  ]
+}
