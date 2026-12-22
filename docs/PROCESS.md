@@ -835,7 +835,7 @@ Before any SPSA:
    is the `[0,3]` SPRT. The read chooses the instrument before any gate
    game. Bake theta into a fresh clean PGO binary whose `bench 13`
    reproduces the tune binary's count with theta set. Before the bake,
-   `python tools/spsa_theta_audit.py <run dir> <config> --at <K>` lists
+   `python tools/spsa_theta_audit.py <run dir> <surface> --at <K>` lists
    the coordinates that moved a full step (the b43 step), finished at or
    near a range end, or turned against their finish by a full step. The
    tune's analysis gives each a line on what it shows: a term tuned toward
@@ -942,7 +942,7 @@ and recipes it keeps them in the tree.
 
 | Kind | Under `local/` | Without `local/` |
 |---|---|---|
-| Swept records, analyses, recipes and study scripts; closed phases' PLAN text | the path each had in the tree; PLAN text in `docs/archive/` | Git's history: every file of a sweep is in the sweep's parent commit, which HISTORY names (`git show <parent>:<path>`); the parent is a branch's commit and stays reachable under its pull request (`docs/rules/evidence.md`, *Cited commits*). PLAN's text is `docs/PLAN.md` at the commit HISTORY names for the phase |
+| Swept records, analyses, recipes and study scripts; closed phases' PLAN text | the path each had in the tree; PLAN text in `local/docs/archive/` | Git's history: every file of a sweep is in the sweep's parent commit, which HISTORY names (`git show <parent>:<path>`); the parent is a branch's commit and stays reachable under its pull request (`docs/rules/evidence.md`, *Cited commits*). PLAN's text is `docs/PLAN.md` at the commit HISTORY names for the phase |
 | Patches against another engine (the donor-eval bridge, the dev oracle hybrid, the king-term instruments) | the path each had under `tools/` | the README or docstring beside the tool that applies it names the file, its SHA-256, what it applies to and what it adds; each is also in Git's history, last on `master` at `60b37dd` |
 | Run outputs and raw evidence: games, logs, binaries, build pools, traces, one study's scripts | `tools/results/<run>/` and `analysis/artifacts/<name>/`, the places the harness writes to | nothing: they exist on the development machine and in its backup only. The tracked record carries the result, the recipe and the hashes, which is what a rerun needs |
 | The classical oracle hybrid: its three tags as a bundle, its Stockfish tree and its built binaries | `refs/oracle-tags-2026-12-03.bundle`, `hybrid/` | `tools/oracle-hybrids/README.md` describes the hybrid well enough to build one again; the tags' own bytes are nowhere else once the tags are deleted |

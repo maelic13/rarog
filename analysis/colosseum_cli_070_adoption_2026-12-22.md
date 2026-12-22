@@ -87,11 +87,38 @@ to be referred for a decision.
   a match at fixed nodes, a capped SPRT, a null pair, a ponder match, a gauntlet
   of three, a tune of six iterations with its read, two disjoint corpus segments
   sharing no opening, both speed reads with tiny budgets, and a match interrupted
-  and resumed at its seed. On Linux: staging, and a match at fixed nodes.
+  and resumed at its seed.
+- On Linux (WSL 2, Ubuntu 24.04, Python 3.12), from a fresh clone: the engine's 32
+  test suites; the PGO and tune builds, both at the fingerprint 1,951,663; staging; a
+  match by options, four threads against one (3.89 times), an SPRT, a null pair, a
+  tune with its read and audit, a corpus; every test in `tools/diag`. Nothing there is
+  a measurement: under WSL the outer system decides the cores.
 - The tune file made from `config_e93lbblock.json` has the committed file's
   parameters. The speed rule gives Basilisk's two loaded reads of 2026-12-21 the
   figures their own session reported: +2.72% [+2.22, +3.22] and +2.69%
   [+2.04, +3.35], both met.
+
+## Linux and macOS
+
+Asked by the maintainer on 2026-12-22, who may leave Windows. What stands between
+Rarog and Linux:
+
+1. *Speed reads.* A pool's builds are the same bytes on Linux, and the runner refuses
+   them (`nps_pool.py` too). The replicates of one binary asked of the CLI project
+   would settle it.
+2. *Opponents.* The kept engines are Windows programs. Stockfish 16 HCE and Basilisk,
+   the two still played, build on Linux; their readings start afresh. The closed ones
+   (Houdini, Fritz, Rybka, Critter, Komodo, Dragon) would need Wine.
+3. *`tools/diag/code_compare.py`* reads Windows programs only; the next Rust update
+   needs it.
+4. *Python 3.15* with `chess`, `numpy` and `pytest`, which Ubuntu 24.04 does not
+   carry; the tools passed on 3.12.
+5. *Paths:* `book_source` in `tools/project.json`, the tablebases and the position
+   store in commands.
+
+On macOS the engine builds and is tested by CI and the runner plays, but no process
+can be pinned, so gates are not to be trusted there (RAR-M48); there are no `pext` or
+`avx2` tiers. The tools are prepared for it and have not been run on a Mac.
 
 ## Open
 

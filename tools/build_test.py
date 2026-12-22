@@ -25,7 +25,9 @@ import re
 import shutil
 import subprocess
 
-from harness import ROOT, WINDOWS, Refused, load_project, run_tool, sha256, sidecar_path
+from harness import ROOT, WINDOWS, Refused, load_project, run_tool, sha256, sidecar_path, this_platform
+
+ARM64 = this_platform().endswith("arm64")  # which has one tier, so xtask takes no name for it
 
 
 def output(*command: str, cwd: pathlib.Path) -> str:
@@ -60,7 +62,8 @@ def main() -> int:
     parser.add_argument("--tune", action="store_true")
     parser.add_argument("--no-pgo", action="store_true")
     parser.add_argument("--native", action="store_true")
-    parser.add_argument("--tier", default="pext", help="as xtask names them, or universal, the released file")
+    parser.add_argument("--tier", default="arm64" if ARM64 else "pext",
+                        help="as xtask names them, or universal, the released file")
     parser.add_argument("--features", default="", help="comma-separated, beside those --tune implies")
     parser.add_argument("--source", type=pathlib.Path, default=ROOT)
     parser.add_argument("--out", type=pathlib.Path, default=load_project()["test_engines_dir"])
@@ -73,7 +76,8 @@ def main() -> int:
     source = args.source.resolve()
     pgo = not (args.tune or args.no_pgo)
     kind = "tune" if args.tune else "diag" if "diag" in features else "release"
-    arguments = ["--native"] if args.native else ["--universal"] if args.tier == "universal" else ["--tier", args.tier]
+    arguments = ["--native"] if args.native else ["--universal"] if args.tier == "universal" else \
+        [] if ARM64 else ["--tier", args.tier]
     arguments += [] if pgo else ["--nopgo"]
     if every := (["tune"] if args.tune else []) + features:
         arguments += ["--features", ",".join(every)]

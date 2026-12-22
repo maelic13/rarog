@@ -210,12 +210,44 @@ jobs:
       - name: The tools' tests
         run: python -m unittest discover -s tools/diag -p "test_*.py"
 
+  tools:
+    name: Tools (${{ matrix.name }})
+    # The measuring tools run on these systems too; `documents` tests them on Windows.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-24.04 }
+          - { name: macOS, os: macos-26 }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: pyproject.toml
+
+      - name: Install the tools' Python packages
+        run: python -m pip install --group tools
+
+      - name: The tools' tests
+        run: python -m unittest discover -s tools/diag -p "test_*.py"
+
+      - name: Stage the runner and read this host
+        run: |
+          mkdir -p tools/books && touch tools/books/UHO_Lichess_4852_v1.epd
+          python tools/setup_tools.py
+          python -c "import sys; sys.path.insert(0, 'tools'); import harness as h; r = h.pinned_cli(); print(h.core_count(r), h.host_state(r, h.load_project(), 100))"
+
   ci-ok:
     name: CI passed
     # The one check to require. A skipped job reads as passing to GitHub, so
     # this one always runs and accepts a skip only where no engine file changed.
     if: always()
-    needs: [changes, lint, test, features, documents]
+    needs: [changes, lint, test, features, documents, tools]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
