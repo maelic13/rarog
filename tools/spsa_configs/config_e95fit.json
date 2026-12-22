@@ -1,0 +1,350 @@
+{
+  "EvKingAttackWeight0": {
+    "value": 81,
+    "min_value": 40,
+    "max_value": 162,
+    "step": 7.625
+  },
+  "EvKingAttackWeight1": {
+    "value": 52,
+    "min_value": 26,
+    "max_value": 104,
+    "step": 4.875
+  },
+  "EvKingAttackWeight2": {
+    "value": 44,
+    "min_value": 22,
+    "max_value": 88,
+    "step": 4.125
+  },
+  "EvKingAttackWeight3": {
+    "value": 10,
+    "min_value": 5,
+    "max_value": 20,
+    "step": 1.0
+  },
+  "EvSafeCheck0": {
+    "value": 790,
+    "min_value": 395,
+    "max_value": 1580,
+    "step": 74.0625
+  },
+  "EvSafeCheck1": {
+    "value": 635,
+    "min_value": 317,
+    "max_value": 1270,
+    "step": 59.5625
+  },
+  "EvSafeCheck2": {
+    "value": 1080,
+    "min_value": 540,
+    "max_value": 2160,
+    "step": 101.25
+  },
+  "EvSafeCheck3": {
+    "value": 780,
+    "min_value": 390,
+    "max_value": 1560,
+    "step": 73.125
+  },
+  "EvDangerWeakRing": {
+    "value": 185,
+    "min_value": 92,
+    "max_value": 370,
+    "step": 17.375
+  },
+  "EvDangerUnsafeChecks": {
+    "value": 148,
+    "min_value": 74,
+    "max_value": 296,
+    "step": 13.875
+  },
+  "EvDangerBlockers": {
+    "value": 98,
+    "min_value": 49,
+    "max_value": 196,
+    "step": 9.1875
+  },
+  "EvDangerKingAttacks": {
+    "value": 69,
+    "min_value": 34,
+    "max_value": 138,
+    "step": 6.5
+  },
+  "EvDangerNoQueen": {
+    "value": 873,
+    "min_value": 436,
+    "max_value": 1746,
+    "step": 81.875
+  },
+  "EvDangerKnightDefender": {
+    "value": 100,
+    "min_value": 50,
+    "max_value": 200,
+    "step": 9.375
+  },
+  "EvDangerConstant": {
+    "value": 37,
+    "min_value": 18,
+    "max_value": 74,
+    "step": 3.5
+  },
+  "EvDangerThreshold": {
+    "value": 100,
+    "min_value": 50,
+    "max_value": 200,
+    "step": 9.375
+  },
+  "EvDangerMapMgDiv": {
+    "value": 4096,
+    "min_value": 2048,
+    "max_value": 8192,
+    "step": 384.0
+  },
+  "EvDangerMapEgDiv": {
+    "value": 16,
+    "min_value": 8,
+    "max_value": 32,
+    "step": 1.5
+  },
+  "EvComplexity0": {
+    "value": 9,
+    "min_value": 4,
+    "max_value": 18,
+    "step": 1.0
+  },
+  "EvComplexity1": {
+    "value": 11,
+    "min_value": 5,
+    "max_value": 22,
+    "step": 1.0625
+  },
+  "EvComplexity2": {
+    "value": 9,
+    "min_value": 4,
+    "max_value": 18,
+    "step": 1.0
+  },
+  "EvComplexity3": {
+    "value": 12,
+    "min_value": 6,
+    "max_value": 24,
+    "step": 1.125
+  },
+  "EvComplexity4": {
+    "value": 21,
+    "min_value": 10,
+    "max_value": 42,
+    "step": 2.0
+  },
+  "EvComplexity5": {
+    "value": 51,
+    "min_value": 25,
+    "max_value": 102,
+    "step": 4.8125
+  },
+  "EvComplexity6": {
+    "value": 43,
+    "min_value": 21,
+    "max_value": 86,
+    "step": 4.0625
+  },
+  "EvComplexity7": {
+    "value": 100,
+    "min_value": 50,
+    "max_value": 200,
+    "step": 9.375
+  },
+  "EvInitiativeMgOffset": {
+    "value": 50,
+    "min_value": 25,
+    "max_value": 100,
+    "step": 4.6875
+  },
+  "EvOppositeBishopsScale": {
+    "value": 22,
+    "min_value": 11,
+    "max_value": 44,
+    "step": 2.0625
+  },
+  "EvScaleBase": {
+    "value": 36,
+    "min_value": 18,
+    "max_value": 72,
+    "step": 3.375
+  },
+  "EvPawnlessScale1": {
+    "value": 14,
+    "min_value": 7,
+    "max_value": 28,
+    "step": 1.3125
+  },
+  "EvTempo": {
+    "value": 28,
+    "min_value": 14,
+    "max_value": 56,
+    "step": 2.625
+  },
+  "EvLazyThreshold": {
+    "value": 1400,
+    "min_value": 700,
+    "max_value": 2800,
+    "step": 131.25
+  },
+  "EvSpaceThreshold": {
+    "value": 12222,
+    "min_value": 6111,
+    "max_value": 24444,
+    "step": 1145.8125
+  },
+  "EvMidgameLimit": {
+    "value": 15258,
+    "min_value": 7629,
+    "max_value": 30516,
+    "step": 1430.4375
+  },
+  "EvEndgameLimit": {
+    "value": 3915,
+    "min_value": 1957,
+    "max_value": 7628,
+    "step": 354.4375
+  },
+  "EvPawnConnectedSupport": {
+    "value": 21,
+    "min_value": 10,
+    "max_value": 42,
+    "step": 2.0
+  },
+  "EvPassedWeightOffset": {
+    "value": 13,
+    "min_value": 6,
+    "max_value": 26,
+    "step": 1.25
+  },
+  "EvPassedTheirKingMul": {
+    "value": 19,
+    "min_value": 9,
+    "max_value": 38,
+    "step": 1.8125
+  },
+  "EvPieceValueMg1": {
+    "value": 781,
+    "min_value": 390,
+    "max_value": 1562,
+    "step": 73.25
+  },
+  "EvPieceValueMg2": {
+    "value": 825,
+    "min_value": 412,
+    "max_value": 1650,
+    "step": 77.375
+  },
+  "EvPieceValueMg3": {
+    "value": 1276,
+    "min_value": 638,
+    "max_value": 2552,
+    "step": 119.625
+  },
+  "EvPieceValueMg4": {
+    "value": 2538,
+    "min_value": 1269,
+    "max_value": 5076,
+    "step": 237.9375
+  },
+  "EvPieceValueEg1": {
+    "value": 854,
+    "min_value": 427,
+    "max_value": 1708,
+    "step": 80.0625
+  },
+  "EvPieceValueEg2": {
+    "value": 915,
+    "min_value": 457,
+    "max_value": 1830,
+    "step": 85.8125
+  },
+  "EvPieceValueEg3": {
+    "value": 1380,
+    "min_value": 690,
+    "max_value": 2760,
+    "step": 129.375
+  },
+  "EvPieceValueEg4": {
+    "value": 2682,
+    "min_value": 1341,
+    "max_value": 5364,
+    "step": 251.4375
+  },
+  "EvFamilyScale1": {
+    "value": 1024,
+    "min_value": 512,
+    "max_value": 2048,
+    "step": 96.0
+  },
+  "EvFamilyScale2": {
+    "value": 1024,
+    "min_value": 512,
+    "max_value": 2048,
+    "step": 96.0
+  },
+  "EvFamilyScale3": {
+    "value": 1024,
+    "min_value": 512,
+    "max_value": 2048,
+    "step": 96.0
+  },
+  "EvFamilyScale4": {
+    "value": 1024,
+    "min_value": 512,
+    "max_value": 2048,
+    "step": 96.0
+  },
+  "EvFamilyScale5": {
+    "value": 1024,
+    "min_value": 512,
+    "max_value": 2048,
+    "step": 96.0
+  },
+  "EvFamilyScale6": {
+    "value": 1024,
+    "min_value": 512,
+    "max_value": 2048,
+    "step": 96.0
+  },
+  "EvFamilyScale7": {
+    "value": 1024,
+    "min_value": 512,
+    "max_value": 2048,
+    "step": 96.0
+  },
+  "EvFamilyScale8": {
+    "value": 1024,
+    "min_value": 512,
+    "max_value": 2048,
+    "step": 96.0
+  },
+  "EvFamilyScale9": {
+    "value": 1024,
+    "min_value": 512,
+    "max_value": 2048,
+    "step": 96.0
+  },
+  "EvFamilyScale10": {
+    "value": 1024,
+    "min_value": 512,
+    "max_value": 2048,
+    "step": 96.0
+  },
+  "EvFamilyScale11": {
+    "value": 1024,
+    "min_value": 512,
+    "max_value": 2048,
+    "step": 96.0
+  },
+  "EvEndgameHalfScale": {
+    "value": 1024,
+    "min_value": 512,
+    "max_value": 2048,
+    "step": 96.0
+  }
+}
