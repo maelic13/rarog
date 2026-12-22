@@ -1,8 +1,8 @@
 """What every measuring tool needs: the pinned runner, an idle host, a build's record.
 
 Shared by the engine projects that measure with Colosseum CLI, the same text in
-each (tools/diag/check_shared.py). What one project does differently is in
-tools/project.json. Standard library only, on Windows and Linux.
+each. What one project does differently is in tools/project.json. Standard library
+only, on Windows, Linux and macOS.
 
 A tool that cannot vouch for its measurement raises `Refused`; `run_tool` turns
 that into a message and exit status 2.
@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 TOOLS = pathlib.Path(__file__).resolve().parent
 ROOT = TOOLS.parent
 WINDOWS = os.name == "nt"
+MACOS = sys.platform == "darwin"  # which has no way to pin a process to a core
 PIN = TOOLS / "colosseum" / "colosseum.pin.json"
 CLI = TOOLS / "bin" / ("colosseum-cli.exe" if WINDOWS else "colosseum-cli")
 
@@ -131,6 +132,17 @@ def pinned_cli(minimum: str = "0.7.0", cli: pathlib.Path | None = None, pin: pat
     return Runner(cli.resolve(), version, digest, stated["revision"])
 
 
+def core_count(runner: Runner) -> int:
+    """The physical cores games may run on: the fast ones, where the system cannot
+    be told to keep a game off the others."""
+    if not MACOS:
+        return len(physical_cores(runner))
+    kinds = runner.json(["capabilities", "--json"])[1]["report"]["core_types"]
+    if kinds["status"] != "available":
+        raise Refused("the runner does not know how many fast cores this host has")
+    return kinds["value"]["types"][0]["physical_cores"]
+
+
 def physical_cores(runner: Runner) -> list[int]:
     """One logical CPU of each physical core, the lowest, in order."""
     _, answer = runner.json(["capabilities", "--json"])
@@ -157,6 +169,10 @@ def running_processes() -> list[tuple[int, str]]:
         listing = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True, errors="replace")
         rows = [row for row in csv.reader(io.StringIO(listing.stdout)) if len(row) > 1 and row[1].isdigit()]
         return [(int(row[1]), re.sub(r"\.exe$", "", row[0], flags=re.IGNORECASE)) for row in rows]
+    if MACOS:
+        listing = subprocess.run(["ps", "-axo", "pid=,comm="], capture_output=True, text=True, errors="replace")
+        rows = [line.split(None, 1) for line in listing.stdout.splitlines()]
+        return [(int(row[0]), pathlib.PurePosixPath(row[1]).name) for row in rows if len(row) == 2]
     found = []
     for entry in pathlib.Path("/proc").glob("[0-9]*"):
         try:

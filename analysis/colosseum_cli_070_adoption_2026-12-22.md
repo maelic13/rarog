@@ -60,6 +60,12 @@ to be referred for a decision.
   eight was 3.43% under its arm's median. Its `bench 13` reads, which decided, are
   not touched.
 - **Tune shapes:** rule 7c's stays the only named one.
+- **The tune reader** is Basilisk's form, which takes every figure from the runner,
+  with neutral names; Rarog's also read the journal and the history. The shared one
+  gives the verdict, lines, forecast, gain and theta of all 12 recorded reads of nine
+  tunes of the two projects.
+- **No list of hashes holds the files together** (maintainer, 2026-12-22): agreement
+  and a diff do.
 
 ## Two corrections
 
@@ -75,8 +81,8 @@ to be referred for a decision.
 ## How it was checked
 
 - 33 tests of the harness (six of them dry runs of every mode with staged builds),
-  11 of the speed read's rule and the pools, 4 of the shared list; on Windows, and
-  on Linux (WSL) those that need no staged build.
+  11 of the speed read's rule and the pools, 16 of the tune reader, 5 of the theta
+  audit.
 - Short real runs of each mode on Windows, for the tools and not for a number:
   a match at fixed nodes, a capped SPRT, a null pair, a ponder match, a gauntlet
   of three, a tune of six iterations with its read, two disjoint corpus segments
@@ -89,9 +95,7 @@ to be referred for a decision.
 
 ## Open
 
-- `tools/spsa_read.py` is Rarog's until Basilisk's merged one lands; `--quiet-from`
-  waits for it.
 - Basilisk takes the tools up after its two registered runs on 0.6.0, on its own
-  maintainer's word; until then `check_shared.py --against` has nothing to compare.
+  maintainer's word.
 - Several copies of one binary in an arm: asked of the CLI when a read needs it (a
   Linux pool, or one binary by its options).

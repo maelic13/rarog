@@ -30,8 +30,7 @@ they run on.
 
 Colosseum CLI plays and measures; these tools hold what it is asked for and refuse
 what could not be believed afterwards (PROCESS, *Harness* and *Speed reads*). They
-are **shared with Basilisk**: `shared_tools.json` lists them, and a change is agreed
-with that project. `python tools/<tool>.py --help` is each one's guide.
+are **shared with Basilisk**, and a change is agreed with that project. `python tools/<tool>.py --help` is each one's guide.
 
 | Tool | Purpose |
 |---|---|
@@ -45,8 +44,8 @@ with that project. `python tools/<tool>.py --help` is each one's guide.
 | `harness.py` | What the tools above share: the runner's pin, the idle host, a build's sidecar, the fault rule |
 | `colosseum/colosseum.pin.json` | The runner's version and its SHA-256 for each platform |
 | `nps_positions_v1.jsonl`, `game_cohort_v1.epd` | The positions of the ordinary and the loaded speed read, stored byte for byte; `nps_positions.py` drew the first, Basilisk the second |
-| `diag/check_shared.py` | The shared files against their list, and against another checkout with `--against` |
-| `diag/test_harness.py`, `diag/test_nps.py`, `diag/test_shared.py` | Every refusal watched as it fires; dry runs of every mode where the runner and builds are staged |
+| `spsa_theta_audit.py` | After a tune: the coordinates that moved a full step, ended at a rail or turned back, each owed a line in its analysis |
+| `diag/test_harness.py`, `diag/test_nps.py`, `diag/test_spsa_read.py`, `diag/test_spsa_theta_audit.py` | Every refusal watched as it fires; dry runs of every mode where the runner and builds are staged |
 
 Rarog's own beside them:
 

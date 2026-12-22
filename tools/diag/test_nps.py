@@ -155,7 +155,8 @@ class Pools(unittest.TestCase):
         text = " ".join(nps.runner_args(stated, mock.Mock(), project))
         self.assertIn("--state cold --cold-init-depth 1 --nodes 186000", text)
         self.assertEqual((text.count("--a-build"), text.count("--b-build"), text.count("--b-option X=1")), (1, 1, 1))
-        with mock.patch.object(nps, "physical_cores", return_value=list(range(0, 32, 2))):
+        with mock.patch.object(nps, "physical_cores", return_value=list(range(0, 32, 2))), \
+             mock.patch.object(nps, "core_count", return_value=16), mock.patch.object(nps, "MACOS", False):
             text = " ".join(nps.runner_args({**stated, "form": "loaded"}, mock.Mock(), project))
         self.assertIn("--loaded 14 --cores 4,6,8,10,12,14,16,18,20,22,24,26,28,30", text)
         with self.assertRaisesRegex(Refused, "holds another read"):

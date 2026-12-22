@@ -48,8 +48,8 @@ import tomllib
 from dataclasses import dataclass, field
 
 import spsa_surface
-from harness import (ROOT, TOOLS, Build, Refused, Runner, assert_idle, check_arms, check_build, check_faults,
-                     check_pondering, host_load, inspect_engine, load_json, load_project, physical_cores, pinned_cli,
+from harness import (MACOS, ROOT, TOOLS, Build, Refused, Runner, assert_idle, check_arms, check_build, check_faults,
+                     check_pondering, core_count, host_load, inspect_engine, load_json, load_project, pinned_cli,
                      read_sidecar, run_stats, run_tool, sha256)
 
 # Normalized Elo at alpha = beta = 0.05.
@@ -245,7 +245,7 @@ def shared_args(args: argparse.Namespace, sides: list[Side], runner: Runner) -> 
     cores = max(side.threads for side in sides)
     a_game = 2 * cores if args.ponder else cores
     # The runner keeps a core free for itself and the system, the one with CPU 0.
-    games = args.concurrency or max(1, (len(physical_cores(runner)) - 1) // a_game)
+    games = args.concurrency or max(1, (core_count(runner) - 1) // a_game)
     book = pathlib.Path(args.book).resolve()
     if not book.is_file():
         raise Refused(f"no opening book at {book}; python tools/setup_tools.py stages it")
@@ -262,7 +262,7 @@ def shared_args(args: argparse.Namespace, sides: list[Side], runner: Runner) -> 
         "engine_processes": "per-slot", "master_seed": args.seed, "ponder": args.ponder,
         "execution/concurrency": games,
         "execution/allocation/" + ("cores_per_engine" if args.ponder else "cores_per_game"): cores,
-        "execution/placement_policy/mode": "auto" if args.placement == "auto" else "explicit",
+        "execution/placement_policy/mode": args.placement if args.placement in ("auto", "off") else "explicit",
     }
     if args.placement == "auto":
         expected["execution/placement_policy/headroom_physical_cores"] = 1
@@ -598,7 +598,8 @@ def parse(argv: list[str] | None, project: dict) -> argparse.Namespace:
     shared.add_argument("--seed", type=int, default=0, help="default: random, or the one the run directory recorded")
     shared.add_argument("--margin-ms", type=int, default=20)
     shared.add_argument("--concurrency", type=int, default=0, help="games at once; default: what the cores allow")
-    shared.add_argument("--placement", default="auto", help="or a list of logical CPUs, as the runner takes it")
+    shared.add_argument("--placement", default="off" if MACOS else "auto",
+                        help="or a list of logical CPUs, as the runner takes it; macOS cannot pin")
     shared.add_argument("--book", type=pathlib.Path, default=project["book"])
     shared.add_argument("--option", action="append", default=[], metavar="NAME=VALUE", help="for every engine")
     shared.add_argument("--expect-revision", default="", help="the commit every build of ours was made at")

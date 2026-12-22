@@ -4938,7 +4938,7 @@ labels H1–H45.
   7c's stop, the maintainer's to decide; otherwise the stop stands with
   its price measured. First the wrapper learns to play past a quiet read
   on a registered exception (`I1`): `colosseum.py spsa --quiet-from 4000`
-  does since 2026-12-22, once the shared `spsa_read.py` knows it. Its cost is the tune's hours
+  does since 2026-12-22. Its cost is the tune's hours
   again, about 11 at 23 coordinates.
   *Beside it, priors of the same reading:* projects retune from their
   last result every few months; most tune at a long control, and two

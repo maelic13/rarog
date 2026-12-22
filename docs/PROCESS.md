@@ -282,11 +282,11 @@ build that is not the pinned one is refused, not substituted.
 
 **The tools around it are shared with Basilisk** (maintainer direction 2026-12-22;
 `analysis/colosseum_cli_070_adoption_2026-12-22.md`): the same text in both
-projects, in Python, on Windows and Linux. `tools/shared_tools.json` lists them
-with a version and their hashes, and `python tools/diag/check_shared.py --against
-<other checkout>` names a file that has drifted. A shared file is changed by
-agreement of the two projects, listed again with `--write`, and copied. What is
-Rarog's own is in `tools/project.json` and `tools/build_test.py`.
+projects, in Python, on Windows, Linux and macOS. Each says so in its first lines.
+A shared file is changed by agreement of the two projects and copied; `git diff
+--no-index` between the checkouts shows a difference. What is Rarog's own is in
+`tools/project.json` and `tools/build_test.py`. macOS cannot pin a process to a
+core, so what is played there is for trying a tool and not for a gate (RAR-M48).
 
 - `tools/colosseum.py` plays: `sprt`, `match`, `calibrate`, `gauntlet`, `spsa`. The
   shared conditions and the SPRT brackets are constants in it, and an

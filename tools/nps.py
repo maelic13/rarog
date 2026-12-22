@@ -38,7 +38,7 @@ import statistics
 import subprocess
 from dataclasses import dataclass, field
 
-from harness import (ROOT, Refused, Runner, inspect_engine, load_json, load_project, physical_cores, pinned_cli,
+from harness import (MACOS, ROOT, Refused, Runner, core_count, inspect_engine, load_json, load_project, physical_cores, pinned_cli,
                      run_tool, sha256, wait_quiet)
 
 DISTURBED = 1.0  # percent off its arm's median, for a cycle or a build
@@ -162,10 +162,11 @@ def runner_args(stated: dict, runner: Runner, project: dict) -> list[str]:
     for arm, letter in (("base", "a"), ("cand", "b")):
         args += [text for option in stated[f"{arm}_options"] for text in (f"--{letter}-option", option)]
     if loaded:
-        # Two cores stay free, and the arms change places on pairs of them.
-        cores = physical_cores(runner)[2:]
-        cores = cores[len(cores) % 2:]
-        args += ["--loaded", str(len(cores)), "--cores", ",".join(map(str, cores))]
+        # Two cores stay free, and the arms change places on pairs of the others.
+        count = (core_count(runner) - 2) // 2 * 2
+        args += ["--loaded", str(count)]
+        if not MACOS:
+            args += ["--cores", ",".join(map(str, physical_cores(runner)[-count:]))]
     return args
 
 

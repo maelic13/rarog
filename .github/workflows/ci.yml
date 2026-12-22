@@ -201,7 +201,7 @@ jobs:
         shell: bash
         run: |
           failed=0
-          for check in guide rules comments citations dispositions freeze shared; do
+          for check in guide rules comments citations dispositions freeze; do
             echo "== check_$check"
             python "tools/diag/check_$check.py" || failed=1
           done
