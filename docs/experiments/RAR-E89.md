@@ -1,4 +1,4 @@
-# RAR-E89 — The fitted evaluation under a refitted search: PROCESS's margin block on RAR-E84's Lb vector, a read of what the refit returns, then the gate against the head — REGISTERED 2026-12-21
+# RAR-E89 — The fitted evaluation under a refitted search: PROCESS's margin block on RAR-E84's Lb vector, a read of what the refit returns, then the gate against the head — REGISTERED 2026-12-21; STOPPED 2026-12-22: 20 Elo under the head at 2,000 iterations, the tune ended by the maintainer
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -19,7 +19,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   Its `bench 13` at its defaults must read **2,121,607**, Lb's in RAR-E84,
   and its listing must hold the 65 names below. Its SHA-256 is recorded
   before any reading; every read below and the tune use this one file.
-- Disposition: open — registered 2026-12-21; the tune binary is built and read (65 of 65 coordinates live, the sweep four flat and one monotone, the smoke clean) and the tune is handed to the maintainer; no game of it is played.
+- Disposition: rejected — stopped by the maintainer 2026-12-22 at iteration 2,023, after the direction read: the fitted evaluation with the margins of iteration 2,000 reads −20.0 ± 9.7 Elo against the head over 2,000 games (untuned −21.7 ± 7.8), the refit returning nothing measurable; the registered return read and gate 2 are not played (a deviation, recorded) and nothing lands.
 - **Research question:** does a search refitted to the fitted evaluation
   return what that evaluation lost in games (21.7 ± 7.8 Elo over 3,000,
   RAR-E84), and does the pair then beat the head?
@@ -366,3 +366,55 @@ second and to the same depth. Manifest:
 
 **Calibration.** −14 [−23, −5] predicted: −20.0 is inside the band, below its
 centre. "At or above zero" (0.03): false.
+
+## CLOSE — stopped by the maintainer, 2026-12-22
+
+**Deviation.** After the direction read the maintainer ended the tune where
+it was paused, at iteration 2,023, between checkpoints. By rule 7c a run
+stopped there has no theta, so the read of what the refit returns (the line
++13 Elo) and gate 2 are not played, and the record closes on the direction
+read, which was registered to decide nothing. Nothing lands, and nothing
+could have landed without gate 2, so no acceptance rule is touched. What is
+given up is the tune's later travel, which its own forecast put at +5.1 ±
+2.1 Elo at most over the next 2,000 iterations, against about 20 to recover.
+
+**What the record supports, under these conditions.**
+
+- After 60,000 games of refitting the 65 evaluation-coupled margins, the
+  fitted evaluation is still below the head with the interval clear of zero
+  (−20.0 ± 9.7 Elo), and what the refit returned (1.7 Elo, about ±12) is not
+  told apart from nothing. The hypothesis, that the vector's loss is the
+  margins' misfit and returns when they are refitted, is not supported at
+  its largest size.
+- RAR-E84's dose read stood: for this evaluation a margin block did not
+  turn a static fit that lost its first read into a gain.
+- The centres moved little (4.1% of their seeds on average, three by a full
+  step), and the zero-game read before the registration had found the fitted
+  arms' shallow scores no further from their deeper ones than the seeds'.
+
+**Not tested.** A refit of the whole search (the histories, the depths and
+counts), which E.10 owes on the final evaluation. A tune run to its quiet
+stop: the window at 2,000 was live. A search for the margins that is not
+local: the tune moves from the head's values by small steps, so a distant
+set better suited to this evaluation is not excluded; the head's own margins
+were found the same way.
+
+**Calibration.** "Quiet at 2,000" (0.6): false. The tune's own read (+5,
+band to +12): +10.9, inside, and not borne out in games. What the refit
+returns (+5, band −3 to +13): the registered read was not played; the nearest
+figure, the direction read against the untuned read, is +1.7 with about ±12,
+inside. "At or above +13" (0.1) and "gate 2 reads H1" (0.05): not played.
+
+**Lesson, conditional.** A read that is 20 Elo under the head is not rescued
+by this block. The cheap order held: the dose read first, and a block only
+for an arm that does not lose it.
+
+**Retry trigger** (ledger, section 9): a margin block on a static fit that
+lost its first read is not repeated on these grounds; a fitted evaluation
+gets the block after an untuned read at or above the head, or inside E.10.
+
+**Artifacts.** `local/tools/results/rar-e89-block/` (the tune, stopped at
+2,023 iterations, 60,690 games), `local/tools/results/rar-e89-direction-2000/`
+(the read), `local/analysis/artifacts/e89-refit-2026-12-21/` (the drivers,
+`theta-2000.txt`, `audit-2000.log`). The candidates' commits lived in
+throwaway worktrees and are not kept.
