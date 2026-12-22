@@ -418,3 +418,50 @@ gets the block after an untuned read at or above the head, or inside E.10.
 (the read), `local/analysis/artifacts/e89-refit-2026-12-21/` (the drivers,
 `theta-2000.txt`, `audit-2000.log`). The candidates' commits lived in
 throwaway worktrees and are not kept.
+
+## ADDENDUM — the tune's journal audited for faults of the method (2026-12-22)
+
+At the maintainer's request, since this was the first production tune on the
+released CLI 0.6.0 and its overlapped iterations. Zero games; the driver is
+`audit_tune.py`, its output `audit_tune.log`. It recounts no result.
+
+- **The journal rule holds.** 60,690 games in 2,023 whole iterations of 30,
+  in order, every game once, every pair one opening with the colours
+  swapped, and every game's `center_updates` equal to max(0, k − 1), the
+  overlap's rule. The runner's replay of the centres from the journal
+  deviates by 0.0 of a move.
+- **The two arms were treated alike.** The plus arm scored 0.4993 ± 0.0015
+  over all games; no slot of the 15 stands out (the furthest −2.0 standard
+  errors) and the median game is 9.58 to 9.65 seconds on every slot.
+- **The signs are balanced and independent**, as far as the centres' moves
+  show them (1,780 iterations with D ≠ 0): the largest pairwise correlation
+  is 0.093 over 2,080 pairs, the size chance gives, and no coordinate's
+  sign follows its own previous one.
+- **The reader's z is reproduced exactly** from those signs and the
+  journal's D (largest difference 0.0000).
+- **The gradient is real and repeats.** z over the first thousand
+  iterations and over the second agree across the 65 coordinates with a
+  correlation of +0.40 (0.125 under no relation), each half is live by its
+  own sum (+28.9 and +27.6 against 22.8), and the centres' net travel has
+  the sign of the whole run's z on 95% of coordinates. Arms that had not
+  received their values could not show this.
+- **The host:** the think time and the game length are flat through the
+  night (39.6 ms, 9.6 s). The share of a slot taken from outside is raised
+  in the first hour and the last, when the maintainer was at the machine
+  (535 and 413 games over 0.10 against about 170 an hour between). Both
+  arms share it by the pairing, and no game was lost on time.
+
+**Correction.** The direction read's section says the tune's own read of its
+gain "is not borne out by the games; such a read runs high". Neither half is
+supported. The two earlier tunes whose own read met a gate agree with it
+(+6.4 against +5.9 ± 3.4, RAR-S146; +30.0 against +29.3 ± 4.9, RAR-S150;
+both synchronous, on CLI 0.5.0). And the return here is the difference of
+two matches on different builds and days, +1.7 with about ±12, which does
+not exclude the own read's +10.9. What the direction read does show stands:
+the pair is 20 Elo under the head.
+
+**Not shown by this audit:** that the centres' travel is worth the Elo the
+tune reads for it on the released runner. Only a match of theta against the
+defaults on the one tune binary shows that, the read this record registered
+for the stop and did not play; RAR-M98 showed it for the pre-release build
+at this overlap.
