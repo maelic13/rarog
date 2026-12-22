@@ -299,3 +299,22 @@ RAR-E88 otherwise.
   vector read −21.7 ± 7.8 (RAR-E84, PGO builds); a tune's own read of its
   gain runs high, so about +6 of the +10.9 is expected to be real. At or
   above zero: 0.03.
+
+## AMENDMENT 3 — 2026-12-22, before any game of the read: its arms are PGO builds
+
+The harness refuses a match between two different tune builds: a tune build
+plays a match only as one binary on both sides, differing by options, because
+two builds carry a build offset. The dry run of amendment 2's arms stopped
+there, before any game. The read's arms are therefore the gate's kind:
+
+- **the candidate**, a PGO pext build of the head's tree with the Lb vector
+  and the 65 centres of iteration 2,000 baked
+  (`rarog-e93lbt2k-pext-pgo.exe`, from its own commit in a throwaway
+  worktree); its `bench 13` must equal the tune binary's with the same 65
+  values set, which is the check of the bake;
+- **the head**, `rarog-e94base-pext-pgo.exe`, RAR-E88's base (`bench 13`
+  1,951,663; the same instructions as the head, RAR-E89's readings).
+
+The head's tune build of amendment 2 (`rarog-e93headfit-tune.exe`, `bench
+13` 1,951,663) was built and is not used. The games, the seed, the
+directory, what the read decides (nothing) and its prediction are unchanged.
