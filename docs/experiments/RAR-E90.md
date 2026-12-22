@@ -208,3 +208,59 @@ margins' refit (E.10), of more than one thread, or of a static fit.
   not explain.
 - *Evidence layers:* the wire and the tune's figures explain and stop;
   only the gate, Elo in games on the clock, accepts.
+
+## Readings (2026-12-22, before any game of the tune)
+
+Zero games but the smoke's 120. Node counts are not Elo.
+
+- **The binary:** `tools/test_engines/rarog-e95fit-tune.exe`, built by
+  `python tools/build_test.py e95fit --tune` from a clean tree at `35f1197`,
+  this registration's commit (pext, no PGO, `tune`, rustc 1.100.1), SHA-256
+  `CAA68E8C…C6960D18`, `bench 13` **1,951,663** at its defaults. Its listing
+  holds 349 spin options, the same as RAR-E87's binary; the surface's 58
+  have that listing's defaults and ranges.
+- **The wire** (`local/analysis/artifacts/e95-tune-2026-12-22/surface.py`,
+  `wire.json`): **58 of 58 move the bench**, both readings of each; no
+  option refused, no reading past 120 seconds. The readings run from
+  1,822,480 to 3,264,110, 108 of the 116 above the seeds' count, as RAR-E87
+  read them. Nothing leaves the surface.
+- **The files:** `tools/spsa_configs/config_e95fit.json` (58 coordinates,
+  SHA-256 `5DF555FA…46A4D0D8`) and `fixed_e95fit.json`. Every coordinate
+  has two steps of room, and no perturbation passes a quarter of its seed.
+  `EvEndgameLimit` ranges over 1,957 to 7,628, its step 354.4. The tune's
+  command with `--dry-run` passes every check (`dryrun_tune.log`): 15 games
+  at once, overlap 1, reads at 2,000 to 6,000 over 1,000 iterations, no
+  first arm outside its range.
+- **The smoke** (`run_e90.py smoke`, seed 7,
+  `local/tools/results/rar-e90-smoke`, exit 0): 4 of 4 iterations, 120
+  games, no time loss, no fault, no refused option, no clamped arm, no
+  rail; the host 1.0% busy before the first game. Its journal, read by
+  RAR-E89's audit script: four whole iterations of 30, no game twice, all
+  60 pairs one opening with the colours swapped, every game's arms on the
+  centres of one iteration earlier, and the centres moving on every
+  coordinate at each update. The 0.7.0 journal reads as 0.6.0's did. The
+  script's later parts need a checkpoint's read and stop on four
+  iterations; they are run at the first checkpoint. A game took 8.9 to 9.5
+  seconds of a slot.
+
+### Calibration of the reads' predictions (appended after the readings)
+
+The bench and the listing (0.97): as predicted. The wire, 58 of 58 with a
+band of 56 to 58 and no runaway (0.95): 58, none. The smoke clean (0.9) and
+its journal as before (0.8): both. Nothing here was in doubt enough to
+teach anything; the tune's lines are scored at its stop.
+
+## Handed to the maintainer (2026-12-22)
+
+One command, from the repository's root, on an idle host; the same command
+resumes a paused run:
+
+```powershell
+.\.venv\Scripts\python.exe local\analysis\artifacts\e95-tune-2026-12-22\run_e90.py tune
+```
+
+It checks the binary's SHA-256, waits out a busy host a minute at a time,
+plays to each checkpoint and prints rule 7c's verdict there. A file named
+`STOP` in `local/tools/results/rar-e90-fit` stops it at the next
+checkpoint with theta written; one Ctrl+C pauses it between checkpoints,
+which is not a theta.
