@@ -94,6 +94,35 @@ The building session had started D1 and stopped it on that direction, with
 54,458 of its 184,000 searches answered. They are kept and the command goes on
 from them; no agreement was counted on them.
 
+## Amendment, 2026-12-22, before the read
+
+By the maintainer's direction, given before any agreement was counted: the
+read is cut to what the question needs. The registered panel of 23 and its
+2.5 hours were the main session's design and more than the use asks for.
+
+- **Panel, 12 engines:** the Rarog head, Rarog 2.8.0, Stockfish 10, 11, 16
+  hand-crafted and 19, Basilisk 1.13.0, and five of other families: Ethereal
+  14.40, Berserk 4.7.0, Weiss 2.1-dev, Sirius dev and Reckless 0.10.0-dev.
+  Their files, hashes and options are the table's above.
+- **Arms:** D1 on all 8,000 positions; T100 on the first 2,000 positions of
+  the set, one pass. N and T100's second pass are not run. A pair in T100
+  is then read to about ±2.2 points at 95%.
+- **Reading rule:** unchanged. The families are the same; the unrelated
+  pairs are the 51 pairs of the 12 whose engines are of different families.
+- **Predictions:** unchanged; each of the nine pairs is in this panel.
+- **Controls kept:** Stockfish 10 against 11. The known old families and the
+  self-agreement pass are not read.
+- **The earlier start:** the 54,458 depth-1 answers of the registered run
+  stay in `local/tools/results/rar-m102-d1`, unread and unused; this read
+  writes `rar-m102a-d1` and `rar-m102a-t100`.
+
+The command, about 10 minutes of an idle host, from PowerShell in the
+checkout that holds this branch; it replaces the one above:
+
+```powershell
+D:\code\rarog\.venv\Scripts\python.exe tools\similarity.py run d1 --engines rarog-head,rarog-280,sf10,sf11,sf16-hce,sf19,basilisk-1130,ethereal,berserk,weiss,sirius,reckless --out D:\code\rarog\local\tools\results\rar-m102a && D:\code\rarog\.venv\Scripts\python.exe tools\similarity.py run t100 --engines rarog-head,rarog-280,sf10,sf11,sf16-hce,sf19,basilisk-1130,ethereal,berserk,weiss,sirius,reckless --limit 2000 --passes 1 --out D:\code\rarog\local\tools\results\rar-m102a
+```
+
 ## Prediction, frozen
 
 The card's table, *Predictions, frozen before any run*: nine pairs with 80%
