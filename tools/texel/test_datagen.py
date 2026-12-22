@@ -13,7 +13,6 @@ import chess.pgn
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import extract
 import extract_parallel
-import opening_sequence
 import sample_fens
 
 
@@ -224,49 +223,6 @@ class CommentScoreTests(unittest.TestCase):
             records, contract = extract_parallel.load_datagen_provenance([path])
             self.assertEqual(records[0]["book_end"], 1)
             self.assertEqual(contract["book_seed"], 42)
-
-
-class OpeningSequenceTests(unittest.TestCase):
-    BOOK = {
-        "k7/8/8/8/8/8/8/K7 w - -": "k7/8/8/8/8/8/8/K7 w - -",
-        "k7/8/8/8/8/8/8/1K6 w - -": "k7/8/8/8/8/8/8/1K6 w - -",
-        "k7/8/8/8/8/8/8/2K5 b - -": "k7/8/8/8/8/8/8/2K5 b - -",
-    }
-
-    def test_sources_merge_by_offset_and_stop_at_the_first_gap(self):
-        keys = list(self.BOOK)
-        pilot = {1: keys[2]}
-        continuation = {2: keys[0], 3: keys[1], 5: keys[0]}
-        sequence = opening_sequence.build_sequence([pilot, continuation], self.BOOK)
-        self.assertEqual(sequence, [self.BOOK[keys[2]], self.BOOK[keys[0]], self.BOOK[keys[1]]])
-
-    def test_disagreeing_sources_are_refused(self):
-        keys = list(self.BOOK)
-        with self.assertRaises(SystemExit):
-            opening_sequence.build_sequence([{1: keys[0]}, {1: keys[1]}], self.BOOK)
-
-    def test_an_opening_outside_the_book_is_refused(self):
-        with self.assertRaises(SystemExit):
-            opening_sequence.build_sequence([{1: "8/8/8/8/8/8/8/k6K w - -"}], self.BOOK)
-
-    def test_a_pgn_fen_maps_to_its_book_line(self):
-        self.assertEqual(
-            opening_sequence.position_key("k7/8/8/8/8/8/8/K7 w - - 0 1"),
-            "k7/8/8/8/8/8/8/K7 w - -",
-        )
-
-    def test_rounds_read_from_tag_lines(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "games.pgn"
-            path.write_text(
-                '[Round "2"]\n[FEN "k7/8/8/8/8/8/8/K7 w - - 0 1"]\n\n1. Kb1 *\n\n'
-                '[Round "1"]\n[FEN "k7/8/8/8/8/8/8/1K6 w - - 0 1"]\n\n1. Kc1 *\n',
-                encoding="utf-8",
-            )
-            self.assertEqual(
-                opening_sequence.read_rounds(path),
-                {2: "k7/8/8/8/8/8/8/K7 w - -", 1: "k7/8/8/8/8/8/8/1K6 w - -"},
-            )
 
 
 if __name__ == "__main__":

@@ -98,7 +98,7 @@ def run_bench(exe, depth, stride, options):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--exe", default="target/release/rarog.exe")
+    ap.add_argument("--exe", default="target/release/rarog" + (".exe" if sys.platform == "win32" else ""))
     ap.add_argument("--depth", type=int, default=13)
     ap.add_argument("--stride", type=int, default=1,
                     help="RAROG_DIAG_SAMPLE_STRIDE; leave at 1 for valid ratios")

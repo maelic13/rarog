@@ -25,7 +25,7 @@ line below applies; when unsure, read it.
   `analysis/ledger_commits_2026-09-27.md`).
 - A commit is preserved by its recipe in Git, never by a kept branch or a
   new tag: a few lines of values in the citing record, or a small patch
-  file in `analysis/arm_patches/` proved to reproduce the commit's tree from
+  file in an `arm_patches` folder of `analysis/` proved to reproduce the commit's tree from
   a base on a kept ref; the citing document then names the recipe, not the
   hash (maintainer decision 2026-11-04, replacing the annotated tags of
   2026-10-09). A recipe is swept with its record at the phase's close, as

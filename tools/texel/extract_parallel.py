@@ -52,6 +52,7 @@ def load_datagen_provenance(paths: list[Path]) -> tuple[list[dict], dict]:
             "rarog-datagen-v1",
             "rarog-fastchess-datagen-v2",
             "rarog-colosseum-datagen-v1",
+            "colosseum-datagen-v1",  # tools/datagen.py
         }:
             raise SystemExit(f"unexpected datagen schema in {manifest_path}")
         if schema == "rarog-datagen-v1":

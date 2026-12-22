@@ -4,6 +4,7 @@
 #
 #   py -3.15 -m venv .venv
 #   .venv\Scripts\python -m pip install --group tools
+# on Linux and macOS: python3.15 -m venv .venv, then .venv/bin/python
 #
 # or `uv sync --group tools`. The environment (.venv) is never committed.
 

@@ -33,7 +33,7 @@ line below applies; when unsure, read it.
   two-sentence summary the board shows, and its text moves verbatim to
   `local/docs/archive/` in the phase's closing sweep (PROCESS, *Phase
   close and the local folder*; maintainer decision 2026-12-03, replacing
-  the tracked `docs/archive/` of 2026-10-05).
+  the tracked archive of 2026-10-05).
 - PLAN holds the open work and the summaries of closed phases, and
   nothing else: every session reads it. At a phase's close the phase's
   text, the checkpoint's older entries and the settled ordering decisions

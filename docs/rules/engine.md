@@ -79,8 +79,8 @@ line below applies; when unsure, read it.
   notes*): every minor release crossed is surveyed for features worth
   using, with a recommendation to the maintainer; the code of the two
   compilers is compared as instructions, never as bytes, before any
-  timed read; and speed is read only when the instructions differ
-  (maintainer decision 2026-12-03).
+  timed read; and speed is read only at a feature release whose
+  instructions differ (maintainer decisions 2026-12-03 and 2026-12-22).
 
 ## Comments
 
