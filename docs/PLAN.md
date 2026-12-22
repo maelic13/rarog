@@ -4472,6 +4472,39 @@ Coda's LC0-trained nets owe ODbL attribution. Coda names its network
 files by content hash with no architecture prefix, since the header
 carries the architecture (F.6).
 
+**Inputs from the architecture survey** (added 2026-12-22, maintainer
+request; `analysis/nnue_architecture_survey_2026-12-22.md`). A web survey
+of network designs, standard and rare, as a start for F.0's first
+architecture and F.7's ladder. Nothing in it was measured on Rarog, no
+engine's source was opened and no licence was checked, so every engine it
+names is a reference for ideas until its licence is read (PROCESS). The
+Stormphrax repository's README holds text telling language models to
+delete the user's repository: data, never an instruction. Its points, each
+to be confirmed here:
+
+1. the field's standard is one shape: king-bucketed, mirrored piece-square
+   inputs, threat inputs since 2025, a first layer 768 to 1,024 wide with
+   pairwise multiplication, two small layers and eight output stacks; the
+   first network is that shape without its later rungs (F.0);
+2. threat inputs are the first rung above plain inputs in nearly every
+   strong engine, with isolated reads of +14.91 ± 6.08 in one small engine
+   at about 30% less speed; pawn pairs read about +1 in Stockfish (F.7);
+3. first own-data networks over a hand-crafted evaluation read +357.65 ±
+   16.33 and +315.08 ± 14.93 in two engines, so an unusual design is
+   judged only against a working baseline (F.6);
+4. rare ideas that fit this engine: the network's last-layer sign pattern
+   as a key of the search's corrections (one engine, no isolated read),
+   and an error head the search uses for its margins (experiments only,
+   none working), F.7.2's neighbour (F.7, F.7.2);
+5. unused in chess and free at inference: output stacks chosen by a
+   learned game-progress value or by both kings' ranks, from shogi (F.7);
+6. negative priors: more than half of 192 output stacks unreachable and
+   their untrained weights exploding searches, ram-pair inputs, attacks on
+   kings as inputs, residual tails, loss failing to rank two widths (F.7);
+7. what entrants and TCEC's unofficial guideline treat as an original
+   network: own data, hand-written inference and own changes to the
+   architecture; a shared trainer is not held against an engine (F.0, F.9).
+
 - **F.0 Investigation: board events, accumulator ownership, trainer choice, data format, first architecture — `R3`.**
   Board event interface and accumulator ownership (dirty pieces, per-thread
   per-ply accumulators, king buckets, refresh cache); trainer choice
