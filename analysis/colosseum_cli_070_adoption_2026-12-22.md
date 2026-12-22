@@ -107,8 +107,9 @@ Rarog and Linux:
    them (`nps_pool.py` too). The replicates of one binary asked of the CLI project
    would settle it.
 2. *Opponents.* The kept engines are Windows programs. Stockfish 16 HCE and Basilisk,
-   the two still played, build on Linux; their readings start afresh. The closed ones
-   (Houdini, Fritz, Rybka, Critter, Komodo, Dragon) would need Wine.
+   the two still played, build on Linux; their readings start afresh. A closed
+   one (Houdini, Fritz, Rybka, Critter, Komodo, Dragon) needs a Linux version of its
+   own or Wine; that was not looked into.
 3. *`tools/diag/code_compare.py`* reads Windows programs only; the next Rust update
    needs it.
 4. *Python 3.15* with `chess`, `numpy` and `pytest`, which Ubuntu 24.04 does not
