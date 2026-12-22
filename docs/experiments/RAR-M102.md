@@ -1,11 +1,11 @@
-# RAR-M102 — What a move-similarity test says about Rarog: 23 engines on 8,000 game positions at depth 1, at 100 ms by SIM03's method and at 200,000 nodes — REGISTERED 2026-12-22, before the tool was written and before any search
+# RAR-M102 — What a move-similarity test says about Rarog: 23 engines on 8,000 game positions at depth 1, at 100 ms by SIM03's method and at 200,000 nodes — OBSERVED 2026-12-22: at 100 ms the head reads as a classical Stockfish version, 64% to 68% with three of them
 
 Indexed under *2. Measurement, harness and tuning* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
 - **Date / owner:** registered 2026-12-22. The maintainer asked for it; the
   design is the main session's (R3), the tool and the read another session's.
   RAR-M101 is taken on the branch `e9-evaluation-fit`.
-- Disposition: open — registered 2026-12-22; the tool is built and proved, and the read is the maintainer's one command (*The run*).
+- Disposition: observation — read 2026-12-22 on the amended panel of 12, no fault: at 100 ms the head agrees with Stockfish 16 hand-crafted on **67.65%** of 2,000 positions, with Stockfish 10 on 65.60% and with Stockfish 11 on 64.45%, as closely as those three agree with one another (64.35% to 66.05%), where unrelated pairs average 58.91% and Rarog 2.8.0 read 57.70% to 59.35% against the same three; at depth 1 **60.17%** with Stockfish 11 on 8,000 positions, 52.01% for 2.8.0.
 - **Kind:** an observation by a new instrument. It accepts and rejects no
   engine change. Evidence layer: move agreement, which is not Elo.
 - **Use:** what a tester's similarity check will show for the current Rarog,
@@ -169,4 +169,134 @@ and 0.8 that the pair is in the derivative band.
 
 ## Result
 
-Not read.
+Read 2026-12-22 by the amended plan, the maintainer's run: D1 from 21:06 to
+21:11 UTC on 15 pinned cores, T100 from 21:11 to 21:18 on 8, an idle host by
+the tool's check (1.5% and 0.7% busy), Colosseum CLI 0.7.0 beside it. Every
+answer is there, 96,000 in D1 and 24,000 in T100, and no engine has a fault.
+In T100 each engine's answer took 100 or 101 ms at the median and 101 or 102
+at the 99th percentile. The figures below are the tool's `report`, quoted.
+
+**The Rarog head against each engine.** Deviations are from the mean of the
+51 unrelated pairs, in their standard deviations.
+
+| Against | T100, 2,000 positions | Deviations | D1, 8,000 positions | Deviations |
+|---|---|---|---|---|
+| Stockfish 16 hand-crafted | **67.65%** [65.60, 69.75] | +3.52 | 53.96% [52.89, 55.08] | +1.00 |
+| Stockfish 10 | 65.60% [63.50, 67.65] | +2.70 | 55.96% [54.85, 57.05] | +1.19 |
+| Stockfish 11 | 64.45% [62.45, 66.50] | +2.23 | **60.17%** [59.10, 61.26] | +1.58 |
+| Basilisk 1.13.0 | 63.15% [61.05, 65.25] | +1.71 | 49.83% [48.73, 50.89] | +0.62 |
+| Berserk 4.7.0 | 61.60% [59.50, 63.75] | +1.09 | 45.98% [44.86, 47.09] | +0.26 |
+| Sirius dev | 60.85% [58.75, 62.85] | +0.78 | 46.86% [45.80, 47.95] | +0.34 |
+| Rarog 2.8.0 | 59.75% [57.55, 62.00] | +0.34 | 44.38% [43.31, 45.53] | +0.11 |
+| Ethereal 14.40 | 59.75% [57.65, 61.85] | +0.34 | 28.00% [27.05, 28.95] | −1.41 |
+| Stockfish 19 | 58.50% [56.40, 60.70] | −0.16 | 36.40% [35.37, 37.50] | −0.63 |
+| Reckless 0.10.0-dev | 58.45% [56.35, 60.60] | −0.18 | 35.01% [33.96, 36.09] | −0.76 |
+| Weiss 2.1-dev | 58.05% [55.85, 60.10] | −0.34 | 42.23% [41.17, 43.39] | −0.09 |
+
+**The baseline and the pairs beside it.**
+
+| | T100 | D1 |
+|---|---|---|
+| Unrelated pairs, mean and standard deviation | 58.91%, 2.48 (54.00% to 69.60%) | 43.15%, 10.76 (21.61% to 57.56%) |
+| Stockfish 10 and 11, the control | 66.05% | 80.38% |
+| Stockfish 11 and 16 hand-crafted | 64.35% | 67.34% |
+| Stockfish 10 and 16 hand-crafted | 64.65% | 64.81% |
+| Basilisk 1.13.0 and Stockfish 16 hand-crafted | 62.30% | 68.08% |
+| Rarog 2.8.0 and Stockfish 11 | 57.70% | 52.01% |
+| Rarog 2.8.0 and Stockfish 10, 16 hand-crafted | 59.35%, 58.20% | 53.0%, 53.1% |
+| Stockfish 19 and Reckless | 69.60% | 57.56% |
+
+### What it shows
+
+- **At 100 ms the head sits inside the classical Stockfish family.** It agrees
+  with Stockfish 10, 11 and 16 hand-crafted on 64.45% to 67.65%, and those
+  three agree with one another on 64.35% to 66.05%. The test does not tell
+  the head from a classical Stockfish version.
+- **The port did it.** Rarog 2.8.0, the engine before the port, reads 57.70%
+  to 59.35% against the same three, inside the unrelated pairs' 58.91% ±
+  2.48. The head is about 6 to 9 points above 2.8.0 against each.
+- **At depth 1 the trace is the evaluation's source.** The head agrees most
+  with Stockfish 11, 60.17%, eight points above 2.8.0's 52.01% and five
+  above the highest of the other families' hand-crafted engines with
+  Stockfish 11 (26.0% to 55.1%), and below what the Stockfish versions read among themselves
+  (64.81% to 80.38%). Against today's Stockfish and Reckless it reads 36.40%
+  and 35.01%, below the unrelated mean.
+- **Basilisk shows the other pattern:** 68.08% with Stockfish 16 hand-crafted
+  at depth 1, 62.30% at 100 ms.
+
+### What the rule said, and where the rule is wrong
+
+By the frozen rule the head is *in the derivative band* against Stockfish 11
+in both arms, on the raw line of 60%: 60.17% in D1, whose interval holds 60,
+and 64.45% in T100. By deviations no pair of the head reaches 5; one, with
+Stockfish 16 hand-crafted in T100, is above 3.
+
+Two parts of the rule do not work on this read, and they are recorded as
+faults of the instrument's design, not repaired after the fact:
+
+1. *The raw 60% line is the community's, on its positions.* On this set the
+   unrelated pairs average 58.91% at 100 ms, so 22 of the 66 pairs are at 60%
+   or above, Berserk and Weiss among them. The control says the same:
+   Stockfish 10 and 11 read 66.05% here against the published 60.39%. A raw
+   figure from this set is not comparable with a tester's.
+2. *The deviations are weak in both arms.* In D1 the unrelated pairs spread
+   from 21.61% to 57.56% (Ethereal answers a depth-1 search in six nodes and
+   agrees with nobody; the two engines with networks agree with each other),
+   so 5 deviations is 96.95%, above the control's 80.38%. In T100 the
+   control itself is only 2.88 deviations up.
+
+What stands without the rule is the comparison inside the panel: the head
+against the classical Stockfish versions, beside those versions against one
+another and beside 2.8.0.
+
+### What it does not show
+
+- Not what a tester's own run will print: their positions and their panel
+  differ. A depth-1 check against today's engines alone would not single the
+  head out here; one that includes Stockfish 11 or a classical build would.
+- Strong engines agree because both find the best move: Stockfish 19 and
+  Reckless read 69.60% at 100 ms, the highest pair. The head's agreement with
+  the classical Stockfish versions is above Basilisk's with them by 4.3 to
+  5.4 points at 100 ms, so strength alone does not carry it, but its share is
+  not separated.
+- One pass, no self-agreement: the noise ceiling of T100 is not read. A pair
+  at 2,000 positions is good to about ±2.2 points.
+- The fixed-node arm, the meter for later reads, was not run.
+
+### Calibration of the predictions
+
+| Pair | Predicted | Read | |
+|---|---|---|---|
+| Head and Stockfish 11, T100 | 62% [55, 70] | 64.45% | inside |
+| Head and Stockfish 10, T100 | 58% [51, 66] | 65.60% | inside, at the top |
+| Head and Stockfish 16 hand-crafted, T100 | 57% [50, 64] | 67.65% | above |
+| Head and Basilisk 1.13.0, T100 | 54% [47, 61] | 63.15% | above |
+| Head and Stockfish 19, T100 | 47% [41, 54] | 58.50% | above |
+| Head and Ethereal, T100 | 49% [43, 55] | 59.75% | above |
+| Head and Rarog 2.8.0, T100 | 48% [42, 55] | 59.75% | above |
+| Rarog 2.8.0 and Stockfish 11, T100 | 48% [42, 54] | 57.70% | above |
+| Head and Stockfish 11, D1 | 78% [65, 90] | 60.17% | below |
+
+- *Instrument:* six of the eight T100 misses are one miss. The predictions
+  took the community's scale, where unrelated engines read near 50%; on
+  positions from engine games they read near 59%. The head's lead over the
+  baseline against Stockfish 11 was predicted at about 13 points and read 5.5.
+- *Mechanism:* the D1 figure was predicted from the weights alone, 924 of 989
+  equal. A depth-1 move also passes through quiescence and the root's
+  ordering, which are six years apart in the two engines; and the head's
+  closest classical relative at 100 ms is Stockfish 16, not 11, which the
+  prediction had the other way round.
+- *Confidence:* the two band probabilities, 0.8 and 0.6, both came true by
+  the rule's letter and neither means what was intended, for the first fault
+  above.
+
+**Artifacts:** `local/tools/results/rar-m102a-d1` and `rar-m102a-t100`
+(answers by engine, `manifest.json`, `report.md`, `matrix.tsv`);
+`rar-m102a-smoke-*`, the command's rehearsal on 20 positions; `rar-m102-d1`,
+the registered run's 54,458 answers, unread.
+
+**Retry trigger or `closed`:** closed as an observation. Read again, with
+the same 12 engines and arms, after E.10's refit and after the first network
+of Rarog's own; the fixed-node arm joins then if a repeatable figure is
+wanted. A read meant to predict a tester's number needs the tester's
+positions.
