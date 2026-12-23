@@ -4267,6 +4267,14 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       to confirm): written anew in another language to the donor's
       design, which is what the source comparison found, and neither a
       copy nor an engine of its own design. Phase F is where that changes.
+      *How it says it is developed* (maintainer decision 2026-12-23): the
+      release PR adds a section to the README before *Acknowledgements*,
+      *How Rarog Is Developed*, in the words Basilisk's README has:
+      "Rarog is developed with substantial help from AI coding assistants.
+      The author directs the work and decides what is kept, and every
+      strength claim is tested in games." The rating lists label such
+      engines, so E.12.4's request says it too. Commits and pull requests
+      still carry no attribution (`AGENTS.md`, *Changes*).
     - **E.12.4 The rating lists asked to test the release — `M`.**
       Added 2026-12-04 (`analysis/e_replan_2026-12-04.md`). The goal
       is first among hand-crafted engines, measured, and every
