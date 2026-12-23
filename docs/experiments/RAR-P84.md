@@ -5,7 +5,8 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Date / owner:** registered 2026-12-23 by the agent, at the maintainer's request: move
   both Linux downloads to musl if x64 loses no speed that matters. Zero games.
 - Disposition: rejected — musl costs x64 speed: -1.89% on the universal binary, -1.35% on
-  the single tier. glibc is recommended for the x64 download. ARM64 is not read here.
+  the single tier. glibc is recommended for the x64 download. ARM64 loses 1.35%, inside
+  its own limit, and moves to musl for Android.
 - **Kind:** performance qualification of a build change. The engine source is the same
   in both arms. Evidence layer: nodes a second, not Elo.
 - **Use:** the maintainer decides from it whether the Linux x64 download moves to musl.
@@ -110,8 +111,8 @@ searches (about 70 ms) than in long ones.
 runner is retired and glibc's x64 build has nowhere clean to be made.
 
 **Decision (maintainer, 2026-12-23):** x64 stays on glibc, the arm64 download moves to
-musl for Android, and the runners stay on Ubuntu 24.04. The arm64 build's speed is
-unmeasured. Under emulation it benches 1,951,663, and every system call it made in a
+musl for Android, and the runners stay on Ubuntu 24.04. The arm64 build's speed was
+unmeasured then; it is read below. Under emulation it benches 1,951,663, and every system call it made in a
 four-thread search is on Android's lists for versions 10, 12, 14 and the current one.
 
 Raw reads: `local/analysis/artifacts/rar-p84/`.
@@ -130,3 +131,31 @@ Raw reads: `local/analysis/artifacts/rar-p84/`.
   loss. Worse than that, two downloads are proposed to the maintainer.
 - **Prediction:** **-1.0%**, 90% interval -3.0% to +0.8%. musl's ARM64 copy and fill
   routines are tuned ones, but the cause of the x64 loss is not known.
+
+**Result (2026-12-23):** both arms from `eef060d`, `bench 13` 1,951,663 and the ISA check
+passing on each: glibc `1482A3CF...`, musl `976C80E9...`. Surface Laptop 7, Snapdragon X
+X1P64100, Ubuntu 24.04.5 in WSL2, mains power. Built and run by an agent on
+that laptop.
+
+| Read | Difference | The twelve cycles |
+|---|---|---|
+| glibc against itself | **-0.07%** | -0.58% to +0.48% |
+| musl against glibc | **-1.35%** | -1.63% to -1.02%, all twelve below zero |
+
+The instrument is good and the loss is inside the limit, so by the rule **the ARM64 download
+stays on musl alone**. Trees agree on every position. One build an arm: the loss cannot be
+told from code placement.
+
+**Disturbance:** Windows averaged 3% busy before and 21% after. Its own maintenance began
+at about cycle 11 of the second read, and cycles 11 and 12 ran up to 4.4% slower in both
+arms, probably because of it. The runner's check, which sees only WSL, did not notice. It quotes the median cycle
+and the arms slowed together, so the read stands: the first ten cycles alone lie between
+-1.63% and -1.15%.
+
+**Calibration.** Predicted -1.0% [-3.0%, +0.8%]: right in sign, inside the interval, a
+third too small. The loss equals the x64 single tier's though the two have different copy
+routines, which agrees with the copy routine not being the cause. The cause is still not
+found.
+
+The binaries and the raw reads are on the laptop, in `~/rarog-arm` of its WSL; the report
+is `local/analysis/artifacts/rar-p84/arm64-report.txt`.
