@@ -124,3 +124,23 @@ games and the same command resumed it.
 ```powershell
 .\.venv\Scripts\python.exe local\analysis\artifacts\e11-gate-2026-12-23\run_e11.py
 ```
+
+## AMENDMENT 1 — 2026-12-23, maintainer: Basilisk's own reads before read 6
+
+Made with read 3 finished, read 4 at about 700 of 1,000 games and seen, and
+no game of reads 5 and 6 played.
+
+- **Added between reads 5 and 6:** the five matches Basilisk 1.13.0 did not
+  play at its release, registered in Basilisk's ledger as BAS-M48. They take
+  about 5 h 45 min. Read 6 stays last.
+- **The command** is `run_night.py` (`f7341012…`) in the same folder. It plays
+  reads 4 to 6 through `run_e11.py`, unchanged, and passes over what is
+  finished. Read 4 was stopped for it at 720 games and
+  resumes at its seed.
+- **Nothing else moves:** arms, controls, games, seeds, rules and predictions.
+- **What it costs:** read 6 starts near 05:15 and not 23:35. If the PC is
+  needed in the morning it stops earlier, and by rule 4 is read there.
+
+```powershell
+.\.venv\Scripts\python.exe local\analysis\artifacts\e11-gate-2026-12-23\run_night.py
+```
