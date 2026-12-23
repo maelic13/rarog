@@ -217,22 +217,13 @@ impl ClassicalEvaluator {
         let psq = board.psq_sum().score();
         #[cfg(any(feature = "tune", feature = "texel", test))]
         let psq = psq_score(board, &self.psq);
-        let mut score = at_scale(p, family::MATERIAL, psq)
-            + at_scale(
-                p,
-                family::IMBALANCE,
-                Score::new(material.imbalance, material.imbalance),
-            );
+        let mut score = psq + Score::new(material.imbalance, material.imbalance);
         traced! {
             trace_psq(board);
             material::trace_imbalance(board, p);
         }
         let pawn_entry = pawns::probe(&mut self.pawns, board, p);
-        score += at_scale(
-            p,
-            family::PAWNS,
-            pawn_entry.score[Color::White as usize] - pawn_entry.score[Color::Black as usize],
-        );
+        score += pawn_entry.score[Color::White as usize] - pawn_entry.score[Color::Black as usize];
 
         traced! {
             let npm = material.non_pawn / p.lazy_material_div[0];
@@ -261,11 +252,7 @@ impl ClassicalEvaluator {
         traced! {
             scalars(|t| t.halves = [score.mg(), score.eg()]);
         }
-        score += at_scale(
-            p,
-            family::INITIATIVE,
-            initiative(board, p, pawn_entry, material, score),
-        );
+        score += initiative(board, p, pawn_entry, material, score);
 
         let sf = scale_factor(board, p, material, score.eg());
         traced! {
@@ -276,45 +263,14 @@ impl ClassicalEvaluator {
             scalars(|t| t.scale = scale);
             add(Target::Value, slot!(tempo), sign(board.side_to_move()));
         }
-        #[cfg(any(feature = "tune", test))]
-        let eg = score.eg() * p.endgame_half_scale[0] / 1024;
-        #[cfg(not(any(feature = "tune", test)))]
-        let eg = score.eg();
-        let tapered =
-            score.mg() * material.phase + eg * (PHASE_MIDGAME - material.phase) * sf / SCALE_NORMAL;
+        let tapered = score.mg() * material.phase
+            + score.eg() * (PHASE_MIDGAME - material.phase) * sf / SCALE_NORMAL;
         let value = tapered / PHASE_MIDGAME;
         crate::diag_count!(eval_full);
         ClassicalValue {
             value: from_side_to_move(board, value) + p.tempo[0],
             path: EvalPath::Full,
         }
-    }
-}
-
-/// The families of terms the tune build scales, as `family_scale` indexes
-/// them.
-mod family {
-    pub(super) const MATERIAL: usize = 0;
-    pub(super) const IMBALANCE: usize = 1;
-    pub(super) const PAWNS: usize = 2;
-    /// Knights; bishops, rooks and queens follow in piece order.
-    pub(super) const KNIGHTS: usize = 3;
-    pub(super) const MOBILITY: usize = 7;
-    pub(super) const KING: usize = 8;
-    pub(super) const THREATS: usize = 9;
-    pub(super) const PASSED: usize = 10;
-    pub(super) const SPACE: usize = 11;
-    pub(super) const INITIATIVE: usize = 12;
-}
-
-/// A family's contribution at its scale. At 1024 it is the contribution
-/// itself, which a production build folds away.
-fn at_scale(p: &ClassicalParams, family: usize, score: Score) -> Score {
-    let scale = p.family_scale[family];
-    if scale == 1024 {
-        score
-    } else {
-        Score::new(score.mg() * scale / 1024, score.eg() * scale / 1024)
     }
 }
 

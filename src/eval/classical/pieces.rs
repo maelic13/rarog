@@ -12,9 +12,9 @@ use super::trace::{
     truncated,
 };
 use super::{
-    CENTER, CENTER_FILES, ClassicalParams, CountI32, DARK_SQUARES, KING_FLANK, Score, at_scale,
-    distance, down, edge_file, family, file_mask, file_of, forward, forward_file, make_square,
-    opposite, passed_pawn_span, pawn_attacks, pawn_double_attacks, pieces_of, rank_mask, rank_of,
+    CENTER, CENTER_FILES, ClassicalParams, CountI32, DARK_SQUARES, KING_FLANK, Score, distance,
+    down, edge_file, file_mask, file_of, forward, forward_file, make_square, opposite,
+    passed_pawn_span, pawn_attacks, pawn_double_attacks, pieces_of, rank_mask, rank_of,
     relative_rank, up,
 };
 use crate::board::geometry::{between, ray_through};
@@ -60,7 +60,7 @@ pub(super) fn evaluate(
     score += maps.both_sides::<{ Piece::Bishop as usize }>(board, p, pawns);
     score += maps.both_sides::<{ Piece::Rook as usize }>(board, p, pawns);
     score += maps.both_sides::<{ Piece::Queen as usize }>(board, p, pawns);
-    score += at_scale(p, family::MOBILITY, maps.mobility[0] - maps.mobility[1]);
+    score += maps.mobility[0] - maps.mobility[1];
 
     let npm: i32 = [Piece::Knight, Piece::Bishop, Piece::Rook, Piece::Queen]
         .into_iter()
@@ -70,14 +70,14 @@ pub(super) fn evaluate(
         .sum();
     let king = maps.king(board, p, Color::White, shelter[0])
         - maps.king(board, p, Color::Black, shelter[1]);
-    score += at_scale(p, family::KING, king);
+    score += king;
     let threats = maps.threats(board, p, Color::White) - maps.threats(board, p, Color::Black);
-    score += at_scale(p, family::THREATS, threats);
+    score += threats;
     let passed =
         maps.passed(board, p, pawns, Color::White) - maps.passed(board, p, pawns, Color::Black);
-    score += at_scale(p, family::PASSED, passed);
+    score += passed;
     let space = maps.space(board, p, npm, Color::White) - maps.space(board, p, npm, Color::Black);
-    score += at_scale(p, family::SPACE, space);
+    score += space;
     score
 }
 
@@ -140,9 +140,8 @@ impl Maps {
         p: &ClassicalParams,
         pawns: &PawnEntry,
     ) -> Score {
-        let terms = self.pieces::<KIND>(board, p, pawns, Color::White)
-            - self.pieces::<KIND>(board, p, pawns, Color::Black);
-        at_scale(p, family::KNIGHTS + KIND - 1, terms)
+        self.pieces::<KIND>(board, p, pawns, Color::White)
+            - self.pieces::<KIND>(board, p, pawns, Color::Black)
     }
 
     /// One side's pieces of one kind: their attacks, mobility and placement.

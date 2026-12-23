@@ -19,11 +19,7 @@ def seeds(text: str) -> dict[str, list[int]]:
     vector = {}
     for name, (start, end, length) in bake_params.field_spans(text).items():
         literal = text[start:end]
-        if ";" in literal:
-            value, count = literal.strip("[]").split(";")
-            vector[name] = [int(value.replace("_", ""))] * int(count)
-        else:
-            vector[name] = [int(n.replace("_", "")) for n in bake_params.NUMBER.findall(literal)]
+        vector[name] = [int(n.replace("_", "")) for n in bake_params.NUMBER.findall(literal)]
         assert len(vector[name]) == length, name
     return vector
 
@@ -48,26 +44,12 @@ class BakeTests(unittest.TestCase):
         rest = {name: values for name, values in seeds(baked).items() if name not in ("outpost", "known_win")}
         self.assertEqual(rest, {name: values for name, values in seeds(text).items() if name in rest})
 
-    def test_a_repeated_default_is_written_out_once_its_values_differ(self):
-        text = read_params()
-        vector = seeds(text)
-        vector["family_scale"] = list(range(1000, 1013))
-        baked = bake_params.bake(text, vector)
-        self.assertEqual(seeds(baked)["family_scale"], vector["family_scale"])
-
     def test_a_vector_missing_a_field_is_refused(self):
         text = read_params()
         vector = seeds(text)
         del vector["tempo"]
         with self.assertRaises(SystemExit):
             bake_params.bake(text, vector)
-
-    def test_a_vector_without_a_tune_only_coordinate_keeps_the_files(self):
-        text = read_params()
-        vector = seeds(text)
-        for name in bake_params.TUNE_ONLY:
-            del vector[name]
-        self.assertEqual(bake_params.bake(text, vector), text)
 
     def test_a_vector_file_round_trips(self):
         text = read_params()

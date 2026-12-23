@@ -254,12 +254,6 @@ const RULES: &[(&str, Rule)] = &[
             "the conversion to search units: the gauge, one degree of freedom with the link's scale, held fixed",
         ),
     ),
-    (
-        "family_scale",
-        Rule::Excluded(
-            "the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale",
-        ),
-    ),
 ];
 
 /// Weights inside a free field that the fit holds: no position moves them,

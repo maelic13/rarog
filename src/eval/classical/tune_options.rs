@@ -35,10 +35,6 @@ const COORDINATES: &[(&str, &[usize])] = &[
     // The pawn is the unit.
     ("piece_value_mg", &[1, 2, 3, 4]),
     ("piece_value_eg", &[1, 2, 3, 4]),
-    // The material and piece-square scale, 0, is the common scale and stays;
-    // so does the initiative's, 12, which its terms already move.
-    ("family_scale", &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
-    ("endgame_half_scale", &[0]),
 ];
 
 /// One option: its name, the weight it sets, and its range.
@@ -158,16 +154,14 @@ mod tests {
     #[test]
     fn the_names_and_ranges_are_the_cards() {
         let options = options();
-        assert_eq!(options.len(), 58);
+        assert_eq!(options.len(), 46);
         let names: Vec<&str> = options.iter().map(|o| o.name.as_str()).collect();
         for name in [
             "EvTempo",
             "EvLazyThreshold",
-            "EvFamilyScale8",
             "EvComplexity0",
             "EvPawnlessScale1",
             "EvPieceValueMg4",
-            "EvEndgameHalfScale",
         ] {
             assert!(names.contains(&name), "{name}");
         }

@@ -1,4 +1,4 @@
-# arm=king free=17 frozen=787 excluded=199 total=1003
+# arm=king free=17 frozen=787 excluded=186 total=990
 # frozen 10: collinear with its piece-square table, whose common shift is the piece's value; the middlegame values also set the phase, the space gate and the material rules
 # frozen 705: the king arm holds every linear weight at its seed
 # excluded 2: a bound of the phase, which tapers the halves: not a weight
@@ -18,7 +18,6 @@
 # excluded 2: the lazy exit's gate: it chooses a path, not a term; the fit takes the exit or not as its weights decide
 # excluded 168: a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
 # excluded 1: the conversion to search units: the gauge, one degree of freedom with the link's scale, held fixed
-# excluded 13: the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
 # clamps and sign priors: none
 # zero-sum: the free entries of psq_king_mg keep their sum: both kings stand on the board: a common shift cancels
 # zero-sum: the free entries of psq_king_eg keep their sum: both kings stand on the board: a common shift cancels
@@ -1021,16 +1020,3 @@
 987	krppkrp_scale	6	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
 988	krppkrp_scale	7	0	excluded	a specialised ending's constant: its value replaces the evaluation on rows out of the fit, or it is a scaling rule, frozen with the scale factor
 989	scale_1024	0	684	excluded	the conversion to search units: the gauge, one degree of freedom with the link's scale, held fixed
-990	family_scale	0	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
-991	family_scale	1	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
-992	family_scale	2	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
-993	family_scale	3	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
-994	family_scale	4	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
-995	family_scale	5	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
-996	family_scale	6	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
-997	family_scale	7	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
-998	family_scale	8	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
-999	family_scale	9	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
-1000	family_scale	10	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
-1001	family_scale	11	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale
-1002	family_scale	12	1024	excluded	the tune's family scales, not weights: identity at 1024, which the fit asserts; the fit moves the weights they scale

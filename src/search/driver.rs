@@ -633,13 +633,13 @@ mod tune_tests {
         let mut searcher = Searcher::with_sink(Box::new(Silent));
         searcher.configure(&engine, HashRequest::NotSent);
         setoption(&mut engine, "EvTempo", 40);
-        setoption(&mut engine, "EvFamilyScale8", 1500);
+        setoption(&mut engine, "EvLazyThreshold", 1500);
         searcher.configure(&engine, HashRequest::NotSent);
         let all = weights(&searcher);
         assert_eq!(all.len(), 3);
         assert!(
             all.iter()
-                .all(|w| w.tempo[0] == 40 && w.family_scale[8] == 1500)
+                .all(|w| w.tempo[0] == 40 && w.lazy_threshold[0] == 1500)
         );
         engine.threads = 2;
         searcher.configure(&engine, HashRequest::NotSent);

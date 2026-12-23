@@ -26,9 +26,6 @@ from pathlib import Path
 
 PARAMS_RS = Path(__file__).resolve().parents[2] / "src" / "eval" / "classical" / "params.rs"
 NUMBER = re.compile(r"-?\d[\d_]*")
-# Coordinates only the `tune` build and the tests have; the tuner's vectors
-# leave them out.
-TUNE_ONLY = {"endgame_half_scale"}
 
 
 def load_vector(path: Path) -> dict[str, list[int]]:
@@ -86,13 +83,6 @@ def number_text(value: int, old: str) -> str:
 def bake_literal(name: str, literal: str, length: int, values: list[int]) -> str:
     if len(values) != length:
         raise SystemExit(f"{name}: the vector has {len(values)} values, the field {length}")
-    repeat = re.fullmatch(r"\[\s*(-?\d[\d_]*)\s*;\s*(\d+)\s*\]", literal)
-    if repeat:
-        if int(repeat.group(2)) != length:
-            raise SystemExit(f"{name}: [v; n] with n {repeat.group(2)}, not {length}")
-        if len(set(values)) == 1:
-            return literal[: repeat.start(1)] + number_text(values[0], repeat.group(1)) + literal[repeat.end(1):]
-        return "[" + ", ".join(str(v) for v in values) + "]"
     numbers = list(NUMBER.finditer(literal))
     if len(numbers) != length:
         raise SystemExit(f"{name}: the default holds {len(numbers)} numbers, the field {length}")
@@ -106,17 +96,14 @@ def bake_literal(name: str, literal: str, length: int, values: list[int]) -> str
 
 
 def bake(text: str, vector: dict[str, list[int]]) -> str:
-    """`text` with every field of `vector` baked; every field must be
-    named but a tune-only coordinate."""
+    """`text` with every field of `vector` baked; every field must be named."""
     spans = field_spans(text)
-    missing = sorted(set(spans) - set(vector) - TUNE_ONLY)
+    missing = sorted(set(spans) - set(vector))
     unknown = sorted(set(vector) - set(spans))
     if missing or unknown:
         raise SystemExit(f"the vector does not match the weight list: missing {missing}, unknown {unknown}")
     out, last = [], 0
     for name, (start, end, length) in sorted(spans.items(), key=lambda item: item[1][0]):
-        if name not in vector:
-            continue
         out.append(text[last:start])
         out.append(bake_literal(name, text[start:end], length, vector[name]))
         last = end

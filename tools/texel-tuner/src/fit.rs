@@ -355,13 +355,7 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
         ClassicalParams::FLAT_SIZE
     ));
 
-    // The family scales are the identity, and the clamps leave the seeds.
-    if seeds.family_scale.iter().any(|&scale| scale != 1024) {
-        report.fail(format!(
-            "the family scales are not 1024: {:?}",
-            seeds.family_scale
-        ));
-    }
+    // The clamps leave the seeds.
     let seed_flat: Vec<f64> = flat_values(&seeds).into_iter().map(f64::from).collect();
     let mut clamped = seed_flat.clone();
     clamp(&mut clamped);

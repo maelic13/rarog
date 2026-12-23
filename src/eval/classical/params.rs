@@ -17,31 +17,29 @@ use super::{PsqSum, Score};
 use crate::board::Color;
 
 /// Declares the weight list as a struct of `[i32; N]` fields, so that each
-/// can be named by `(name, index)`. A field with a `cfg` exists only in the
-/// builds it names, with its name and its place in the flat list.
+/// can be named by `(name, index)`.
 macro_rules! define_classical_params {
     (
         $(
             $(#[doc = $doc:literal])*
-            $(#[cfg($cfg:meta)])?
             $field:ident : $len:literal = $default:expr;
         )*
     ) => {
         /// The classical evaluation's weights; see the module.
         #[derive(Clone, Debug, PartialEq, Eq)]
         pub struct ClassicalParams {
-            $( $(#[doc = $doc])* $(#[cfg($cfg)])? pub $field: [i32; $len], )*
+            $( $(#[doc = $doc])* pub $field: [i32; $len], )*
         }
 
         impl ClassicalParams {
             /// The weights the evaluation is defined with.
             pub const DEFAULT: Self = Self {
-                $( $(#[cfg($cfg)])? $field: $default, )*
+                $( $field: $default, )*
             };
 
             /// Every weight's name and length, in declaration order.
             pub const NAMES: &'static [(&'static str, usize)] = &[
-                $( $(#[cfg($cfg)])? (stringify!($field), $len), )*
+                $( (stringify!($field), $len), )*
             ];
 
             /// Every weight's place in the flat list, `NAMES` laid end to end:
@@ -74,7 +72,7 @@ macro_rules! define_classical_params {
             /// The weight `name[index]`; panics on a name that is not one.
             pub fn get(&self, name: &str, index: usize) -> i32 {
                 match name {
-                    $( $(#[cfg($cfg)])? stringify!($field) => self.$field[index], )*
+                    $( stringify!($field) => self.$field[index], )*
                     _ => panic!("unknown classical weight: {name}"),
                 }
             }
@@ -82,7 +80,7 @@ macro_rules! define_classical_params {
             /// Sets the weight `name[index]`; panics on a name that is not one.
             pub fn set(&mut self, name: &str, index: usize, value: i32) {
                 match name {
-                    $( $(#[cfg($cfg)])? stringify!($field) => self.$field[index] = value, )*
+                    $( stringify!($field) => self.$field[index] = value, )*
                     _ => panic!("unknown classical weight: {name}"),
                 }
             }
@@ -414,20 +412,6 @@ define_classical_params! {
     // --- The scale to search units ------------------------------------------
     /// The raw evaluation is the value times this over 1024, truncated.
     scale_1024: 1 = [684];
-
-    // --- Rarog's tune coordinates -------------------------------------------
-    /// Each family of terms at this scale in 1024ths, applied to the family's
-    /// two halves where they are added, White's minus Black's; 1024 is the
-    /// evaluation itself. Not weights of the evaluation: the coordinates a
-    /// sweep or a tune reads. In `family` order: material and piece-square,
-    /// imbalance, pawns, knights, bishops, rooks, queens, mobility, king,
-    /// threats, passed pawns, space, initiative.
-    family_scale: 13 = [1024; 13];
-    /// The endgame half at this scale in 1024ths where the halves are
-    /// tapered: a tune coordinate, absent from every build but the `tune`
-    /// build and the tests, so a production build has no such step.
-    #[cfg(any(feature = "tune", test))]
-    endgame_half_scale: 1 = [1024];
 }
 
 /// The material and piece-square sum of one man, by colour, piece and square,
