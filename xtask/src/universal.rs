@@ -269,21 +269,30 @@ impl SharedInputs {
                 engine.len()
             ));
         };
+        // Rust's own musl and its unwinder, in the tier's own link order. The
+        // linker reads an archive once, and rustc names them before the
+        // tiers, so the tiers' calls need them again.
+        let musl = line
+            .iter()
+            .filter(|arg| file_name(arg) == "self-contained")
+            .flat_map(|dir| ["libunwind.a", "libc.a"].map(|name| format!("{dir}/{name}")));
         // The builtins, and std's archive of import stubs (Windows'
         // `raw-dylib` imports), which the tiers' std copies call through.
-        let archives = line
-            .iter()
-            .filter(|arg| {
-                let name = file_name(arg);
-                name.starts_with("libcompiler_builtins-")
-                    || (name.starts_with("libstd-") && name.ends_with(".rlib"))
-            })
-            .cloned()
+        let archives = musl
+            .chain(
+                line.iter()
+                    .filter(|arg| {
+                        let name = file_name(arg);
+                        name.starts_with("libcompiler_builtins-")
+                            || (name.starts_with("libstd-") && name.ends_with(".rlib"))
+                    })
+                    .cloned(),
+            )
             .collect();
         // A static ELF link (`-static-pie`) carries the C runtime itself:
         // rustc links the same libraries for the dispatcher's std, inside
-        // its own `-Bstatic` group. Passed again after that group they made
-        // a binary that crashed before `main`, so they are left
+        // its own `-Bstatic` group. glibc's, passed again after that group,
+        // made a binary that crashed before `main`, so they are left
         // to rustc. MSVC's `.lib` inputs and a dynamic link's `-l` are
         // order-insensitive and are passed.
         let static_elf = line
@@ -765,6 +774,23 @@ mod tests {
                 .unwrap()
                 .libraries
                 .is_empty()
+        );
+        // Rust's own musl is passed again, before the builtins.
+        elf.extend(
+            [
+                "-L",
+                "/s/lib/self-contained",
+                "/s/lib/libcompiler_builtins-9.rlib",
+            ]
+            .map(String::from),
+        );
+        assert_eq!(
+            SharedInputs::from_base_line(&elf).unwrap().archives,
+            [
+                "/s/lib/self-contained/libunwind.a",
+                "/s/lib/self-contained/libc.a",
+                "/s/lib/libcompiler_builtins-9.rlib"
+            ]
         );
         let two_engines = [line.clone(), line].concat();
         assert!(SharedInputs::from_base_line(&two_engines).is_err());
