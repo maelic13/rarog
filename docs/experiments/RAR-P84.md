@@ -115,3 +115,18 @@ unmeasured. Under emulation it benches 1,951,663, and every system call it made 
 four-thread search is on Android's lists for versions 10, 12, 14 and the current one.
 
 Raw reads: `local/analysis/artifacts/rar-p84/`.
+
+## The ARM64 read (registered 2026-12-23, before its builds)
+
+- **Use:** whether the ARM64 download can stay on musl alone, or needs a glibc one beside it.
+- **Host:** WSL2 on the maintainer's Snapdragon laptop, on mains power and idle.
+- **Arms:** one PGO build an arm from `eef060d`, `aarch64-unknown-linux-gnu` (base) and
+  `aarch64-unknown-linux-musl` (candidate), each at `bench 13` 1,951,663.
+- **Read:** the runner's Linux ARM64 build of the pinned version 0.7.0, the settings above,
+  twelve cycles: glibc against itself, then musl against glibc.
+- **Instrument:** good when the self-pair is within ±1.0%. If not, both are repeated once,
+  and failing again the read decides nothing.
+- **Reading:** at -3.0% or better, musl alone stays: Android matters more here than a small
+  loss. Worse than that, two downloads are proposed to the maintainer.
+- **Prediction:** **-1.0%**, 90% interval -3.0% to +0.8%. musl's ARM64 copy and fill
+  routines are tuned ones, but the cause of the x64 loss is not known.
