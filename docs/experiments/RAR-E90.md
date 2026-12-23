@@ -17,7 +17,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   below, the tune and the gate use this one file.
 - **Runner:** Colosseum CLI 0.7.0 (`v0.7.0`, `cab6d10`), pinned 2026-12-22,
   through `tools/colosseum.py`. It is the first tune here on this release.
-- Disposition: open — registered 2026-12-22, before the tune build and any reading.
+- Disposition: open — registered 2026-12-22, before the tune build and any reading; the tune stopped quiet at its first checkpoint, 2,000 iterations, on 2026-12-23 (60,000 games; no fault, rail or clamped arm; the largest z 2.59 in size against the line 3.33; its own read of its gain −12.4 Elo, null SD 9.1, which is not a gate); theta's audit and explosion read found nothing that stops it, and its gate is the maintainer's run.
 - **Research question:** do the evaluation's own constants, set by games in
   another search at longer controls, sit off their optimum under this
   search by enough for one tune to collect it and a gate to bank it?
@@ -264,3 +264,180 @@ plays to each checkpoint and prints rule 7c's verdict there. A file named
 `STOP` in `local/tools/results/rar-e90-fit` stops it at the next
 checkpoint with theta written; one Ctrl+C pauses it between checkpoints,
 which is not a theta.
+
+## The tune's stop: quiet at 2,000 iterations (read 2026-12-23)
+
+The maintainer's run, started 2026-12-23 00:32 and stopped by rule 7c after
+60,000 games in 10.9 hours. The tune's figures decide the stop and the
+gate's instrument, and nothing else.
+
+- **Verdict STOP_QUIET** over iterations 1,000 to 2,000: the largest z
+  +2.59 (`EvScaleBase`) against 3.33, the excess −11.1 (−1.0 SD) against
+  21.5. No fault, time loss, rail or clamped arm. The floor: no coordinate
+  above 5.0 Elo across a perturbation.
+- **Its own read of its gain: −12.4 Elo** (null SD 9.1), 1.4 SD below zero.
+  Under +10, so the gate is the `[0,3]` SPRT by the frozen rule.
+- **Over the whole run** one coordinate passes the line, `EvFamilyScale9`
+  (z +3.60); `EvLazyThreshold` reads +2.93 and `EvMidgameLimit` +2.70. The
+  excess is +18.8 against 21.5. The signal lies in the first thousand
+  iterations (+16.9) and not in the second. This read decides nothing.
+- **Theta** is `local/tools/results/rar-e90-fit/theta-2000.txt`, SHA-256
+  `FCF65DD3…3E26134F`; its values are the table below.
+- **The journal** (`audit_tune.py`, RAR-E89's, unchanged; `audit_tune.log`):
+  2,000 whole iterations, all 30,000 pairs one opening with the colours
+  swapped, every game on the centres one iteration earlier, the reader's z
+  reproduced. The plus arm scores 0.4975, 1.43 standard errors from a half.
+
+### Why the tune drew 27.7% of its games
+
+Found by the journal audit and checked before the hand-over, since every
+other set at this control drew 43% to 49% (RAR-S149's and RAR-E89's tunes
+48.3% each). The share rose with the iterations, 22% in the first 200 to 30%
+in the last. `draws_e90.py`, same folder:
+
+- *Not a stale table:* a process that has searched under one arm's options
+  and is given the other's searches the 40 bench positions as a fresh one
+  does, node for node, on 4 of 4 pairs of arms.
+- *Not the binary or the runner:* one point of tempo against the seeds, on
+  both, draws 29 of 60 (48%).
+- *The perturbation:* two pairs of arms with random signs at iteration 100's
+  size, fixed options in an ordinary match, draw 23 of 120 (19%).
+
+Two steps of a range of half to twice the seed is 19% of the seed at the
+start, 12% at iteration 100 and 9% at 2,000 (medians), on all 58 values at
+once, the piece values among them. Both arms then misjudge material and more
+games are decided. The runner and the method are sound; the instrument was
+blunter than the tunes of search margins (the null SD of its gain 9.1
+against 7.2 and 4.6), so this quiet says less than theirs did. Theta and the
+frozen gate are unchanged, and the gate plays fixed values.
+
+### Theta's audit
+
+Four full-step movers, no rail, no reversal. What each may show, a
+hypothesis in every case:
+
+- `EvFamilyScale9` (threats) 1024 to 1210, +1.94 steps, the one coordinate
+  past the line over the run: this search wants threats weighed about a
+  fifth more.
+- `EvLazyThreshold` 1400 to 1592, +1.46 steps: fewer lazy exits. RAR-S146's
+  fit moved the same threshold the same way under the search before the port
+  (1400 to 1496).
+- `EvMidgameLimit` 15258 to 17308, +1.43 steps: the full middlegame weight
+  asks for more material, so a position tapers to the endgame values sooner.
+- `EvFamilyScale10` (passed pawns) 1024 to 1122, +1.02 steps, z +2.03: not
+  told from noise.
+
+No term goes towards off, and no two movers cancel by construction.
+
+### The explosion read: no finding
+
+`explosion_e90.py`, RAR-E84's rule on RAR-R45's 280 positions, one binary
+under both option sets, zero games. The seeds' `bench 13` is 1,951,663 and
+their figures equal the head's stored ones, so the read counts.
+
+| | Unfinished at depth 20 | Over 10 million nodes | Median nodes | Dearest |
+|---|---:|---:|---:|---:|
+| Seeds | 0 | 1 | 711,021 | 10,027,796 |
+| Theta | 0 | 1 | 750,608 | 22,283,599 |
+
+Theta's dearest position is the seeds' (bench position 9), at 2.2 times the
+cost and three quarters of the cap: inside the rule, and named here.
+Theta's `bench 13` is 2,175,196, its dearest position 13.3% of it (the
+seeds' 10.1%). Trees to depth 12 are ×0.941 in total and ×0.943 in
+geometric mean, past PROCESS's ±5% flag; a flag rejects nothing, and to
+depth 16 they are ×0.991 and ×0.988. Node counts are not Elo.
+
+### Theta (the recipe; rounded centres at iteration 2,000)
+
+| Coordinate | Seed | Theta |
+|---|---:|---:|
+| `EvKingAttackWeight0` | 81 | 75 |
+| `EvKingAttackWeight1` | 52 | 53 |
+| `EvKingAttackWeight2` | 44 | 46 |
+| `EvKingAttackWeight3` | 10 | 10 |
+| `EvSafeCheck0` | 790 | 801 |
+| `EvSafeCheck1` | 635 | 670 |
+| `EvSafeCheck2` | 1080 | 1067 |
+| `EvSafeCheck3` | 780 | 816 |
+| `EvDangerWeakRing` | 185 | 179 |
+| `EvDangerUnsafeChecks` | 148 | 146 |
+| `EvDangerBlockers` | 98 | 102 |
+| `EvDangerKingAttacks` | 69 | 72 |
+| `EvDangerNoQueen` | 873 | 891 |
+| `EvDangerKnightDefender` | 100 | 97 |
+| `EvDangerConstant` | 37 | 34 |
+| `EvDangerThreshold` | 100 | 101 |
+| `EvDangerMapMgDiv` | 4096 | 4263 |
+| `EvDangerMapEgDiv` | 16 | 15 |
+| `EvComplexity0` | 9 | 9 |
+| `EvComplexity1` | 11 | 11 |
+| `EvComplexity2` | 9 | 9 |
+| `EvComplexity3` | 12 | 12 |
+| `EvComplexity4` | 21 | 23 |
+| `EvComplexity5` | 51 | 53 |
+| `EvComplexity6` | 43 | 40 |
+| `EvComplexity7` | 100 | 93 |
+| `EvInitiativeMgOffset` | 50 | 53 |
+| `EvOppositeBishopsScale` | 22 | 21 |
+| `EvScaleBase` | 36 | 39 |
+| `EvPawnlessScale1` | 14 | 14 |
+| `EvTempo` | 28 | 27 |
+| `EvLazyThreshold` | 1400 | 1592 |
+| `EvSpaceThreshold` | 12222 | 11892 |
+| `EvMidgameLimit` | 15258 | 17308 |
+| `EvEndgameLimit` | 3915 | 3758 |
+| `EvPawnConnectedSupport` | 21 | 21 |
+| `EvPassedWeightOffset` | 13 | 14 |
+| `EvPassedTheirKingMul` | 19 | 19 |
+| `EvPieceValueMg1` | 781 | 828 |
+| `EvPieceValueMg2` | 825 | 886 |
+| `EvPieceValueMg3` | 1276 | 1319 |
+| `EvPieceValueMg4` | 2538 | 2692 |
+| `EvPieceValueEg1` | 854 | 842 |
+| `EvPieceValueEg2` | 915 | 913 |
+| `EvPieceValueEg3` | 1380 | 1410 |
+| `EvPieceValueEg4` | 2682 | 2752 |
+| `EvFamilyScale1` | 1024 | 1090 |
+| `EvFamilyScale2` | 1024 | 960 |
+| `EvFamilyScale3` | 1024 | 1059 |
+| `EvFamilyScale4` | 1024 | 969 |
+| `EvFamilyScale5` | 1024 | 1038 |
+| `EvFamilyScale6` | 1024 | 990 |
+| `EvFamilyScale7` | 1024 | 1043 |
+| `EvFamilyScale8` | 1024 | 1021 |
+| `EvFamilyScale9` | 1024 | 1210 |
+| `EvFamilyScale10` | 1024 | 1122 |
+| `EvFamilyScale11` | 1024 | 1015 |
+| `EvEndgameHalfScale` | 1024 | 996 |
+
+### The gate's driver
+
+`run_e90_gate.py`, in the same folder: the SPRT `[0,3]` nElo, cap 40,000
+pairs, seed 2026122202, and where it accepts H1 the 2,000 games at `10+0.1`,
+seed 2026122203. Both dry runs pass (`dryrun_gate.log`), 15 games at once.
+The wire is live: theta with its queen at the range's floor scores 6 of 30
+(−241 ± 125 Elo; `wire_gate.log`), read for the wire only.
+
+### Calibration of the tune's lines (appended after the reading)
+
+| Reading | Predicted | Read |
+|---|---|---|
+| Quiet at 2,000 | 0.5 | quiet |
+| A rail stop | 0.1 | none |
+| The tune's own read of its gain | +6 [0, +13] | −12.4: a miss, below the band |
+| Full-step movers | 3 [0, 8] | 4: inside |
+| `EvLazyThreshold` above 1,400 | 0.6 | 1592: a hit |
+| The read is +10 or more | 0.25 | no |
+
+The miss is in sign, on a figure whose null SD, 9.1, is wider than the band
+it was given: the prediction took earlier tunes' precision (4.0 to 7.2) for
+this one's. The gate's lines stay as frozen.
+
+## Handed to the maintainer (2026-12-23)
+
+One command, from the repository's root, on an idle host; the same command
+resumes an interrupted run:
+
+```powershell
+.\.venv\Scripts\python.exe local\analysis\artifacts\e95-tune-2026-12-22\run_e90_gate.py
+```
