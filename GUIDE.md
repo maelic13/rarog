@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.10** (`R2`): The long think in a won ending: whether it is a defect, and its repair if it is.
+**Now: E.11.1** (`V`): The last meter, and what it opens.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -100,7 +100,7 @@ EBF 2.324.
         - [x] **E.9.4.2** The forms behind a switch — DONE 2026-12-21
         - [x] **E.9.4.3** The screen, the fit and the gate — NO_CHANGE 2026-12-21
     - [x] **E.9.5** The evaluation's constants fitted by games: one SPSA over what a static fit cannot reach — NO_CHANGE 2026-12-23
-- [ ] **E.10** The long think in a won ending: whether it is a defect, and its repair if it is — **RESEARCH / R2**
+- [x] **E.10** The long think in a won ending: whether it is a defect, and its repair if it is — NO_CHANGE 2026-12-23
 - [ ] **E.11** The hand-crafted gate: above Stockfish 16's hand-crafted evaluation and first in the field — **V**
     - [ ] **E.11.1** The last meter, and what it opens — **RESEARCH / V**
     - [ ] **E.11.2** The gate — **RESEARCH / V**
