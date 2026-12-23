@@ -112,3 +112,18 @@ from its repair's own cost.
 - *Most likely failure:* the treated games are too few and the excess's
   interval is wide; the ceiling then carries the decision's sense, though
   rule 1 decides.
+
+## Read 2's first run, void (2026-12-23)
+
+Read 2 was started at 13:43 while another project's build used the whole
+processor: the agent printed the load, 100%, and did not stop on it. A
+timed search that shares its core ends at its maximum for the host's reason
+and not the engine's, so neither part is read. Its figures had been seen
+when this was written: 9.25% of the searches at the games' clocks reached
+the maximum and 6.75% at 18 times them, and rec3 reached it at
+`180000+2000`. Files: `void-busy-host/`.
+
+It is run again whole, `long_control.py` and its 1,200 positions unchanged,
+by `run_read2.py`: it starts only after 60 quiet seconds by the harness's
+own check, and a run beside which a build or another engine appears is void
+again, its figures unshown. The rules and the prediction stand.
