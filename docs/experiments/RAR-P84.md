@@ -76,3 +76,20 @@ times the size. The reasoning failed at "copies little": `MovePicker::fill_list`
 - **Reading:** at -0.5% or better the copy routine is the cause and the replacement cures
   it. At -1.0% or worse it is not the cause. Between, it is part of it.
 - **Prediction:** **-0.1%**, 90% interval -0.8% to +0.6%.
+
+**Result (2026-12-23): refuted.** With the copy routine replaced (`DCDFDF61...`, `bench 13`
+unchanged) musl reads **-1.47%** against the same glibc file, all twelve cycles below
+zero. The copy routine is not the cause. Predicted -0.1% [-0.8%, +0.6%]: a miss in
+mechanism.
+
+## The files that ship (registered 2026-12-23, before the read)
+
+- **Why:** the reads above are of single-tier builds, whose functions start where the
+  linker puts them. The download is the universal binary, whose every function starts on
+  a 64-byte line, so most of the placement difference is absent from it.
+- **Arms:** the universal binary on glibc (`b312a05`, `E9D412CF...`) and on musl (`8ed2314`),
+  the same engine source, `bench 13` 1,951,663 on every tier; this host picks `pext`.
+  The same command, twelve cycles.
+- **Reading:** at -0.5% or better, musl is recommended for x64. Worse than that, glibc is,
+  since x64 gains little else from musl.
+- **Prediction:** **-0.9%**, 90% interval -1.8% to +0.2%.
