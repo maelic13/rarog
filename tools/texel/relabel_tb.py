@@ -138,6 +138,14 @@ def main() -> int:
                 "source_sha256": sha256_file(src),
                 "output_sha256": sha256_file(dst),
             }
+            # The rows keep their order, so each row's start carries over.
+            starts = src.with_suffix(".starts")
+            if starts.is_file():
+                lines = starts.read_bytes()
+                if lines.count(b"\n") != rows:
+                    ap.error(f"{starts}: {lines.count(b'\n')} starts for {rows} rows")
+                dst.with_suffix(".starts").write_bytes(lines)
+                report[split]["starts_sha256"] = sha256_file(dst.with_suffix(".starts"))
             print(
                 f"{split:<11} rows {rows:>9}  <= {args.max_men} men {eligible:>8}"
                 f"  relabelled {changed:>7} ({report[split]['relabel_pct_of_rows']}%)"

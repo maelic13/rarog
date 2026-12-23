@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.9.1** (`R3`): The fitting method: an admissible objective.
+**Now: E.10** (`R2`): The long think in a won ending: whether it is a defect, and its repair if it is.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -91,16 +91,16 @@ EBF 2.324.
     - [x] **E.6.2** The passes — DONE 2026-12-20
 - [x] **E.7** The kernel's own mechanisms priced on the clock, under the rebuilt evaluation — CLOSED 2026-12-12
 - [x] **E.8** The evaluation's structure beside the port's: endgame knowledge where the port loses, and the donor's later terms — DONE 2026-12-20
-- [ ] **E.9** The evaluation fitted: static cycles on the port's own games, relational forms, then its constants and family scales by games — **R3**
-    - [ ] **E.9.1** The fitting method: an admissible objective — **RESEARCH / R3**
-    - [ ] **E.9.2** The tuner before any fit — **RESEARCH / I1**
-    - [ ] **E.9.3** The static cycles: the corpus, the fit and its gate — **RESEARCH / V**
-    - [ ] **E.9.4** Relational forms: terms that price two things together, fitted on the port's own games — **RESEARCH / R3**
-        - [ ] **E.9.4.1** The card and its registration — **RESEARCH / R3**
-        - [ ] **E.9.4.2** The forms behind a switch — **RESEARCH / I2**
-        - [ ] **E.9.4.3** The screen, the fit and the gate — **RESEARCH / V**
-    - [ ] **E.9.5** The evaluation's constants fitted by games: one SPSA over what a static fit cannot reach — **RESEARCH / R2**
-- [ ] **E.10** The closing fit: the port's whole constant table on the final evaluation and node, one run a block — **RESEARCH / R2**
+- [x] **E.9** The evaluation fitted: static cycles on the port's own games, relational forms, then its constants and family scales by games — NO_CHANGE 2026-12-23
+    - [x] **E.9.1** The fitting method: an admissible objective — DONE 2026-12-20
+    - [x] **E.9.2** The tuner before any fit — DONE 2026-12-21
+    - [x] **E.9.3** The static cycles: the corpus, the fit and its gate — NO_CHANGE 2026-12-21
+    - [x] **E.9.4** Relational forms: terms that price two things together, fitted on the port's own games — NO_CHANGE 2026-12-21
+        - [x] **E.9.4.1** The card and its registration — DONE 2026-12-21
+        - [x] **E.9.4.2** The forms behind a switch — DONE 2026-12-21
+        - [x] **E.9.4.3** The screen, the fit and the gate — NO_CHANGE 2026-12-21
+    - [x] **E.9.5** The evaluation's constants fitted by games: one SPSA over what a static fit cannot reach — NO_CHANGE 2026-12-23
+- [ ] **E.10** The long think in a won ending: whether it is a defect, and its repair if it is — **RESEARCH / R2**
 - [ ] **E.11** The hand-crafted gate: above Stockfish 16's hand-crafted evaluation and first in the field — **V**
     - [ ] **E.11.1** The last meter, and what it opens — **RESEARCH / V**
     - [ ] **E.11.2** The gate — **RESEARCH / V**
@@ -112,35 +112,45 @@ EBF 2.324.
 - [x] **E.13** The proved-mate stop: whether the kernel still needs it — CLOSED 2026-12-12
 - [x] **E.14** The order equal scores fall in: the generator's emission order as the picker's tie-break — CLOSED 2026-12-12
 
-## Phase F — NNUE (own data only)
+## Phase F — The engine made its own: the search first, then the hand-crafted evaluation
 
-- [ ] **F.0** Investigation: board events, accumulator ownership, trainer choice, data format, first architecture — **R3**
-- [ ] **F.1** Board events and accumulator scaffolding, behaviour-neutral for HCE; cost ledger — **I2**
-- [ ] **F.2** Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback — **I2**
-- [ ] **F.3** Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes F.4 — **I2**
-- [ ] **F.4** Data generation at scale: the corpus F.3's learning curve sizes, splits, manifests, hashes — **V**
-    - [ ] **F.4.1** Classical refit on search-visited data: the frozen HCE's whole surface refitted on F.4's dataset, gated as an evaluation change; the classical line's release if it wins — **V**
-- [ ] **F.5** Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — **I2**
-- [ ] **F.6** The first nets and the search re-fit: baseline nets judged against one fixed anchor, then the search refitted to the network — **V**
-- [ ] **F.7** Architecture ladder: output buckets, king buckets, relation/threat inputs; one axis at a time — **R3**
-    - [ ] **F.7.1** Two-timescale evaluator: a slow network sets the fast evaluator's later-layer weights; an optional rung beside the ladder — **R3**
-    - [ ] **F.7.2** A quiet/noisy head on the shared accumulator: a probe, a training target or a search signal; an optional rung beside the ladder — **R2**
-- [ ] **F.8** Data frontier: on-policy refresh, deduplication, hard-position mining — **V**
-- [ ] **F.9** NNUE release, 3.0.0: beat the classical release at STC, LTC and 4T; platform matrix — **M**
-- [ ] **F.10** CCRL top-100 gate — **V**
+- [ ] **F.0** What carries the agreement, and the phase's card — **R3**
+- [ ] **F.1** The labelling network: what it is, and its scores of Rarog's games — **R2**
+- [ ] **F.2** The hand-crafted evaluation rewritten in forms of Rarog's own — **R3**
+- [ ] **F.3** The search's decisions rewritten together — **R3**
+- [ ] **F.4** The joint fit and the phase's gate — **V**
+- [ ] **F.5** The read again, and what may be said — **V**
+- [ ] **F.6** The phase's release — **M**
 
-## Phase G — Scaling, platforms and the top 50
+## Phase G — NNUE (own data only)
 
-- [ ] **G.1** High-thread and NUMA: 8/16/32T, TT and net placement, large pages, affinity policy — **R2**
-- [ ] **G.2** Platform and product: Chess960 on demand and distributed testing — **I1**
-- [ ] **G.3** Frontier: larger nets, data scaling, LTC search fit; CCRL top-50 gate — **R3**
+- [ ] **G.0** Investigation: board events, accumulator ownership, trainer choice, data format, first architecture — **R3**
+- [ ] **G.1** Board events and accumulator scaffolding, behaviour-neutral for HCE; cost ledger — **I2**
+- [ ] **G.2** Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback — **I2**
+- [ ] **G.3** Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes G.4 — **I2**
+- [ ] **G.4** Data generation at scale: the corpus G.3's learning curve sizes, splits, manifests, hashes — **V**
+    - [ ] **G.4.1** Classical refit on search-visited data: the frozen HCE's whole surface refitted on G.4's dataset, gated as an evaluation change; the classical line's release if it wins — **V**
+- [ ] **G.5** Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — **I2**
+- [ ] **G.6** The first nets and the search re-fit: baseline nets judged against one fixed anchor, then the search refitted to the network — **V**
+- [ ] **G.7** Architecture ladder: output buckets, king buckets, relation/threat inputs; one axis at a time — **R3**
+    - [ ] **G.7.1** Two-timescale evaluator: a slow network sets the fast evaluator's later-layer weights; an optional rung beside the ladder — **R3**
+    - [ ] **G.7.2** A quiet/noisy head on the shared accumulator: a probe, a training target or a search signal; an optional rung beside the ladder — **R2**
+- [ ] **G.8** Data frontier: on-policy refresh, deduplication, hard-position mining — **V**
+- [ ] **G.9** NNUE release, 3.0.0: beat the classical release at STC, LTC and 4T; platform matrix — **M**
+- [ ] **G.10** CCRL top-100 gate — **V**
 
-## Phase H — Refinements after the big gains
+## Phase H — Scaling, platforms and the top 50
 
-- [ ] **H.1** Triage: every deferred small gain re-ranked on the network head — **R2**
-- [ ] **H.2** Search refinements — **R2**
-- [ ] **H.3** Time-management refinements — **R2**
-- [ ] **H.4** Throughput at an identical tree on the network head — **R2**
-- [ ] **H.5** More of the search's tables shared between threads — **R2**
-- [ ] **H.6** The tune's length: what rule 7c's quiet stop leaves — **R2**
+- [ ] **H.1** High-thread and NUMA: 8/16/32T, TT and net placement, large pages, affinity policy — **R2**
+- [ ] **H.2** Platform and product: Chess960 on demand and distributed testing — **I1**
+- [ ] **H.3** Frontier: larger nets, data scaling, LTC search fit; CCRL top-50 gate — **R3**
+
+## Phase I — Refinements after the big gains
+
+- [ ] **I.1** Triage: every deferred small gain re-ranked on the network head — **R2**
+- [ ] **I.2** Search refinements — **R2**
+- [ ] **I.3** Time-management refinements — **R2**
+- [ ] **I.4** Throughput at an identical tree on the network head — **R2**
+- [ ] **I.5** More of the search's tables shared between threads — **R2**
+- [ ] **I.6** The tune's length: what rule 7c's quiet stop leaves — **R2**
 <!-- end of generated board -->

@@ -140,6 +140,7 @@ class ExtractTests(unittest.TestCase):
         import tempfile
         game = chess.pgn.Game()
         game.headers["Result"] = "1/2-1/2"
+        game.headers["Termination"] = "normal"
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "empty.pgn"
             path.write_text(str(game) + "\n\n", encoding="utf-8")
@@ -154,6 +155,38 @@ class ExtractTests(unittest.TestCase):
             self.assertEqual(stats["skipped"], 1)
             self.assertEqual(len(output), 1)
             self.assertEqual(output[0][2], [])
+
+
+    def test_only_games_ended_by_the_rules_give_rows(self):
+        def game(termination):
+            game = chess.pgn.Game()
+            game.headers["Result"] = "1-0"
+            if termination is not None:
+                game.headers["Termination"] = termination
+            node = game
+            for move_uci in ("e2e4", "e7e5", "g1f3", "b8c6"):
+                node = node.add_variation(chess.Move.from_uci(move_uci))
+            return game
+
+        terminations = ("normal", "adjudication", None, "time forfeit", "Normal")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "games.pgn"
+            path.write_text("".join(f"{game(t)}\n\n" for t in terminations), encoding="utf-8")
+            opts = {
+                "validation_pct": 5.0, "test_pct": 5.0,
+                "skip_start": 0, "skip_end": 0,
+                "max_per_phase_per_game": 4, "max_per_game": 4,
+                "quiet_filter": False, "seed": 1, "blend": 1.0,
+            }
+            output, stats = extract_parallel.worker((str(path), 0, path.stat().st_size, opts))
+        self.assertEqual(stats["recorded_games"], 5)
+        self.assertEqual(len(output), 2)
+        self.assertTrue(all(rows for _opening, _split, rows in output))
+        self.assertEqual(stats["not-by-rules::adjudication"], 1)
+        self.assertEqual(stats["not-by-rules::<missing>"], 1)
+        self.assertEqual(stats["not-by-rules::time forfeit"], 1)
+        self.assertEqual([extract.ended_by_rules(game(t)) for t in terminations],
+                         [True, False, False, False, True])
 
 
 class SeedSamplerTests(unittest.TestCase):

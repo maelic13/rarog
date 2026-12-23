@@ -17,6 +17,10 @@ Examples:
         --out-dir tools/texel/data/hce-v1
 
 Output is FEN;target, with the target from White's perspective in [0,1].
+Beside each split, `<split>.starts` names each row's start (its digest)
+line for line, so a fit can cluster its errors by game.
+Only a game the rules ended (`Termination "normal"`) gives rows; the others
+are counted by their termination and give none.
 Requires python-chess (``pip install chess``).
 """
 
@@ -31,6 +35,7 @@ import os
 import random
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
@@ -97,13 +102,33 @@ def fen_key(fen: str) -> str:
     return " ".join(fen.split()[:5])
 
 
+def termination(game: "chess.pgn.Game") -> str:
+    """The game's `Termination` header as written, or `<missing>`."""
+    return game.headers.get("Termination", "").strip() or "<missing>"
+
+
+def ended_by_rules(game: "chess.pgn.Game") -> bool:
+    """A result is a label only when the rules ended the game: an adjudicated,
+    forfeited or unterminated game's result says what a runner decided."""
+    return termination(game).lower() == "normal"
+
+
 def start_key(game: "chess.pgn.Game") -> str:
     """Every replay of one supplied start belongs to the same data split."""
     return " ".join(game.board().fen().split()[:4])
 
 
+def key_digest(key: str) -> int:
+    return int.from_bytes(hashlib.sha256(key.encode("utf-8")).digest()[:8], "big")
+
+
 def start_digest(game: "chess.pgn.Game") -> int:
-    return int.from_bytes(hashlib.sha256(start_key(game).encode("utf-8")).digest()[:8], "big")
+    return key_digest(start_key(game))
+
+
+def start_label(key: str) -> str:
+    """A start's label in the `.starts` files: its digest, 16 hex digits."""
+    return f"{key_digest(key):016x}"
 
 
 def split_for_key(key: str, validation_pct: float, test_pct: float) -> str:
@@ -175,9 +200,9 @@ class Reservoir:
 
     def __post_init__(self) -> None:
         self.seen = 0
-        self.items: list[tuple[str, float, float | None]] = []
+        self.items: list[tuple[str, float, float | None, str]] = []
 
-    def offer(self, item: tuple[str, float, float | None]) -> None:
+    def offer(self, item: tuple[str, float, float | None, str]) -> None:
         self.seen += 1
         if len(self.items) < self.capacity:
             self.items.append(item)
@@ -338,6 +363,19 @@ def stage_rows(path: Path, rows: Iterable[tuple[str, float]]) -> Path:
     return tmp
 
 
+def starts_path(path: Path) -> Path:
+    """The file beside a split that names each row's start, line for line."""
+    return path.with_suffix(".starts")
+
+
+def stage_starts(path: Path, starts: Iterable[str]) -> Path:
+    tmp = path.with_name(path.name + ".tmp")
+    with tmp.open("w", encoding="utf-8", newline="\n") as out:
+        for start in starts:
+            out.write(f"{start}\n")
+    return tmp
+
+
 def parser() -> argparse.ArgumentParser:
     command = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     command.add_argument("pgn", nargs="+", help="PGN files, globs, or directories")
@@ -395,6 +433,7 @@ def main() -> int:
     seen_positions: set[str] = set()
     seen_starts: set[str] = set()
     independent = recorded = skipped = raw = quiet_rejected = parse_errors = missing_evals = 0
+    not_by_rules: Counter[str] = Counter()
 
     for path in paths:
         print(f"Reading {path} ...")
@@ -409,6 +448,9 @@ def main() -> int:
                 if game is None:
                     break
                 recorded += 1
+                if not ended_by_rules(game):
+                    not_by_rules[termination(game)] += 1
+                    continue
                 opening = start_key(game)
                 if opening in seen_starts:
                     continue
@@ -427,6 +469,7 @@ def main() -> int:
                     continue
                 raw += len(candidates)
                 result = RESULT_MAP[game.headers["Result"]]
+                start = start_label(opening)
                 for fen, bucket, cp in candidates:
                     key = fen_key(fen)
                     if key in seen_positions:
@@ -440,13 +483,15 @@ def main() -> int:
                         else:
                             target = (args.blend * result
                                       + (1.0 - args.blend) * blend_probability(cp, args.blend_k))
-                    reservoirs[split][bucket].offer((fen, target, cp))
+                    reservoirs[split][bucket].offer((fen, target, cp, start))
         if args.preflight_games and independent >= args.preflight_games:
             break
 
     print(f"Independent starts={independent:,} recorded_games={recorded:,} "
-          f"paired_replays={recorded-independent:,} skipped={skipped:,} parse_errors={parse_errors:,} "
+          f"paired_replays={recorded-independent-sum(not_by_rules.values()):,} skipped={skipped:,} parse_errors={parse_errors:,} "
           f"raw={raw:,} unique={len(seen_positions):,} quiet_rejected={quiet_rejected:,}")
+    print(f"Not ended by the rules, rejected: {sum(not_by_rules.values()):,}"
+          + "".join(f" {name}={count:,}" for name, count in sorted(not_by_rules.items())))
     if args.blend < 1.0:
         print(f"Missing training evals={missing_evals:,} (pure-WDL fallback)")
 
@@ -484,20 +529,24 @@ def main() -> int:
     names = {"train": args.train, "validation": args.validation, "test": args.test}
     targets = {split: out_dir / names[split] for split in SPLITS}
     manifest_path = out_dir / "manifest.json"
-    for target in (*targets.values(), manifest_path):
+    for target in (*targets.values(), *map(starts_path, targets.values()), manifest_path):
         if target.exists():
             raise FileExistsError(f"refusing to overwrite frozen dataset artifact: {target}")
     out_dir.mkdir(parents=True, exist_ok=True)
     staged: list[tuple[Path, Path]] = []
     output_hashes = {}
     shuffle = random.Random(args.seed)
+    start_hashes = {}
     for split in SPLITS:
-        rows = [(fen, target) for phase in reservoirs[split]
-                for fen, target, _cp in phase.items]
+        rows = [(fen, target, start) for phase in reservoirs[split]
+                for fen, target, _cp, start in phase.items]
         shuffle.shuffle(rows)
-        temporary = stage_rows(targets[split], rows)
+        temporary = stage_rows(targets[split], [(fen, target) for fen, target, _start in rows])
         staged.append((temporary, targets[split]))
         output_hashes[split] = sha256_file(temporary)
+        starts = stage_starts(starts_path(targets[split]), [start for _fen, _target, start in rows])
+        staged.append((starts, starts_path(targets[split])))
+        start_hashes[split] = sha256_file(starts)
 
     manifest = {
         "schema": "rarog-hce-wdl-v2",
@@ -506,13 +555,15 @@ def main() -> int:
         "seed": args.seed,
         "independent_starts": independent,
         "recorded_games": recorded,
-        "paired_replays_discarded": recorded - independent,
+        "paired_replays_discarded": recorded - independent - sum(not_by_rules.values()),
         "skipped_games": skipped,
         "parse_errors": parse_errors,
+        "not_ended_by_rules": dict(sorted(not_by_rules.items())),
         "games_by_split": games_by_split,
         "rows": counts,
         "phase_quotas": {split: dict(zip(BUCKET_NAMES, quotas[split])) for split in SPLITS},
         "output_sha256": output_hashes,
+        "starts_sha256": start_hashes,
         "dedup_fields": 5,
         "filters": {"quiet": args.quiet_filter, "skip_start": args.skip_start,
                     "skip_end": args.skip_end,

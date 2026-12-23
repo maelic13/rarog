@@ -111,6 +111,25 @@ arms, two of them Basilisk's.
 The three builds saved cost 45 to 66 seconds a pool. The runner also gives no interval
 with one file a side. So the pool of four stays.
 
+### Why files of one image differ
+
+Tested the same day on copies identical to the last byte, `bench 13`, one thread, the
+files in random order on fixed cores. Other work ran on the host during part of the
+second test and of the third; the quiet rounds alone say the same.
+
+| Test | Result | So |
+|---|---|---|
+| The slow file of RAR-P83's closing read, search by search | about 3% slow in all of its 400 processes, evenly from first to last | no burst of the host |
+| Windows' load address: four chosen addresses, four files at each | the groups level within 0.3%; files at one address up to 1% apart | not the address |
+| A hard link to each of 16 files, which shares the file's pages in memory | the same speed as the file, r = 0.86 (0.83 on quiet rounds) | not the name |
+| The same bytes written again | speeds changed, by up to 0.9%; chi-squared 74 over 16 files | not the bytes |
+
+What is left is the physical memory the file was loaded into, which Windows keeps and
+uses for every start. That is by elimination: the physical addresses were not read,
+which needs an administrator's tool. The 3.5% case did not occur in 120 fresh copies
+of six runs each, so that it has this cause is likely and not shown. Scripts and
+timings: `local/analysis/artifacts/file-speed-2026-12-22/`.
+
 ## Two corrections
 
 - PROCESS said since 2026-12-05 that a one-binary match gives per-move figures to

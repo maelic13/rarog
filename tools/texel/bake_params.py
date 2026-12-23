@@ -1,111 +1,135 @@
 #!/usr/bin/env python3
-"""Bake a complete tuner param dump (`name idx value` lines) into the
-`EvalParams` defaults in src/eval/params.rs and src/eval/material.rs.
+"""Bake a complete weight vector (`name index value` lines, as the tuner's
+`vector.txt` and the `tune` build's `dumpeval` write it) into the classical
+evaluation's weight list, `src/eval/classical/params.rs`.
 
-PST (pst_mg/pst_eg) and material (mg_val/eg_val) are baked via their named
-consts (MG_*_PST / EG_*_PST, MG_VAL / EG_VAL) in material.rs; every other field
-is an inline array literal in params.rs's `eval_params!` list and is replaced
-in place. Comments, structure and each file's line endings are preserved.
-Idempotent and verifiable: after baking, a normal build must reproduce the
-tune-binary bench for the same dump.
+Each field's default is rewritten number by number in place: every comma,
+space, line break and line ending stays, a value that does not change keeps
+its own text, and a changed one is written plainly (with `_` groups where the
+old one had them). So the seeds' own vector reproduces the file byte for
+byte, which `--check` asserts. A field written `[v; n]` stays so while its
+values are all equal, and is written out in full otherwise. A vector may leave
+out a coordinate only the `tune` build has: the file's value stays.
 
-Usage: python tools/texel/bake_params.py <dump.txt>
+Usage:
+    python tools/texel/bake_params.py <vector.txt> [--params FILE] [--check]
+
+`--check` writes nothing: it exits 1 if baking would change the file.
 """
+
+from __future__ import annotations
+
+import argparse
 import re
 import sys
+from pathlib import Path
 
-# The files this script rewrites. tools/texel/fit_complete.ps1 backs up, diffs
-# and restores exactly these; keep the two lists in step.
-PARAMS_RS = "src/eval/params.rs"
-MATERIAL_RS = "src/eval/material.rs"
-
-PIECES = ["PAWN", "KNIGHT", "BISHOP", "ROOK", "QUEEN", "KING"]
-CONST_FIELDS = {"pst_mg", "pst_eg", "mg_val", "eg_val"}
+PARAMS_RS = Path(__file__).resolve().parents[2] / "src" / "eval" / "classical" / "params.rs"
+NUMBER = re.compile(r"-?\d[\d_]*")
 
 
-def load_dump(path):
-    fields = {}
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            parts = line.split()
-            if len(parts) != 3:
-                continue
-            name, idx, val = parts[0], int(parts[1]), int(parts[2])
-            fields.setdefault(name, {})[idx] = val
-    return {n: [d[i] for i in range(len(d))] for n, d in fields.items()}
-
-
-def fmt_arr(vals):
-    return "[" + ", ".join(str(v) for v in vals) + "]"
-
-
-def replace_const(text, const_name, vals):
-    # const NAME: [i32; 64] = [ ... ];   (possibly multi-line)
-    pat = re.compile(
-        r"(const " + re.escape(const_name) + r":\s*\[i32;\s*\d+\]\s*=\s*)\[.*?\];",
-        re.DOTALL,
-    )
-    # Check that the pattern MATCHED (subn count), not that the text changed —
-    # a baked value set identical to the current defaults (e.g. material pinned
-    # by an L2-to-prior fit) legitimately produces identical text.
-    new, n = pat.subn(lambda m: m.group(1) + fmt_arr(vals) + ";", text, count=1)
-    if n != 1:
-        raise SystemExit(f"const {const_name} not replaced (n={n})")
-    return new
-
-
-def replace_field(text, field, vals):
-    # <indent>field: LEN = <expr>;   (expr possibly multi-line)
-    pat = re.compile(
-        r"(?m)^(?P<i>[ \t]*)" + re.escape(field) + r":\s*(?P<len>\d+)\s*=\s*.*?;",
-        re.DOTALL,
-    )
-    def sub(m):
-        return f"{m.group('i')}{field}: {m.group('len')} = {fmt_arr(vals)};"
-    new, n = pat.subn(sub, text, count=1)
-    if n != 1:
-        raise SystemExit(f"field {field} not replaced (n={n})")
-    return new
-
-
-def read(path):
-    # newline="" keeps "\r\n" as is, so the write below preserves the file's
-    # line endings.
-    with open(path, encoding="utf-8", newline="") as f:
-        return f.read()
-
-
-def write(path, text):
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(text)
-
-
-def main():
-    dump = load_dump(sys.argv[1])
-    material = read(MATERIAL_RS)
-    params = read(PARAMS_RS)
-
-    # PST consts (split the flat 384 into 6 x 64 per piece).
-    for phase, field in (("MG", "pst_mg"), ("EG", "pst_eg")):
-        flat = dump[field]
-        assert len(flat) == 384, field
-        for p, piece in enumerate(PIECES):
-            material = replace_const(material, f"{phase}_{piece}_PST", flat[p * 64:(p + 1) * 64])
-    # Material consts.
-    material = replace_const(material, "MG_VAL", dump["mg_val"])
-    material = replace_const(material, "EG_VAL", dump["eg_val"])
-
-    # Every other field: inline literal in the weight list.
-    for field, vals in dump.items():
-        if field in CONST_FIELDS:
+def load_vector(path: Path) -> dict[str, list[int]]:
+    """A complete vector: each field's values by index, none missing."""
+    fields: dict[str, dict[int, int]] = {}
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = line.split("#", 1)[0].strip()
+        if not line:
             continue
-        params = replace_field(params, field, vals)
+        parts = line.split()
+        if len(parts) != 3:
+            raise SystemExit(f"{path}:{number}: expected `name index value`")
+        name, index, value = parts[0], int(parts[1]), int(parts[2])
+        if index in fields.setdefault(name, {}):
+            raise SystemExit(f"{path}:{number}: {name}[{index}] given twice")
+        fields[name][index] = value
+    vector = {}
+    for name, values in fields.items():
+        if sorted(values) != list(range(len(values))):
+            raise SystemExit(f"{path}: {name} has gaps in its indices")
+        vector[name] = [values[i] for i in range(len(values))]
+    return vector
 
-    # Both files are rewritten only after every replacement matched.
-    write(MATERIAL_RS, material)
-    write(PARAMS_RS, params)
-    print(f"baked {len(dump)} fields")
+
+def field_spans(text: str) -> dict[str, tuple[int, int, int]]:
+    """Each field's `[...]` default: name -> (start, end, declared length)."""
+    pattern = re.compile(r"(?m)^[ \t]*([a-z_0-9]+): (\d+) = (\[)")
+    spans = {}
+    for match in pattern.finditer(text):
+        start = match.start(3)
+        depth = 0
+        for end in range(start, len(text)):
+            depth += {"[": 1, "]": -1}.get(text[end], 0)
+            if depth == 0:
+                break
+        else:
+            raise SystemExit(f"field {match.group(1)}: unclosed default")
+        if text[end + 1] != ";":
+            raise SystemExit(f"field {match.group(1)}: the default is not a literal")
+        if match.group(1) in spans:
+            raise SystemExit(f"field {match.group(1)} declared twice")
+        spans[match.group(1)] = (start, end + 1, int(match.group(2)))
+    return spans
+
+
+def number_text(value: int, old: str) -> str:
+    """`value` as `old` would write it: unchanged text when the value is."""
+    if int(old.replace("_", "")) == value:
+        return old
+    if "_" in old and abs(value) >= 1000:
+        return f"{value:_}"
+    return str(value)
+
+
+def bake_literal(name: str, literal: str, length: int, values: list[int]) -> str:
+    if len(values) != length:
+        raise SystemExit(f"{name}: the vector has {len(values)} values, the field {length}")
+    numbers = list(NUMBER.finditer(literal))
+    if len(numbers) != length:
+        raise SystemExit(f"{name}: the default holds {len(numbers)} numbers, the field {length}")
+    out, last = [], 0
+    for match, value in zip(numbers, values):
+        out.append(literal[last:match.start()])
+        out.append(number_text(value, match.group()))
+        last = match.end()
+    out.append(literal[last:])
+    return "".join(out)
+
+
+def bake(text: str, vector: dict[str, list[int]]) -> str:
+    """`text` with every field of `vector` baked; every field must be named."""
+    spans = field_spans(text)
+    missing = sorted(set(spans) - set(vector))
+    unknown = sorted(set(vector) - set(spans))
+    if missing or unknown:
+        raise SystemExit(f"the vector does not match the weight list: missing {missing}, unknown {unknown}")
+    out, last = [], 0
+    for name, (start, end, length) in sorted(spans.items(), key=lambda item: item[1][0]):
+        out.append(text[last:start])
+        out.append(bake_literal(name, text[start:end], length, vector[name]))
+        last = end
+    out.append(text[last:])
+    return "".join(out)
+
+
+def main() -> int:
+    command = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    command.add_argument("vector", type=Path)
+    command.add_argument("--params", type=Path, default=PARAMS_RS)
+    command.add_argument("--check", action="store_true", help="exit 1 if baking would change the file")
+    args = command.parse_args()
+    # newline="" keeps each "\r\n" as it is.
+    with args.params.open(encoding="utf-8", newline="") as stream:
+        text = stream.read()
+    baked = bake(text, load_vector(args.vector))
+    changed = baked != text
+    if args.check:
+        print("the vector is the file's" if not changed else "baking would change the file")
+        return 1 if changed else 0
+    with args.params.open("w", encoding="utf-8", newline="") as stream:
+        stream.write(baked)
+    print(f"baked {args.vector} into {args.params}: {'changed' if changed else 'unchanged'}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

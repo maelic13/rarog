@@ -71,6 +71,12 @@ pub mod counters {
         board_blocker_searches,
         board_check_square_sets,
         board_attack_maps,
+        // The classical evaluation by the path it took: a specialised
+        // ending, the lazy exit, or the whole evaluation. Their sum is every
+        // classical evaluation, so a share is one over the sum.
+        eval_endgame,
+        eval_lazy,
+        eval_full,
     );
 }
 

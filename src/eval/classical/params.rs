@@ -19,11 +19,16 @@ use crate::board::Color;
 /// Declares the weight list as a struct of `[i32; N]` fields, so that each
 /// can be named by `(name, index)`.
 macro_rules! define_classical_params {
-    ( $( $(#[$doc:meta])* $field:ident : $len:literal = $default:expr; )* ) => {
+    (
+        $(
+            $(#[doc = $doc:literal])*
+            $field:ident : $len:literal = $default:expr;
+        )*
+    ) => {
         /// The classical evaluation's weights; see the module.
         #[derive(Clone, Debug, PartialEq, Eq)]
         pub struct ClassicalParams {
-            $( $(#[$doc])* pub $field: [i32; $len], )*
+            $( $(#[doc = $doc])* pub $field: [i32; $len], )*
         }
 
         impl ClassicalParams {
@@ -36,6 +41,33 @@ macro_rules! define_classical_params {
             pub const NAMES: &'static [(&'static str, usize)] = &[
                 $( (stringify!($field), $len), )*
             ];
+
+            /// Every weight's place in the flat list, `NAMES` laid end to end:
+            /// the first index of `name`. A name that is not one fails to
+            /// compile where the offset is a constant.
+            pub const fn offset(name: &str) -> usize {
+                let mut offset = 0;
+                let mut i = 0;
+                while i < Self::NAMES.len() {
+                    if same_name(Self::NAMES[i].0, name) {
+                        return offset;
+                    }
+                    offset += Self::NAMES[i].1;
+                    i += 1;
+                }
+                panic!("unknown classical weight")
+            }
+
+            /// The number of weights in the flat list.
+            pub const FLAT_SIZE: usize = {
+                let mut size = 0;
+                let mut i = 0;
+                while i < Self::NAMES.len() {
+                    size += Self::NAMES[i].1;
+                    i += 1;
+                }
+                size
+            };
 
             /// The weight `name[index]`; panics on a name that is not one.
             pub fn get(&self, name: &str, index: usize) -> i32 {
@@ -60,6 +92,22 @@ macro_rules! define_classical_params {
             }
         }
     };
+}
+
+/// Whether two names are the same, in a constant.
+const fn same_name(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
 }
 
 define_classical_params! {
@@ -364,15 +412,6 @@ define_classical_params! {
     // --- The scale to search units ------------------------------------------
     /// The raw evaluation is the value times this over 1024, truncated.
     scale_1024: 1 = [684];
-
-    // --- Rarog's tune coordinates -------------------------------------------
-    /// Each family of terms at this scale in 1024ths, applied to the family's
-    /// two halves where they are added, White's minus Black's; 1024 is the
-    /// evaluation itself. Not weights of the evaluation: the coordinates a
-    /// sweep or a tune reads. In `family` order: material and piece-square,
-    /// imbalance, pawns, knights, bishops, rooks, queens, mobility, king,
-    /// threats, passed pawns, space, initiative.
-    family_scale: 13 = [1024; 13];
 }
 
 /// The material and piece-square sum of one man, by colour, piece and square,

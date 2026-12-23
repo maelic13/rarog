@@ -54,6 +54,8 @@ Rarog's own beside them:
 |---|---|
 | `project.json` | What the shared tools need to know of this project: names, directories, the book, the pool's build command |
 | `build_test.py` | A gate, tune or feature-arm engine through `cargo xtask build`, with its sidecar |
+| `similarity.py` | How often engines choose the same move, the community's derivative test, on our own positions: `positions`, `run`, `report` (`analysis/similarity_test_2026-12-22.md`; RAR-M102) |
+| `similarity_positions_v1.jsonl`, `similarity_panel.json` | Its 8,000 positions with their manifest, stored byte for byte, and its engines by hash, options and family; `diag/test_similarity.py` tests all three |
 
 ## Search diagnostics (`--features diag` builds)
 
@@ -94,6 +96,7 @@ Rarog's own beside them:
 | `texel/extract.py`, `texel/extract_parallel.py` | PGN to `FEN;target` datasets | `texel/README.md` |
 | `texel/sample_fens.py`, `texel/build_book.py` | Datagen start books | `texel/README.md` |
 | `texel/relabel_tb.py` | Replace <=6-man labels with Syzygy truth | RAR-E08 |
-| `texel/bake_params.py` | Bake a tuner parameter dump into `src/eval/params.rs` and `src/eval/material.rs` | `texel/README.md` |
+| `texel/bake_params.py` | Bake a weight vector into `src/eval/classical/params.rs` | `texel/README.md` |
+| `texel/fit_port.py` | One static fit of the classical evaluation: verify, null walk, fit, vector | `texel/README.md` |
 | `texel/fit_complete.ps1`, `texel/confirm_hce_fit.ps1` | Recipes of the fits of Rarog's former evaluation; they no longer run (the evaluation left 2026-12-04, their helpers 2026-12-22) | RAR-E06 and the fits after it |
 | `diag/donor_residual.py` | Held-out outcome loss of Rarog's evaluation with the classical Stockfish total or one of its term families added (a screen that ranks questions; never acceptance) | RAR-E17, PLAN C.0 |

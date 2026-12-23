@@ -209,7 +209,7 @@ classical evaluation once one is shown to be the best there is.
 at `0c18907`, its networks repository at `5f3dc60`) is a second donor, for
 mechanisms only (maintainer decision 2026-11-03). Its mechanisms, failure
 modes and measurement methods may cross; its code and its tuned values do not;
-Phase F's own-data rule excludes its data recipe. Its verdicts were measured
+Phase G's own-data rule excludes its data recipe. Its verdicts were measured
 on a Stockfish-19-shaped search with a material-expert network, on one host
 and often by early-stopped SPRTs, so they order Rarog's tests and never accept
 anything. The snapshot, the checks run against Rarog and the placements are
@@ -320,6 +320,13 @@ one thread against four reads near 4.0. A run played before 0.7.0 gives it with
 `--json`. No hand parser of `games.pgn` is written for any of these: a one-off
 regex once skipped 16% of the moves and corrupted four ledger rows.
 
+- *The sides' speed is checked before a close result is trusted* (maintainer decision
+  2026-12-22): one that a few Elo would turn, whichever side it favours. A match plays
+  one file a side, and identical files differ in speed, usually by up to 0.5% and once
+  by 3.5% (*Speed reads*); 1% is about 2 Elo. The report's ratio of the two speeds is
+  held against the one expected: that of the arms' speed read, or 1 for a change that
+  should cost no time. More than 1% apart without a reason goes to the maintainer with
+  the result, before it is recorded as accepted or rejected.
 - *Harness overhead* (`h=`) is the charged time less the time in the engine's last
   `info` line (RAR-R30), so it holds any search the engine reported nothing for.
   What held the process itself is the journal's `held_ns`, the charged time less
@@ -492,7 +499,8 @@ compared with each other.
   deterministic since 2026-11-23 at the latest (RAR-P74), so the four are one image:
   on Windows 20 to 24 bytes of 2 million differ, all of them stamps of the linker,
   its time and the debug record's ID. Four files are still needed. Each keeps a small
-  speed of its own from read to read, about 0.13%, and now and then one runs far
+  speed of its own from read to read, about 0.13%, most likely from the physical
+  memory Windows loaded it into, and now and then one runs far
   slower (3.5% in RAR-P83's closing read), which only its siblings show. One file a
   side read for the same time is noisier, 0.26% against 0.21%, and hides that case
   (`analysis/colosseum_cli_070_adoption_2026-12-22.md`). `pool.json` counts the images. Linux
@@ -706,7 +714,7 @@ PLAN Phase C's cluster shape carries them for Phase C):
    withdraws the same day's rule that ran the block only on a gate-1
    failure). **Inside Phase E** (maintainer decision 2026-12-04) a
    flagged unit that passes gate 1 lands on gate 1 with the head's
-   margins, its flag recorded, and E.10's closing fit, which holds
+   margins, its flag recorded, and F.4's closing fit, which holds
    these 65 coordinates, is its block; RAR-E24's gain is collected
    there, once, on the final evaluation. A unit that fails gate 1
    runs its block and gate 2 as above, which refits for every unit
@@ -788,7 +796,7 @@ meaning across nets; the steps then apply unchanged.
 
 The generic harness is retained. The current roadmap owes SPSA where a
 cluster's registration names its live coordinates (PLAN B.2.3, B.6, C.9,
-C.10, F.6); each is registered fresh with its surface and horizon. An
+C.10, G.6); each is registered fresh with its surface and horizon. An
 undirected broad tune stays forbidden, and HCE and search coordinates are
 never mixed in one run.
 Before any SPSA:

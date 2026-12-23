@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Parallel front end for extract.py with the identical dataset contract."""
+"""Parallel front end for extract.py with the identical dataset contract,
+which takes rows only from games the rules ended."""
 
 from __future__ import annotations
 
@@ -154,6 +155,9 @@ def worker(task):
         termination = game.headers.get("Termination", "<missing>").strip() or "<empty>"
         stats[f"termination::{termination}"] += 1
         stats[f"termination-result::{termination}::{result_header}"] += 1
+        if not seq.ended_by_rules(game):
+            stats[f"not-by-rules::{seq.termination(game)}"] += 1
+            continue
         opening = seq.start_key(game)
         split = seq.split_for(game, opts["validation_pct"], opts["test_pct"])
         game_audit = {}
@@ -239,6 +243,7 @@ def main() -> int:
                 if opening in seen_starts:
                     continue
                 seen_starts.add(opening)
+                start = seq.start_label(opening)
                 totals["games"] += 1
                 totals[f"games_{split}"] += 1
                 for fen, target, bucket, cp in rows:
@@ -251,10 +256,11 @@ def main() -> int:
                     signature = material_signature(fen)
                     material_signatures.add(signature)
                     material_classes[material_class(signature)] += 1
-                    reservoirs[split][bucket].offer((fen, target, cp))
+                    reservoirs[split][bucket].offer((fen, target, cp, start))
 
+    rejected = sum(value for key, value in totals.items() if key.startswith("not-by-rules::"))
     print(f"Independent starts={totals['games']:,} recorded_games={totals['recorded_games']:,} "
-          f"paired_replays={totals['recorded_games']-totals['games']:,} skipped={totals['skipped']:,} "
+          f"paired_replays={totals['recorded_games']-totals['games']-rejected:,} skipped={totals['skipped']:,} "
           f"parse_errors={totals['parse_errors']:,} raw={totals['raw']:,} "
           f"unique={len(seen_positions):,} quiet_rejected={totals['quiet_rejected']:,}")
     if args.blend < 1.0:
@@ -265,7 +271,7 @@ def main() -> int:
     )
     print(
         f"Natural mates={totals['natural_mates']:,} "
-        f"mean_plies={totals['total_plies'] / max(totals['recorded_games'], 1):.2f}"
+        f"mean_plies={totals['total_plies'] / max(totals['recorded_games'] - rejected, 1):.2f}"
     )
     terminations = sorted(
         ((key.removeprefix("termination::"), value)
@@ -273,6 +279,10 @@ def main() -> int:
         key=lambda item: (-item[1], item[0]),
     )
     print("Terminations: " + " | ".join(f"{name}={count:,}" for name, count in terminations))
+    not_by_rules = {key.removeprefix("not-by-rules::"): value
+                    for key, value in sorted(totals.items()) if key.startswith("not-by-rules::")}
+    print(f"Not ended by the rules, rejected: {sum(not_by_rules.values()):,}"
+          + "".join(f" {name}={count:,}" for name, count in not_by_rules.items()))
     termination_results = {
         termination: {result: totals[f"termination-result::{termination}::{result}"]
                       for result in seq.RESULT_MAP}
@@ -307,20 +317,25 @@ def main() -> int:
     names = {"train": args.train, "validation": args.validation, "test": args.test}
     targets = {split: out_dir / names[split] for split in seq.SPLITS}
     manifest_path = out_dir / "manifest.json"
-    for target in (*targets.values(), manifest_path):
+    for target in (*targets.values(), *map(seq.starts_path, targets.values()), manifest_path):
         if target.exists():
             raise FileExistsError(f"refusing to overwrite frozen dataset artifact: {target}")
     out_dir.mkdir(parents=True, exist_ok=True)
     staged = []
     hashes = {}
     shuffle = random.Random(args.seed)
+    start_hashes = {}
     for split in seq.SPLITS:
-        rows = [(fen, target) for phase in reservoirs[split]
-                for fen, target, _cp in phase.items]
+        rows = [(fen, target, start) for phase in reservoirs[split]
+                for fen, target, _cp, start in phase.items]
         shuffle.shuffle(rows)
-        temporary = seq.stage_rows(targets[split], rows)
+        temporary = seq.stage_rows(targets[split], [(fen, target) for fen, target, _start in rows])
         staged.append((temporary, targets[split]))
         hashes[split] = seq.sha256_file(temporary)
+        starts_file = seq.stage_starts(seq.starts_path(targets[split]),
+                                       [start for _fen, _target, start in rows])
+        staged.append((starts_file, seq.starts_path(targets[split])))
+        start_hashes[split] = seq.sha256_file(starts_file)
     manifest = {
         "schema": "rarog-hce-wdl-v2",
         "inputs": [record | {"sha256": seq.sha256_file(path)}
@@ -329,7 +344,7 @@ def main() -> int:
         "seed": args.seed,
         "independent_starts": totals["games"],
         "recorded_games": totals["recorded_games"],
-        "paired_replays_discarded": totals["recorded_games"] - totals["games"],
+        "paired_replays_discarded": totals["recorded_games"] - totals["games"] - rejected,
         "skipped_games": totals["skipped"],
         "parse_errors": totals["parse_errors"],
         "games_by_split": {split: totals[f"games_{split}"] for split in seq.SPLITS},
@@ -337,6 +352,7 @@ def main() -> int:
         "phase_quotas": {split: dict(zip(seq.BUCKET_NAMES, quotas[split]))
                          for split in seq.SPLITS},
         "output_sha256": hashes,
+        "starts_sha256": start_hashes,
         "dedup_fields": 5,
         "filters": {"quiet": args.quiet_filter, "skip_start": args.skip_start,
                     "skip_end": args.skip_end,
@@ -349,8 +365,9 @@ def main() -> int:
         "audit": {
             "game_results": {result: totals[f"result::{result}"] for result in seq.RESULT_MAP},
             "natural_mates": totals["natural_mates"],
-            "mean_plies": totals["total_plies"] / max(totals["recorded_games"], 1),
+            "mean_plies": totals["total_plies"] / max(totals["recorded_games"] - rejected, 1),
             "terminations": dict(terminations),
+            "not_ended_by_rules": not_by_rules,
             "termination_results": termination_results,
             "unique_row_labels": dict(label_counts),
             "distinct_material_signatures": len(material_signatures),
