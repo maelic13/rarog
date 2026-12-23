@@ -45,3 +45,34 @@ The runner's own difference and interval are quoted.
 
 Musl over glibc **−0.3%**, 90% interval −2.0% to +1.0%; P(no loss that matters) 0.6,
 P(a loss) 0.1. The node code allocates nothing and copies little.
+
+## Result (2026-12-23)
+
+Both arms from `f48ba41`, `bench 13` 1,951,663: glibc `8C25F7AA...`, musl `EAC99EFB...`.
+The Windows host read 0 to 2% busy before and after, the runner's figure 0.1 to 0.5%.
+
+| Read | Difference | The twelve cycles |
+|---|---|---|
+| glibc against itself | **+0.06%** | -0.44% to +0.49% |
+| musl against glibc | **-1.35%** | -1.50% to -0.91%, all twelve below zero |
+
+By the rule the instrument is good, and the result lies **between**: a loss of about
+1.3%, not one of 1.5%. The runner gives no interval for one build an arm, which this
+registration missed; the cycles stand in its place. One build an arm cannot tell the
+C library from code placement. Trees agree on every position.
+
+**Calibration.** Predicted -0.3% [-2.0%, +1.0%]: right in sign, inside the interval, four
+times the size. The reasoning failed at "copies little": `MovePicker::fill_list` calls
+`memcpy` once a list, on the path every node takes.
+
+## Follow-up: the copy routine (registered 2026-12-23, before its build)
+
+- **Hypothesis:** the loss is musl's x86-64 `memcpy`, a byte loop to an aligned address and
+  then `rep movsq`, which is slow to start for a short copy. The hot functions have the
+  same instruction counts in both builds. The rival explanation is code placement.
+- **Intervention:** the musl arm built again, the same commit and command, with only
+  `memcpy` and `memmove` replaced by a plain SSE2 pair linked ahead of `libc.a`. Read
+  against the same glibc file by the same command, twelve cycles.
+- **Reading:** at -0.5% or better the copy routine is the cause and the replacement cures
+  it. At -1.0% or worse it is not the cause. Between, it is part of it.
+- **Prediction:** **-0.1%**, 90% interval -0.8% to +0.6%.
