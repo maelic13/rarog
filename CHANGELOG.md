@@ -34,6 +34,8 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
 - **The last line of a stopped search.** A search stopped in the middle of a
   depth now always ends with a line for the move it plays. Its score may be
   marked as a lower or upper bound.
+- **Linux on ARM.** The download is now built so that Android allows it to
+  run, for use in Android chess apps. It has not been tried on a phone yet.
 
 ## [2.8.0] - 2026-12-04
 

@@ -109,4 +109,9 @@ searches (about 70 ms) than in long ones.
 **Retry:** when a musl or Rust release changes one of those, or when the `ubuntu-24.04`
 runner is retired and glibc's x64 build has nowhere clean to be made.
 
+**Decision (maintainer, 2026-12-23):** x64 stays on glibc, the arm64 download moves to
+musl for Android, and the runners stay on Ubuntu 24.04. The arm64 build's speed is
+unmeasured. Under emulation it benches 1,951,663, and every system call it made in a
+four-thread search is on Android's lists for versions 10, 12, 14 and the current one.
+
 Raw reads: `local/analysis/artifacts/rar-p84/`.
