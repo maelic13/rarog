@@ -7,8 +7,10 @@ This directory holds the SPSA surface of a **registered** tune, one
 `tune_fixed_options`; `clock_<name>.json` another control than `3+0.03`.
 `tools/colosseum.py spsa --surface <name>` makes the runner's tune file from these
 for each run. The files under `colosseum/` were generated for tunes up to
-2026-12-22 and stay as their records. **The live group is `e95fit`** (PLAN
-E.9.5, the evaluation's constants fitted by games, registered by RAR-E90).
+2026-12-22 and stay as their records. **No group is live.** `e95fit`
+(PLAN E.9.5, the evaluation's constants fitted by games, registered by
+RAR-E90) is a record: its gate ended undecided on 2026-12-23 and its twelve
+scales left the engine.
 `e174clock` (PLAN E.17.4 and E.17.5, the fit of the ported clock,
 registered by RAR-R51 and accepted) is a record.
 `e93lbblock` (PLAN E.9.3, PROCESS's margin block on a fitted

@@ -8,3 +8,4 @@ d711fit     # RAR-S135, baked by PLAN D.7.11.8 (2026-11-21)
 d711pilot   # RAR-S135's pilot, the same surface
 e444block   # RAR-S145; its options went with the compact kernel (PLAN E.15.4, 2026-12-12)
 e17fit      # RAR-S149, baked by PLAN E.17.2 (2026-12-16)
+e95fit      # RAR-E90, not baked; its twelve scales left the engine (PLAN E.9.5, 2026-12-23)

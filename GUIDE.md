@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.9.5** (`R2`): The evaluation's constants fitted by games: one SPSA over what a static fit cannot reach.
+**Now: E.10** (`R2`): The long think in a won ending: whether it is a defect, and its repair if it is.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -91,7 +91,7 @@ EBF 2.324.
     - [x] **E.6.2** The passes — DONE 2026-12-20
 - [x] **E.7** The kernel's own mechanisms priced on the clock, under the rebuilt evaluation — CLOSED 2026-12-12
 - [x] **E.8** The evaluation's structure beside the port's: endgame knowledge where the port loses, and the donor's later terms — DONE 2026-12-20
-- [ ] **E.9** The evaluation fitted: static cycles on the port's own games, relational forms, then its constants and family scales by games — **R3**
+- [x] **E.9** The evaluation fitted: static cycles on the port's own games, relational forms, then its constants and family scales by games — NO_CHANGE 2026-12-23
     - [x] **E.9.1** The fitting method: an admissible objective — DONE 2026-12-20
     - [x] **E.9.2** The tuner before any fit — DONE 2026-12-21
     - [x] **E.9.3** The static cycles: the corpus, the fit and its gate — NO_CHANGE 2026-12-21
@@ -99,7 +99,7 @@ EBF 2.324.
         - [x] **E.9.4.1** The card and its registration — DONE 2026-12-21
         - [x] **E.9.4.2** The forms behind a switch — DONE 2026-12-21
         - [x] **E.9.4.3** The screen, the fit and the gate — NO_CHANGE 2026-12-21
-    - [ ] **E.9.5** The evaluation's constants fitted by games: one SPSA over what a static fit cannot reach — **RESEARCH / R2**
+    - [x] **E.9.5** The evaluation's constants fitted by games: one SPSA over what a static fit cannot reach — NO_CHANGE 2026-12-23
 - [ ] **E.10** The long think in a won ending: whether it is a defect, and its repair if it is — **RESEARCH / R2**
 - [ ] **E.11** The hand-crafted gate: above Stockfish 16's hand-crafted evaluation and first in the field — **V**
     - [ ] **E.11.1** The last meter, and what it opens — **RESEARCH / V**

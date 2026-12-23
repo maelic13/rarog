@@ -1,4 +1,4 @@
-# RAR-E90 — The evaluation's constants fitted by games: one rule 7c tune of 58 coordinates at the head, then theta's gate against the seeds — REGISTERED 2026-12-22
+# RAR-E90 — The evaluation's constants fitted by games: one rule 7c tune of 58 coordinates at the head, then theta's gate against the seeds — REGISTERED 2026-12-22; ENDED UNDECIDED 2026-12-23: theta's gate stopped by the maintainer, nothing lands
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -17,7 +17,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   below, the tune and the gate use this one file.
 - **Runner:** Colosseum CLI 0.7.0 (`v0.7.0`, `cab6d10`), pinned 2026-12-22,
   through `tools/colosseum.py`. It is the first tune here on this release.
-- Disposition: open — registered 2026-12-22, before the tune build and any reading; the tune stopped quiet at its first checkpoint, 2,000 iterations, on 2026-12-23 (60,000 games; no fault, rail or clamped arm; the largest z 2.59 in size against the line 3.33; its own read of its gain −12.4 Elo, null SD 9.1, which is not a gate); theta's audit and explosion read found nothing that stops it, and its gate is the maintainer's run.
+- Disposition: withdrawn — theta's gate was ended undecided by the maintainer on 2026-12-23 at −0.9 ± 4.6 Elo (nElo −1.5 ± 7.8, LLR −0.58 between ±2.94) after 7,648 of at most 80,000 games, neither H0 nor H1 and nothing read as strength; the `10+0.1` read is not played, the seeds stay and PLAN E.9.5 closes `NO_CHANGE`. Before it the tune stopped quiet at its first checkpoint, 2,000 iterations, on 2026-12-23 (60,000 games; no fault, rail or clamped arm; the largest z 2.59 in size against the line 3.33; its own read of its gain −12.4 Elo, null SD 9.1, which is not a gate); theta's audit and explosion read found nothing that stops it.
 - **Research question:** do the evaluation's own constants, set by games in
   another search at longer controls, sit off their optimum under this
   search by enough for one tune to collect it and a gate to bank it?
@@ -441,3 +441,53 @@ resumes an interrupted run:
 ```powershell
 .\.venv\Scripts\python.exe local\analysis\artifacts\e95-tune-2026-12-22\run_e90_gate.py
 ```
+
+## The gate, ended undecided (2026-12-23)
+
+The maintainer stopped the `[0,3]` SPRT after 82 minutes, with the score
+in view and on the agent's word that stopping was reasonable: the pass had
+become unlikely, and theta's values would be replaced in Phase F, which
+rewrites the evaluation (F.2). That is a deviation from the frozen stop rule
+("the gate once"), so it is recorded as undecided and not as an H0.
+
+| Reading | Value |
+|---|---|
+| Games | 7,648 (3,824 pairs) of at most 80,000 |
+| Theta against the seeds | **−0.9 ± 4.6 Elo**, nElo −1.5 ± 7.8 |
+| W/D/L; pairs | 2034/3560/2054; [85, 970, 1751, 916, 102] |
+| LLR | −0.58, between −2.94 and +2.94 |
+| Draws | 46.5% |
+| Faults, time losses | none |
+| Nodes a second in the games | theta 2.002M, the seeds 2.029M: theta 1.3% slower |
+
+The directory is `local/tools/results/rar-e90-gate` (`results.txt`,
+`result.json`). The longer control was not played, since only an H1 opens it.
+
+**What it says.** The interval holds a loss of 5 Elo and a gain of 3, so
+theta is not shown to be better, equal or worse. The draw rate is that of
+other matches here, which fits the reading above that the tune's 27.7% came
+from the size of its perturbation.
+
+**What follows,** as the registration froze it for a gate that does not
+pass: the seeds stay, E.9.5 closes `NO_CHANGE`, and no second tune is run on
+this surface. The family scales and the endgame half's scale left the code
+(`ac5ff08`; the last commit that has them is `31c72a1`): production's
+instructions are identical on the pext and the base build by
+`code_compare.py`, and `bench 13` is 1,951,663 there and on the tune build,
+whose `Ev` options fall from 58 to 46.
+
+### Calibration of the gate's lines
+
+| Reading | Predicted | Read |
+|---|---|---|
+| The gain as the gate reads it | +4 Elo [−1, +10] | −0.9 ± 4.6 at an early stop: inside the band, at its lower edge |
+| The gate passes | 0.45 | undecided: not scored |
+| `10+0.1`, if played, above −13 nElo | 0.8 | not played |
+
+**The lesson for the next tune of an evaluation by games.** The step rule
+came from search tunes, where many values moved at once still drew about
+48%. Here it was carried over unread, the wire checked one value at a time,
+and the smoke's 20 draws in 120 games were visible before the tune and not
+compared with other runs. Two short matches, the two arms at the starting
+perturbation and a control near the seeds, show it in minutes. Whether a
+smaller step would have found a gain is untested.
