@@ -1,9 +1,11 @@
-# RAR-P84 — The Linux x64 build on musl against glibc, both static: speed in WSL2 — REGISTERED 2026-12-23, before the measured builds
+# RAR-P84 — The Linux x64 build on musl against glibc, both static: speed in WSL2 — REGISTERED 2026-12-23, before the measured builds; READ 2026-12-23
 
 Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
 - **Date / owner:** registered 2026-12-23 by the agent, at the maintainer's request: move
   both Linux downloads to musl if x64 loses no speed that matters. Zero games.
+- Disposition: rejected — musl costs x64 speed: -1.89% on the universal binary, -1.35% on
+  the single tier. glibc is recommended for the x64 download. ARM64 is not read here.
 - **Kind:** performance qualification of a build change. The engine source is the same
   in both arms. Evidence layer: nodes a second, not Elo.
 - **Use:** the maintainer decides from it whether the Linux x64 download moves to musl.
@@ -93,3 +95,18 @@ mechanism.
 - **Reading:** at -0.5% or better, musl is recommended for x64. Worse than that, glibc is,
   since x64 gains little else from musl.
 - **Prediction:** **-0.9%**, 90% interval -1.8% to +0.2%.
+
+**Result (2026-12-23):** musl reads **-1.89%** against glibc, the twelve cycles from -2.31%
+to -1.44%, the host at most 1.4% busy outside the run. The loss is on the file that
+ships, so by the reading above glibc is recommended for x64. Predicted -0.9% [-1.8%,
++0.2%]: right in sign, twice the size and just outside the interval.
+
+**Cause: not found.** The copy routine is refuted, and aligned functions did not remove
+the loss, which speaks against function placement. Not tested: the allocator, the maths
+functions, thread wake-up, and any fixed cost a search, which weighs more in these short
+searches (about 70 ms) than in long ones.
+
+**Retry:** when a musl or Rust release changes one of those, or when the `ubuntu-24.04`
+runner is retired and glibc's x64 build has nowhere clean to be made.
+
+Raw reads: `local/analysis/artifacts/rar-p84/`.
