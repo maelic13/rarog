@@ -382,9 +382,9 @@ fn host_best_tier() -> Result<cpu_tier::Tier> {
 }
 
 /// Refuse a PGO build this host cannot train: PGO runs the instrumented
-/// build, so the target must be the host and the tier one the CPU runs.
+/// build, so the host must run the target and the CPU the tier.
 fn ensure_host_trains(config: &Config, host: &str) -> Result<()> {
-    if config.target != host {
+    if !host_runs_target(&config.target, host) {
         return Err(format!(
             "a PGO build trains by running the engine, so it cannot target `{}` from `{host}`; \
              `--nopgo` builds it without training",
@@ -402,9 +402,20 @@ fn ensure_host_trains(config: &Config, host: &str) -> Result<()> {
     }
 }
 
-/// Can this host run the build? Only a host build can be run at all.
+/// Does `host` run what is built for `target`? Its own target, and on Linux
+/// the other C library's too: a static binary brings its own.
+fn host_runs_target(target: &str, host: &str) -> bool {
+    let linux_arch = |triple: &str| {
+        ["-unknown-linux-gnu", "-unknown-linux-musl"]
+            .iter()
+            .find_map(|system| triple.strip_suffix(system).map(str::to_string))
+    };
+    target == host || linux_arch(target).is_some_and(|arch| linux_arch(host) == Some(arch))
+}
+
+/// Can this host run the build?
 fn host_runs(config: &Config) -> Result<bool> {
-    if config.target != host_triple()? {
+    if !host_runs_target(&config.target, &host_triple()?) {
         return Ok(false);
     }
     Ok(match config.arch.tier() {
@@ -1087,7 +1098,8 @@ fn check_isa(exe: &Path, arch: Arch, target: &str, default_cpu: bool) -> Result<
 /// glibc carries variants of its string and math functions for newer
 /// instruction sets (`__memmove_avx_unaligned`, SVE `memcpy` on arm64) and
 /// picks one for the CPU at run time; a dynamic build loads the same code
-/// from the system. Only those variants and the few guarded functions
+/// from the system. musl has no such variants; only the unwinder Rust links
+/// beside it has guarded functions. Only those variants and guarded functions
 /// [`is_dispatched_runtime_function`] names are left out: the rest of the
 /// runtime is checked like the engine, because a runtime built for a newer
 /// CPU (Ubuntu 26.04's `libc.a` runs AVX in `init_cpu_features`) breaks the
@@ -1097,24 +1109,22 @@ fn static_runtime_functions(exe: &Path, target: &str) -> Result<HashSet<String>>
     let is_object = exe
         .extension()
         .is_some_and(|ext| ext == "o" || ext == "a" || ext == "rlib");
-    if is_object || !target.ends_with("-linux-gnu") || !links_runtime_statically(target) {
+    if is_object {
+        return Ok(HashSet::new());
+    }
+    let archives = runtime_archives(target)?;
+    if archives.is_empty() {
         return Ok(HashSet::new());
     }
     let nm = find_llvm_tool("llvm-nm").ok_or_else(|| {
         "llvm-nm not found. Install it with `rustup component add llvm-tools`.".to_string()
     })?;
     let mut functions = HashSet::new();
-    // libc and libm, and GCC's support libraries, which a static link also
-    // carries: its aarch64 unwinder reads the SVE vector length at run time.
-    for archive in ["libc.a", "libm.a", "libgcc.a", "libgcc_eh.a"] {
-        let path = PathBuf::from(command_output(
-            "cc",
-            &[&format!("-print-file-name={archive}")],
-        )?);
+    for path in archives {
         if !path.is_file() {
             return Err(format!(
-                "`cc -print-file-name={archive}` found no archive (`{}`), so the \
-                 static C runtime's functions cannot be told apart",
+                "no runtime archive at `{}`, so the static C runtime's functions \
+                 cannot be told apart",
                 path.display()
             ));
         }
@@ -1140,24 +1150,59 @@ fn static_runtime_functions(exe: &Path, target: &str) -> Result<HashSet<String>>
     Ok(functions)
 }
 
+/// The archives a static Linux build of `target` may link functions from that
+/// its ISA check leaves out; none on another system.
+fn runtime_archives(target: &str) -> Result<Vec<PathBuf>> {
+    if target.ends_with("-linux-gnu") {
+        // libc and libm, and GCC's support libraries, which a static link also
+        // carries: its aarch64 unwinder reads the SVE vector length.
+        ["libc.a", "libm.a", "libgcc.a", "libgcc_eh.a"]
+            .iter()
+            .map(|archive| {
+                command_output("cc", &[&format!("-print-file-name={archive}")]).map(PathBuf::from)
+            })
+            .collect()
+    } else if target.ends_with("-linux-musl") {
+        // Rust brings its own musl and LLVM's unwinder.
+        let sysroot = command_output("rustc", &["--print", "sysroot"])?;
+        Ok(vec![
+            PathBuf::from(sysroot)
+                .join("lib/rustlib")
+                .join(target)
+                .join("lib/self-contained/libunwind.a"),
+        ])
+    } else {
+        Ok(Vec::new())
+    }
+}
+
 /// Does the C runtime run `name` only on a CPU that has its instructions?
 ///
 /// glibc names a run-time-picked variant by its instruction set
 /// (`__memset_avx2_unaligned_erms`, `__strchr_sse4_2`, `__memcpy_a64fx`).
 /// The named non-variants touch SVE or SME state only when the data says the
-/// CPU has it: GCC's aarch64 unwinder reads the vector length for the `VG`
-/// register, which only an SVE frame's unwind information names, and
+/// CPU has it: GCC's and LLVM's aarch64 unwinders read the vector length for
+/// the `VG` register, which only an SVE frame's unwind information names, and
 /// `__libc_arm_za_disable` acts only when an SME ZA state is live.
 fn is_dispatched_runtime_function(name: &str) -> bool {
     const VARIANT_TAGS: [&str; 8] = [
         "_avx", "_evex", "_sse4", "_ssse3", "_fma", "_rtm", "_sve", "_a64fx",
     ];
-    const GUARDED: [&str; 5] = [
+    const GUARDED: [&str; 11] = [
         "_Unwind_GetGR",
         "uw_update_context",
         "uw_update_context_1",
         "execute_stack_op",
         "__libc_arm_za_disable",
+        "unw_get_reg",
+        "__unw_get_reg",
+        "_ZN9libunwind12UnwindCursorINS_17LocalAddressSpaceENS_15Registers_arm64EE6getRegEi",
+        "_ZN9libunwind17DwarfInstructionsINS_17LocalAddressSpaceENS_15Registers_arm64EE\
+         18evaluateExpressionEmRS1_RKS2_m",
+        "_ZN9libunwind17DwarfInstructionsINS_17LocalAddressSpaceENS_15Registers_arm64EE\
+         16getSavedRegisterERS1_RKS2_mRKNS_10CFI_ParserIS1_E16RegisterLocationE",
+        "_ZN9libunwind17DwarfInstructionsINS_17LocalAddressSpaceENS_15Registers_arm64EE\
+         13stepWithDwarfERS1_RKmmRS2_Rbb",
     ];
     VARIANT_TAGS.iter().any(|tag| name.contains(tag)) || GUARDED.contains(&name)
 }
@@ -1423,7 +1468,7 @@ fn find_rustup_llvm_tool(name: &str) -> Option<PathBuf> {
 
 /// The C runtime linked into the binary where the platform allows it, so a
 /// user needs nothing installed: the Visual C++ runtime and the UCRT on
-/// Windows, glibc on Linux (a static PIE, no glibc floor). macOS cannot:
+/// Windows, musl or glibc on Linux (a static PIE, no glibc floor). macOS cannot:
 /// Apple supports no static `libSystem`, which every Mac has. `cc` follows,
 /// so Fathom's C is built against the same runtime.
 fn runtime_flags(target: &str) -> Vec<String> {
@@ -1435,7 +1480,9 @@ fn runtime_flags(target: &str) -> Vec<String> {
 }
 
 fn links_runtime_statically(target: &str) -> bool {
-    target.ends_with("-windows-msvc") || target.ends_with("-linux-gnu")
+    ["-windows-msvc", "-linux-gnu", "-linux-musl"]
+        .iter()
+        .any(|system| target.ends_with(system))
 }
 
 /// Refuse a binary that still depends on a C runtime the system must
@@ -1576,9 +1623,9 @@ fn find_rust_lld() -> Option<PathBuf> {
 /// and the link line, in [`link_line_path`] of its use build's directory.
 fn build_with_pgo(config: &Config, purpose: Purpose) -> Result<PathBuf> {
     let host = host_triple()?;
-    if config.target != host {
+    if !host_runs_target(&config.target, &host) {
         return Err(format!(
-            "PGO training must run the instrumented binary locally, so target `{}` must match host `{host}`",
+            "PGO training must run the instrumented binary locally, and host `{host}` does not run target `{}`",
             config.target
         ));
     }
@@ -3110,6 +3157,9 @@ Instrumentation level: IR
             "_Unwind_GetGR",
             "execute_stack_op",
             "__libc_arm_za_disable",
+            "unw_get_reg",
+            "_ZN9libunwind12UnwindCursorINS_17LocalAddressSpaceENS_15Registers_arm64EE6getRegEi",
+            "_ZN9libunwind17DwarfInstructionsINS_17LocalAddressSpaceENS_15Registers_arm64EE18evaluateExpressionEmRS1_RKS2_m",
         ] {
             assert!(is_dispatched_runtime_function(name), "{name}");
         }
@@ -3120,6 +3170,7 @@ Instrumentation level: IR
             "memset",
             "__memset_sse2_unaligned",
             "_Unwind_RaiseException",
+            "__unw_step",
         ] {
             assert!(!is_dispatched_runtime_function(name), "{name}");
         }
@@ -3188,6 +3239,19 @@ Instrumentation level: IR
         assert_eq!(judgement.instructions, 0);
     }
 
+    /// A PGO build trains where it runs: on its own target, and on Linux with
+    /// either C library, but never on another processor or system.
+    #[test]
+    fn a_static_linux_build_trains_under_either_c_library() {
+        let musl = "x86_64-unknown-linux-musl";
+        assert!(host_runs_target(WINDOWS, WINDOWS));
+        assert!(host_runs_target(musl, LINUX));
+        assert!(host_runs_target(LINUX, musl));
+        assert!(!host_runs_target("aarch64-unknown-linux-musl", LINUX));
+        assert!(!host_runs_target(musl, WINDOWS));
+        assert!(!host_runs_target("aarch64-apple-darwin", WINDOWS));
+    }
+
     /// Windows and Linux link their runtime in; macOS cannot.
     #[test]
     fn the_runtime_is_static_where_the_platform_allows() {
@@ -3196,6 +3260,8 @@ Instrumentation level: IR
             LINUX,
             "aarch64-pc-windows-msvc",
             "aarch64-unknown-linux-gnu",
+            "x86_64-unknown-linux-musl",
+            "aarch64-unknown-linux-musl",
         ] {
             assert_eq!(
                 runtime_flags(target),
