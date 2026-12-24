@@ -151,7 +151,7 @@ converts worse, by 3.6 ± 0.9 points of a hundred,** which RAR-E80 saw against
 defect. The count says that a piece up was not won, not that the position was
 winning; Rarog may reach more piece-up endings that are drawn. At Basilisk's
 rate about 225 more games would have been won, at most about 4 Elo here,
-inferred. It is F.2's, which rewrites the endgame knowledge.
+inferred. It is E2.2's, which rewrites the endgame knowledge.
 
 **What the phase gained,** from accepted gates and registered reads:
 

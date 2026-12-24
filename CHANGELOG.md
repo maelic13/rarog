@@ -11,6 +11,21 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-24
+
+A new engine inside. 2.9.0 plays about 130 Elo stronger than 2.8.0 in
+fast games. In our own tests, at several speeds and on several threads,
+it beats Stockfish 16 with its neural network turned off.
+
+### Highlights
+
+- **A new search and a new evaluation**, rebuilt on Stockfish's design,
+  the search tuned for Rarog.
+- **Faster**: the board and the move generator are written again.
+- **New time management**, tuned to Rarog.
+- **Linux on ARM**: the download should now run in Android chess apps too;
+  this has not been tried on a phone yet.
+
 ### Added
 
 - **`nodestime` option.** Set above 0, the engine spends that many nodes for
@@ -20,14 +35,12 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
 ### Changed
 
 - **A new evaluation.** The way the engine judges a position has been
-  rebuilt, which makes it play much stronger.
-- **A new search.** The search has been rebuilt on Stockfish's design, and
-  its time management and multi-threaded search with it.
-- **A tuned search.** The new search's settings have been tuned to
-  Rarog's own evaluation, which makes it play clearly stronger.
-- **Tuned time management.** The new time management has been tuned to
-  Rarog too. It spends more time on the opening moves and plays stronger
-  at short time controls.
+  rebuilt on the design of Stockfish's last hand-crafted evaluations, which
+  makes it play much stronger.
+- **A new search.** The search has been rebuilt on Stockfish's design, on one
+  thread and on several, and tuned to Rarog's own evaluation.
+- **New time management.** It is rebuilt and tuned in the same way. It spends
+  more time on the opening moves and plays stronger at short time controls.
 - **Faster.** The part that keeps the board and generates moves has been
   written again, and the evaluation and the ordering of moves have been
   sped up. The engine looks at clearly more positions in the same time.
@@ -36,6 +49,12 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
   marked as a lower or upper bound.
 - **Linux on ARM.** The download is now built so that Android allows it to
   run, for use in Android chess apps. It has not been tried on a phone yet.
+
+### Fixed
+
+- **Odd values after `go`.** `go movetime` and `go nodes` with zero or a
+  negative number now move at once instead of thinking until `stop`, and a
+  very deep `go perft` no longer crashes the engine.
 
 ## [2.8.0] - 2026-12-04
 

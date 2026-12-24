@@ -9,7 +9,8 @@ status are written.
 
 What PLAN must look like (the grammar this reads):
 
-- a phase is a level-2 heading `## Phase X — <name>`; a finished phase's
+- a phase is a level-2 heading `## Phase X — <name>`, X a letter or, for one
+  put between two letters, a letter and a digit (`E2`); a finished phase's
   heading ends `— CLOSED <date>` and its first paragraph is the one- or
   two-sentence summary the board shows instead of steps;
 - a step head is a list item whose bold run reads
@@ -43,12 +44,12 @@ BEGIN = ("<!-- board: generated from docs/PLAN.md by "
          "`python tools/diag/guide_board.py`; edit PLAN, never this block -->")
 END = "<!-- end of generated board -->"
 
-PHASE = re.compile(r"^## Phase ([A-Z]) — (.+)$")
-STEP = re.compile(r"^ *- \*\*([A-Z]\.\d+(?:\.\d+){0,2}) ")
+PHASE = re.compile(r"^## Phase ([A-Z]\d?) — (.+)$")
+STEP = re.compile(r"^ *- \*\*([A-Z]\d?\.\d+(?:\.\d+){0,2}) ")
 CLASS = re.compile(r"`(R3|R2|I2|I1|M|V)`")
 DONE = re.compile(r"\b(DONE|CLOSED|NO_CHANGE)\b(?: (\d{4}-\d{2}-\d{2}))?")
 REGISTER_ROW = re.compile(
-    r"^\|\s*([A-Z]\.\d+(?:\.\d+){0,2})\s*\|\s*([A-Z_]+)\s*\|\s*([A-Z]\d?)\s*\|")
+    r"^\|\s*([A-Z]\d?\.\d+(?:\.\d+){0,2})\s*\|\s*([A-Z_]+)\s*\|\s*([A-Z]\d?)\s*\|")
 
 
 class PlanError(Exception):
@@ -113,7 +114,7 @@ def parse_plan(plan_text):
         if not m:
             continue
         sid = m.group(1)
-        if sid[0] != current["letter"]:
+        if sid.split(".")[0] != current["letter"]:
             raise PlanError("docs/PLAN.md:%d: step %s under Phase %s"
                             % (i + 1, sid, current["letter"]))
         if sid in seen:
@@ -249,6 +250,10 @@ def self_test():
         "    - **B.3.1 Child — `V`.** Body.",
         "- Not a step: **B.9** is only cited here.",
         "",
+        "## Phase B2 — Work put in between",
+        "",
+        "- **B2.0 A step of its own — `M`.** Body.",
+        "",
         "## 3. Protocols",
         "- **B.7 Outside any phase — `V`.** Ignored.",
     ])
@@ -266,6 +271,10 @@ def self_test():
         "- [ ] **B.2** Second step, wrapped over two lines — **RESEARCH / R3**",
         "- [ ] **B.3** Parent — **M**",
         "    - [ ] **B.3.1** Child — **V**",
+        "",
+        "## Phase B2 — Work put in between",
+        "",
+        "- [ ] **B2.0** A step of its own — **M**",
     ]) + "\n"
     got = build_board(plan)
     if got != want:
@@ -292,7 +301,8 @@ def self_test():
                          "the first open leaf\n")
         return 1
     for bad, why in ((plan.replace(" — `V`.** Body.", ".** Body.", 1), "missing ' — '"),
-                     (plan.replace("- **B.3 Parent", "- **C.3 Parent"), "wrong phase")):
+                     (plan.replace("- **B.3 Parent", "- **C.3 Parent"), "wrong phase"),
+                     (plan.replace("- **B2.0 A step", "- **B.4 A step"), "the wrong half of a letter")):
         try:
             build_board(bad)
         except PlanError:
@@ -300,7 +310,7 @@ def self_test():
         sys.stdout.write("FAIL: board self-test accepted a head with %s\n" % why)
         return 1
     sys.stdout.write("board generator self-test: PASS (output, staleness, register "
-                     "order, 2 malformed heads)\n")
+                     "order, 3 malformed heads)\n")
     return 0
 
 

@@ -423,7 +423,7 @@ once a minute only while the harness refuses a busy host.
 ## Amendment 1 (2026-12-17, before any game of the tune): the tune starts at RAR-R52's verdict
 
 - **The decision** (maintainer direction 2026-12-17): a tune starts from
-  the best state known. [RAR-R52](RAR-R52.md) plays two candidate starts
+  the best state known. RAR-R52 plays two candidate starts
   against the seeds first, 4,000 games each, and names the start by its
   frozen rule: the eligible candidate with the higher Elo, else the
   seeds.

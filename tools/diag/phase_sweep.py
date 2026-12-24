@@ -18,7 +18,7 @@ What is kept:
   from code, by a tools script's module or file name;
 - from kept code, the code and data it names in turn (a file is also named
   by its bare file name, when no other file has it), and its `test_` file;
-- a kept file's sidecar, `<file>.manifest.txt` or `<file>.sha256`.
+- a kept file's sidecar: `<file>.manifest.txt`, `.manifest.json` or `.sha256`.
 
 A record or analysis that is kept does not keep what it cites: followed to
 the end, the records' links to each other keep nearly everything. PLAN keeps
@@ -70,7 +70,7 @@ MD_LINK = re.compile(r"\[([^\]\n]*)\]\(([^)#\s]+)(#[^)\s]*)?\)")
 PY_IMPORT = re.compile(r"^\s*(?:from|import)\s+([A-Za-z_][A-Za-z0-9_]*)", re.M)
 SCRIPT_NAME = re.compile(r"[A-Za-z0-9_.-]+\.(?:py|ps1|sh)\b")
 FILE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.[A-Za-z0-9]+")
-SIDECARS = (".manifest.txt", ".sha256")
+SIDECARS = (".manifest.txt", ".manifest.json", ".sha256")
 
 
 def is_root(path: str) -> bool:
@@ -127,7 +127,8 @@ def keep_set(tracked: set[str], read: Callable[[str], str]) -> tuple[set[str], d
     records = {PurePosixPath(p).stem: p for p in tracked if p.startswith("docs/experiments/RAR-")}
 
     def named_path(base_dir: str, ref: str) -> set[str]:
-        ref = ref.strip("`'\"<>.,;:)").rstrip("/")
+        # Punctuation ends a name; dots that open one are a path (`../analysis/x.md`).
+        ref = ref.lstrip("`'\"<").rstrip("`'\"<>.,;:)").rstrip("/")
         found: set[str] = set()
         for candidate in {ref, resolve(base_dir, ref)}:
             if candidate in tracked:

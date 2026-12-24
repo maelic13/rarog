@@ -5,7 +5,7 @@ in this contract step. **Historical RAR-M27 snapshot:** “current” observatio
 and ignored tests below describe that baseline, not the development head.
 The unresolved-defect status is **SUPERSEDED by RAR-M28 / 4.11b.5**:
 all three debt tests are now active and pass. See
-[the repair record](see_repair_2026-09-06.md) for the 41-fixture extension and
+the repair record for the 41-fixture extension and
 new development fingerprint. Playing qualification remains at 4.11b.17.
 
 ## Contract

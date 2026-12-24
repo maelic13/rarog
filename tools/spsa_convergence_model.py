@@ -8,7 +8,7 @@ Measured inputs:
   * 32 games/iteration and std(W-L) ~= sqrt(32 * 0.55) = 4.2;
   * E[W-L] ~= 0.092 * Elo over a 32-game mini-match;
   * alpha/gamma = 0.601/0.102 and A = iterations/10;
-  * gain a is derived exactly as tools/spsa.ps1 derives it from r_end.
+  * gain a is derived from r_end exactly as the runner derives it.
 
 A canceled proposal (10k/0.00235, 30 coordinates) is kept
 here only as a reproducible lesson in schedule design. It was never launched:

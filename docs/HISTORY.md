@@ -13,7 +13,7 @@ None of them is the current roadmap's, which uses lettered phases (`A.2.1`).
 | Legacy Rarog phases 7–14 (`7.0b`, `8.2(a)`, `9.0a`, `10.3 speed pass`, `11.x`–`14`) | older source comments and tool prose, the oldest ledger rows, releases up to 2.3.1 | docs/archive/GUIDE-legacy-2026-07-29.md (the tracker) and docs/archive/PLAN-legacy-2026-07-29.md (§S6, rationale per item), both verbatim from the 2.3.1 release commit `a5fd288` |
 | Phase 4 roadmap before the 2026-09-04 renumbering (`4.9b`) | ledger rows and analyses written 2026-08-11…2026-09-03 | docs/archive/GUIDE-phase4-tracker-2026-08-21.md; its old numbers map to the renumbered ones in section 13 of the archived Phase-4 PLAN |
 | Phase 4 roadmap after the renumbering (`4.5`, `4.9a.4`, `4.11b.19`), Phases 5–9 | `EXPERIMENTS.md`, `analysis/*.md`, commits up to the 2026-09-09 archive | docs/archive/PLAN-phase4-2026-09-09.md and docs/archive/GUIDE-phase4-2026-09-09.md; the retired-to-current map is the number map below |
-| Current roadmap (`A`–`H`) | `PLAN.md`, `GUIDE.md`, ledger rows from RAR-M45 on | `PLAN.md` |
+| Current roadmap (`A`–`E`, `E2`, `F`–`H`) | `PLAN.md`, `GUIDE.md`, ledger rows from RAR-M45 on | `PLAN.md` |
 
 ## The Phase-4 line, 2026-08-11 to 2026-09-09: what it established
 
@@ -79,8 +79,58 @@ leaf continues here, this is the mapping; everything else is history.
 | Phases F (NNUE), G (scaling, platforms) and H (refinements) and every leaf in them, as lettered until 2026-12-22 | Phases G, H and I, each leaf keeping its number (F.7.2 is G.7.2, H.3 is I.3) | relettered 2026-12-22 (maintainer direction) when a new Phase F, the engine made its own, was placed before the network. A record written before that date keeps the old letter; that day's own records (RAR-M102, its card and the architecture survey) carry the new ones |
 | E.19 and E.19.1 to E.19.3 (the engine made its own), numbered so for some hours of 2026-12-22 | Phase F: F.0, then F.2 and F.3, then F.5 | moved out of Phase E the same day by the maintainer's second direction: Phase E finishes on the engine as it is, an open reimplementation of Stockfish's search and hand-crafted evaluation |
 | E.10 (the closing fit of the search's constant table), numbered so until 2026-12-22 | F.4, the joint fit of Phase F | absorbed 2026-12-22 (maintainer direction): Phase F rewrites the forms the fit would have tuned, so the fit follows them. E.10 is since that day the won ending's long think, a line of the old step carried from E.16.2. A dated statement of Phase E's order keeps the number it was written with |
+| Phase F (the engine made its own), G (the network), H (scaling, platforms) and I (refinements), as lettered from 2026-12-22 to 2026-12-24 | Phases E2, F, G and H, each leaf keeping its number (F.2 is E2.2, G.7.2 is F.7.2, H.3 is G.3, I.1 is H.1) | relettered 2026-12-24 (maintainer direction): the phase before the network takes the name Basilisk's plan gives its own, E2, so the network is Phase F again, scaling G and refinements H, as they were until 2026-12-22. **So a record from before 2026-12-22 reads right as it stands, and one written from 2026-12-22 to 2026-12-24 is one letter ahead.** PLAN, GUIDE, PROCESS, the open retry map and the records of 2026-12-24 were rewritten; the rows above, the dated entries below and the older records were not |
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
+
+- **2026-12-24 — Phase E closed; its text left PLAN; the later phases
+  relettered.** The maintainer closed the phase with its release: E.12.3 with
+  the cut, the merge and the tag following on their word, and E.12.4, asking
+  the rating lists, taken over by them with no date. PLAN went from 5,539
+  lines to about 1,500. Phase E's steps, the first section, the register,
+  the checkpoint, the holds and the order of work as they stood are verbatim
+  in `docs/archive/PLAN-phase-E-2026-12-24.md` under `local/` and in
+  `docs/PLAN.md` at `223eb5e`. The same day the maintainer renamed Phase F to
+  E2, and the phases after it moved back a letter (the number map above).
+  The closing sweep untracked and moved to `local/` 172 of 717 files (1.6 MB)
+  that nothing kept names any more: 83 ledger records, 24 analyses, 54
+  surfaces of closed tunes and 11 study tools with their tests. Every one is
+  in the sweep's parent commit, `5f2b105` (`git show 5f2b105:<path>`), and
+  EXPERIMENTS keeps every row. Before it the sweep's tool was repaired
+  (`8175755`): it did not read a link that starts with `../`, and would have
+  taken a document PLAN links to.
+  Phase E's steps and how each closed:
+  - **E.0** Where the remaining strength is: speed, search, evaluation and how they fit each other, against the strongest hand-crafted engines: DONE 2026-11-23.
+  - **E.3** The release flow: tag-driven releases, build names and the universal binary: DONE 2026-11-04.
+  - **E.4** The hand-crafted evaluation rebuilt in its donor's shape: the phase's largest lever, first in its order: CLOSED 2026-12-14; +79.4 ± 10.3 over 2.8.0, unfitted (RAR-E77).
+  - **E.6** The port's evaluation at the donor's cost: the node read against Stockfish 16's, then behaviour-neutral passes: DONE 2026-12-20; +5.01% speed, with the picker's part (RAR-P83).
+  - **E.7** The kernel's own mechanisms priced on the clock, under the rebuilt evaluation: CLOSED 2026-12-12.
+  - **E.8** The evaluation's structure beside the port's: endgame knowledge where the port loses, and the donor's later terms: DONE 2026-12-20; one repair, bishop and knight against king; no strength.
+  - **E.9** The evaluation fitted: static cycles on the port's own games, relational forms, then its constants and family scales by games: NO_CHANGE 2026-12-23; no fit moved the engine (RAR-E84, RAR-E86, RAR-E88, RAR-E90).
+  - **E.10** The long think in a won ending: whether it is a defect, and its repair if it is: NO_CHANGE 2026-12-23; no win was lost to one, at `40+0.4` either (RAR-R56, RAR-M103).
+  - **E.11** The hand-crafted gate: above Stockfish 16's hand-crafted evaluation and first in the field: DONE 2026-12-24; every read met (RAR-M99, RAR-M103).
+  - **E.12** The classical line's release: the checkpoint, the four-engine gate, the cut and the rating lists: DONE 2026-12-24; 2.9.0; the maintainer asks the rating lists themselves.
+  - **E.13** The proved-mate stop: whether the kernel still needs it: CLOSED 2026-12-12.
+  - **E.14** The order equal scores fall in: the generator's emission order as the picker's tie-break: CLOSED 2026-12-12.
+  - **E.15** The search rebuilt whole in Stockfish master's form: DONE 2026-12-14; unfitted, 50.7 ± 9.1 under the search it replaced (RAR-M96); the new board +17.19% speed (RAR-P80).
+  - **E.16** What the old search guaranteed, owed again on the port: DONE 2026-12-14.
+  - **E.17** The fit of the ported search: its margins and the amounts beside them, on Rarog's evaluation: DONE 2026-12-18; the search +29.3 ± 4.9 (RAR-S150), the clock +10.6 ± 4.8 (RAR-R53), +28.2 ± 8.6 over the engine before the rebuild (RAR-S151).
+  - **E.18** Colosseum CLI 0.6.0: verified before its release, then adopted: DONE 2026-12-16; RAR-M98.
+
+- **2026-12-24 — Rarog 2.9.0 released, Phase E's release.** The phase's goal
+  was met the same day: above Stockfish 16's hand-crafted evaluation at
+  `3+0.03`, `10+0.1` and `40+0.4` on one thread and at `3+0.03` on four
+  (RAR-M99, RAR-M103), and first among hand-crafted engines by the gate's
+  rule, 10.0 ± 3.0 Elo over Basilisk 1.13.0 in 20,000 games. The release
+  carries everything on `master` since 2.8.0, to `15c2dcd` (PR #44): the
+  search, the evaluation, the clock and the board rebuilt (E.4.4, E.15 to
+  E.17), the speed passes (E.6) and the Linux ARM download on musl
+  (RAR-P84); `rustc 1.100.1`; fingerprint 1,951,663 / EBF 2.216. Over
+  2.8.0 the SPRT read +129.5 ± 17.4 Elo at its stop (RAR-S151); no longer
+  control and no four-thread match against 2.8.0 was played, by the
+  maintainer's decision. The with-tables activation read passed
+  (RAR-S152). README says for the first time how the engine is
+  developed. E.12.4, asking the rating lists, follows.
 
 - **2026-12-14 — E.15.8 done: the board written again from nothing.**
   One commit, `7882f9c`, the tree and every answer unchanged (RAR-P80;

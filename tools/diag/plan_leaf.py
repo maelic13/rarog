@@ -39,7 +39,7 @@ REGISTER = "### Active workflow register"
 NAMED = ("## 2. Operating rules", "### Workflow states and capability classes",
          "### Standing contracts", REGISTER)
 HEADING = re.compile(r"^(#{1,6}) ")
-ROW = re.compile(r"^\|\s*([A-Z]\.\d+(?:\.\d+){0,2})\s*\|\s*([A-Z_]+)\s*\|\s*([A-Z]\d?)\s*\|\s*(.*?)\s*\|\s*$")
+ROW = re.compile(r"^\|\s*([A-Z]\d?\.\d+(?:\.\d+){0,2})\s*\|\s*([A-Z_]+)\s*\|\s*([A-Z]\d?)\s*\|\s*(.*?)\s*\|\s*$")
 
 
 def section_span(lines, heading):

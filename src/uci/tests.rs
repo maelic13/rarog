@@ -117,6 +117,43 @@ fn go_sends_current_position_with_search_parameters() {
     );
 }
 
+/// Zero is no limit to the search, so a time or a node budget of nothing must
+/// not reach it alone; beside a real limit it stays nothing.
+#[test]
+fn a_go_whose_only_limit_is_nothing_moves_at_once() {
+    let limits = |parts: &[&str]| {
+        let limits = go::parse(&args(parts)).limits;
+        (limits.move_time, limits.nodes)
+    };
+    for value in ["0", "-5", "none"] {
+        assert_eq!(limits(&["movetime", value]), (1, 0));
+        assert_eq!(limits(&["nodes", value]), (0, 1));
+        for other in [
+            &["wtime", "60000"][..],
+            &["btime", "60000"],
+            &["depth", "9"],
+            &["mate", "2"],
+            &["infinite"],
+        ] {
+            let with = |keyword| [&[keyword, value], other].concat();
+            assert_eq!(limits(&with("movetime")), (0, 0), "{other:?}");
+            assert_eq!(limits(&with("nodes")), (0, 0), "{other:?}");
+        }
+    }
+    assert_eq!(limits(&["movetime", "0", "nodes", "50"]), (0, 50));
+    assert_eq!(limits(&["movetime", "250"]), (250, 0));
+}
+
+#[test]
+fn a_perft_too_deep_for_the_stack_is_held() {
+    let go = go::parse(&args(&["perft", "4000"]));
+    assert_eq!(go.request, GoRequest::Perft(go::MAX_PERFT_DEPTH));
+    assert_eq!(go.notices.len(), 1);
+    let go = go::parse(&args(&["perft", "5"]));
+    assert_eq!(go.request, GoRequest::Perft(5));
+    assert!(go.notices.is_empty());
+}
+
 #[test]
 fn setoption_sends_configure_and_clear_hash_sends_its_own_command() {
     let (mut protocol, commands) = protocol_fixture();

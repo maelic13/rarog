@@ -57,7 +57,7 @@ win, draw and loss rates of `UCI_ShowWDL`, off by default, also use `b(m)`, and
 there the refit is the better one: the widest gap between an observed and a
 predicted rate is 0.046 against 0.086 today, both between −75 and −50. That is
 most of rule 1's gain. It is recorded and not acted on: the
-evaluation and the search are both rewritten in Phase F, whose release refits the
+evaluation and the search are both rewritten in Phase E2, whose release refits the
 display again. The refit, should it be wanted sooner:
 `WDL_A` 11.24191649, 40.04435863, −139.89139373, 235.5984632;
 `WDL_B` 67.22851894, −125.61771406, 107.85185006, 26.26087941.

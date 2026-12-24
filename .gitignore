@@ -35,7 +35,6 @@ tools/bin/*
 !tools/bin/.gitkeep
 tools/test_engines/*
 !tools/test_engines/.gitkeep
-tools/weather-factory/
 
 # Local opening books / third-party chess assets
 tools/books/*
