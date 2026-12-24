@@ -10,7 +10,9 @@ manifest. `run` gives every position to every engine of the panel
 (tools/similarity_panel.json) in each arm named, one arm after another, and writes one
 line per engine and position under NAME-ARM; the same command resumes it. A timed arm is
 played twice, since an engine's agreement with itself is then the most a pair can show. `report` counts the agreement of every pair and applies
-the reading rule of analysis/similarity_test_2026-12-22.md, which owns the method.
+the reading rule of analysis/similarity_test_2026-12-22.md, which owns the method. An engine
+named in `--beside` is read against the panel and gives the unrelated pairs none of its own:
+a build that is there to be compared, such as one that separates an engine's parts.
 
 The arms:
 
@@ -576,7 +578,10 @@ def report(args) -> int:
     share = {(a, b): percent(moves[a], moves[b]) for a in keys for b in keys}
     family = {key: manifest["engines"][key]["family"] for key in keys}
     pairs = [(a, b) for i, a in enumerate(keys) for b in keys[i + 1:]]
-    unrelated = [share[pair] for pair in pairs if family[pair[0]] != family[pair[1]]]
+    beside = set(filter(None, args.beside.split(",")))
+    if unknown := sorted(beside - set(keys)):
+        raise Refused(f"--beside names {', '.join(unknown)}, not among the engines that finished: {', '.join(names)}")
+    unrelated = [share[pair] for pair in pairs if family[pair[0]] != family[pair[1]] and not beside.intersection(pair)]
     mean, spread = statistics.mean(unrelated), statistics.stdev(unrelated)
 
     def reading(a: str, b: str) -> list:
@@ -588,6 +593,8 @@ def report(args) -> int:
             f"{len(keys)} engines, {count} positions. Unrelated pairs: {len(unrelated)}, mean {mean:.2f}%, standard deviation "
             f"{spread:.2f}, from {min(unrelated):.2f}% to {max(unrelated):.2f}%; 3 deviations above is {mean + 3 * spread:.2f}%, "
             f"5 is {mean + 5 * spread:.2f}%.", ""]
+    if beside:
+        out += ["Beside the panel, in no unrelated pair: " + ", ".join(names[key] for key in keys if key in beside) + ".", ""]
     if left_out:
         out += ["Left out: " + "; ".join(left_out) + ".", ""]
     head = ["Agreement", "95%", "Deviations", "Reading"]
@@ -644,6 +651,7 @@ def main(argv: list[str] | None = None) -> int:
     read.add_argument("directory", type=pathlib.Path)
     read.add_argument("--engine", required=True, metavar="KEY")
     read.add_argument("--pair", action="append", default=[], metavar="KEY,KEY", help="a pair to print beside the engine's own")
+    read.add_argument("--beside", default="", metavar="KEY,KEY", help="engines read against the panel that give its unrelated pairs none")
     args = parser.parse_args(argv)
     return {"positions": positions, "run": run, "report": report}[args.command](args)
 

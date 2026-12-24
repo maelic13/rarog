@@ -330,6 +330,32 @@ class TheReport(unittest.TestCase):
             self.assertIn("a\t100.0000\t90.0000\t40.0000\t30.0000", (out / "matrix.tsv").read_text(encoding="utf-8"))
             self.assertRaisesRegex(Refused, "not among", similarity.main, ["report", folder, "--engine", "short"])
 
+    def test_an_engine_beside_the_panel_gives_the_baseline_no_pair(self):
+        moves = {"a": ["e2e4"] * 10, "b": ["e2e4"] * 9 + ["d2d4"], "c": ["e2e4"] * 4 + ["a2a3"] * 6,
+                 "d": ["e2e4"] * 3 + ["a2a4"] * 7, "e": ["e2e4"] * 8 + ["h2h4"] * 2}
+        family = {"a": "one", "b": "one", "c": "two", "d": "three", "e": "four"}
+        with tempfile.TemporaryDirectory() as folder:
+            out = pathlib.Path(folder)
+            for key, said in moves.items():
+                (out / f"{key}.jsonl").write_text("".join(json.dumps({"id": i, "move": move}) + "\n" for i, move in enumerate(said, 1)),
+                                                  encoding="utf-8")
+            (out / "manifest.json").write_text(json.dumps({
+                "arm": "d1", "go": "go depth 1", "count": 10,
+                "engines": {key: {"name": key.upper(), "family": family[key], "passes": {}} for key in moves}}), encoding="utf-8")
+
+            def printed(*more: str) -> str:
+                with contextlib.redirect_stdout(io.StringIO()) as said:
+                    similarity.main(["report", folder, "--engine", "a", *more])
+                return said.getvalue()
+
+            # With e in the panel its four pairs join: a-e 80, b-e 80, c-e 40, d-e 30.
+            self.assertIn("Unrelated pairs: 9, mean 44.44%", printed())
+            beside = printed("--beside", "e")
+            self.assertIn("Unrelated pairs: 5, mean 34.00%, standard deviation 5.48", beside)
+            self.assertIn("Beside the panel, in no unrelated pair: E.", beside)
+            self.assertIn("| E | 80.00% |", beside)  # still read, against the five
+            self.assertRaisesRegex(Refused, "--beside names x", similarity.main, ["report", folder, "--engine", "a", "--beside", "x"])
+
 
 if __name__ == "__main__":
     unittest.main()
