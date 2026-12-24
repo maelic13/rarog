@@ -8,7 +8,7 @@ class KeepSet(unittest.TestCase):
     TREE = {
         "src/main.rs": "fn main() {}",
         "README.md": "See `tools/run.ps1`.",
-        "docs/PLAN.md": "Open step: RAR-S2, `analysis/open_card.md`.",
+        "docs/PLAN.md": "Open step: RAR-S2, `analysis/open_card.md`, [a hold](../analysis/held_card.md).",
         "docs/HISTORY.md": "Done: RAR-S1 and [the old card](../analysis/old_card.md).",
         "docs/EXPERIMENTS.md": (
             "| [RAR-S1](experiments/RAR-S1.md) | closed |\n"
@@ -18,6 +18,7 @@ class KeepSet(unittest.TestCase):
         "docs/experiments/RAR-S3.md": "retry",
         "docs/experiments/RAR-S4.md": "cited only by records",
         "analysis/open_card.md": "card",
+        "analysis/held_card.md": "named by a link from docs/ alone",
         "analysis/old_card.md": "old",
         "analysis/cited_by_record.md": "x",
         "tools/run.ps1": "python tools/diag/helper.py; python tools/other/reader.py",
@@ -42,7 +43,7 @@ class KeepSet(unittest.TestCase):
 
     def test_roots_and_what_they_name_are_kept(self):
         for path in ("src/main.rs", "docs/PLAN.md", "docs/experiments/RAR-S2.md",
-                     "analysis/open_card.md", "tools/run.ps1"):
+                     "analysis/open_card.md", "analysis/held_card.md", "tools/run.ps1"):
             self.assertIn(path, self.kept)
 
     def test_the_retry_map_keeps_and_the_index_rows_do_not(self):
