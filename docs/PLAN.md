@@ -557,6 +557,27 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
       6,196), Basilisk 4.8% of its own (248 of 5,114). The card reads first,
       zero games, which kinds of ending these are and how many were won by
       the tables; at most about 4 Elo, inferred.
+      *A lead for placement* (2026-12-24, passed on by the maintainer from
+      another session's read of Ratchet HCE, GPL-3.0-or-later,
+      `github.com/ratchet-chess/ratchet-hce` at `960c64f`; its results
+      page was checked for these figures, its source was not opened):
+      placement tables split by whether the opponent still has a queen, a
+      second axis beside the split by the own king's side that E2.0's
+      card admits. An idea only, under rule 5: no table, value or layout
+      of that engine, and the tables and the data are Rarog's. Its
+      author's figures order a test and accept nothing: king-bucketed
+      tables +52.3 ± 13.0 Elo in 1,024 games, then the queen split
+      together with a refit of its pawn tables +18.5 ± 7.0 in 2,984, each
+      at an SPRT's stop at `24+0.24` against its own version before, the
+      split's own share not separated, on fits of 43 to 168 million
+      positions that are partly another engine's. Against it here: the
+      taper already blends each table's two halves by the material left,
+      and a lower loss has not been more games: the refitted weights lost
+      (RAR-E84), and the added cells read −5.9 ± 7.0 and, stopped early,
+      −14.9 ± 8.9 (RAR-E88). The card reads first, zero games: whether
+      the split lowers the held-out loss on E2.1's labels below the same
+      tables without it, and whether Rarog's corpus fills the queenless
+      cells.
     - **E2.2.3 The tiers and the fit — `I2`.**
       The new evaluation beside the port behind a switch, a tier at a
       time (material and placement; pawns; mobility; king safety; threats
@@ -610,6 +631,22 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
   the donor's weights may read higher with Stockfish 11 at depth 1 than
   2.9.0 does. The card's proposal for the gate is `[-10, 0]` against the
   release, settled at the registration.
+  *A lead, not planned* (2026-12-24; Ratchet HCE at `960c64f`, with the
+  standing E2.2.2's lead has): the search's constants fitted on games at
+  two controls in one tune, so that a value good only at the short clock
+  is not kept. There: 60,000 games at `8+0.08` and 21,900 at `40+0.4`
+  over 81 and then 84 constants, read +21.4 ± 6.6 and +9.3 ± 4.6 Elo at
+  `60+0.6` against its versions before, with no arm tuned at one control,
+  so nothing shows that the second clock made the gain. Rarog's one read
+  is against the worry: the fit played at `3+0.03` read +29.3 ± 4.9
+  there and +30.7 ± 7.6 at `10+0.1` (RAR-S150). The pinned runner tunes
+  at one control and rule 7c's test is written for one, so it needs a
+  tool agreed with Basilisk and a stop rule of its own; and by
+  RAR-M103's plan of 2.7 hours a thousand games at `40+0.4`, an
+  estimate, such a long share is about 59 hours beside the 12.69 of
+  RAR-S149's whole tune. *Trigger:* a tune of this phase, E2.3.4's or
+  this step's, whose theta reads resolved lower at `10+0.1` than at
+  `3+0.03`. Until then it is not registered.
   *It absorbs Phase E's closing fit* (E.10 until 2026-12-22; maintainer
   direction). What carries over is its method: the blocks (the
   evaluation-coupled margins, the history scales, the depth and count
