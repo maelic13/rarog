@@ -659,14 +659,10 @@ verdict:
 10. Keep search parameters fixed during HCE fitting; remeasure their populations
     at PLAN C.10 rather than co-tuning evaluator and search.
 
-The registered RAR-E06 offline run was one command from a clean worktree, and
-is the template for every C-phase refit:
-
-```powershell
-pwsh -NoProfile -File tools\texel\fit_complete.ps1
-```
-
-It first publishes or hash-verifies the qualified 2,300,000 / 127,778 /
+The registered RAR-E06 offline run, the template of Phase C's refits, was one
+command, `tools/texel/fit_complete.ps1`. It is a recipe and no longer runs: the
+evaluation it fitted left the tree, and a fit of the present one is
+`tools/texel/fit_port.py`'s. It first publishes or hash-verifies the qualified 2,300,000 / 127,778 /
 127,778 corpus. It then fixes validation-calibrated K and runs 40-epoch
 nonlinear king safety on 200k positions, 200-epoch complete sparse linear Adam
 (`lr=0.3`, L2-to-stage-prior `1e-7`), a second nonlinear pass and a 60-epoch

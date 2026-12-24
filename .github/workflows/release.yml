@@ -444,7 +444,7 @@ jobs:
       # replace one cannot also replace. GitHub's per-asset digests are the
       # ones to compare against.
       - name: Create the release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           name: Rarog ${{ needs.prepare.outputs.version }}
           body_path: notes/release-notes.md

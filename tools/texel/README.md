@@ -61,31 +61,6 @@ copied**. Treat it as an immutable position pool.
 
 ---
 
-## Current audited production fit
-
-The 2026-08-31 archive audit proved that the existing 600,000 games support
-2,300,000 train rows and 127,778 rows in each held-out split. The old 3M target
-cannot meet its opening quota. The complete fit has already run; its original
-test report was invalid and that test is now consumed. From a clean worktree,
-confirm the fixed candidate on untouched starts with:
-
-```powershell
-pwsh -NoProfile -File tools\texel\confirm_hce_fit.ps1
-```
-
-The confirmation runner refuses changed engine source or candidate weights,
-uses book entries 600,001--750,000 exactly once, validates the richer datagen
-sidecar and literal WDL targets, and extracts 127,778 equal-phase test
-positions from starts assigned to a 50% held-out split. It does no optimization
-and does not read Stockfish evaluations. `summary.json` in the new
-`local/tools/results/hce-confirm-<timestamp>/` is the entry point for review. It does
-not run an SPRT or claim Elo.
-
-Use `-Smoke` only to validate the pipeline on bounded legacy data. Production
-mode refuses tracked worktree changes.
-
----
-
 ## Full self-play workflow (Path A)
 
 Run from the repo root. **Hardware note:** the runner fills all but
@@ -129,8 +104,7 @@ python tools\texel\extract_parallel.py `
     tools\texel\data\rest\games.pgn `
     --out-dir tools\texel\data\hce-v2 --target-train 2300000 --jobs 14
 
-# 6. Prefer fit_complete.ps1 for the registered complete schedule. Manual
-#    commands below are diagnostic and must preserve complete-vector chaining.
+# 6. Fit with fit_port.py (below).
 
 # 7. Bake, then check the format and the fingerprint. bake_params.py keeps
 #    each literal's layout, so `cargo fmt --check` should pass as it stands.

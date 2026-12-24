@@ -1,7 +1,7 @@
 # Rarog
 
 <p align="center">
-  <img src="logo/rarog.png" alt="Rarog logo" width="256" height="256">
+  <img src="https://raw.githubusercontent.com/maelic13/rarog/master/logo/rarog.png" alt="Rarog logo" width="256" height="256">
 </p>
 
 Rarog is a strong UCI chess engine written in Rust. It is meant to be used from
@@ -297,4 +297,5 @@ tools are Rarog's own.
 Rarog is free software under the GNU General Public License v3.0 or later
 ([LICENSE](LICENSE)). It includes [Fathom](https://github.com/jdart1/Fathom)
 for Syzygy tablebase probing, under the MIT licence
-([vendor/fathom/LICENSE](vendor/fathom/LICENSE)).
+([vendor/fathom/LICENSE](https://github.com/maelic13/rarog/blob/master/vendor/fathom/LICENSE),
+`LICENSE-Fathom` in a download).

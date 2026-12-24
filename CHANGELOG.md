@@ -23,7 +23,8 @@ it beats Stockfish 16 with its neural network turned off.
   the search tuned for Rarog.
 - **Faster**: the board and the move generator are written again.
 - **New time management**, tuned to Rarog.
-- **Linux on ARM**: the download is now built to run in Android chess apps.
+- **Linux on ARM**: the download should now run in Android chess apps too;
+  this has not been tried on a phone yet.
 
 ### Added
 
@@ -48,6 +49,12 @@ it beats Stockfish 16 with its neural network turned off.
   marked as a lower or upper bound.
 - **Linux on ARM.** The download is now built so that Android allows it to
   run, for use in Android chess apps. It has not been tried on a phone yet.
+
+### Fixed
+
+- **Odd values after `go`.** `go movetime` and `go nodes` with zero or a
+  negative number now move at once instead of thinking until `stop`, and a
+  very deep `go perft` no longer crashes the engine.
 
 ## [2.8.0] - 2026-12-04
 
