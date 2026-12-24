@@ -2,43 +2,28 @@
 # commits, tournament IDs, binary and file SHA-256 prefixes, tool revisions.
 # One `hash<TAB>what it is` per line; check_citations.py reads it and fails on
 # an entry no document cites any more.
-0a2e2e1420f75bf8	SHA-256 prefix of RAR-M54's census summary
 19b4805c	weather-factory revision
 1dc0912d	Stockfish commit (see_ge reference)
-21acb7bc7eee43b4	SHA-256 prefix of RAR-M54's occurrence summary
 31d9cd6	Reckless commit (form reference)
-40425b2ddc86e94f	SHA-256 prefix of RAR-M54's 2.4.0 conversion summary
 40a15b1	Colosseum cli-v0.1.0 revision
-41768fe9	Colosseum tournament ID
 58cf8f9c3	rustc 1.99.1 commit hash
 49ea5ded	Stockfish master commit of 2026-09-30 (the time-management reading of RAR-R14)
-5e539523	Colosseum tournament ID (RAR-M45)
 6808f781	Stockfish master commit of 2026-11-30 (D.23's shared-table reading, RAR-P72)
 5f61c94	Basilisk commit: the root rebuild and the joint search tune (RAR-O10)
 75d38ad	GyatsoChess commit
-7cdd5e89	Stockfish master commit of 2026-11-06 (the promotion-generation reference of RAR-S108)
 8fa63cc	Colosseum cli-v0.5.0 revision (the pinned runner since 2026-11-01)
 566cca9	Colosseum CLI 0.6.0-dev revision, the pre-release build checked 2026-12-15 (E.18)
-3f0adae	Colosseum CLI 0.6.0's first release candidate, checked 2026-12-16 (E.18)
-0ca334d	Colosseum CLI fix of a gauntlet run file's options, between the 0.6.0 candidates (E.18)
-7b9d803	Colosseum CLI 0.6.0's release candidate, approved 2026-12-16 (E.18)
-7b9d8031972de60258ae4314cd78ec2386f1fb66	Colosseum CLI 0.6.0's release candidate, approved 2026-12-16 (E.18)
 3ae2fd2	Colosseum CLI v0.6.0 release commit (E.18)
-3ae2fd2d0b4365dbc201c4a4fa17160f45f9ec90	Colosseum CLI v0.6.0 release commit (E.18)
 cab6d10	Colosseum CLI v0.7.0 release commit
 cab6d1045ca05a757e1f5923cd61b938aceb1976	Colosseum CLI v0.7.0 release commit
-086e6b8760d36be9a5e055ae2d1f6cc013b7893b	Colosseum CLI v0.6.0's tree, the candidate's (E.18)
 91b56c2	Reckless commit of the binary RAR-M20 measured
 9587eeeb	Stockfish commit (the C.0 donor instrument)
 edb0d9db	Stockfish 19 commit (Basilisk's B.7.2 board harness, PLAN D.12.2)
-9587eeeb5ed29f834d4f956b92e0e732877c47a7	Stockfish commit (the C.0 donor instrument, full)
 def601cc	Stockfish commit (2026-11-10, RAR-O08's Stockfish dev hybrid)
 aec5cb2	Reckless head of 2026-10-29 (the fail-low store and IIR reading of RAR-S116)
 ca05dfa	Colosseum cli-v0.2.0 revision (pinned 2026-09-25 to 2026-10-14)
 cb12cd3	Colosseum cli-v0.3.0 revision (pinned 2026-10-14 to 2026-10-22)
-cb8575cdc51dda07	SHA-256 prefix of RAR-M54's Basilisk conversion summary
 cfea92a7	SHA-256 prefix of rarog-c03-tune.exe (RAR-E19)
-dfb84c19	Colosseum tournament ID (RAR-M46)
 e40738c	Colosseum repository commit (branch rarog-cli-0.4.0), the CLI 0.4.0 build read on 2026-10-22 (RAR-M73)
 effdc3fd	Stockfish master commit of 2026-10-17 (the connected-feature reading of RAR-R19)
 ffe556d	Reckless head of 2026-10-22 (the connected-feature reading of RAR-R19)
@@ -101,9 +86,6 @@ af110e02	Stockfish commit: the hand-crafted evaluation removed (RAR-M89)
 0e47e9b	Ethereal commit: master built without a network as Ethereal 14.40 HCE (RAR-M89)
 8d7d1dd	Reckless commit (D.7.8.12's profiled donor build, the tablebase fix after 0756957)
 1e7e6bde	Stockfish commit (D.7.12's win-rate model and UCI_ShowWDL reference)
-d75d459	Basilisk commit (the HCE donor evidence read, 2026-11-22)
-6a8767a0	Stockfish commit: the parent of the hand-crafted evaluation's removal
-68e1e9b	Stockfish commit: the sf_16 release (Basilisk's BAS-O09 donor build)
 d2d046c2a	Stockfish commit: quiescence's stalemate test added (2025-04-15)
 5f3dcb92e	Stockfish commit: quiescence's stalemate test narrowed (2026-04-15)
 c3c89eae3	Reckless commit: the main search's stalemate score (2023-02-07)
@@ -114,17 +96,11 @@ a0a239741	Reckless commit: licence deleted (2025-02-22)
 29d9f6c0c	Reckless commit: AGPL-3.0 licence added (2026-01-26)
 41d952f	Basilisk commit: the evaluation rebuilt in classical Stockfish's form (RAR-M93)
 76dd5f9e	Basilisk commit: the node's time split, its build in RAR-M95's field
-ff65589	Basilisk commit: the evaluation refitted on its own games (RAR-M93)
 4d65257b	Stockfish commit of 2026-09-01, cyclic-control time losses (RAR-R36, D.20)
 8d7d1dd8	Reckless commit 8d7d1dd as its development build names it (RAR-R41, the D.19 addendum)
-373d3fa	Basilisk commit: its C.7.2, the relational forms, the source of E.9.4's list
 22bfa15	Basilisk development snapshot for the cross-engine review
 e564c17	Manta development snapshot for the cross-engine review
 feb944e2	Stockfish development commit of 2026-12-08, the tree E.15 ports the search from
-39a1586a440b551a	Result checksum of the 28,170 queries in the native board replay (analysis/board_search_comparison_2026-12-11.md)
-a7ea5f6d3a1d9d8e	Position and move digest of the portable board replay, 697,710 events (analysis/board_search_comparison_2026-12-11.md)
-976dbf3516d91626	Full and pawn key fingerprint over the 527,174 portable transitions (analysis/board_search_comparison_2026-12-11.md)
-797368b0	Identifier the board comparison gives its Clippy-clean candidate; not a commit in this repository (analysis/board_search_comparison_2026-12-11.md)
 15e6351	Basilisk commit: its board rewritten, the main source of E.15.8
 95b0951	Weiss commit TCEC Season 30 played (analysis/hce_field_survey_2026-12-16.md)
 c735b8f	Weiss master commit built for the hand-crafted field (analysis/hce_field_survey_2026-12-16.md)
@@ -138,8 +114,4 @@ ecbfc586	Sirius-Tune-2 head read for Sirius's tuner (analysis/hce_field_survey_2
 ec81cd42	SHA-256 prefix of the Weiss build in D:\chess\engines (analysis/hce_field_survey_2026-12-16.md)
 554bce83	SHA-256 prefix of the Sirius build in D:\chess\engines (analysis/hce_field_survey_2026-12-16.md)
 4887a053	SHA-256 prefix of the Lynx build in D:\chess\engines (analysis/hce_field_survey_2026-12-16.md)
-759d129e	Stockfish commit: Overload introduced (E.9.4.1's prior)
-79e3710f	Stockfish commit: Overload removed, Hanging widened (E.9.4.1's prior)
-f89e93d5	Tensegrity 4.1 commit, its overload terms (E.9.4.1, survey of 2026-12-17)
 ea1d58e	Basilisk commit: release 1.12.0 (tag v1.12.0), its build in RAR-M99
-42dbb32	Basilisk commit: its 1.13.0 release candidate, the build in RAR-M101

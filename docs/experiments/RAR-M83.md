@@ -6,7 +6,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   it (one idle night, about nine hours).
 - **Leaf:** PLAN D.2, the four-thread card's decision read, re-registered
   by [RAR-M82](RAR-M82.md)'s RESTORED.
-- **Question.** RAR-M78 and [RAR-M81](RAR-M81.md) read Rarog's
+- **Question.** RAR-M78 and RAR-M81 read Rarog's
   four threads as worth less of its own time than Reckless's and
   Stockfish's, but every four-thread leg of both ran in Colosseum's auto
   slot, where Windows packed each four-thread side on two or three cores'

@@ -92,6 +92,13 @@ leaf continues here, this is the mapping; everything else is history.
   in `docs/archive/PLAN-phase-E-2026-12-24.md` under `local/` and in
   `docs/PLAN.md` at `223eb5e`. The same day the maintainer renamed Phase F to
   E2, and the phases after it moved back a letter (the number map above).
+  The closing sweep untracked and moved to `local/` 172 of 717 files (1.6 MB)
+  that nothing kept names any more: 83 ledger records, 24 analyses, 54
+  surfaces of closed tunes and 11 study tools with their tests. Every one is
+  in the sweep's parent commit, `5f2b105` (`git show 5f2b105:<path>`), and
+  EXPERIMENTS keeps every row. Before it the sweep's tool was repaired
+  (`8175755`): it did not read a link that starts with `../`, and would have
+  taken a document PLAN links to.
   Phase E's steps and how each closed:
   - **E.0** Where the remaining strength is: speed, search, evaluation and how they fit each other, against the strongest hand-crafted engines: DONE 2026-11-23.
   - **E.3** The release flow: tag-driven releases, build names and the universal binary: DONE 2026-11-04.
