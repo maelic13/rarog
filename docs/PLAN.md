@@ -467,8 +467,6 @@ them, and E.8 the same day. E.9.1 was done on 2026-12-20 and left it, and E.9.2 
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E.12.3 | LOCAL_QUALIFIED | M | 2.9.0 is cut on `release-2.9.0` (2026-12-24); the pull request's merge and the `v2.9.0` tag, on the maintainer's instruction, are left. E.3.4 until 2026-12-03 |
-| E.12.4 | RESEARCH | M | Added 2026-12-04. After the cut the maintainer asks the rating lists to test the release: their figures are the only measurement of first that is not Rarog's own |
 
 ### Current checkpoint
 
@@ -4118,7 +4116,7 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       shortfall recorded, and Phase G opens. The agent states which
       the evidence supports when the miss is read. Tablebases stay
       outside this meter, as E.0 left them; E.12.1 holds their reads.
-- **E.12 The classical line's release: the checkpoint, the four-engine gate, the cut and the rating lists — `M`/`V`.**
+- **E.12 The classical line's release: the checkpoint, the four-engine gate, the cut and the rating lists — `M`/`V`, DONE 2026-12-24.**
   *Before it opens* (maintainer direction 2026-12-22): the maintainer
   goes through this step's leaves when the phase reaches them, and only
   what then makes sense is done.
@@ -4259,12 +4257,13 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       links the port: +136.6 [+108.9, +166.2] over Houdini 6.03, which
       rates far above Houdini 3, the strongest of the four (RAR-M75). At
       four threads the link is E.12.1's release read.
-    - **E.12.3 Release cut: the version, the `[Unreleased]` changelog reviewed and dated, suites, the release PR squash-merged, the `v` tag pushed on instruction through E.3.1's workflow — `M`.**
+    - **E.12.3 Release cut: the version, the `[Unreleased]` changelog reviewed and dated, suites, the release PR squash-merged, the `v` tag pushed on instruction through E.3.1's workflow — `M`, DONE 2026-12-24.**
       *Cut 2026-12-24 as 2.9.0* on `release-2.9.0`: the version, the
       changelog's section, README's *How Rarog Is Developed* with the
       statement of the reimplementation beside it, and `nodestime` in
-      its table of options, where it was missing. The step is done
-      when the tag's workflow has published.
+      its table of options, where it was missing. The maintainer
+      closed the step with the phase the same day; the merge and the
+      `v2.9.0` tag, on their word, are kept in *Holds*.
       E.3.4 until 2026-12-03 (E.3.2 until 2026-11-04): the release's
       own work, a leaf of its own since E.3.1 closed (2026-10-05). The
       version from its `-dev` form to the release's, behaviour-neutral
@@ -4296,7 +4295,9 @@ and are worked after E.18.4 and before E.17.3; no number changed.
       strength claim is tested in games." The rating lists label such
       engines, so E.12.4's request says it too. Commits and pull requests
       still carry no attribution (`AGENTS.md`, *Changes*).
-    - **E.12.4 The rating lists asked to test the release — `M`.**
+    - **E.12.4 The rating lists asked to test the release — `M`, CLOSED 2026-12-24.**
+      *Closed 2026-12-24 (maintainer):* they ask the lists themselves,
+      when they have the time; no step waits for it.
       Added 2026-12-04 (`analysis/e_replan_2026-12-04.md`). The goal
       is first among hand-crafted engines, measured, and every
       measurement before this one is Rarog's own. After the cut the
