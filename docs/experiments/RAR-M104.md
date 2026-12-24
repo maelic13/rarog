@@ -1,10 +1,10 @@
-# RAR-M104 — What carries the agreement with Stockfish: the release, the pre-rebuild head and 2.8.0 on RAR-M102's panel, with the fixed-node arm — REGISTERED 2026-12-24, before any search
+# RAR-M104 — What carries the agreement with Stockfish: the release, the pre-rebuild head and 2.8.0 on RAR-M102's panel, with the fixed-node arm — REGISTERED 2026-12-24, before any search; OBSERVED 2026-12-24: the evaluation carries it in every arm, the search none of it
 
 Indexed under *2. Measurement, harness and tuning* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
 - **Date / owner:** registered 2026-12-24 (PLAN E2.0), by the agent, before any
   position was searched by the two builds this read adds.
-- Disposition: open — registered 2026-12-24; the read is the agent's, zero games.
+- Disposition: observation — read 2026-12-24, no fault: the old search on the ported evaluation agrees with Stockfish 10, 11 and 16 hand-crafted as the release does at 200,000 nodes (65.78% against 65.94%, 2.8.0 59.46%) and at 100 ms (65.85% against 65.47%), and on **80.81%** with Stockfish 11 at depth 1, where the release reads 60.17%; the evaluation carries the agreement in every arm and the search none of it.
 - **Kind:** an observation on RAR-M102's instrument. It accepts and rejects no
   engine change. Evidence layer: move agreement, which is not Elo.
 - **Use.** Three things E2.0's card needs and does not have:
@@ -207,4 +207,149 @@ point, since each engine gets the same nodes whatever its speed.
 
 ## Result
 
-Not read yet.
+Read 2026-12-24 by the registered commands, from the registration's commit
+`aed83b8`: D1 from 20:30 to 20:36 UTC and N from 20:36 to 21:07 on 15 pinned
+cores, T100 from 21:07 to 21:21 on 8, an idle host by the tool's check
+(0.6%, 0.4% and 0.4% busy), nothing waived and nothing stopped. Every answer
+is there (112,000 in D1, 112,000 in N, 56,000 in T100) and no engine has a
+fault. In T100 each engine's answer took 100 or 101 ms at the median and
+101 or 102 at the 99th percentile. The smoke of 20 positions ran first and
+was read for faults and limits only. The figures are the tool's `report`;
+the levels and steps are means and differences of its figures.
+
+**The instrument's check, first.** The release gave RAR-M102's head's move
+on all 8,000 positions in D1 and in N (100.00%), and on 99.20% in T100. The
+baselines are RAR-M102's: 51 pairs in D1 at mean 43.15% and standard
+deviation 10.76, exactly; 51 in T100 at 58.89% and 2.48 (58.91% and 2.48
+then). In N the 51 pairs average 58.68%, standard deviation 2.76.
+
+**Levels and steps.** A level is the mean agreement with Stockfish 10, 11
+and 16 hand-crafted.
+
+| | D1, 8,000 | N, 8,000 | T100, 2,000 |
+|---|---|---|---|
+| 2.8.0's level | 52.70% | 59.46% | 58.70% |
+| The pre-rebuild head's level | **74.81%** | **65.78%** | 65.85% |
+| The release's level | 56.70% | 65.94% | 65.47% |
+| Step E, the ported evaluation under the old search | **+22.11** | **+6.32** | +7.15 |
+| Step S, the ported search on the ported evaluation | **−18.11** | +0.16 | −0.38 |
+| Step E resolved upward, against how many of the three | 3 | 3 | 3 |
+| Step S resolved, against how many | 3, downward | 0 | 0 |
+| The highest level in `U` | 53.85% (Sirius) | 61.00% (Berserk) | 61.07% (Berserk) |
+
+**The pairs.**
+
+| Pair | D1 | N | T100 |
+|---|---|---|---|
+| Pre-rebuild head, Stockfish 11 | **80.81%** [79.93, 81.71] | 65.34% [64.29, 66.40] | 66.20% [64.25, 68.25] |
+| Pre-rebuild head, Stockfish 10 | 72.20% [71.21, 73.23] | 64.78% [63.75, 65.85] | 64.95% [62.90, 66.95] |
+| Pre-rebuild head, Stockfish 16 hand-crafted | 71.41% [70.45, 72.41] | 67.22% [66.17, 68.25] | 66.40% [64.40, 68.45] |
+| Release, Stockfish 11 | 60.17% [59.10, 61.26] | 64.78% [63.74, 65.80] | 64.35% [62.25, 66.45] |
+| Release, Stockfish 10 | 55.96% [54.85, 57.05] | 65.33% [64.31, 66.34] | 64.75% [62.70, 66.85] |
+| Release, Stockfish 16 hand-crafted | 53.96% [52.89, 55.08] | 67.71% [66.70, 68.71] | 67.30% [65.25, 69.40] |
+| 2.8.0, Stockfish 11 | 52.01% [50.90, 53.15] | 58.66% [57.59, 59.70] | 58.05% [56.00, 60.20] |
+| 2.8.0, Stockfish 10 | 52.96% [51.84, 54.05] | 59.46% [58.34, 60.54] | 59.40% [57.30, 61.50] |
+| 2.8.0, Stockfish 16 hand-crafted | 53.12% [52.01, 54.26] | 60.26% [59.16, 61.35] | 58.65% [56.40, 60.80] |
+| Pre-rebuild head, release (one evaluation, two searches) | 58.00% | **69.50%** | 69.20% |
+| Pre-rebuild head, 2.8.0 (one search, two evaluations) | 58.08% | **61.02%** | 61.20% |
+| Release, 2.8.0 | 44.38% | 61.17% | 59.85% |
+| Stockfish 10, Stockfish 11 | 80.38% | 65.80% | 66.25% |
+| The highest of `U` with Stockfish 10, 11, 16 | 54.50%, 55.08%, 52.77% | 60.75%, 60.34%, 61.90% | 61.20%, 61.20%, 61.75% |
+
+**By the frozen rule:** in every arm *the evaluation carries it*. Step E is
+resolved upward against all three Stockfish versions in D1, N and T100;
+step S is resolved downward in D1 and is not resolved in N or T100. Against
+each of the three, in each arm, 2.8.0 is inside the unrelated range, and
+the pre-rebuild head and the release are outside it; the release is
+outside by 0.35 and 0.12 points against Stockfish 10 and 16 in D1 and by
+1.05 to 4.80 points elsewhere.
+
+**The second pass in T100:** an engine repeats its own move on 97.00% to
+99.50% of the 2,000 positions (the release 99.05%, Stockfish 11 99.25%),
+but for Weiss 2.1-dev, 66.35%. Weiss's pairs are therefore lower than its
+play would give in the timed arm; it is the highest of `U` in no cell.
+
+### What it shows
+
+- **The evaluation carries the agreement and the search none of it.** The
+  old search on the ported evaluation reads with the classical Stockfish
+  versions as the release does at fixed nodes and at 100 ms (65.78% and
+  65.85% against 65.94% and 65.47%), 6.3 to 7.2 points above 2.8.0.
+- **A shared evaluation shows; a shared search does not.** Two searches on
+  one evaluation agree on 69.50% at fixed nodes, above any pair with a
+  Stockfish; one search on two evaluations agrees on 61.02%, the level of
+  unrelated hand-crafted engines.
+- **At depth 1 the ported search hides the evaluation.** The same
+  evaluation agrees with Stockfish 11 on 80.81% under the old search, as
+  Stockfish 10 does with 11, and on 60.17% under the ported one. The
+  ported search agrees less at depth 1 with every hand-crafted engine of
+  the panel but Ethereal.
+- **2.8.0 is inside the range everywhere,** with an evaluation built
+  largely in the donor's design on weights of Rarog's own fits.
+
+### What it does not show
+
+The registration's four limits stand. The corner with the ported search on
+the older evaluation was not built, so that a search alone does not show
+rests on one pair of Rarog's and on RAR-M102's pairs with Stockfish 19.
+Why the ported search lowers depth-1 agreement was not traced. Nothing
+here is strength.
+
+### Falsification, as registered
+
+- H1 is not refuted: at depth 1 the pre-rebuild head's agreement with
+  Stockfish 11 is far above the release's.
+- **H2 is refuted:** in N step E is resolved upward and step S is not.
+  What was read is the competing account (a), PLAN's prior 2.
+
+## Calibration of the predictions
+
+| Arm | Quantity | Predicted | Read | |
+|---|---|---|---|---|
+| D1 | pre-rebuild head, Stockfish 11 | 66% [59, 73] | 80.81% | above |
+| D1 | pre-rebuild head, Stockfish 10 | 62% [56, 68] | 72.20% | above |
+| D1 | pre-rebuild head, Stockfish 16 hand-crafted | 58% [53, 63] | 71.41% | above |
+| D1 | pre-rebuild head, the release | 59% [52, 66] | 58.00% | inside |
+| D1 | pre-rebuild head, 2.8.0 | 55% [49, 61] | 58.08% | inside |
+| D1 | step E | +9.3 [+5, +14] | +22.11 | above |
+| D1 | step S | −5.3 [−10, −1] | −18.11 | below |
+| N | the release's level | 67% [64.5, 69.5] | 65.94% | inside |
+| N | 2.8.0's level | 59.5% [57, 62] | 59.46% | inside |
+| N | the pre-rebuild head's level | 62% [59.5, 64.5] | 65.78% | above |
+| N | step E | +2.5 [0, +5] | +6.32 | above |
+| N | step S | +5 [+2.5, +7.5] | +0.16 | below |
+| T100 | the pre-rebuild head's level | 61% [58.5, 63.5] | 65.85% | above |
+| T100 | the release with itself on the second pass | 96% [92, 99] | 99.05% | above, by 0.05 |
+
+Of the probabilities: step E resolved upward in D1 (0.9) and step S below
+zero in D1 (0.75) came true; step S larger than step E in N (0.75), the
+reading in N being the search's or both (0.8), and the pre-rebuild head
+inside the range against two of three in N (0.6) did not.
+
+- *Sign and magnitude:* the depth-1 direction was right and its size was
+  under-read by more than half; the fixed-node direction was wrong.
+- *Mechanism:* the prediction read Basilisk's 61% at 100 ms as what the
+  donor's evaluation shows under a search of another origin. Basilisk's
+  evaluation is a refit, and a refit is what lowers the timed agreement;
+  the search's origin does nothing. The two were one observation and were
+  taken for the wrong cause. That the release and the pre-rebuild head
+  both agree most with Stockfish 16, whose weights neither holds, was in
+  RAR-M102 and was not used.
+- *Confidence:* over-stated on the fixed-node arm, 0.75 to 0.8 on a
+  reading with one confounded observation behind it.
+- *Instrument:* held. Fixed nodes and 100 ms read alike to within a point
+  on the three levels, and the timed arm repeats.
+
+**Conditional lesson:** in this instrument a pair's agreement follows the
+two evaluations' weights; before ascribing a difference to a search, find
+a pair that differs in the search alone.
+
+**Artifacts:** `local/tools/results/rar-m104-d1`, `rar-m104-nodes` and
+`rar-m104-t100` (answers by engine, `manifest.json`, `report.md`,
+`matrix.tsv`, `report-stdout.md` with the named pairs), `rar-m104-run.log`,
+and `rar-m104-smoke-*`.
+
+**Retry trigger or `closed`:** closed as an observation. E2.5 reads the
+final head on this panel and these arms beside the release's figures here;
+a candidate evaluation or search is read against the stored answers in D1
+and N, one engine at a time.

@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E2.0** (`R3`): What carries the agreement, and the phase's card.
+**Now: E2.1** (`R2`): The labelling network: what it is, and its scores of Rarog's games.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -54,10 +54,18 @@ every control read, +55.0 ± 8.6 on four threads and +55.0 ± 10.8 at
 
 ## Phase E2 — The engine made its own: the search first, then the hand-crafted evaluation
 
-- [ ] **E2.0** What carries the agreement, and the phase's card — **RESEARCH / R3**
+- [x] **E2.0** What carries the agreement, and the phase's card — DONE 2026-12-24
 - [ ] **E2.1** The labelling network: what it is, and its scores of Rarog's games — **RESEARCH / R2**
-- [ ] **E2.2** The hand-crafted evaluation rewritten in forms of Rarog's own — **RESEARCH / R3**
-- [ ] **E2.3** The search's decisions rewritten together — **RESEARCH / R3**
+- [ ] **E2.2** The hand-crafted evaluation rewritten in forms of Rarog's own — **R3**
+    - [ ] **E2.2.1** The independent-fit read — **RESEARCH / R2**
+    - [ ] **E2.2.2** The evaluation's card — **RESEARCH / R3**
+    - [ ] **E2.2.3** The tiers and the fit — **RESEARCH / I2**
+    - [ ] **E2.2.4** The evaluation's gate — **RESEARCH / V**
+- [ ] **E2.3** The search's decisions rewritten together — **R3**
+    - [ ] **E2.3.1** The search's card — **RESEARCH / R3**
+    - [ ] **E2.3.2** The instruments — **RESEARCH / I1**
+    - [ ] **E2.3.3** The forms, one at a time — **RESEARCH / I2**
+    - [ ] **E2.3.4** The tune and the gate — **RESEARCH / V**
 - [ ] **E2.4** The joint fit and the phase's gate — **RESEARCH / V**
 - [ ] **E2.5** The read again, and what may be said — **RESEARCH / V**
 - [ ] **E2.6** The phase's release — **RESEARCH / M**

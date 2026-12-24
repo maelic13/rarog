@@ -83,6 +83,26 @@ leaf continues here, this is the mapping; everything else is history.
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-24 — E2.0 closed: the evaluation carries the agreement with
+  Stockfish, the search none of it; the phase's card frozen.** The branch
+  `e2-own-forms` opened with the version's bump to `2.10.0-dev` (`411dc14`,
+  bench unmoved). RAR-M104 read the release, the pre-rebuild head (the old
+  search on the ported evaluation) and 2.8.0 on RAR-M102's panel at depth 1,
+  at 200,000 nodes and at 100 ms, zero games, registered with its
+  prediction before any search (`aed83b8`). The old search on the ported
+  evaluation agrees with Stockfish 10, 11 and 16 hand-crafted as the
+  release does at fixed nodes (65.78% against 65.94%; 2.8.0 59.46%) and on
+  80.81% with Stockfish 11 at depth 1, where the release reads 60.17%. The
+  prediction had the search carrying the timed agreement and was refuted.
+  The card, `analysis/e20_card_2026-12-24.md`, answers the maintainer's
+  question of that day: the search is built a form at a time and fitted
+  and judged as one cluster; the evaluation is replaced whole, after the
+  fit's method is tested on the port's own form (E2.2.1). It splits E2.2
+  and E2.3 into their steps, freezes the line E2.5 reads against, and
+  corrects PLAN's prior 3: 2.8.0's evaluation was largely in the donor's
+  design on weights of Rarog's own, not in a form of its own. The
+  similarity tool's report gained `--beside`.
+
 - **2026-12-24 — Phase E closed; its text left PLAN; the later phases
   relettered.** The maintainer closed the phase with its release: E.12.3 with
   the cut, the merge and the tag following on their word, and E.12.4, asking
