@@ -1,10 +1,11 @@
-# RAR-S152 — The with-tables activation read on Phase E's head against 2.8.0: RAR-S140's design, the release check (E.12.1) — REGISTERED 2026-12-23, before any game
+# RAR-S152 — The with-tables activation read on Phase E's head against 2.8.0: RAR-S140's design, the release check (E.12.1) — REGISTERED 2026-12-23, before any game; READ the same day
 
 Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
 - **Date / owner:** registered 2026-12-23 by the agent, before any game of
   it; the games are the maintainer's, the first read of RAR-M103's command.
-- Disposition: open — registered 2026-12-23, before any game.
+- Disposition: accepted — read 2026-12-23: passed, the release head has its
+  with-tables check.
 - **Kind:** a correctness read, not a strength result (D.9.4's check, which
   every release head takes before its tag). Evidence layer: conversions,
   time losses and terminations; Elo is context only.
@@ -32,6 +33,23 @@ Indexed under *3. Search and selectivity* in [`docs/EXPERIMENTS.md`](../EXPERIME
 - **The wire,** 30 games in another directory on 2026-12-23: 638 of 638
   moves of the head from a tablebase root, 11 of 11 clean wins converted,
   no fault. Its 30 games are not read for anything else.
+
+## RESULT — played and read 2026-12-23: passed
+
+| | `e11head` | `v280` |
+|---|---:|---:|
+| Clean tablebase wins converted | 456 of 456 | 456 of 456 |
+| Moves from a tablebase root | 31,133 of 31,133 | 31,154 of 31,154 |
+| Longest move | 953 ms | 162 ms |
+| Lowest clock | 179 ms | 425 ms |
+
+- No time loss, no fault, 1,500 normal ends, pentanomial [0, 0, 750, 0, 0], all as
+  predicted.
+- *Reported, not judged:* four moves passed the maximum and the walk's share,
+  by 13 ms at most.
+- Files: `local/tools/results/rar-s152-tables` (`games.pgn`, SHA-256 beginning
+  43bddb5aa7e87463); the reader's output is
+  `local/analysis/artifacts/e11-gate-2026-12-23/rar-s152-tables.txt`.
 
 ## PRE-REGISTERED PREDICTION (frozen 2026-12-23)
 

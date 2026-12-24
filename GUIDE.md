@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E.11.2** (`V`): The gate.
+**Now: E.12.3** (`M`): Release cut: the version, the `[Unreleased]` changelog reviewed and dated, suites, the release PR squash-merged, the `v` tag pushed on instruction through E.3.1's workflow.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -101,11 +101,11 @@ EBF 2.324.
         - [x] **E.9.4.3** The screen, the fit and the gate — NO_CHANGE 2026-12-21
     - [x] **E.9.5** The evaluation's constants fitted by games: one SPSA over what a static fit cannot reach — NO_CHANGE 2026-12-23
 - [x] **E.10** The long think in a won ending: whether it is a defect, and its repair if it is — NO_CHANGE 2026-12-23
-- [ ] **E.11** The hand-crafted gate: above Stockfish 16's hand-crafted evaluation and first in the field — **V**
+- [x] **E.11** The hand-crafted gate: above Stockfish 16's hand-crafted evaluation and first in the field — DONE 2026-12-24
     - [x] **E.11.1** The last meter, and what it opens — CLOSED 2026-12-23
-    - [ ] **E.11.2** The gate — **GAME_GATE / V**
+    - [x] **E.11.2** The gate — DONE 2026-12-24
 - [ ] **E.12** The classical line's release: the checkpoint, the four-engine gate, the cut and the rating lists — **M**
-    - [ ] **E.12.1** Release checkpoint: the reads the release needs — **GAME_GATE / V**
+    - [x] **E.12.1** Release checkpoint: the reads the release needs — DONE 2026-12-24
     - [x] **E.12.2** The four-engine target gate: at least 50% against Critter 1.6a, Houdini 3, Rybka 4.1 and Fritz 16 at 1T and 4T; the binding arm is 1T — CLOSED 2026-12-23
     - [ ] **E.12.3** Release cut: the version, the `[Unreleased]` changelog reviewed and dated, suites, the release PR squash-merged, the `v` tag pushed on instruction through E.3.1's workflow — **RESEARCH / M**
     - [ ] **E.12.4** The rating lists asked to test the release — **RESEARCH / M**

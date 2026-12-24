@@ -1,10 +1,11 @@
-# RAR-E91 — E.12.1's refit of the printed score and the win, draw and loss rates on the release head's own self-play, RAR-E90's 7,648 stopped gate games — REGISTERED 2026-12-24, before any fit
+# RAR-E91 — E.12.1's refit of the printed score and the win, draw and loss rates on the release head's own self-play, RAR-E90's 7,648 stopped gate games — REGISTERED 2026-12-24, before any fit; READ the same day
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
 - **Date / owner:** registered 2026-12-24 by the agent, before a fit of any
   kind on these games; no new game and no idle host needed.
-- Disposition: open — registered 2026-12-24, before any fit.
+- Disposition: no-change — read 2026-12-24: the refit is a little better and moves
+  the printed score by at most 4.3%, under the frozen 5%, so today's constants stay.
 - **Kind:** a fit of the display, RAR-E79's again. No search or time decision
   reads it, so it needs no game (`docs/rules/gating.md`, a repair's case 1:
   `bench 13` and every best move the same).
@@ -32,6 +33,44 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 3. Both hold: the constants fitted on all the games go in, with `bench 13`
    1,951,663 and its best moves unchanged. Either fails: today's stay, and
    the release needs no other fit.
+
+## RESULT — read 2026-12-24: rule 1 holds, rule 2 does not, the constants stay
+
+375,664 positions of 7,648 games.
+
+- **Rule 1 holds:** mean log loss 0.52826 for the refit and 0.53266 for today's
+  constants on the even games, −0.00440 [−0.00696, −0.00206] by game.
+- **Rule 2 fails:**
+
+| Material | `a(m)` today | Refit, all games | Move |
+|---:|---:|---:|---:|
+| 20 | 196.7 | 192.6 | −2.1% |
+| 40 | 163.0 | 161.9 | −0.7% |
+| 58 | 153.7 | 147.0 | −4.3% |
+| 78 | 149.5 | 147.2 | −1.5% |
+
+- **Rule 3: today's constants stay,** and the release needs no other fit. No
+  engine change.
+
+*What the rules did not look at.* Rule 2 reads the printed score alone. The
+win, draw and loss rates of `UCI_ShowWDL`, off by default, also use `b(m)`, and
+there the refit is the better one: the widest gap between an observed and a
+predicted rate is 0.046 against 0.086 today, both between −75 and −50. That is
+most of rule 1's gain. It is recorded and not acted on: the
+evaluation and the search are both rewritten in Phase F, whose release refits the
+display again. The refit, should it be wanted sooner:
+`WDL_A` 11.24191649, 40.04435863, −139.89139373, 235.5984632;
+`WDL_B` 67.22851894, −125.61771406, 107.85185006, 26.26087941.
+
+| Prediction | Read | |
+|---|---|---|
+| `a(m)` at 58 by −2% [−9%, +6%] | −4.3% | inside |
+| The largest of the four moves 6% [2%, 14%] | 4.3% | inside |
+| Log loss 0.0005 [0, 0.003] lower | 0.0044 lower | miss, the gain larger |
+| The refit goes in, 0.45 | it does not | |
+
+Files: `local/analysis/artifacts/e121-display-2026-12-24/` (`read_e91.py`,
+`read.txt`, `fit.json`).
 
 ## PRE-REGISTERED PREDICTION (frozen 2026-12-24)
 
