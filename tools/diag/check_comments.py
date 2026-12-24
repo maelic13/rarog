@@ -37,7 +37,7 @@ ENGINES = re.compile(
     r"koivisto|weiss|lynx|clockwork|sirius|obsidian|viridithas|coda|leela|lc0|shredder|hiarcs|"
     r"igel|rofchade|sf_?1[0-9]|fishtest)\b", re.I)
 NUMBERS = re.compile(
-    r"\b(RAR|BAS|PROTO|ADR|RUST|EVAL|DRIVER)-[A-Z]?\d+|\b[A-H]\.\d+(\.\d+)*\b(?!\w)|\b[Pp]hase [A-H0-9]\b|"
+    r"\b(RAR|BAS|PROTO|ADR|RUST|EVAL|DRIVER)-[A-Z]?\d+|\b[A-H]\d?\.\d+(\.\d+)*\b(?!\w)|\b[Pp]hase ([A-H]\d?|\d)\b|"
     r"\b(GUIDE|EXPERIMENTS|PROCESS|HISTORY|AGENTS|PLAN)\b|\bmaintainer|\bdocs/|\banalysis/")
 ORIGIN = re.compile(
     r"\b[Ss]tep \d+\b|\bthe port\b|\bthe port's\b|\bported from\b|\bdonor|\boracle's\b|"

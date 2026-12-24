@@ -209,7 +209,7 @@ classical evaluation once one is shown to be the best there is.
 at `0c18907`, its networks repository at `5f3dc60`) is a second donor, for
 mechanisms only (maintainer decision 2026-11-03). Its mechanisms, failure
 modes and measurement methods may cross; its code and its tuned values do not;
-Phase G's own-data rule excludes its data recipe. Its verdicts were measured
+Phase F's own-data rule excludes its data recipe. Its verdicts were measured
 on a Stockfish-19-shaped search with a material-expert network, on one host
 and often by early-stopped SPRTs, so they order Rarog's tests and never accept
 anything. The snapshot, the checks run against Rarog and the placements are
@@ -288,6 +288,8 @@ A shared file is changed by agreement of the two projects and copied; `git diff
 `tools/project.json` and `tools/build_test.py`. macOS cannot pin a process to a
 core, so what is played there is for trying a tool and not for a gate (RAR-M48).
 
+- `tools/spsa_configs/README.md` says what a tune's surface files hold, and
+  `tools/nps_positions.py` made the positions of the speed read.
 - `tools/colosseum.py` plays: `sprt`, `match`, `calibrate`, `gauntlet`, `spsa`. The
   shared conditions and the SPRT brackets are constants in it, and an
   experiment's own are arguments. Before a game it checks the host, the runner,
@@ -712,14 +714,7 @@ PLAN Phase C's cluster shape carries them for Phase C):
    2026-10-08, after RAR-E24's block measured +19.3 ± 9.3 Elo over the
    untuned margins on a flagged unit that had already passed gate 1; it
    withdraws the same day's rule that ran the block only on a gate-1
-   failure). **Inside Phase E** (maintainer decision 2026-12-04) a
-   flagged unit that passes gate 1 lands on gate 1 with the head's
-   margins, its flag recorded, and F.4's closing fit, which holds
-   these 65 coordinates, is its block; RAR-E24's gain is collected
-   there, once, on the final evaluation. A unit that fails gate 1
-   runs its block and gate 2 as above, which refits for every unit
-   landed before it. Nothing is released inside the phase, so no
-   head ships between. The block is one
+   failure). The block is one
    rule-7c SPSA block (2,000 iterations × 30 games) over the fixed surface
    below, evaluation weights fixed, seeds the head's values, registered
    before the first game. The surface is the same for every unit so that
@@ -796,7 +791,7 @@ meaning across nets; the steps then apply unchanged.
 
 The generic harness is retained. The current roadmap owes SPSA where a
 cluster's registration names its live coordinates (PLAN B.2.3, B.6, C.9,
-C.10, G.6); each is registered fresh with its surface and horizon. An
+C.10, F.6); each is registered fresh with its surface and horizon. An
 undirected broad tune stays forbidden, and HCE and search coordinates are
 never mixed in one run.
 Before any SPSA:
@@ -945,7 +940,7 @@ and recipes it keeps them in the tree.
    `python tools/diag/check_citations.py --prune` then drops the foreign
    identifiers that only swept files cited.
 4. Regenerate the board and run `check_guide.py`, `check_rules.py`,
-   `check_citations.py`, `check_dispositions.py`,
+   `check_citations.py`, `tools/diag/check_dispositions.py`,
    `phase_sweep.py --links` and the tools' tests
    (`python -m unittest discover -s tools/diag -p "test_*.py"`).
 5. Commit the sweep alone and name its parent commit in HISTORY's entry:

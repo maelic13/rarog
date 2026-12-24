@@ -100,12 +100,12 @@ GUIDE = ROOT / "GUIDE.md"
 # marker inside the bold, the number then fails to match, and the step drops
 # out of the count silently -- which is how the count went 100 -> 101 when one
 # such marker was moved out. Markers go after the bold: `**4.9** NEXT - ...`.
-PARENT = re.compile(r"^- \[([ x])\] \*\*([A-Z]\.\d+)\*\*")
-CHILD = re.compile(r"^( *)- \[([ x])\] \*\*([A-Z]\.\d+\.\d+(?:\.\d+)?)\*\*")
-STRAY = re.compile(r"^ *- \[[ x]\] \*\*[A-Z]\.\d+(\.\d+){0,2} [^*]")
-PHASE = re.compile(r"^## Phase ([A-Z])")
-CLOSED_PHASE = re.compile(r"^## Phase ([A-Z])\b.*\bCLOSED\b")
-REQUIRED_PHASES = set("ABCDEFG")
+PARENT = re.compile(r"^- \[([ x])\] \*\*([A-Z]\d?\.\d+)\*\*")
+CHILD = re.compile(r"^( *)- \[([ x])\] \*\*([A-Z]\d?\.\d+\.\d+(?:\.\d+)?)\*\*")
+STRAY = re.compile(r"^ *- \[[ x]\] \*\*[A-Z]\d?\.\d+(\.\d+){0,2} [^*]")
+PHASE = re.compile(r"^## Phase ([A-Z]\d?)\b")
+CLOSED_PHASE = re.compile(r"^## Phase ([A-Z]\d?)\b.*\bCLOSED\b")
+REQUIRED_PHASES = {"A", "B", "C", "D", "E", "E2", "F", "G", "H"}
 PLAN = ROOT / "docs" / "PLAN.md"
 # Every GUIDE step number must appear somewhere in PLAN. GUIDE and PLAN are
 # required to change in the same commit, and three times in one session a
@@ -116,8 +116,8 @@ PLAN = ROOT / "docs" / "PLAN.md"
 STEP_IN_PLAN = re.compile(r"(?<![\d.])%s(?![\d])")
 # `SUPERSEDED -> 4.11.1`, after the closing bold. See failure 4 above.
 SUPERSEDED = re.compile(
-    r"\*\*([A-Z]\.\d+(?:\.\d+){0,2})\*\*.*?SUPERSEDED\s*->\s*"
-    r"([A-Z]\.\d+(?:\.\d+){0,2})"
+    r"\*\*([A-Z]\d?\.\d+(?:\.\d+){0,2})\*\*.*?SUPERSEDED\s*->\s*"
+    r"([A-Z]\d?\.\d+(?:\.\d+){0,2})"
 )
 # A PLAN sub-step DEFINITION, not a reference to one. PLAN writes a definition
 # as `**4.10.1 Some title...**` -- bold, number, space, then the title -- while
@@ -125,12 +125,12 @@ SUPERSEDED = re.compile(
 # nothing after the number (`**4.12.22**`). The trailing `\s+\S` is what
 # separates them, and without it every owner pointer in the prose would be
 # read as a step this file does not define.
-PLAN_DEFINITION = re.compile(r"\*\*([A-Z]\.\d+\.\d+(?:\.\d+)?)\s+\S")
+PLAN_DEFINITION = re.compile(r"\*\*([A-Z]\d?\.\d+\.\d+(?:\.\d+)?)\s+\S")
 WORKFLOW_ROW = re.compile(
-    r"^\|\s*([A-Z]\.\d+(?:\.\d+){0,2})\s*\|\s*([A-Z_]+)\s*\|\s*([A-Z]\d?)\s*\|"
+    r"^\|\s*([A-Z]\d?\.\d+(?:\.\d+){0,2})\s*\|\s*([A-Z_]+)\s*\|\s*([A-Z]\d?)\s*\|"
 )
 GUIDE_WORKFLOW = re.compile(
-    r"\*\*([A-Z]\.\d+(?:\.\d+){0,2})\*\*.*?\*\*"
+    r"\*\*([A-Z]\d?\.\d+(?:\.\d+){0,2})\*\*.*?\*\*"
     r"([A-Z_]+)\s*/\s*([A-Z]\d?)\*\*"
 )
 MODEL_TAG = re.compile(r"\b(?:Astra|Terra|Sol|Opus|Sonnet|Fable)\b")
@@ -143,7 +143,7 @@ VALID_STATES = {
     "CLOSED",
 }
 VALID_CLASSES = {"R3", "R2", "I2", "I1", "M", "V"}
-ACTIVE_PREFIXES = ("E.",)
+ACTIVE_PREFIXES = ("E2.",)
 
 
 def parse_workflow_rows(lines):
@@ -586,7 +586,7 @@ def main():
         # Failure 5: the other direction. A sub-step PLAN defines and GUIDE
         # does not list is invisible work.
         defined = {s for s in PLAN_DEFINITION.findall(plan_text)
-                   if s[0] not in closed}
+                   if s.split(".")[0] not in closed}
         unlisted = sorted(defined - set(step_numbers))
         if unlisted:
             problems.append(
