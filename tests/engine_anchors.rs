@@ -373,8 +373,10 @@ fn malformed_go() {
     );
 
     // Negative values: unsigned fields, so they cannot go negative; each is
-    // refused with a notice.
+    // refused with a notice. The depth bounds the search, so none is replaced.
     let g = go::parse(&args(&[
+        "depth",
+        "3",
         "nodes",
         "-5",
         "movetime",
