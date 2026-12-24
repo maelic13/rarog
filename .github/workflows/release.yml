@@ -139,14 +139,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Every cell is a NATIVE runner (host triple == target), which PGO
-          # requires: the instrumented binary runs its training bench locally.
-          # An x64 cell builds the universal binary, every tier trained on
-          # this runner; arm64 has no tiers. Linux stays on 24.04: the static
-          # binary carries glibc, and 26.04's `libc.a` runs AVX2 code outside
-          # its run-time dispatch, which the ISA check rejects.
+          # Every cell is a NATIVE runner, which PGO requires: the
+          # instrumented binary runs its training bench locally. An x64 cell
+          # builds the universal binary, every tier trained on this runner;
+          # arm64 has no tiers. Linux x64 links glibc in, which is faster
+          # than musl there, and stays on 24.04: 26.04's `libc.a` runs AVX2
+          # code on any CPU, which the ISA check rejects. Linux arm64 links
+          # musl in, so that it runs on Android too: glibc's start-up makes
+          # system calls Android forbids an app.
           - { runner: ubuntu-24.04, os_name: linux, arch: x64, universal: true, target: x86_64-unknown-linux-gnu, ext: "" }
-          - { runner: ubuntu-24.04-arm, os_name: linux, arch: arm64, universal: false, target: aarch64-unknown-linux-gnu, ext: "" }
+          - { runner: ubuntu-24.04-arm, os_name: linux, arch: arm64, universal: false, target: aarch64-unknown-linux-musl, ext: "" }
           - { runner: windows-2025, os_name: windows, arch: x64, universal: true, target: x86_64-pc-windows-msvc, ext: ".exe" }
           # PGO here depends on a WORKAROUND, not on stock toolchain support:
           # linked with MSVC link.exe the instrumented binary emits .profraw
@@ -169,6 +171,13 @@ jobs:
 
       - name: Install Rust target
         run: rustup target add ${{ matrix.target }}
+
+      # The C compiler for musl, which builds Fathom; Rust brings musl itself.
+      - name: Install the musl C compiler
+        if: endsWith(matrix.target, '-linux-musl')
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes musl-tools
 
       # `verify-isa` disassembles the finished asset and PGO merges profiles;
       # both need llvm-tools.
@@ -263,7 +272,7 @@ jobs:
               if readelf -l "$bin" | grep -q INTERP; then
                 echo "::error::the Linux asset is dynamically linked"; readelf -d "$bin" | grep NEEDED; exit 1
               fi
-              echo "statically linked: no glibc needed"
+              echo "statically linked: nothing needed from the system"
               ;;
             macos)
               minos="$(vtool -show-build "$bin" | awk '$1 == "minos" {print $2}')"

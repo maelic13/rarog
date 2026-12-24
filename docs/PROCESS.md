@@ -1079,15 +1079,21 @@ fastest tier the CPU runs; `RAROG_ISA=<tier>` forces one, for a forced-tier
 bench or a measurement, and a tier the CPU cannot run is refused. Every
 measurement stays on the single-tier `pext` build. Every `cargo xtask` build
 for Windows and Linux links the C runtime statically (`+crt-static`: the
-Visual C++ runtime and the UCRT, or glibc as a static PIE), and xtask refuses
-a binary that still imports one or has a dynamic loader (RAR-P57); macOS
+Visual C++ runtime and the UCRT, or glibc or musl as the target names it), and
+xtask refuses a binary that still imports one or has a dynamic loader (RAR-P57); macOS
 cannot, so its binaries need only `libSystem` and macOS 11.0 or newer (the
-release checks that 11.0 is the minimum). A static Linux binary carries
+release checks that 11.0 is the minimum). The Linux x64 download links glibc,
+which is 1.9% faster there than musl (RAR-P84). The Linux arm64 download links
+musl, so that Android can run it: Android ends an app's process at a system call
+outside its list, and glibc's start-up makes two (`set_robust_list`, `rseq`).
+A musl build needs `musl-tools` for Fathom's C and `--target
+<arch>-unknown-linux-musl`; without `--target` a Linux host builds on glibc.
+A binary on glibc carries
 glibc's variants of its string and math functions for newer instruction sets
 (SVE `memcpy` on arm64, AVX `memmove`), which glibc picks at run time; the
 ISA check leaves out only those variants, named by their instruction set, and
-GCC's aarch64 unwinder, which reads the SVE vector length only for an SVE
-frame, and holds the rest of the runtime to the contract. So the Linux release
+the aarch64 unwinder (GCC's, or LLVM's beside musl), which reads the SVE vector
+length only for an SVE frame, and holds the rest of the runtime to the contract. So the Linux x64 release
 builds on `ubuntu-24.04`: 26.04's `libc.a` runs AVX2 code outside its
 dispatch, and its binary failed on every CPU below AVX2 under SDE. The release benches every
 forced tier on its runner and checks the selection under Intel SDE
