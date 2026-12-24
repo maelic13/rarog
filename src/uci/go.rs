@@ -3,6 +3,10 @@
 use crate::board::UciMove;
 use crate::search::options::SearchLimits;
 
+/// The deepest `go perft`. The count recurses once a ply, so an unbounded depth
+/// would run out of stack; no count this deep ends anyway.
+pub const MAX_PERFT_DEPTH: u32 = 64;
+
 /// What a `go` asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GoRequest {
@@ -118,11 +122,23 @@ pub fn parse(args: &[String]) -> Go {
     if let Some(index) = at(GoKeyword::Nodes) {
         limits.nodes = parse_or_notice(args, index, "nodes", &mut notices);
     }
+    // Zero is no limit to the search. A time or a node budget of nothing, with no
+    // other limit beside it, moves at once instead of searching until `stop`.
+    if !limits.infinite && !is_bounded(&limits) {
+        if at(GoKeyword::MoveTime).is_some() {
+            limits.move_time = 1;
+        } else if at(GoKeyword::Nodes).is_some() {
+            limits.nodes = 1;
+        }
+    }
     let mut request = GoRequest::Search;
     if let Some(index) = at(GoKeyword::Perft) {
         let depth: u32 = parse_or_notice(args, index, "perft", &mut notices);
+        if depth > MAX_PERFT_DEPTH {
+            notices.push(format!("Perft depth held to {MAX_PERFT_DEPTH}."));
+        }
         if depth > 0 {
-            request = GoRequest::Perft(depth);
+            request = GoRequest::Perft(depth.min(MAX_PERFT_DEPTH));
         }
     }
     if let Some(index) = at(GoKeyword::SearchMoves) {
@@ -143,6 +159,16 @@ pub fn parse(args: &[String]) -> Go {
         limits,
         notices,
     }
+}
+
+/// Whether anything in `limits` ends the search by itself.
+fn is_bounded(limits: &SearchLimits) -> bool {
+    limits.move_time > 0
+        || limits.nodes > 0
+        || limits.depth.is_some()
+        || limits.mate.is_some()
+        || limits.white_time.is_some()
+        || limits.black_time.is_some()
 }
 
 /// A side's clock: the value after `args[index]` in milliseconds, at least 1.
