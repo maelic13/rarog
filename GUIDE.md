@@ -107,7 +107,7 @@ EBF 2.324.
 - [ ] **E.12** The classical line's release: the checkpoint, the four-engine gate, the cut and the rating lists — **M**
     - [x] **E.12.1** Release checkpoint: the reads the release needs — DONE 2026-12-24
     - [x] **E.12.2** The four-engine target gate: at least 50% against Critter 1.6a, Houdini 3, Rybka 4.1 and Fritz 16 at 1T and 4T; the binding arm is 1T — CLOSED 2026-12-23
-    - [ ] **E.12.3** Release cut: the version, the `[Unreleased]` changelog reviewed and dated, suites, the release PR squash-merged, the `v` tag pushed on instruction through E.3.1's workflow — **RESEARCH / M**
+    - [ ] **E.12.3** Release cut: the version, the `[Unreleased]` changelog reviewed and dated, suites, the release PR squash-merged, the `v` tag pushed on instruction through E.3.1's workflow — **LOCAL_QUALIFIED / M**
     - [ ] **E.12.4** The rating lists asked to test the release — **RESEARCH / M**
 - [x] **E.13** The proved-mate stop: whether the kernel still needs it — CLOSED 2026-12-12
 - [x] **E.14** The order equal scores fall in: the generator's emission order as the picker's tie-break — CLOSED 2026-12-12

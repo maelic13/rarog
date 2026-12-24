@@ -82,6 +82,21 @@ leaf continues here, this is the mapping; everything else is history.
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-24 — Rarog 2.9.0 released, Phase E's release.** The phase's goal
+  was met the same day: above Stockfish 16's hand-crafted evaluation at
+  `3+0.03`, `10+0.1` and `40+0.4` on one thread and at `3+0.03` on four
+  (RAR-M99, RAR-M103), and first among hand-crafted engines by the gate's
+  rule, 10.0 ± 3.0 Elo over Basilisk 1.13.0 in 20,000 games. The release
+  carries everything on `master` since 2.8.0, to `15c2dcd` (PR #44): the
+  search, the evaluation, the clock and the board rebuilt (E.4.4, E.15 to
+  E.17), the speed passes (E.6) and the Linux ARM download on musl
+  (RAR-P84); `rustc 1.100.1`; fingerprint 1,951,663 / EBF 2.216. Over
+  2.8.0 the SPRT read +129.5 ± 17.4 Elo at its stop (RAR-S151); no longer
+  control and no four-thread match against 2.8.0 was played, by the
+  maintainer's decision. The with-tables activation read passed
+  (RAR-S152). README says for the first time how the engine is
+  developed. E.12.4, asking the rating lists, follows.
+
 - **2026-12-14 — E.15.8 done: the board written again from nothing.**
   One commit, `7882f9c`, the tree and every answer unchanged (RAR-P80;
   the card is `analysis/e158_board_2026-12-13.md`). Basilisk's board was

@@ -99,6 +99,7 @@ Explorer. Any UCI-compatible GUI should work.
 | `SyzygyProbeLimit` | `7` | Largest tablebase to probe. `0` disables probing. |
 | `Syzygy50MoveRule` | `true` | Whether tablebase results respect the fifty-move rule. |
 | `LargePages` | `true` | Windows and Linux. Use large pages when the system allows them; see [Large pages](#large-pages). |
+| `nodestime` | `0` | For testing. Above `0`, the clock counts this many nodes as a millisecond, so a game plays the same on any machine. |
 
 `SyzygyPath` accepts several folders separated by `;` on Windows or `:`
 elsewhere, and the value `<empty>` means no path at all, which is what a GUI
@@ -202,7 +203,7 @@ cargo xtask build --native
 
 Every build is copied to `target/dist`, named
 `rarog-<version>-<system>-<processor>[-<build>][-<kind>]`. The version is the
-one the engine reports: `2.8.0` for a release, `dev-<date>-<commit>` for
+one the engine reports: `2.9.0` for a release, `dev-<date>-<commit>` for
 anything else. An Intel/AMD build names the build it holds (`base`, `sse42`,
 `avx2`, `pext`, or `native`); the universal binary, which holds them all, and
 ARM, which has one, name none. A profile-guided build names no kind; anything
@@ -266,6 +267,18 @@ It honours the current options, so a threaded benchmark is:
 setoption name Threads value 8
 bench
 ```
+
+---
+
+## How Rarog Is Developed
+
+Rarog is developed with substantial help from AI coding assistants. The author
+directs the work and decides what is kept, and every strength claim is tested
+in games.
+
+Its search and its hand-crafted evaluation are a Rust reimplementation of
+Stockfish's. The board, the engine around the search, and the build and test
+tools are Rarog's own.
 
 ---
 
