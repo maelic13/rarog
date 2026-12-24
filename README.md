@@ -1,7 +1,7 @@
 # Rarog
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/maelic13/rarog/master/logo/rarog.png" alt="Rarog logo" width="256" height="256">
+  <img src="https://github.com/maelic13/rarog/raw/master/logo/rarog.png" alt="Rarog logo" width="256" height="256">
 </p>
 
 Rarog is a strong UCI chess engine written in Rust. It is meant to be used from
