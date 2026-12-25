@@ -13,20 +13,42 @@ With `--tables` the record must have been priced and tagged (tools/search_record
 the tables are written to FOLDER as tables.txt and tables.rs. Positions of odd tag are
 fitted on; positions of even tag are held out. Needs numpy.
 
-  ERR[class][d]  P(value >= beta) = 1 / (1 + exp(-(e - beta - m) / w)) at priced nodes
-                 off the principal variation, not in check, by depth 1..12 and by class
-                 (H searched to fail high, L the rest)
+  ERR[class][d]  P(value >= beta) by g = e - beta at priced nodes off the principal
+                 variation, not in check, by depth 1..12 and by class (H searched to
+                 fail high, L the rest)
   MQ[l], MC[l]   the same for a move's first, null-window search passing alpha, against
-                 x = s + gain - alpha at reduced depth 0..12, quiets and captures that
+                 x = s + gain - alpha at pruning depth 0..12, quiets and captures that
                  give no check
   w1             half the spread from the 16th to the 84th percentile of s + s of the
                  parent, neither in check nor after a null move
   L[d][n], KIND  -log2 of how often a move raised alpha when searched in full, in 1/64
   RANK[d][i]     the move count below which the best quiet fell, by share of nodes
 
-Beside each logistic table tables.txt prints the same fit on the samples within 600 of 0,
-and observed against fitted rates, to show how well the curve describes them. Neither
-goes into tables.rs.
+L, KIND and RANK leave out nodes in check and nodes whose value or bounds are decisive.
+ERR, MQ and MC go into tables.rs as the four numbers of lo + (hi - lo) / (1 +
+exp(-(x - m) / w)). tables.txt prints beside them the curve without floor or ceiling,
+1 / (1 + exp(-(x - m) / w)), which was the fit first registered, the same within 600 of
+0, observed against fitted rates, and MQ and MC keyed on the depth searched.
+
+    python tools/search_tables.py rule RECORD NAME [--level L] [--by depth|pd]
+
+For one of the port's rules, on the gap its gate compares: how often the rule fired and
+missed, by depth, and the level of a rule `gap >= level` that fires as often. The level
+is found on the positions of odd tag and read on those of even tag.
+
+    python tools/search_tables.py shapes RECORD OUT.txt
+
+The shapes of a priced record (tools/search_shapes.py).
+
+    python tools/search_tables.py risk RECORD [QUESTION ...]
+
+For each rule's question, a model of the chance that acting on it would be wrong
+(tools/search_risk.py).
+
+    python tools/search_tables.py planted RECORD
+
+The port's rules read back from their recorded tests, which must reproduce what the
+record says they did.
 """
 
 from __future__ import annotations
@@ -269,14 +291,20 @@ class Columns:
         return {name: numpy.array(column, dtype=numpy.int64) for name, column in zip(self.names, self.data)}
 
 
+def window(f: dict[str, str]) -> tuple[int, int]:
+    """Alpha and beta as the node's rules read them."""
+    return int(f.get("alpha_adj", f["alpha"])), int(f.get("beta_adj", f["beta"]))
+
+
 class Collector:
     """The samples of the tables, taken from a record's lines."""
 
     def __init__(self) -> None:
         #: ERR: a priced node, its class (1 for H), depth, gap, outcome and improving flags.
         self.err = Columns("pos", "high", "d", "g", "y", "imp0", "imp1")
-        #: MQ and MC: a move's first search, its reduced depth, x and outcome.
-        self.move = Columns("pos", "quiet", "l", "x", "y")
+        #: MQ and MC: a move's first search, the depth that search ran at, the
+        #: pruning depth (-1 where no rule ran), x and outcome.
+        self.move = Columns("pos", "quiet", "l", "pd", "x", "y")
         #: w1: a node's and its parent's evaluations summed.
         self.spread = Columns("pos", "sum", "after_null")
         #: L and KIND: a move searched in full.
@@ -315,9 +343,15 @@ class Collector:
         if "priced" not in f:
             return
 
+        # The window the rules read, and whether L, KIND and RANK take the node:
+        # not in check, and neither its value nor a bound decisive.
+        alpha, beta = window(f)
+        value = int(f["value"])
+        open_node = f["check"] == "0" and max(abs(alpha), abs(beta), abs(value)) < DECISIVE
+
         if (f["kind"] in ("H", "L") and quiet_node and "e" in f and "d1" in f
                 and f["exit"] in ("loop", "multicut")):
-            d, e, beta, value = int(f["d1"]), int(f["e"]), int(f["beta"]), int(f["value"])
+            d, e = int(f["d1"]), int(f["e"])
             if d in DEPTHS and max(abs(e), abs(beta), abs(value)) < DECISIVE:
                 self.err.add(position, int(f["kind"] == "H"), d, e - beta, int(value >= beta),
                              int(f.get("imp0", "0")), int(f.get("imp1", "0")))
@@ -336,7 +370,7 @@ class Collector:
             alpha, d = int(m["a"]), int(m["d"])
             if abs(alpha) >= DECISIVE:
                 continue
-            if d in DEPTHS:
+            if open_node and d in DEPTHS and abs(int(m["v"])) < DECISIVE:
                 self.rate.add(position, d, min(int(m["rank"]), RANKS), kind, int(int(m["v"]) > alpha))
             first = m.get("red_v", m.get("zw_v"))
             if first is None or not quiet_node or m["check"] != "0":
@@ -348,10 +382,11 @@ class Collector:
             if max(abs(first_value), abs(s)) >= DECISIVE:
                 continue
             reduced = int(m.get("red_d", m.get("zw_d")))
-            self.move.add(position, int(quiet), min(max(reduced, 0), 12),
+            pruning = min(max(int(m["pd"]), 0), 12) if "pd" in m else -1
+            self.move.add(position, int(quiet), min(max(reduced, 0), 12), pruning,
                           s + int(m["gain10"]) - alpha, int(first_value > alpha))
 
-        if f["check"] == "0" and f.get("bkind") == "q" and "imp1" in f:
+        if open_node and f.get("bkind") == "q" and "imp1" in f:
             best = next((m for m in moves if m["move"] == f["best"]), None)
             if best is not None and int(best["d"]) in DEPTHS:
                 self.rank.add(position, int(best["d"]), int(f["imp1"]), int(f["brank"]))
@@ -488,6 +523,161 @@ class Family:
         raw, source = borrow(fitted, self.rows)
         count = {row: self.cells[row].size if row in self.cells else 0 for row in self.rows}
         return Table(raw, source, smooth(raw, source), count)
+
+
+# --- the four-number fit -----------------------------------------------------
+#
+# lo + (hi - lo) / (1 + exp(-(x - m) / w)): a curve with a floor and a ceiling.
+# The parameters are searched as theta = (a, b, m, log w) with lo = logistic(a)
+# and hi = lo + (1 - lo) * logistic(b), so that 0 <= lo <= hi <= 1.
+
+
+def sigmoid(z):
+    import numpy
+
+    return 1 / (1 + numpy.exp(-numpy.clip(z, -40, 40)))
+
+
+class Bins:
+    """One cell's samples folded onto their distinct x, reweightable by position."""
+
+    def __init__(self, x, y, position) -> None:
+        import numpy
+
+        self.x, self.where = numpy.unique(x, return_inverse=True)
+        self.x = self.x.astype(float)
+        self.y = y.astype(float)
+        self.position = position
+
+    def counts(self, weights=None):
+        import numpy
+
+        each = None if weights is None else weights[self.position]
+        n = numpy.bincount(self.where, weights=each, minlength=len(self.x)).astype(float)
+        k = numpy.bincount(self.where, weights=self.y if each is None else self.y * each, minlength=len(self.x))
+        return n, k
+
+
+def four_curve(theta, x):
+    a, b, m, c = theta
+    lo = sigmoid(a)
+    hi = lo + (1 - lo) * sigmoid(b)
+    return lo + (hi - lo) * sigmoid((x - m) / math.exp(c))
+
+
+def four_fit(x, n, k, starts):
+    """(theta, log likelihood) by damped scoring, the best of the starting points."""
+    import numpy
+
+    best = None
+    for start in starts:
+        theta = numpy.array(start, dtype=float)
+        value = None
+        damping = 1e-3
+        for _ in range(200):
+            a, b, m, c = theta
+            w = math.exp(c)
+            lo = sigmoid(a)
+            sb = sigmoid(b)
+            hi = lo + (1 - lo) * sb
+            s = sigmoid((x - m) / w)
+            p = numpy.clip(lo + (hi - lo) * s, 1e-12, 1 - 1e-12)
+            if value is None:
+                value = float(k @ numpy.log(p) + (n - k) @ numpy.log1p(-p))
+            dlo = lo * (1 - lo)
+            slope = s * (1 - s)
+            jacobian = numpy.stack([dlo * (1 - s) + dlo * (1 - sb) * s,
+                                    (1 - lo) * sb * (1 - sb) * s,
+                                    -(hi - lo) * slope / w,
+                                    -(hi - lo) * slope * (x - m) / w])
+            inverse = 1 / (p * (1 - p))
+            gradient = jacobian @ ((k - n * p) * inverse)
+            fisher = (jacobian * (n * inverse)) @ jacobian.T
+            improved = False
+            while damping < 1e8:
+                try:
+                    step = numpy.linalg.solve(fisher + damping * numpy.diag(numpy.diag(fisher) + 1e-6), gradient)
+                except numpy.linalg.LinAlgError:
+                    damping *= 10
+                    continue
+                trial = theta + step
+                trial[0:2] = numpy.clip(trial[0:2], -14, 14)
+                trial[2] = numpy.clip(trial[2], -3000, 3000)
+                trial[3] = numpy.clip(trial[3], 0.0, math.log(5000))
+                q = numpy.clip(four_curve(trial, x), 1e-12, 1 - 1e-12)
+                score = float(k @ numpy.log(q) + (n - k) @ numpy.log1p(-q))
+                if score > value:
+                    improved = True
+                    break
+                damping *= 10
+            if not improved:
+                break
+            gain = score - value
+            theta, value, damping = trial, score, max(damping / 5, 1e-6)
+            if gain < 1e-7:
+                break
+        if best is None or value > best[1]:
+            best = (theta, value)
+    return best
+
+
+STARTS = [(-3.0, 2.0, m, math.log(w)) for m in (-80.0, 20.0, 150.0) for w in (25.0, 80.0, 250.0)]
+
+
+def four_numbers(theta):
+    """(lo, hi, m, w) of a theta."""
+    import numpy
+
+    a, b, m, c = theta
+    lo = sigmoid(a)
+    return numpy.array([lo, lo + (1 - lo) * sigmoid(b), m, math.exp(c)])
+
+
+class Four:
+    """One cell's four numbers and their spread over the resamplings."""
+
+    def __init__(self, cell: Bins, weights) -> None:
+        import numpy
+
+        n, k = cell.counts()
+        self.theta, _ = four_fit(cell.x, n, k, STARTS)
+        self.numbers = four_numbers(self.theta)
+        replicas = []
+        for row in weights:
+            n, k = cell.counts(row)
+            theta, _ = four_fit(cell.x, n, k, [self.theta])
+            replicas.append(four_numbers(theta))
+        self.replicas = numpy.array(replicas).reshape(len(replicas), 4)
+        self.errors = self.replicas.std(0) if replicas else numpy.zeros(4)
+
+    def predict(self, x):
+        return four_curve(self.theta, x.astype(float))
+
+
+def four_family(data, mask, row_name: str, x_name: str, rows: range, position, weights) -> tuple[dict, dict]:
+    """The four numbers by row, a thin row borrowing as the card's table does; None
+    where no row is large enough."""
+    fitted = {}
+    for row in rows:
+        chosen = mask & (data[row_name] == row)
+        if chosen.sum() >= CELL and 0 < data["y"][chosen].sum() < chosen.sum():
+            fitted[row] = Four(Bins(data[x_name][chosen], data["y"][chosen], position[chosen]), weights)
+    if not fitted:
+        return {}, {}
+    return borrow(fitted, rows)
+
+
+def rust_fours(cells: dict) -> str:
+    """Rows 0 to 12 as `(lo, hi, m, w)`, lo and hi in 1/1000."""
+    values = []
+    for row in range(13):
+        cell = cells.get(row, cells.get(1))
+        if cell is None:
+            values.append((0, 1000, 0, 1))
+            continue
+        lo, hi, m, w = cell.numbers
+        values.append((round(1000 * float(lo)), round(1000 * float(hi)), round(float(m)), max(round(float(w)), 1)))
+    return "[" + ", ".join(f"({a}, {b}, {c}, {d})" for a, b, c, d in values) + "]"
 
 
 def log_loss(data, mask, row_name: str, x_name: str, table: Table, key: str):
@@ -671,10 +861,23 @@ def fit_tables(collector: Collector, replicates: int, record: str, seed: int = 1
         out.append("")
         return table
 
-    def rust_pairs(table: Table | None, rows: range) -> str:
-        pairs = table.smoothed if table else {}
-        values = [pairs.get(max(row, rows.start), (0, 1)) for row in range(13)]
-        return "[" + ", ".join(f"({m}, {w})" for m, w in values) + "]"
+    def four_block(title: str, data, mask, row_name: str, x_name: str, rows: range, position, row_label: str) -> dict:
+        """Prints the four-number fit beside the card's and returns its cells."""
+        cells, source_of = four_family(data, mask, row_name, x_name, rows, position, fitting_draws)
+        if not cells:
+            out.extend([f"{title}, four numbers: no cell can be fitted", ""])
+            return cells
+        out.append(f"{title}, four numbers: lo + (hi - lo) / (1 + exp(-(x - m) / w))")
+        out.append(f"  {row_label:>3} {'from':>4} {'lo':>7} {'se':>6} {'hi':>7} {'se':>6} {'m':>8} {'se':>6}"
+                   f" {'w':>8} {'se':>6}")
+        for row in rows:
+            if row not in cells:
+                continue
+            (lo, hi, m, w), e = cells[row].numbers, cells[row].errors
+            out.append(f"  {row:>3} {source_of[row]:>4} {lo:7.3f} {e[0]:6.3f} {hi:7.3f} {e[1]:6.3f} {m:8.1f}"
+                       f" {e[2]:6.1f} {w:8.1f} {e[3]:6.1f}")
+        out.append("")
+        return cells
 
     # ERR, and the splits it may take.
     err, position, held = load(collector.err)
@@ -694,7 +897,7 @@ def fit_tables(collector: Collector, replicates: int, record: str, seed: int = 1
         whole, near = both_reaches(err, mask, "d", "g", DEPTHS, position)
         return pairs_block(title, whole, "d", near)
 
-    pooled = err_block("ERR, one table for both classes", fitting)
+    err_block("ERR, one table for both classes", fitting)
     classes = [err_block(f"ERR class {name}", fitting & (err["high"] == high)) for high, name in ((0, "L"), (1, "H"))]
     for high, name, table in ((0, "L", classes[0]), (1, "H", classes[1])):
         for d in (1, 8):
@@ -704,6 +907,9 @@ def fit_tables(collector: Collector, replicates: int, record: str, seed: int = 1
             out.append(f"  ERR class {name}, depth {d}, against its raw pair")
             out += calibration(err["g"][chosen], err["y"][chosen], table.raw[d])
     out.append("")
+    fours = [four_block(f"ERR class {name}", err, fitting & (err["high"] == high), "d", "g", DEPTHS, position, "d")
+             for high, name in ((0, "L"), (1, "H"))]
+    pooled_four = four_block("ERR, one table for both classes", err, fitting, "d", "g", DEPTHS, position, "d")
 
     out.append("splits: held-out log-loss without and with, and the relative gain (taken at 1% or more)")
     out.append(f"  {'split':<34} {'tables':<8} {'without':>9} {'with':>9} {'gain':>8} {'se':>7}")
@@ -726,28 +932,33 @@ def fit_tables(collector: Collector, replicates: int, record: str, seed: int = 1
               [(high, mask & (err[flag] == value)) for high, mask in enumerate(by_class) for value in (0, 1)])
     out.append("")
     class_passes = gains.get("class (H, L)", 0) >= SPLIT_GAIN
-    chosen = classes if class_passes else [pooled, pooled]
-    source += [f"/// (m, w) by class (0 L, 1 H) and depth; entry 0 repeats depth 1. {'Split' if class_passes else 'One table for both'}.",
-               "pub const ERR: [[(i32, i32); 13]; 2] = ["]
-    source += [f"    {rust_pairs(table, DEPTHS)}," for table in chosen]
+    chosen = fours if class_passes else [pooled_four, pooled_four]
+    source += [f"/// (lo, hi, m, w) by class (0 L, 1 H) and depth, lo and hi in 1/1000; entry 0 repeats depth 1. "
+               f"{'Split' if class_passes else 'One table for both'}.",
+               "pub const ERR: [[(i32, i32, i32, i32); 13]; 2] = ["]
+    source += [f"    {rust_fours(cells)}," for cells in chosen]
     source += ["];", ""]
 
-    # The move tables.
+    # The move tables, keyed on the pruning depth, and beside them the same
+    # moves keyed on the depth their search ran at.
     move, position, held = load(collector.move)
     for quiet, name, what in ((1, "MQ", "quiets"), (0, "MC", "captures")):
-        mask = ~held & (move["quiet"] == quiet)
-        whole, near = both_reaches(move, mask, "l", "x", LENGTHS, position)
-        table = pairs_block(f"{name}, {what} that give no check: {int(mask.sum()):,} moves fitted on",
-                            whole, "l", near)
-        for reduced in (0, 1, 3):
-            chosen = mask & (move["l"] == reduced)
-            if table is None or not chosen.any():
-                continue
-            out.append(f"  {name}[{reduced}] against its raw pair")
-            out += calibration(move["x"][chosen], move["y"][chosen], table.raw[reduced])
-        out.append("")
-        source += [f"/// (m, w) of x = s + gain - alpha for {what}, by reduced depth.",
-                   f"pub const {name}: [(i32, i32); 13] = {rust_pairs(table, LENGTHS)};", ""]
+        mask = ~held & (move["quiet"] == quiet) & (move["pd"] >= 0)
+        for key, keyed in (("pd", "pruning depth"), ("l", "depth searched")):
+            whole, near = both_reaches(move, mask, key, "x", LENGTHS, position)
+            title = f"{name}, {what} that give no check, by {keyed}: {int(mask.sum()):,} moves fitted on"
+            table = pairs_block(title, whole, key, near)
+            for row in (0, 1, 3):
+                chosen = mask & (move[key] == row)
+                if table is None or not chosen.any():
+                    continue
+                out.append(f"  {name}[{row}] against its raw pair")
+                out += calibration(move["x"][chosen], move["y"][chosen], table.raw[row])
+            out.append("")
+            cells = four_block(f"{name} by {keyed}", move, mask, key, "x", LENGTHS, position, key)
+            if key == "pd":
+                source += [f"/// (lo, hi, m, w) of x = s + gain - alpha for {what}, by pruning depth.",
+                           f"pub const {name}: [(i32, i32, i32, i32); 13] = {rust_fours(cells)};", ""]
 
     # w1.
     spread, position, held = load(collector.spread)
@@ -865,7 +1076,350 @@ def fit_tables(collector: Collector, replicates: int, record: str, seed: int = 1
     return Tables("\n".join(out) + "\n", "\n".join(source))
 
 
+# --- one rule at another threshold ------------------------------------------
+
+#: The port's rules in the order they act, by the field each writes its test to.
+NODE_RULES = ("ttc", "razor", "rfp", "nmp", "pc", "smallpc")
+MOVE_RULES = ("count", "capfut", "capsee", "hist", "quietfut", "quietsee")
+QUIET_SEARCH_RULES = ("count", "fut", "see_alpha", "see")
+QUIET_SEARCH_NAMES = tuple("q" + name for name in QUIET_SEARCH_RULES)
+#: The rules where a search behind the gate decides. What is read for them is the
+#: gate: a miss is a search that does not cut, or cuts a node whose value is
+#: below beta. A level is read only where the record ran the search outside the gate.
+SEARCH_RULES = ("nmp", "pc")
+#: The gap of a node with no table value: past any level.
+NO_GAP = 1 << 30
+
+
+class RuleSamples:
+    """Where one rule's contracts held at a priced node, with what it did and
+    whether cutting there would have been wrong."""
+
+    def __init__(self, name: str, by: str = "depth") -> None:
+        self.name, self.by = name, by
+        #: `alone`: the rule fired. `open`: no earlier rule had. `turn`: both.
+        self.samples = Columns("pos", "d", "gap", "margin", "alone", "open", "turn", "miss")
+        self.position = 0
+        self.moves: dict[str, list[dict[str, str]]] = {}
+        #: The record ran the gated searches outside their gates.
+        self.free = False
+
+    def take(self, tag: str, f: dict[str, str]) -> None:
+        self.free |= self.name == "nmp" and "nmp_gate" in f or self.name == "pc" and "pc_gate" in f
+        if tag == "G":
+            self.moves.clear()
+            self.position = int(f.get("tag", "0"))
+        elif tag == "M":
+            if self.name in MOVE_RULES:
+                self.moves.setdefault(f["up"], []).append(f)
+        elif tag == "N":
+            moves = self.moves.pop(f["id"], [])
+            if "priced" not in f or f["exit"] == "stop":
+                return
+            if self.name in NODE_RULES:
+                self._node(f)
+            for m in moves:
+                self._move(m)
+        elif tag == "Q" and self.name in QUIET_SEARCH_NAMES and "priced" in f:
+            for item in f.get("moves", "").split(";"):
+                self._quiet(item.split(","))
+
+    def _add(self, depth: int, gate: list[str], earlier: bool, fired: bool, miss: bool) -> None:
+        contracts, gap, margin = gate
+        if contracts != "1":
+            return
+        self.samples.add(self.position, depth, NO_GAP if gap == "-" else int(gap), int(margin),
+                         int(fired), int(not earlier), int(fired and not earlier), int(miss))
+
+    def _node(self, f: dict[str, str]) -> None:
+        gate = f.get(self.name + "_g")
+        if gate is None:
+            return
+        alpha, beta = window(f)
+        value = int(f["value"])
+        # What each rule did: the null move and ProbCut cut only behind their
+        # gate, whatever a search run outside it said.
+        cut = {"nmp": f.get("nmp_cut") == "1", "pc": "pc_cut" in f}
+        fired = {"ttc": "ttcut" in f, "razor": f["razor"] == "1", "rfp": f["rfp"] == "1",
+                 "nmp": cut["nmp"] and f["nmp"] == "1", "pc": cut["pc"] and f["pc"] == "1",
+                 "smallpc": f["smallpc"] == "1"}
+        earlier = any(fired[rule] for rule in NODE_RULES[:NODE_RULES.index(self.name)])
+        held = fired.get(self.name, False)
+        if self.name == "razor":
+            miss = value > alpha
+        elif self.name == "ttc" and int(f["ttv"]) < beta:
+            miss = value >= beta
+        elif self.name in SEARCH_RULES:
+            held = f[self.name] == "1"
+            miss = not (cut[self.name] and value >= beta)
+        else:
+            miss = value < beta
+        depth = f.get("dm", f["d1"]) if self.name in ("pc", "smallpc") else f["d1"]
+        self._add(int(depth), gate.split(","), earlier, held, miss)
+
+    def _move(self, m: dict[str, str]) -> None:
+        gate = m.get(self.name + "_g")
+        first = m.get("red_v", m.get("zw_v"))
+        if gate is None or first is None or m["end"] != "searched":
+            return
+        would = m.get("would", "").split("+")
+        earlier = any(rule in would for rule in MOVE_RULES[:MOVE_RULES.index(self.name)])
+        depth = int(m["d"]) if self.by == "depth" else max(int(m.get("pd", "0")), 0)
+        self._add(depth, gate.split(","), earlier, self.name in would, int(first) > int(m["a"]))
+
+    def _quiet(self, item: list[str]) -> None:
+        # Captures only: a quiet the rules cut was never searched.
+        if len(item) < 14 or item[2] not in ("c", "p") or item[9] == "-":
+            return
+        index = QUIET_SEARCH_NAMES.index(self.name)
+        rules = item[8].split("+")
+        earlier = any(rule in rules for rule in QUIET_SEARCH_RULES[:index])
+        self._add(0, item[10 + index].split("/"), earlier, QUIET_SEARCH_RULES[index] in rules,
+                  int(item[9]) > int(item[1]))
+
+
+def level_for(gaps, fired: int) -> int | None:
+    """The level at which `gap >= level` holds on the count nearest to `fired`."""
+    import numpy
+
+    if not fired or not len(gaps):
+        return None
+    level = int(numpy.sort(gaps)[::-1][min(fired, len(gaps)) - 1])
+    at, above = int((gaps >= level).sum()), int((gaps > level).sum())
+    return level if at - fired <= fired - above else level + 1
+
+
+def percent(part: int, whole: int) -> str:
+    return f"{100 * part / whole:6.2f}" if whole else "     -"
+
+
+def rule_report(collected: RuleSamples, given: int | None = None) -> str:
+    import numpy
+
+    data = collected.samples.arrays()
+    name = collected.name
+    if not len(data["pos"]):
+        return f"rule {name}: no sample; the record must be priced and carry the gate fields\n"
+    fitting = data["pos"] % 2 == 1
+    if not fitting.any() or fitting.all():
+        fitting = numpy.ones(len(fitting), dtype=bool)
+        held, halves = fitting, "one set of positions for the level and the figures"
+    else:
+        held, halves = ~fitting, "level from positions of odd tag, figures from even tag"
+    judged = name not in SEARCH_RULES or collected.free
+    out = [f"rule {name}: {len(data['pos']):,} samples where its contracts held; {halves}",
+           "  fire: the share the port's rule fired on; miss: the share of those the search contradicted;",
+           "  level: `gap >= level` firing as often; agree: the share both decide alike"]
+    if name in SEARCH_RULES:
+        out.append("  for this rule `fire` is the gate, and a miss a search that does not cut or cuts wrongly")
+    if not judged:
+        out.append("  no level: the search behind this gate ran only where the port's gate held")
+    depth = numpy.minimum(data["d"], 13)
+    rows = [("13+" if d == 13 else str(d), depth == d) for d in numpy.unique(depth)]
+    if name in QUIET_SEARCH_NAMES:
+        rows = []
+    rows.append(("all", numpy.ones(len(depth), dtype=bool)))
+    for title, population, fired in (("alone", numpy.ones(len(depth), dtype=bool), data["alone"] == 1),
+                                     ("in turn, where no earlier rule had fired", data["open"] == 1,
+                                      data["turn"] == 1)):
+        head = f"  {'d':>3} {'samples':>10} {'fire%':>6} {'miss%':>6} {'margin':>7}"
+        if judged:
+            head += f" | {'level':>7} {'agree%':>6} {'fire%':>6} {'miss%':>6}"
+            if given is not None:
+                head += f" | at {given}: {'agree%':>6} {'fire%':>6} {'miss%':>6}"
+        out.extend(["", title, head])
+        for label, at_depth in rows:
+            train, test = population & at_depth & fitting, population & at_depth & held
+            count, port = int(test.sum()), test & fired
+            if not count:
+                continue
+            fired_count = int(port.sum())
+            margin = f"{numpy.median(data['margin'][test]):7.0f}"
+            line = (f"  {label:>3} {count:>10,} {percent(fired_count, count)}"
+                    f" {percent(int(data['miss'][port].sum()), fired_count)} {margin}")
+
+            def at_level(level: int) -> str:
+                ours = test & (data["gap"] >= level)
+                agree = int(((data["gap"] >= level) == fired)[test].sum())
+                return (f" {percent(agree, count)} {percent(int(ours.sum()), count)}"
+                        f" {percent(int(data['miss'][ours].sum()), int(ours.sum()))}")
+
+            if judged:
+                level = level_for(data["gap"][train], int((train & fired).sum()))
+                line += f" | {'-':>7}" if level is None else f" | {level:>7}{at_level(level)}"
+                if given is not None:
+                    line += f" |{' ' * len(f' at {given}:')}{at_level(given)}"
+            out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def rule_main(arguments: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="search_tables.py rule", description="One rule at another threshold.")
+    parser.add_argument("record")
+    parser.add_argument("rule", choices=NODE_RULES + MOVE_RULES + QUIET_SEARCH_NAMES)
+    parser.add_argument("--level", type=int, help="also read `gap >= LEVEL`")
+    parser.add_argument("--by", choices=("depth", "pd"), default="depth",
+                        help="the depth of a move rule's rows: the node's, or the pruning depth")
+    args = parser.parse_args(arguments)
+    collector = RuleSamples(args.rule, args.by)
+    try:
+        with open(args.record, encoding="ascii", errors="replace") as record:
+            summary = read_record(record, collector)
+    except OSError as error:
+        print(f"cannot read {args.record}: {error}", file=sys.stderr)
+        return 2
+    if summary.error_count:
+        print(report(summary))
+        return 1
+    print(rule_report(collector, args.level), end="")
+    return 0
+
+
+# --- the port's rules read back from their recorded tests ----------------------
+
+#: Whether a rule's test is `gap > margin`; the others are `gap >= margin`.
+STRICT = {"razor": True, "capsee": True, "hist": True, "quietsee": True, "qcount": True, "qsee_alpha": True,
+          "qsee": True}
+
+
+class Planted:
+    """Thresholds every recorded gap at its recorded margin and compares the result
+    with what the port's rule said, at priced nodes."""
+
+    def __init__(self) -> None:
+        #: rule to [lines where its contracts held, the port fired, the threshold
+        #: holds, the two disagree, the port fired outside the contracts]
+        self.counts = {name: [0, 0, 0, 0, 0] for name in NODE_RULES + MOVE_RULES + QUIET_SEARCH_NAMES}
+        self.examples: dict[str, str] = {}
+        self.moves: dict[str, list[dict[str, str]]] = {}
+
+    def _take(self, rule: str, gate: list[str], fired: bool, holds: bool | None = None, where: str = "") -> None:
+        contracts, gap, margin = gate
+        row = self.counts[rule]
+        if contracts != "1":
+            row[4] += fired
+            if fired:
+                self.examples.setdefault(rule, "outside its contracts: " + where)
+            return
+        if holds is None:
+            if gap == "-":
+                holds = rule == "pc"
+            else:
+                holds = int(gap) > int(margin) if STRICT.get(rule) else int(gap) >= int(margin)
+                if rule == "rfp":
+                    holds = holds and int(gap) >= 0
+        row[0] += 1
+        row[1] += fired
+        row[2] += holds
+        if fired != holds:
+            row[3] += 1
+            self.examples.setdefault(rule, where)
+
+    def take(self, tag: str, f: dict[str, str]) -> None:
+        if tag == "G":
+            self.moves.clear()
+        elif tag == "M":
+            self.moves.setdefault(f["up"], []).append(f)
+        elif tag == "N":
+            moves = self.moves.pop(f["id"], [])
+            if "priced" not in f or f["exit"] == "stop":
+                return
+            for rule in NODE_RULES:
+                if rule + "_g" in f:
+                    fired = "ttcut" in f if rule == "ttc" else f[rule] == "1"
+                    self._take(rule, f[rule + "_g"].split(","), fired, where=f"N id={f['id']} {f[rule + '_g']}")
+            self._moves(moves)
+        elif tag == "Q" and "priced" in f:
+            for item in f.get("moves", "").split(";"):
+                self._quiet(item.split(","), f["id"])
+
+    def _moves(self, moves: list[dict[str, str]]) -> None:
+        #: The count limit is reached once and stays: an earlier move's test.
+        reached = False
+        for m in moves:
+            if m["end"] != "searched":
+                continue
+            would = m.get("would", "").split("+")
+            for rule in MOVE_RULES:
+                gate = m.get(rule + "_g")
+                if gate is None:
+                    continue
+                where = f"M up={m['up']} move={m['move']} {rule}_g={gate}"
+                parts = gate.split(",")
+                if rule == "count":
+                    self._take(rule, parts, "count" in would, holds=reached, where=where)
+                else:
+                    self._take(rule, parts, rule in would, where=where)
+            if "count_g" in m:
+                _, gap, margin = m["count_g"].split(",")
+                reached |= int(gap) >= int(margin)
+
+    def _quiet(self, item: list[str], node: str) -> None:
+        if len(item) < 14:
+            return
+        rules = item[8].split("+")
+        capture = item[2] == "c" or (item[2] == "p" and (item[5] != "0" or item[0].endswith("q")))
+        for index, rule in enumerate(QUIET_SEARCH_RULES):
+            gate = item[10 + index].split("/")
+            where = f"Q id={node} {','.join(item)}"
+            if capture:
+                # A priced capture is searched and names every rule that holds.
+                if item[9] != "-":
+                    self._take("q" + rule, gate, rule in rules, where=where)
+            elif rule != "see":
+                # A quiet move is cut by the first rule that holds, as always.
+                self._take("q" + rule, gate, rule in rules, where=where)
+                if rule in rules:
+                    break
+                if gate[0] == "1":
+                    contracts, gap, margin = gate
+                    if int(gap) > int(margin) if STRICT.get("q" + rule) else int(gap) >= int(margin):
+                        break
+
+
+def planted_report(planted: Planted) -> str:
+    out = ["the port's rules read back from their recorded contracts, gap and margin, at priced nodes",
+           f"  {'rule':<12} {'contracts':>11} {'port fired':>11} {'threshold':>11} {'disagree':>9} {'outside':>8}"]
+    for rule, (lines, fired, holds, disagree, outside) in planted.counts.items():
+        out.append(f"  {rule:<12} {lines:>11,} {fired:>11,} {holds:>11,} {disagree:>9,} {outside:>8,}")
+    bad = sum(row[3] + row[4] for row in planted.counts.values())
+    out.append("every rule reproduces" if not bad else f"DOES NOT REPRODUCE: {bad:,} lines")
+    out += [f"  {rule}: {where}" for rule, where in planted.examples.items()]
+    return "\n".join(out) + "\n"
+
+
+def planted_main(arguments: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="search_tables.py planted",
+                                     description="The port's rules read back from a priced record.")
+    parser.add_argument("record")
+    args = parser.parse_args(arguments)
+    planted = Planted()
+    try:
+        with open(args.record, encoding="ascii", errors="replace") as record:
+            summary = read_record(record, planted)
+    except OSError as error:
+        print(f"cannot read {args.record}: {error}", file=sys.stderr)
+        return 2
+    if summary.error_count:
+        print(report(summary))
+        return 1
+    print(planted_report(planted), end="")
+    return int(any(row[3] or row[4] for row in planted.counts.values()))
+
+
 def main() -> int:
+    if sys.argv[1:2] == ["shapes"]:
+        import search_shapes
+
+        return search_shapes.main(sys.argv[2:])
+    if sys.argv[1:2] == ["risk"]:
+        import search_risk
+
+        return search_risk.main(sys.argv[2:])
+    if sys.argv[1:2] == ["rule"]:
+        return rule_main(sys.argv[2:])
+    if sys.argv[1:2] == ["planted"]:
+        return planted_main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("record", help="a file a search-record build wrote")
     parser.add_argument("--tables", type=pathlib.Path, help="fit the tables of a priced record into this folder")
