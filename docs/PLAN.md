@@ -393,14 +393,14 @@ GUIDE's Now (`guide_board.py`).
 | Released baseline | **2.9.0** on `master`, released 2026-12-24 from the `v2.9.0` tag, Phase E's release; fingerprint **1,951,663 / EBF 2.216**. Over 2.8.0 +129.5 ± 17.4 Elo at `3+0.03`, at an SPRT's stop, which leans high (RAR-S151); the with-tables activation read passed (RAR-S152). HISTORY has the earlier releases |
 | Development head | *2026-12-24:* 2.9.0's engine under the next version, `2.10.0-dev`, on the branch `e2-own-forms` from `master` at `e79a0ac`; the bump is the branch's first commit, `411dc14`, and E2.0 changed no other engine source; fingerprint **1,951,663 / EBF 2.216**; `rustc 1.100.1`, the latest stable (2026-11-25). A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md` |
 | Fingerprint | `bench 13` **1,951,663 / EBF 2.216** since 2026-12-16 (E.17.2, engine source `d47bfec`); the clock's fit, the bishop-and-knight repair and the speed passes left it unchanged |
-| Hand-crafted meter | *2026-12-24:* over Stockfish 16 with `Use NNUE=false` +28.6 ± 6.4 at `3+0.03` and +37.3 ± 11.2 at `10+0.1` (RAR-M99, before 5% of speed), +55.0 ± 10.8 at `40+0.4` and +55.0 ± 8.6 on four threads; over the last classical Stockfish master +74.8 ± 9.5 and over Basilisk 1.13.0 +10.0 ± 3.0, both at `3+0.03` (RAR-M103). In the field 3,611.8 [3,602.1, 3,620.0] on RAR-M89's scale, first by the point estimate (RAR-M100) |
+| Hand-crafted meter | *2026-12-24:* over Stockfish 16 with `Use NNUE=false` +28.6 ± 6.4 at `3+0.03` and +37.3 ± 11.2 at `10+0.1` (RAR-M99, before 5% of speed), +55.0 ± 10.8 at `40+0.4` and +55.0 ± 8.6 on four threads; over the last classical Stockfish master +74.8 ± 9.5 and over Basilisk 1.13.0 +10.0 ± 3.0, both at `3+0.03` (RAR-M103). In the field, *2026-12-25,* 3,635.2 [3,630.9, 3,639.9] on RAR-M89's scale, first of ten hand-crafted engines and +10.5 [+3.4, +16.6] over Basilisk 1.13.0; Dragon 1 is 29.4 above it and Stockfish 12, the first with a network, 90.0 (RAR-M105) |
 | Pool position | The C head, 2026-10-21: 3,428.8 ± 19.2 at `3+0.03` 1T (RAR-M73) and 3,433.7 ± 19.3 at 4T (RAR-M74), all four classical targets beaten; 3,478.9 ± 15.1 in the wider field, about 3,475 ± 82 on CCRL's Blitz scale (RAR-M75). No later head was rated there |
 | Four threads | 1.40 doublings [1.26, 1.55] of time (RAR-M97) |
 | Originality | *2026-12-22:* at 100 ms the head agrees with the classical Stockfishes on 64% to 68% of 2,000 positions, unrelated engines on 58.9% (RAR-M102); 22 of the search's 24 steps and 120 of 285 constants are the donor's (`analysis/port_literalness_2026-12-22.md`). *2026-12-24:* the evaluation carries all of that agreement and the search none: the old search on the ported evaluation agrees with Stockfish 10, 11 and 16 hand-crafted on 65.78% at 200,000 nodes, the release on 65.94%, 2.8.0 on 59.46% and the nearest hand-crafted engine of another family on 61.00%; at depth 1 the ported evaluation reads 80.81% with Stockfish 11 under the old search and 60.17% under the ported one (RAR-M104). The line the phase is read against is `analysis/e20_card_2026-12-24.md`, section 7 |
 | Speed | *2026-12-20:* 3.05 M nodes a second on `bench 13`, pooled PGO `pext` (RAR-P83); a node costs about 1.07 to 1.08 times Stockfish 16 HCE's, inferred from RAR-P82 |
-| Conversion | *2026-12-24,* endings a piece up that were not won, by chance: 4.9% to 7.1% against the two Stockfish builds, which fail 10.0% to 13.3%; **8.5% of 6,196 against Basilisk 1.13.0, which fails 4.8% of 5,114** (RAR-M103); whether those endings were winning is unread (E2.2) |
+| Conversion | *2026-12-24,* endings a piece up that were not won, by chance: 4.9% to 7.1% against the two Stockfish builds, which fail 10.0% to 13.3%; **8.5% of 6,196 against Basilisk 1.13.0, which fails 4.8% of 5,114** (RAR-M103). *2026-12-25,* over the ten opponents both met: Rarog 4.2% ± 0.7 of 2,935, Basilisk 2.6% ± 0.6 of 2,840 (RAR-M105); whether those endings were winning is unread (E2.2.2) |
 | Harness | **Colosseum CLI 0.7.0** (`v0.7.0`, `cab6d10`; Windows x64 executable SHA-256 EA16D94D…5957DA), pinned 2026-12-22 with one set of Python tools shared with Basilisk (`analysis/colosseum_cli_070_adoption_2026-12-22.md`): `tools/colosseum.py`, `nps.py`, `nps_pool.py`, `datagen.py`, `spsa_read.py`. Speed is read on game positions, no longer on `bench 13`; gates play 15 games at once, a removal's bracket is `[-5, 0]`. A clock figure read on CLI 0.5.0 is not compared with a later one |
-| Active experiment | None is open. The last was **RAR-M104**, 2026-12-24, zero games: the evaluation carries the agreement with Stockfish, the search none of it |
+| Active experiment | None is open. The last was **RAR-M105**, 2026-12-25, an observation: 2.9.0's place among the hand-crafted engines and the first two networks |
 
 ### Holds and obligations
 
@@ -554,9 +554,12 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
       record.
       *A lead for the endgame knowledge* (RAR-M103, 2026-12-24): Rarog does not
       win 8.5% of its endings a piece up against Basilisk 1.13.0 (526 of
-      6,196), Basilisk 4.8% of its own (248 of 5,114). The card reads first,
-      zero games, which kinds of ending these are and how many were won by
-      the tables; at most about 4 Elo, inferred.
+      6,196), Basilisk 4.8% of its own (248 of 5,114). It is not only that
+      pairing: over the ten opponents both met in RAR-M105 Rarog fails 4.2% ±
+      0.7 and Basilisk 2.6% ± 0.6, most against the strongest defenders. The
+      card reads first, zero games, which kinds of ending these are and how
+      many were won by the tables; at most about 4 Elo, inferred, and about
+      2 in RAR-M105's field.
       *A lead for placement* (2026-12-24, passed on by the maintainer from
       another session's read of Ratchet HCE, GPL-3.0-or-later,
       `github.com/ratchet-chess/ratchet-hce` at `960c64f`; its results
