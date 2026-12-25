@@ -24,6 +24,9 @@ fn the_table_advertises_the_engine_s_option_list() {
         expected.push("option name LargePages type check default true");
     }
     expected.push("option name nodestime type spin default 0 min 0 max 10000");
+    if cfg!(feature = "search-trace") {
+        expected.push("option name TraceFile type string default <empty>");
+    }
     if cfg!(feature = "search-record") {
         expected.extend([
             "option name RecordFile type string default <empty>",
