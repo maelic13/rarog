@@ -121,3 +121,28 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 
 **Stop rule:** one match of 10,000 games. Nothing is added after a game is
 seen.
+
+## AMENDMENT 1 — 2026-12-25, the candidate as written, before it is compiled
+
+Nothing of the candidate had been compiled, run or read. Where the code as
+written differs from the description above:
+
+- **Where the rule acts.** On the fit's own rows: quiet moves at a node
+  that is not in check and not on the followed principal variation, with
+  an alpha that is not decisive. Elsewhere, and for under-promotions and
+  quiet moves that give check, the port's four rules act as they do today.
+  So none of the port's constants is removed.
+- **The list's end comes no earlier than the port's count limit.** The end
+  is the model's (a quiet dropped whatever its exchange value, and one of
+  its rank and depth with the best score still to come dropped too) once
+  the count limit has also been reached. Every quiet the end drops is then
+  one the release drops, and checking quiets and under-promotions leave
+  the list where they do today. The depth in the model carries each move's
+  own history adjustment, so the end is not exact; the read before the
+  match counts what it drops that the model alone would keep.
+- **The floor.** The score is floored to whole sixty-fourths as the fit's
+  tool scores it, which puts 63 on the level's side of the comparison.
+- **The record for "the rule is the fit"** is a priced one, sized to about
+  five minutes of one thread.
+
+The use and the predictions stand.
