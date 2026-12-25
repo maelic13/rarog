@@ -372,10 +372,10 @@ GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.2.3 | READY_FOR_IMPLEMENTATION | I2 | Next for the evaluation, beside E2.3.2: the tools' sub-step, then tier 1 (placement with offsets from both kings) by the card, registered before its fit |
+| E2.2.3 | READY_FOR_IMPLEMENTATION | I2 | The tools' sub-step and F1's note go on. No tier is fitted until RAR-E95, RAR-E96 and RAR-E97 are read (the card's Amendment 1, after an adversarial review): why a static fit loses 25 Elo, and what a tune gives back |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
 | E2.3.2 | IMPLEMENTED | I1 | In work beside E2.2.2: the recorder and pricing are in the tree and unchanged-when-off is proved; the first records refuted the card's curve (its Amendment 1); a review found defects in pricing, so the repairs and new records come before any figure is used |
-| E2.3.3 | RESEARCH | I2 | Opens on E2.3.2's tables: a part a commit with its form note, read beside the port's rule before it is switched on |
+| E2.3.3 | RESEARCH | I2 | Opens on E2.3.2's repaired record, by the card's Amendment 2: the forms loosely tied to the tree first, each seeded at equal work and read alone over 10,000 games; reductions, histories, the picker, the table and the singular search kept and named |
 | E2.3.4 | RESEARCH | V | The search's tune and gate, on the evaluation E2.2.4 accepts, or on the port if that is not ready |
 | E2.4 | RESEARCH | V | Opens on E2.2 and E2.3 |
 | E2.5 | RESEARCH | V | After E2.4, before the release |
@@ -402,6 +402,7 @@ GUIDE's Now (`guide_board.py`).
 
 | Open hold / obligation | Resume or resolve when | Must be resolved before |
 |---|---|---|
+| Where the phase's 5 to 10 Elo go, and which line is "original enough" in play (2026-12-25, an adversarial review of both cards): the evaluation's forms, or the search with the evaluation's forms kept and named until the network; the similarity instrument's own rule, which weights of the engine's own may already meet, or the stricter line of E2.0's card. The search's gate bracket, `[-5, 0]` or `[-10, 0]`, goes with it | The maintainer decides, on RAR-E95, RAR-E96 and RAR-E97's figures | Any tier of E2.2.3 is fitted; E2.3.4's registration |
 | The [cross-engine review](../analysis/cross_engine_review_2026-12-10.md): a short list of what is still relevant, with the cheapest check for each, brought to the maintainer. Read against the rebuild on 2026-12-12: the board, table and shared-history items are moot since E.15 and E.16, and its fitting checks since E.9 closed | The maintainer agrees which items, if any, are scheduled | Work from that review |
 | Constants not fitted on Rarog: of the 261 search parameters the port shares with its donor's, 110 still held the donor's value on 2026-12-18, plies, counts and the clock's long-control part among them; RAR-S149 fitted 159 and RAR-R51 fitted 23 of the clock's 50 | E2.4 fits what E2.3's forms leave | E2.4's run |
 | The explosion check's clause (b), an iteration that jumps: the maintainer ruled on 2026-12-16 that E.17.2's two jumps were no explosion. Proposed the same day: drop the clause, keep (a) absolute, and add a tail count against the candidate's own baseline (a finding: over three more positions than the baseline costing over 10 million nodes to depth 20), frozen before its first use | The maintainer decides | The next explosion read, E2.4's |
@@ -616,7 +617,14 @@ is read.
       tier the rewrite stops on). A tier 12 Elo below the one before
       it, or 20 below the reference, sends its family back to the
       port's form. The ledger records each form tried and how it read
-      (rule 7). Finished by the tune the card sizes.
+      (rule 7). Finished by the tune the card sizes. *On hold by the
+      card's Amendment 1 (2026-12-25):* an adversarial review showed
+      that the card fitted every tier by a method known to lose and
+      tested neither open cause. Before any tier: RAR-E95 (the search's
+      fit to the port's values), RAR-E96 (the fit's rows against the
+      positions the search visits) and RAR-E97 (a tune by games on
+      RAR-E92's candidate). A tier is then read over 10,000 games with
+      one cumulative line of 8 Elo below the reference.
     - **E2.2.4 The evaluation's gate — `V`.**
       PROCESS's *Evaluation change under a fitted search* against the
       port in one search, with its margin block.
@@ -677,6 +685,16 @@ is read.
       commit of its own when a switch becomes the default. While the
       donor's weights stand, a higher depth-1 agreement with Stockfish
       11 is the evaluation showing and no finding against a form.
+      *By the card's Amendment 2 (2026-12-25, after an adversarial
+      review):* the record screens and seeds a form at equal work
+      saved, and games decide: each form alone over 10,000 games, left
+      out at −6 or below. The forms loosely tied to the tree come
+      first (aspiration, the correction's keys, the vote, the threads'
+      diversity, the clock), then the static cut and drop, the count
+      limit and quiescence's cut; reductions, histories, the picker,
+      the table, the singular search and hindsight are kept and
+      named; and a neutral reorganisation of the search's source goes
+      beside them.
     - **E2.3.4 The tune and the gate — `V`.**
       Rule 8's paired run against the release (more than 25 Elo down goes
       to leave-one-out reads before any tune), one rule-7c run on the
