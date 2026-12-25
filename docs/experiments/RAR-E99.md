@@ -1,4 +1,4 @@
-# RAR-E99 — A tune from the port along the static fits' directions: games choose the sign and the size of each step — REGISTERED 2026-12-25, before the tune build
+# RAR-E99 — A tune from the port along the static fits' directions: games choose the sign and the size of each step — REGISTERED 2026-12-25, before the tune build; DEFERRED 2026-12-26, never started
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -42,7 +42,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   game: every coordinate at 0 reads `bench 13` **1,951,663**; the linear
   families at 1000 and the rest at 0 read **2,121,607**, RAR-E84's count
   for Lb.
-- Disposition: open — registered 2026-12-25, not started.
+- Disposition: deferred — 2026-12-26, never started: a review before the build computed that the tune reads each linear coordinate at about one standard error in 60,000 games and would stop quiet with the gain there; the direction is searched by matches (RAR-E101) on its build.
 - **Kind:** a tune of the evaluation's weights from the release. Theta is
   judged against the port and, if it gains, goes to a registered gate.
 - **Whose weights these are.** As RAR-E98: derived from the port's, the
@@ -168,3 +168,35 @@ material terms need code in the normal build: an engine change of its own
 with its own gate.
 
 The predictions stand, with "both proofs" read as all four.
+
+## DEFERRED — 2026-12-26, before the build; nothing of it was run
+
+A review of the frozen surface, before anything was compiled, computed
+what the tune can see
+(`local/analysis/artifacts/e2-adversarial-2026-12-25/review-3.md`), and
+the registration's author's own arithmetic agrees:
+
+- **Each of the ten linear coordinates would read at about one standard
+  error in 60,000 games.** All ten at one L7 are worth about 9 Elo; shared
+  evenly that is 0.9 each; the perturbation averages half of L7 over 2,000
+  iterations; 60,000 games carry 0.9 Elo of error. The checkpoint's test
+  would stop the tune quiet about six times in ten with the whole 9 Elo
+  there.
+- **It would move the ten by about a quarter of L7,** worth +2 to +3 Elo,
+  and the second line of the frozen use would then say that games find
+  nothing along these directions. That would be false.
+- **One match reads the ten's sum as well in 65 minutes.** The 11 hours
+  are ten such matches.
+- **The four material coordinates have no evidence left:** after the
+  search the exchange is worth nothing in the middlegame over 27,000 games,
+  and the minors' and the queen's offsets rest on the same static read.
+- **The endings' scale is too small for a tune to see** and is better
+  read alone at a gate.
+
+So the tune is not run. Its `tune` build is made all the same, as the
+instrument of RAR-E101: one binary against itself, one side at zeros. No
+prediction above was exposed and none is calibrated.
+
+**Retry trigger:** a best measured point along the direction (RAR-E101)
+and the question of which families carry it, with at most five grouped
+coordinates and a sum test frozen beside the single ones.

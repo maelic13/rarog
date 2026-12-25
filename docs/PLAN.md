@@ -372,10 +372,10 @@ GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.2.3 | READY_FOR_IMPLEMENTATION | I2 | By rule 10 the tiers and weights from zero are stopped, with retry triggers in the leaf; the work is the present form improved from 2.9.0. RAR-E98, a step against the static fits' direction, is built and plays next; RAR-E99, a tune from the port along the fits' directions with small new terms, follows. RAR-E96, the rows the search visits, is being read; RAR-E97 is withdrawn |
+| E2.2.3 | READY_FOR_IMPLEMENTATION | I2 | By rule 10 the tiers and weights from zero are stopped, with retry triggers in the leaf; the work is the present form improved from 2.9.0. RAR-E98, a step against the static fits' direction, is playing; RAR-E101 searches that direction further by matches if it gains, and the best point goes to an SPRT. RAR-E99's tune is deferred: it cannot see what one match reads. RAR-E96 read not settled; RAR-E97 is withdrawn |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
 | E2.3.2 | LOCAL_QUALIFIED | I1 | The recorder, pricing with its repairs, the records and the models' first reads are in (the card's section 10.2): each port rule reads back from the record, and the quiet-move and capture rules hold up best at equal work. Left: the clock's and the threads' part, which opens with their forms |
-| E2.3.3 | RESEARCH | I2 | By rule 10 a form is built where the repaired record reads it better at equal work, and is read alone over 10,000 games against the release (the card's Amendment 2, item 1). First: one measured rule for quiet moves in place of the count limit, history pruning, quiet futility and the quiet exchange test, being written as a candidate. Reductions, histories, the picker, the table and the singular search are kept and named |
+| E2.3.3 | RESEARCH | I2 | By rule 10 a form is built where the repaired record reads it better at equal work, and is read alone over 10,000 games against the release (the card's Amendment 2, item 1). First: one measured rule for quiet moves in place of the count limit, history pruning, quiet futility and the quiet exchange test (RAR-E100, an SPRT after a read of the rule on its own tree). Reductions, histories, the picker, the table and the singular search are kept and named |
 | E2.3.4 | RESEARCH | V | The search's tune and gate, on the evaluation E2.2.4 accepts, or on the port if that is not ready |
 | E2.4 | RESEARCH | V | Opens on E2.2 and E2.3 |
 | E2.5 | RESEARCH | V | After E2.4, before the release |

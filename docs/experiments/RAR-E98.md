@@ -121,3 +121,16 @@ makes the vector, `rar-e98-mirror.patch` is the recipe.
 - **The explosion read: no finding.** No position unfinished, none over 10
   million nodes (the port has one); nodes to depth 12 ×1.034 in total and
   ×0.998 by geometric mean, to depth 16 ×1.050 and ×1.047.
+
+## AMENDMENT 1 — 2026-12-26, while the match plays and before its result
+
+What had been seen: two passing lines of the running count (after 40 and
+after about 420 of 6,000 games), from which nothing was taken.
+
+**The first branch of the use.** At +5 Elo or more the second read of
+10,000 games is not played. In its place: RAR-E101 searches the direction
+further by matches, and the point that reads highest plays an SPRT
+`[0,3]`, capped at 10,000 pairs, against a gate build of the base. A fixed
+read could only license a gate; the gate decides, and costs about what the
+second read would have. The other two branches stand, with RAR-E101's rule
+for an estimate above zero inside the middle one.

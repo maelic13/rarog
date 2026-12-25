@@ -1,4 +1,4 @@
-# RAR-E100 — One measured rule for quiet moves in place of the count limit, history pruning, quiet futility and the quiet exchange test: 10,000 games against 2.9.0 — REGISTERED 2026-12-25, before the build
+# RAR-E100 — One measured rule for quiet moves in place of the count limit, history pruning, quiet futility and the quiet exchange test: an SPRT against the base — REGISTERED 2026-12-25, before the build
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -146,3 +146,41 @@ written differs from the description above:
   five minutes of one thread.
 
 The use and the predictions stand.
+
+## AMENDMENT 2 — 2026-12-26, after a review of the code as written and before it is compiled
+
+Nothing of the candidate had been compiled, run or read. A review read the
+working tree
+(`local/analysis/artifacts/e2-adversarial-2026-12-25/review-3.md`).
+
+- **The best value's raise stays.** Where the rule drops a quiet and the
+  port's quiet futility would have dropped it too (not in check, the
+  reduced depth under its limit, its futility value at or under alpha),
+  the best value is raised as the port raises it. Dropping the raise
+  would have made a failing node return and store a value lower than
+  anyone believes.
+- **A read that can stop the match: the rule on its own tree.** The fit
+  compared the four rules and the model a node at a time on the release's
+  tree; with every node using the rule the tree is another. The priced
+  record is made with the candidate, and the share of the rule's drops
+  whose first search beats alpha is read beside the release's 0.51%.
+  **Above 0.36% pooled, the match is not played.**
+- **The tree's size:** nodes to depth 12 over the explosion read's 280
+  positions, candidate over base. **Outside 0.92 to 1.08 the match is not
+  played** until the level is seeded again under a dated amendment.
+- **The match is an SPRT, in place of the fixed read and its three
+  branches.** `[0,3]` nElo, the default bracket, capped at 10,000 pairs,
+  against a PGO gate build of the base made the same night
+  (`rarog-e2base-pext-pgo.exe`, `bench 13` 1,951,663), seed 2026122561, the
+  same run directory. **H1 accepts the rule as a strength change. H0, or
+  the cap, leaves it out, and the four rules are kept and named;** a tune
+  of its constants is then a registration of its own with its own ground.
+  By PLAN's rule 10 of 2026-12-25 a form that reads a little below zero is
+  a loss, not a candidate. The speed read is against the same base.
+- **A correction:** the record behind the fit is the 2,000 positions of
+  `tools/similarity_positions_v1.jsonl`, not `bench`'s.
+
+**The prediction, added to the registered lines** (frozen now): the rule's
+miss share on its own tree is at or under 0.36%, 0.6; the node ratio is
+inside 0.92 to 1.08, 0.6; the SPRT ends at H1, 0.1. The match's centre
+stays −4 Elo [−13, +4].
