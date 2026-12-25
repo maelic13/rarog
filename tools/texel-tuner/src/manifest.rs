@@ -23,6 +23,9 @@ pub enum Arm {
     Joint,
     /// King danger's weights and constant alone; every linear weight held.
     King,
+    /// The joint arm's weights and the imbalance, from the neutral start; the
+    /// weights of [`COORDINATES`] are held for their own step.
+    Whole,
 }
 
 impl Arm {
@@ -31,6 +34,7 @@ impl Arm {
             "linear" => Some(Self::Linear),
             "joint" => Some(Self::Joint),
             "king" => Some(Self::King),
+            "whole" => Some(Self::Whole),
             _ => None,
         }
     }
@@ -40,6 +44,7 @@ impl Arm {
             Self::Linear => "linear",
             Self::Joint => "joint",
             Self::King => "king",
+            Self::Whole => "whole",
         }
     }
 }
@@ -76,6 +81,8 @@ enum Rule {
     Excluded(&'static str),
     /// King danger's weights: free in the joint arm, frozen in the linear.
     KingDanger,
+    /// The imbalance's weights: free in the whole arm alone.
+    Imbalance,
 }
 
 const KING_DANGER_FROZEN: &str =
@@ -116,8 +123,8 @@ const RULES: &[(&str, Rule)] = &[
         "endgame_limit",
         Rule::Excluded("a bound of the phase, which tapers the halves: not a weight"),
     ),
-    ("imbalance_ours", Rule::Frozen(IMBALANCE)),
-    ("imbalance_theirs", Rule::Frozen(IMBALANCE)),
+    ("imbalance_ours", Rule::Imbalance),
+    ("imbalance_theirs", Rule::Imbalance),
     ("imbalance_divisor", Rule::Excluded(DIVISOR)),
     ("pawnless_scale", Rule::Frozen(SCALE_FACTOR)),
     ("pawn_backward", Rule::Free),
@@ -345,12 +352,20 @@ impl Manifest {
                     (Rule::Free, None) => Status::Free,
                     (Rule::Frozen(reason), _) => Status::Frozen(reason),
                     (Rule::Excluded(reason), _) => Status::Excluded(reason),
+                    (Rule::Imbalance, _) => match arm {
+                        Arm::Whole => Status::Free,
+                        _ => Status::Frozen(IMBALANCE),
+                    },
                     (Rule::KingDanger, _) => match arm {
-                        Arm::Joint | Arm::King => Status::Free,
+                        Arm::Joint | Arm::King | Arm::Whole => Status::Free,
                         Arm::Linear => Status::Frozen(KING_DANGER_FROZEN),
                     },
                 };
-                status.push(st);
+                status.push(if arm == Arm::Whole && is_coordinate(name) {
+                    Status::Frozen(COORDINATE)
+                } else {
+                    st
+                });
             }
         }
         for &flat in walked {
@@ -457,6 +472,88 @@ pub fn is_king_danger(flat: usize) -> bool {
         .any(|&(field, rule)| field == name && matches!(rule, Rule::KingDanger))
 }
 
+/// Whether the weight at `flat` is one of the imbalance's.
+pub fn is_imbalance(flat: usize) -> bool {
+    let (name, _) = flat_names()[flat];
+    RULES
+        .iter()
+        .any(|&(field, rule)| field == name && matches!(rule, Rule::Imbalance))
+}
+
+const COORDINATE: &str =
+    "fitted one at a time on the real evaluator's loss: it multiplies, divides or caps other terms";
+
+/// A field fitted one number at a time: its name, its neutral start by index
+/// and the range it may take.
+pub type Coordinate = (&'static str, &'static [i32], [i32; 2]);
+
+/// The fields fitted one number at a time in the whole arm.
+pub const COORDINATES: &[Coordinate] = &[
+    ("complexity", &[0; 8], [-400, 400]),
+    ("initiative_mg_offset", &[0], [-400, 400]),
+    ("pawnless_scale", &[64; 2], [0, 64]),
+    ("opposite_bishops_scale", &[64], [0, 64]),
+    ("scale_base", &[64], [0, 64]),
+    ("scale_per_pawn", &[0; 2], [0, 64]),
+    ("scale_clock_zero", &[0], [-16, 16]),
+    ("pawn_connected_factor", &[1], [0, 16]),
+    ("pawn_connected_eg_rank_offset", &[0], [-8, 8]),
+    ("pawn_connected_eg_divisor", &[8], [1, 64]),
+    ("outpost_factor", &[1; 2], [0, 16]),
+    ("bishop_pawns_base", &[1], [0, 16]),
+    ("trapped_rook_factor", &[1, 0], [0, 16]),
+    ("danger_shelter_mul", &[1], [0, 32]),
+    ("passed_weight_mul", &[1], [0, 16]),
+    ("passed_weight_offset", &[0], [-32, 64]),
+    ("passed_their_king_mul", &[4], [0, 64]),
+    ("passed_candidate_div", &[1], [1, 8]),
+    ("space_weight_offset", &[0], [0, 16]),
+    ("space_divisor", &[256], [1, 1024]),
+    ("danger_map_eg_div", &[64], [1, 256]),
+];
+
+fn is_coordinate(name: &str) -> bool {
+    COORDINATES.iter().any(|&(field, ..)| field == name)
+}
+
+/// The piece values of the neutral start in both halves: 1, 3, 3 1/4, 5 and 9
+/// pawns of 256. The material rules tell a bishop from a knight by its value.
+const NEUTRAL_PIECES: [i32; 5] = [256, 768, 832, 1280, 2304];
+
+/// The neutral start of a weight, or `None` for a number of the form (a unit,
+/// a bound, a threshold, a specialised ending's), which every arm keeps.
+fn neutral_value(name: &str, index: usize) -> Option<i32> {
+    if let Some(&(_, start, _)) = COORDINATES.iter().find(|&&(field, ..)| field == name) {
+        return Some(start[index]);
+    }
+    let rule = RULES.iter().find(|(field, _)| *field == name)?.1;
+    match (name, rule) {
+        ("piece_value_mg" | "piece_value_eg", _) => Some(NEUTRAL_PIECES[index]),
+        // Just past the danger map's threshold, where each weight has a slope.
+        ("danger_constant", _) => Some(100),
+        ("danger_flank_attack_mul", _) => Some(8),
+        (_, Rule::KingDanger) => Some(16),
+        (_, Rule::Free | Rule::Imbalance) => Some(0),
+        (_, Rule::Frozen(_) | Rule::Excluded(_)) => None,
+    }
+}
+
+/// The whole arm's start: no weight holds a value of the present evaluation
+/// but where the neutral rule gives the same number.
+pub fn neutral_start() -> ClassicalParams {
+    let mut params = ClassicalParams::DEFAULT;
+    for (name, index) in flat_names() {
+        if let Some(value) = neutral_value(name, index) {
+            params.set(name, index, value);
+        }
+    }
+    // The flank attacks' multiplier above is in the regrid's units.
+    for &(_, div, grid) in JOINT_REGRID {
+        params.set(div, 0, grid);
+    }
+    params
+}
+
 /// Every weight's `(name, index)`, by flat index.
 pub fn flat_names() -> Vec<(&'static str, usize)> {
     ClassicalParams::NAMES
@@ -494,7 +591,7 @@ mod tests {
             .collect();
         let ruled: Vec<&str> = RULES.iter().map(|&(name, _)| name).collect();
         assert_eq!(fields, ruled, "the rules follow the fields, one each");
-        for arm in [Arm::Linear, Arm::Joint, Arm::King] {
+        for arm in [Arm::Linear, Arm::Joint, Arm::King, Arm::Whole] {
             let manifest = Manifest::new(arm, &BTreeSet::new());
             let counts = manifest.counts();
             assert_eq!(counts.iter().sum::<usize>(), ClassicalParams::FLAT_SIZE);
@@ -550,6 +647,39 @@ mod tests {
         assert_eq!(manifest.status[tempo], Status::Frozen(WALKED));
     }
 
+    /// The whole arm frees the joint arm's weights and the imbalance; every
+    /// number it neither fits nor sets is one the manifest excludes.
+    #[test]
+    fn the_whole_arm_starts_every_weight_neutral_and_keeps_only_the_form() {
+        let joint = Manifest::new(Arm::Joint, &BTreeSet::new());
+        let whole = Manifest::new(Arm::Whole, &BTreeSet::new());
+        assert_eq!(whole.counts(), [764, 44, 182]);
+        for (flat, (name, index)) in flat_names().into_iter().enumerate() {
+            assert_eq!(
+                whole.status[flat] == Status::Free,
+                joint.status[flat] == Status::Free || is_imbalance(flat),
+                "{name}[{index}]"
+            );
+            assert_eq!(
+                neutral_value(name, index).is_none(),
+                matches!(whole.status[flat], Status::Excluded(_)),
+                "{name}[{index}]"
+            );
+        }
+        for &(name, start, [lo, hi]) in COORDINATES {
+            let len = ClassicalParams::NAMES
+                .iter()
+                .find(|(field, _)| *field == name)
+                .expect("a field")
+                .1;
+            assert_eq!(start.len(), len, "{name}");
+            assert!(start.iter().all(|v| (lo..=hi).contains(v)), "{name}");
+        }
+        // The regrid leaves the start as it is.
+        let start = neutral_start();
+        assert_eq!(arm_seeds(Arm::Whole, &start), start);
+    }
+
     /// The tracked manifests are the table the code writes.
     #[test]
     fn the_tracked_manifests_are_the_codes() {
@@ -566,10 +696,18 @@ mod tests {
                 Arm::King,
                 include_str!("../../texel/port_fit_manifest_king.tsv"),
             ),
+            (
+                Arm::Whole,
+                include_str!("../../texel/port_fit_manifest_whole.tsv"),
+            ),
         ];
         for (arm, text) in tracked {
-            let table = Manifest::new(arm, &BTreeSet::new())
-                .table(&arm_seeds(arm, &ClassicalParams::DEFAULT));
+            let seeds = if arm == Arm::Whole {
+                neutral_start()
+            } else {
+                arm_seeds(arm, &ClassicalParams::DEFAULT)
+            };
+            let table = Manifest::new(arm, &BTreeSet::new()).table(&seeds);
             assert_eq!(
                 text.replace("\r\n", "\n"),
                 table,

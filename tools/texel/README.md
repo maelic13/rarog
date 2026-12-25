@@ -182,6 +182,14 @@ With `--held` the cluster has no control: every present weight stays at the
 surface, each family's prior is chosen again by its read alone, and the cells
 go to `cluster-held/cells.tsv`; `--families` names them without a screen.
 
+The `whole` arm fits the evaluation from a start that holds none of its
+present weights (RAR-E92): `--neutral` writes the start, `--fit --arm whole
+--seeds START --link-from PORT` moves 764 weights under the scale the port's
+vector fits, and `--coordinates` tries the 32 that multiply, divide or cap other
+terms one at a time on the real evaluator's loss. `port_fit_manifest_whole.tsv`
+lists every number with its start. `fit_port.py --plan neutral` alternates the
+two and ends with the prior's grid; its vector is `vector.txt`.
+
 `fit_port.py` runs it all in one command (build, the seeds' vector against
 `bake_params.py --check`, verify, the null walk, each arm's fit or grid) and
 records hashes and exit statuses in `run.json`. `--corpus DIR` reads

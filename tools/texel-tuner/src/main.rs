@@ -32,6 +32,16 @@
 //!   of king danger's), then a table of each integer vector's validation
 //!   loss against the best one's, paired by row and clustered by start;
 //!   `best.txt` names the best lambda.
+//! - `--neutral <out>`: the whole arm's start. The whole arm is fitted from it
+//!   with `--seeds`, under a link held from elsewhere (`--link-from`); a later
+//!   round starts at the last vector, so that the trace takes the branches its
+//!   weights choose, with `--prior-centre` the neutral start.
+//! - `--coordinates <fit rows> <validation rows> --weights V --link-from L
+//!   --out <dir> [--sweeps N]`: the weights the whole arm holds, each tried
+//!   over a ladder of steps on the real evaluator's fit loss, the best kept.
+//! - `--link-from V` (a fit, a grid, `--coordinates`): the link fitted with
+//!   `V` on all the fit rows and held; `--start-share N` then keeps the fit
+//!   rows whose start's number `N` divides.
 //! - `--blend <seed vector> <fitted vector> <t> <rows...> --vector-out F`: the
 //!   integer vector `seed + t x (fit - seed)` and its validation loss.
 //! - `--dump-scores <rows> <out> [--full] [--weights V] [--cells C]`:
@@ -58,9 +68,11 @@
 //!   (`--unregistered` reads without them, and says so in the report).
 //!
 //! `A` is `linear` (king danger frozen, the default), `joint` (king danger
-//! fitted with the linear weights) or `king` (king danger alone); `V` a
+//! fitted with the linear weights), `king` (king danger alone) or `whole`
+//! (the joint arm and the imbalance, from the neutral start); `V` a
 //! complete `name index value` vector; `W` a `name index` list.
 
+mod coordinate;
 mod fit;
 mod grid;
 mod manifest;
@@ -150,7 +162,7 @@ impl Args {
     fn arm(&self) -> Arm {
         self.value("--arm").map_or(Arm::Linear, |text| {
             Arm::parse(text)
-                .unwrap_or_else(|| die(&format!("--arm: linear, joint or king, not {text}")))
+                .unwrap_or_else(|| die(&format!("--arm: linear, joint, king or whole, not {text}")))
         })
     }
 
@@ -231,6 +243,9 @@ const FIT_OPTIONS: &[&str] = &[
     "--optimiser",
     "--l2",
     "--l2-king",
+    "--link-from",
+    "--start-share",
+    "--prior-centre",
 ];
 
 /// The fit rows and the validation rows: one file split by `--split-field`
@@ -249,6 +264,29 @@ fn rows_of(positional: &[String], args: &Args) -> (Vec<RawRow>, Vec<RawRow>) {
         ([fit, valid], None) => (read(fit, None), read(valid, None)),
         _ => die("rows: one file with --split-field N, or a fit file and a validation file"),
     }
+}
+
+/// The rows of a fit with the link `--link-from` names, fitted on all the fit
+/// rows before `--start-share` thins them.
+fn linked_rows(
+    positional: &[String],
+    args: &Args,
+) -> (Vec<RawRow>, Vec<RawRow>, Option<model::Link>) {
+    let (mut train, validation) = rows_of(positional, args);
+    let link = args.value("--link-from").map(|_| {
+        grid::link_at_seeds(
+            &train,
+            &args.vector("--link-from"),
+            args.switch("--with-endgame"),
+        )
+    });
+    let share: u64 = args.number("--start-share", 1);
+    if share == 0 {
+        die("--start-share: 1 or more");
+    }
+    train.retain(|row| row.cluster % share == 0);
+    println!("fit rows used: {}", train.len());
+    (train, validation, link)
 }
 
 fn fit_rows(args: &Args) -> (Vec<RawRow>, Vec<RawRow>) {
@@ -271,6 +309,10 @@ fn fit_options(args: &Args, out: &str) -> fit::Options {
         seeds: args.vector("--seeds"),
         walked: args.walk(),
         with_endgame: args.switch("--with-endgame"),
+        link: None,
+        centre: args
+            .value("--prior-centre")
+            .map(|_| args.vector("--prior-centre")),
         epochs: args.number("--epochs", 3000),
         rate: args.number("--rate", 2.0),
         decay: args.number("--decay", 400.0),
@@ -358,12 +400,15 @@ fn main() {
         }
         "--fit" => {
             args.only(FIT_OPTIONS);
-            let (train, validation) = fit_rows(&args);
-            let options = fit_options(
-                &args,
-                args.value("--out")
-                    .unwrap_or_else(|| die("--fit needs --out <dir>")),
-            );
+            let (train, validation, link) = linked_rows(&args.positional, &args);
+            let options = fit::Options {
+                link,
+                ..fit_options(
+                    &args,
+                    args.value("--out")
+                        .unwrap_or_else(|| die("--fit needs --out <dir>")),
+                )
+            };
             let outcome = fit::run(&train, &validation, &options);
             if !outcome.failures.is_empty() {
                 eprintln!("FAIL: {} checks failed", outcome.failures.len());
@@ -375,7 +420,7 @@ fn main() {
             allowed.push("--lambdas");
             allowed.push("--grid-prior");
             args.only(&allowed);
-            let (train, validation) = fit_rows(&args);
+            let (train, validation, link) = linked_rows(&args.positional, &args);
             let out = args
                 .value("--out")
                 .unwrap_or_else(|| die("--grid needs --out <dir>"));
@@ -400,7 +445,10 @@ fn main() {
             let failed = grid::run(
                 &train,
                 &validation,
-                &args_base(&args, out),
+                &fit::Options {
+                    link,
+                    ..args_base(&args, out)
+                },
                 &lambdas,
                 king,
                 out,
@@ -408,6 +456,43 @@ fn main() {
             if failed {
                 exit(2);
             }
+        }
+        "--neutral" => {
+            args.only(&[]);
+            let [out] = &args.positional[..] else {
+                die("--neutral <out>")
+            };
+            let start = manifest::neutral_start();
+            fs::write(out, fit::vector_text(&start))
+                .unwrap_or_else(|e| die(&format!("{out}: {e}")));
+            println!("the neutral start written to {out}");
+        }
+        "--coordinates" => {
+            args.only(&[
+                "--weights",
+                "--link-from",
+                "--out",
+                "--sweeps",
+                "--start-share",
+                "--with-endgame",
+            ]);
+            let (train, validation, link) = linked_rows(&args.positional, &args);
+            let link = link.unwrap_or_else(|| die("--coordinates needs --link-from V"));
+            let out = args
+                .value("--out")
+                .unwrap_or_else(|| die("--coordinates needs --out <dir>"));
+            if args.value("--weights").is_none() {
+                die("--coordinates needs --weights V");
+            }
+            coordinate::run(
+                &train,
+                &validation,
+                &args.vector("--weights"),
+                link,
+                args.switch("--with-endgame"),
+                args.number("--sweeps", 3),
+                out,
+            );
         }
         "--blend" => {
             let mut allowed = FIT_OPTIONS.to_vec();

@@ -19,7 +19,7 @@ use std::fmt::Write as _;
 use rarog::eval::classical::ClassicalParams;
 use rarog::eval::classical::trace::family::{self, Family};
 
-use crate::fit::{Group, newton};
+use crate::fit::{Group, Prior, newton};
 use crate::manifest::{Arm, Manifest, flat_names};
 use crate::model::{Link, Map, Model, fit_link};
 use crate::rows::{RawRow, TraceSet, par_chunks, trace_rows};
@@ -310,13 +310,20 @@ fn fit_on(
         mask: Some(mask),
         constant: Some(n - 1),
     };
+    let toward_the_seeds: Vec<Prior> = priors
+        .iter()
+        .map(|&strength| Prior {
+            strength,
+            centre: 0.0,
+        })
+        .collect();
     let (delta, converged, _) = newton(
         &model,
         None,
         ground.link,
         n,
         groups,
-        priors,
+        &toward_the_seeds,
         &mut String::new(),
     );
     (delta, converged)

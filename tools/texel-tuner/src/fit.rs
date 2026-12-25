@@ -56,6 +56,10 @@ pub struct Options {
     pub seeds: ClassicalParams,
     pub walked: BTreeSet<usize>,
     pub with_endgame: bool,
+    /// A link held from elsewhere, in place of the one the seeds fit.
+    pub link: Option<Link>,
+    /// What the prior pulls toward, when not the seeds.
+    pub centre: Option<ClassicalParams>,
     pub epochs: usize,
     pub rate: f64,
     /// The rate at epoch `t` is `rate / (1 + t / decay)`.
@@ -68,6 +72,24 @@ pub struct Options {
     /// In the null refit, a coordinate that moves this far walks.
     pub walk: i32,
     pub out: String,
+}
+
+/// A coordinate's prior: `strength x (move - centre)^2`, the centre as a move
+/// from the seeds.
+#[derive(Clone, Copy, Debug)]
+pub struct Prior {
+    pub strength: f64,
+    pub centre: f64,
+}
+
+impl Prior {
+    fn cost(priors: &[Self], delta: &[f64]) -> f64 {
+        delta
+            .iter()
+            .zip(priors)
+            .map(|(d, p)| p.strength * (d - p.centre).powi(2))
+            .sum()
+    }
 }
 
 /// Coordinates whose weighted sum stays at the seeds': `(index, weight)`.
@@ -434,13 +456,14 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
     };
     let zero = vec![0.0; free.len()];
     let seed_rows = seeds_model.values(&zero);
-    let link = fit_link(&seed_rows);
-    if !link_is_a_minimum(&seed_rows, link) {
+    let link = options.link.unwrap_or_else(|| fit_link(&seed_rows));
+    if options.link.is_none() && !link_is_a_minimum(&seed_rows, link) {
         report.fail(format!("the link's fit is not a minimum: {link:?}"));
     }
     let ends = link.ends();
     report.line(format!(
-        "link: k0 {:.4} k1 {:+.4}; slope {:.4} at the middlegame end, {:.4} at the endgame end; bounds [{}, {}]",
+        "link{}: k0 {:.4} k1 {:+.4}; slope {:.4} at the middlegame end, {:.4} at the endgame end; bounds [{}, {}]",
+        if options.link.is_some() { ", held from another vector" } else { "" },
         link.k0, link.k1, ends[0], ends[1], SLOPE_BOUNDS[0], SLOPE_BOUNDS[1]
     ));
     for failure in link_at_bound(link) {
@@ -490,18 +513,30 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
         groups.iter().map(Vec::len).sum::<usize>()
     ));
     let l2_king = options.l2_king.unwrap_or(options.l2);
-    let priors: Vec<f64> = free
+    let centre = options.centre.as_ref().map_or_else(
+        || seed_flat.clone(),
+        |params| flat_values(params).into_iter().map(f64::from).collect(),
+    );
+    let priors: Vec<Prior> = free
         .iter()
         .map(|&flat| {
-            if crate::manifest::is_king_danger(flat) {
+            let strength = if crate::manifest::is_king_danger(flat) {
                 l2_king
+            } else if crate::manifest::is_imbalance(flat) {
+                // Its weights are sixteenths of the evaluation's units.
+                options.l2 / 256.0
             } else {
                 options.l2
+            };
+            Prior {
+                strength,
+                centre: centre[flat] - seed_flat[flat],
             }
         })
         .collect();
     report.line(format!(
-        "prior toward the seeds: {} x sum of squared moves on the linear weights, {l2_king} on king danger's ({}), added to the mean loss",
+        "prior toward {}: {} x sum of squared moves on the linear weights, {l2_king} on king danger's ({}), added to the mean loss",
+        if options.centre.is_some() { "another vector" } else { "the seeds" },
         options.l2,
         priors.iter().zip(&free).filter(|&(_, &flat)| crate::manifest::is_king_danger(flat)).count()
     ));
@@ -706,20 +741,14 @@ pub fn newton(
     link: Link,
     n: usize,
     groups: &[Group],
-    priors: &[f64],
+    priors: &[Prior],
     log: &mut String,
 ) -> (Vec<f64>, bool, usize) {
     const ITERATIONS: usize = 60;
     let valid_loss = |delta: &[f64]| valid.map_or(f64::NAN, |v| v.loss(link, delta, None).mean());
     const TOLERANCE: f64 = 1e-10;
     // The objective is the mean loss plus the prior.
-    let prior = |delta: &[f64]| {
-        delta
-            .iter()
-            .zip(priors)
-            .map(|(d, l)| l * d * d)
-            .sum::<f64>()
-    };
+    let prior = |delta: &[f64]| Prior::cost(priors, delta);
     let mut delta = vec![0.0; n];
     let mut damping = 1e-3;
     let _ = writeln!(
@@ -742,8 +771,8 @@ pub fn newton(
         // the rows counted.
         let rows = loss.rows as f64;
         for j in 0..n {
-            grad[j] += 2.0 * rows * priors[j] * delta[j];
-            hess[j * n + j] += 2.0 * rows * priors[j];
+            grad[j] += 2.0 * rows * priors[j].strength * (delta[j] - priors[j].centre);
+            hess[j * n + j] += 2.0 * rows * priors[j].strength;
         }
         let objective = loss.mean() + prior(&delta);
         let raw_mean = (0..n).map(|i| hess[i * n + i]).sum::<f64>() / n as f64;
@@ -824,7 +853,7 @@ fn adam(
     free: &[usize],
     seed_flat: &[f64],
     groups: &[Group],
-    priors: &[f64],
+    priors: &[Prior],
     options: &Options,
     report: &mut Report,
     epochs: &mut String,
@@ -843,8 +872,8 @@ fn adam(
         last = epoch;
         let mut gradient = vec![0.0; n];
         let fit = train_model.loss(link, &delta, Some(&mut gradient));
-        for ((g, d), l) in gradient.iter_mut().zip(&delta).zip(priors) {
-            *g += 2.0 * fit.rows as f64 * l * d;
+        for ((g, d), p) in gradient.iter_mut().zip(&delta).zip(priors) {
+            *g += 2.0 * fit.rows as f64 * p.strength * (d - p.centre);
         }
         project(groups, &mut gradient);
         let rate = options.rate / (1.0 + (epoch - 1) as f64 / options.decay);
