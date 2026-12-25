@@ -26,6 +26,9 @@ Usage:
         --out DIR [--split-field N] [--arm linear|joint|king|all] [--null-walk]
         [--null-seed S] [--with-endgame] [--grid [--lambdas L,...]]
         [--tuner-arg=--l2 --tuner-arg=1e-7 ...]
+
+`--tuner-arg` passes an option of the fit itself (its optimiser, its prior, the
+cell floor) to the tuner's `--fit` and `--grid`, and to no other step.
 """
 
 from __future__ import annotations
@@ -93,7 +96,7 @@ def main() -> int:
     command.add_argument("--null-walk", action="store_true")
     command.add_argument("--null-seed", type=int, default=1)
     command.add_argument("--with-endgame", action="store_true")
-    command.add_argument("--tuner-arg", action="append", default=[], help="passed to every --fit")
+    command.add_argument("--tuner-arg", action="append", default=[], help="passed to every --fit and --grid")
     args = command.parse_args()
     if args.corpus is not None:
         if args.rows or args.split_field is not None:
@@ -145,7 +148,7 @@ def main() -> int:
     if args.plan == "e84":
         return finish(plan_e84(run, record, tuner, rows, split, endgame, args))
     if args.plan == "neutral":
-        return finish(plan_neutral(run, record, tuner, rows, [*split, *endgame, *args.tuner_arg], seeds))
+        return finish(plan_neutral(run, record, tuner, rows, [*split, *endgame], args.tuner_arg, seeds))
 
     arms = ["linear", "joint", "king"] if args.arm == "all" else [args.arm]
     reports = {}
@@ -259,13 +262,17 @@ NEUTRAL_L2 = "1e-9"
 NEUTRAL_GRID = "1e-10,3e-10,1e-9,3e-9,1e-8"
 
 
-def plan_neutral(run: Run, record: dict, tuner: list[str], rows: list[str], extra: list[str], seeds: Path) -> int:
+def plan_neutral(run: Run, record: dict, tuner: list[str], rows: list[str], which: list[str],
+                 fitting: list[str], seeds: Path) -> int:
     """The whole arm from the neutral start, under the link the seeds fit. A
     round, on the rows whose start's number the share divides: the Newton step
     from the last round's vector (the first from the neutral start), its prior
     centred on the neutral start, then the one-at-a-time step. A round traces
     the rows again, so that the branches the weights choose are the last
-    vector's. Then the prior's grid on every fit row; its best vector is `<out>/vector.txt`, read against the seeds by `--blend`."""
+    vector's. Then the prior's grid on every fit row; its best vector is
+    `<out>/vector.txt`, read against the seeds by `--blend`. `which` says which
+    rows count and goes to every step that reads them; `fitting` goes to the
+    fits alone."""
     link = ["--link-from", str(seeds)]
     start = neutral = run.out / "neutral.txt"
     if run.step("neutral", tuner + ["--neutral", str(neutral)]):
@@ -276,11 +283,11 @@ def plan_neutral(run: Run, record: dict, tuner: list[str], rows: list[str], extr
     for number in range(1, NEUTRAL_ROUNDS + 1):
         fitted, stepped = run.out / f"round{number}-newton", run.out / f"round{number}-step"
         if run.step(f"round{number}-newton", tuner + [
-                "--fit", *rows, *extra, *link, *whole, "--seeds", str(start), "--l2", NEUTRAL_L2,
+                "--fit", *rows, *which, *fitting, *link, *whole, "--seeds", str(start), "--l2", NEUTRAL_L2,
                 "--start-share", NEUTRAL_SHARE, "--out", str(fitted)]):
             return 1
         if run.step(f"round{number}-step", tuner + [
-                "--coordinates", *rows, *extra, *link, "--weights", str(fitted / "vector.txt"),
+                "--coordinates", *rows, *which, *link, "--weights", str(fitted / "vector.txt"),
                 "--start-share", NEUTRAL_SHARE, "--out", str(stepped)]):
             return 1
         start = stepped / "vector.txt"
@@ -290,7 +297,7 @@ def plan_neutral(run: Run, record: dict, tuner: list[str], rows: list[str], extr
         if number > 1 and rounds[-2]["loss"] - rounds[-1]["loss"] < NEUTRAL_GAIN:
             break
     grid = run.out / "grid"
-    if run.step("grid", tuner + ["--grid", *rows, *extra, *link, *whole, "--seeds", str(start),
+    if run.step("grid", tuner + ["--grid", *rows, *which, *fitting, *link, *whole, "--seeds", str(start),
                                  "--lambdas", NEUTRAL_GRID, "--out", str(grid)]):
         return 1
     best = (grid / "best.txt").read_text(encoding="utf-8").strip()
@@ -299,7 +306,7 @@ def plan_neutral(run: Run, record: dict, tuner: list[str], rows: list[str], extr
     record |= {"best_l2": best, "vector_sha256": sha256(vector),
                "grid": (grid / "grid.txt").read_text(encoding="utf-8").splitlines()}
     # The seeds and the vector on the same rows, paired.
-    return run.step("beside-the-seeds", tuner + ["--blend", str(seeds), str(vector), "1", *rows, *extra,
+    return run.step("beside-the-seeds", tuner + ["--blend", str(seeds), str(vector), "1", *rows, *which,
                                                  "--vector-out", str(run.out / "blend-check.txt")])
 
 
