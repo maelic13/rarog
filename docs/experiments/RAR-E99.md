@@ -200,3 +200,9 @@ prediction above was exposed and none is calibrated.
 **Retry trigger:** a best measured point along the direction (RAR-E101)
 and the question of which families carry it, with at most five grouped
 coordinates and a sum test frozen beside the single ones.
+
+**2026-12-26, after RAR-E98 (−34.2 ± 5.2 Elo).** The retry trigger for the
+linear directions cannot fire: there is no better point along them than
+the port. By Amendment 1's own rule the ten would have been left out. The
+`tune` build was not made; its code is kept as a patch,
+`local/analysis/artifacts/e2-method-reads-2026-12-25/e99-tune-build.patch`.

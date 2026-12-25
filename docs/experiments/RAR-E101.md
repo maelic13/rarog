@@ -1,4 +1,4 @@
-# RAR-E101 — Further along the direction away from the static fit: the step at twice and three times L7's length, each 6,000 games on one tune build against its own zeros — REGISTERED 2026-12-26, before RAR-E98's result
+# RAR-E101 — Further along the direction away from the static fit: the step at twice and three times L7's length, each 6,000 games on one tune build against its own zeros — not played: RAR-E98 read below zero (2026-12-26)
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -35,7 +35,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   `bench 13` 1,951,663), registered under its own number before its first
   game. That SPRT takes the place of RAR-E98's second read (its Amendment
   1).
-- Disposition: open — registered 2026-12-26, not played.
+- Disposition: withdrawn — 2026-12-26, not played: by its own rule no arm plays where RAR-E98's estimate is at or below zero, and it read −34.2 ± 5.2; the direction is closed.
 - **Kind:** a strength question read at fixed lengths. It accepts nothing;
   the gate accepts.
 - **Conditions:** each arm 6,000 games at `3+0.03`, one thread, Hash 64,
@@ -83,3 +83,14 @@ the arm.
 
 **Stop rule:** at most two arms, each once. Nothing is added after a game
 of an arm is seen.
+
+## NOT PLAYED — 2026-12-26, by its own rule
+
+RAR-E98 read −34.2 ± 5.2 Elo. Its estimate is at or below zero, so no arm
+plays, and at −5 or less the direction is closed. No tune build was made
+for it and no prediction but the first line was exposed: "arm 2 plays",
+given 0.65, did not happen.
+
+*Calibration.* The same error as RAR-E98's: the chance that the step away
+from the fit would read above zero was put at two in three on a line
+through points that all lay on the other side.

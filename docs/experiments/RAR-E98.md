@@ -1,4 +1,4 @@
-# RAR-E98 — A step against the static fit: the port's weights moved away from RAR-E84's shortest refit by its own length (2 × port − L7), 6,000 games against 2.9.0 — REGISTERED 2026-12-25, before the build
+# RAR-E98 — A step against the static fit: the port's weights moved away from RAR-E84's shortest refit by its own length (2 × port − L7), 6,000 games against 2.9.0 — −34.2 ± 5.2 Elo: the port stands at a top along this direction (2026-12-26)
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -34,7 +34,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 - **Binary:** a PGO `pext` build by `tools/build_test.py` from a commit of
   the baked vector on this branch's engine source (`bench 13` 1,951,663),
   its hash and bench recorded before the match, its recipe a patch.
-- Disposition: open — registered 2026-12-25, not played.
+- Disposition: rejected — played 2026-12-26: −34.2 ± 5.2 Elo over 6,000 games, no fault, where L7's step toward the fit read −10.8 ± 7.2; by the frozen rule the port stands at a top along the static fits' direction and steps along it are closed in both senses.
 - **Kind:** a strength question read at a fixed length. It accepts
   nothing: a gain goes to a second read and then to a registered gate.
 - **Whose weights these are.** They derive from the port's values, so this
@@ -134,3 +134,48 @@ further by matches, and the point that reads highest plays an SPRT
 read could only license a gate; the gate decides, and costs about what the
 second read would have. The other two branches stand, with RAR-E101's rule
 for an estimate above zero inside the middle one.
+
+## RESULT — 2026-12-26: −34.2 ± 5.2 Elo; the port stands at a top along this direction
+
+`local/tools/results/rar-e98-mirror`, manifest
+`colosseum_match_rar-e98-mirror_20261225_234317.manifest.txt`; played
+2026-12-25 23:43 to 2026-12-26 00:48.
+
+- **The match: −34.2 ± 5.2 Elo** (nElo −58.6 ± 8.8) over 6,000 games:
+  1,307 won, 2,797 drawn, 1,896 lost; pentanomial [103, 1010, 1309, 529,
+  49]. No fault, no time loss. The host was 0.4% busy before the first
+  game. Nodes a second 2.447M against 2.473M, depths alike in every
+  fifth. While it played, this session edited files, made commits and ran
+  the short document checkers; nothing else ran.
+- **By the frozen use, −5 or less:** the port stands at a top along the
+  static fits' direction, and steps along it are closed in both senses.
+  RAR-E101 plays no arm.
+- **Three points on one line through the port:** L7's step toward the fit
+  −10.8 ± 7.2 (RAR-E84), the port 0, the same step away from the fit −34.2
+  ± 5.2. A parabola through them has its top a quarter of L7's length
+  toward the fit, 1.5 Elo above the port: nothing to take. The four fits
+  that looked like a straight line all lay on one side.
+
+### Beside the prediction
+
+| Reading | Prediction | Read |
+|---|---|---|
+| The candidate's loss against the port's | 0.5% higher [0.3, 0.8] | 0.900 ± 0.028%: above the band |
+| The explosion read finds nothing | 0.6 | nothing found |
+| The match | +4 Elo [−7, +13] | −34.2 ± 5.2: far below the band |
+| +5 or more | 0.38 | no |
+| −5 or less | 0.17 | yes |
+
+*Calibration.* The centre came from a line drawn through four fits that
+all lay on one side of the port, extrapolated through the one point that
+mattered. The port's weights were set by games on a scale no fit here
+approaches, and the record of this evaluation's weights moved by anything
+but games was of losses only; that should have held the centre at or
+below zero and the band far wider on the low side. The loss on the fit's
+rows was misjudged too: it is not linear in the step, the mirror image
+costs twice what the step gains.
+
+**What follows.** No fit, step or tune of the present form's weights
+along a static fit's direction is planned, in either sense. What the
+evaluation can still gain is looked for in terms the search does not
+already supply, read after the search (RAR-E102 is the first).
