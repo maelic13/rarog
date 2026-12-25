@@ -372,10 +372,10 @@ GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.2.3 | READY_FOR_IMPLEMENTATION | I2 | The tools' sub-step is done; no tier is fitted (the card's Amendment 1). RAR-E95: the search's fit is not why a static fit loses. RAR-E96, the rows the search visits, is being read. RAR-E97 is withdrawn. By rule 9, next: RAR-E98, a step against the static fit's direction, and RAR-E99, a tune from the port along the fits' directions |
+| E2.2.3 | READY_FOR_IMPLEMENTATION | I2 | By rule 10 the tiers and weights from zero are stopped, with retry triggers in the leaf; the work is the present form improved from 2.9.0. RAR-E98, a step against the static fits' direction, is built and plays next; RAR-E99, a tune from the port along the fits' directions with small new terms, follows. RAR-E96, the rows the search visits, is being read; RAR-E97 is withdrawn |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
 | E2.3.2 | LOCAL_QUALIFIED | I1 | The recorder, pricing with its repairs, the records and the models' first reads are in (the card's section 10.2): each port rule reads back from the record, and the quiet-move and capture rules hold up best at equal work. Left: the clock's and the threads' part, which opens with their forms |
-| E2.3.3 | RESEARCH | I2 | Opens on E2.3.2's repaired record, by the card's Amendment 2: the forms loosely tied to the tree first, each seeded at equal work and read alone over 10,000 games; reductions, histories, the picker, the table and the singular search kept and named |
+| E2.3.3 | RESEARCH | I2 | By rule 10 a form is built where the repaired record reads it better at equal work, and is read alone over 10,000 games against the release (the card's Amendment 2, item 1). First: one measured rule for quiet moves in place of the count limit, history pruning, quiet futility and the quiet exchange test, being written as a candidate. Reductions, histories, the picker, the table and the singular search are kept and named |
 | E2.3.4 | RESEARCH | V | The search's tune and gate, on the evaluation E2.2.4 accepts, or on the port if that is not ready |
 | E2.4 | RESEARCH | V | Opens on E2.2 and E2.3 |
 | E2.5 | RESEARCH | V | After E2.4, before the release |
@@ -414,7 +414,7 @@ Follow the earliest unblocked leaf in the register's order, which the board's No
 **Order of work** (maintainer directions 2026-12-22 and 2026-12-24): **Phase E2,** the engine made its own;
 then **Phase F,** the network; then **Phases G and H.**
 
-## Phase E2 — The engine made its own: the search first, then the hand-crafted evaluation
+## Phase E2 — The engine made its own: improvements from 2.9.0, the hand-crafted evaluation first
 
 **Goal** (maintainer directions 2026-12-22; in their words: "I would like to
 claim originality with ideas and methods and techniques used, not have
@@ -423,6 +423,14 @@ reads as independent, in play and in its source, with Stockfish as its
 starting point. Staying in Stockfish's family of ideas is accepted; being a
 port or a clone is not. The search matters most. The hand-crafted
 evaluation is rewritten whole, in forms of Rarog's own.
+
+**The route, changed 2026-12-25 (maintainer decision, rule 10).** "Let's
+instead of rewrite target improvements." The phase starts from 2.9.0
+and takes changes that gain strength, in the evaluation first and in
+the search where a form reads well. Each such change moves the engine
+away from its starting point; how far it has moved is read at the
+phase's end and is not a target. The two sentences above on what
+matters most and on the whole rewrite are superseded.
 
 **Where it starts.** Phase E's release, an open reimplementation of
 Stockfish's search and hand-crafted evaluation (E.12.3). In play (RAR-M102,
@@ -473,6 +481,17 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
    elo." So a change that gains is wanted as much as one that differs
    at no loss, and adding to or moving the present forms' weights is a
    route beside new weights and new forms.
+10. *Added 2026-12-25, near midnight (maintainer decision).* "Let's
+   instead of rewrite target improvements", and it "does not mean not
+   trying other promising things". The ground is the day's record:
+   weights fitted from zero cost 25 Elo (RAR-E92), neither the
+   search's fit (RAR-E95) nor the fit's rows explain it, and no form
+   in the engine had been replaced. So: the rewrite's routes stop
+   where they stand, each with its retry trigger in E2.2.3; a change
+   enters by gaining at a registered gate, as in any phase; rule 2's
+   budget is a ceiling no longer expected to be spent; rules 1, 3, 5
+   and 7 bind a form that is replaced all the same. The agreement in
+   play is reported at E2.5 and is not aimed at.
 
 **Priors the phase starts from,** each untested here unless marked read:
 
@@ -637,6 +656,18 @@ is read.
       positions the search visits) and RAR-E97 (a tune by games on
       RAR-E92's candidate). A tier is then read over 10,000 games with
       one cumulative line of 8 Elo below the reference.
+      *Stopped by rule 10 (2026-12-25):* no tier is built and no
+      weight vector is fitted from zero. *Retry triggers:* for
+      weights from zero, a fitting method that returns the port's
+      own form within 10 Elo of the release; for a table family,
+      its cells gaining 0.1% of loss or more, held out, when fitted
+      on top of the port's searched score over 100,000 games or
+      more. *The leaf's work now:* the present form improved from
+      the release. RAR-E98, a step against the static fits'
+      direction; RAR-E99, a tune from the port along the fits'
+      directions with small new terms beside them (the scale of
+      endings with few pawns, the exchange, tempo by phase). What
+      gains goes to a registered gate.
     - **E2.2.4 The evaluation's gate — `V`.**
       PROCESS's *Evaluation change under a fitted search* against the
       port in one search, with its margin block.

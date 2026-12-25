@@ -52,7 +52,7 @@ every control read, +55.0 ± 8.6 on four threads and +55.0 ± 10.8 at
 `40+0.4`, and ahead of Basilisk 1.13.0 by 10.0 ± 3.0 in 20,000 games
 (RAR-M103), at fingerprint 1,951,663 / EBF 2.216.
 
-## Phase E2 — The engine made its own: the search first, then the hand-crafted evaluation
+## Phase E2 — The engine made its own: improvements from 2.9.0, the hand-crafted evaluation first
 
 - [x] **E2.0** What carries the agreement, and the phase's card — DONE 2026-12-24
 - [ ] **E2.2** The hand-crafted evaluation rewritten in forms of Rarog's own — **R3**
