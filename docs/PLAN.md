@@ -373,8 +373,8 @@ GUIDE's Now (`guide_board.py`).
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | E2.2.1 | RESEARCH | R2 | Next. The port's form with weights fitted from a neutral start: its agreement with Stockfish 11, zero games, and one 3,000-game read against the release |
-| E2.2.2 | RESEARCH | R3 | Opens on E2.2.1's read |
-| E2.2.3 | RESEARCH | I2 | Opens on E2.2.2's card |
+| E2.2.2 | RESEARCH | R3 | Opens on E2.2.1's read: first the zero-game map of where the present evaluation misjudges, then the forms |
+| E2.2.3 | RESEARCH | I2 | Opens on E2.2.2's card: forms tried alone or the whole in tiers, each with its dose read |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
 | E2.3.1 | RESEARCH | R3 | Opens on E2.0's card; zero games; follows E2.2.1, whose match is the maintainer's |
 | E2.3.2 | RESEARCH | I1 | Opens on E2.3.1's card; zero games |
@@ -405,7 +405,7 @@ GUIDE's Now (`guide_board.py`).
 
 | Open hold / obligation | Resume or resolve when | Must be resolved before |
 |---|---|---|
-| The source half of the meter's line (`analysis/e20_card_2026-12-24.md`, section 7): how many of the fourteen decisions may stay the donor's, and which may not, are the agent's proposal | The maintainer confirms or changes it | E2.2.2 and E2.3.1 are frozen |
+| The source half of the meter's line (`analysis/e20_card_2026-12-24.md`, section 7): how many of the fourteen decisions may stay the donor's, and which may not, are the agent's proposal. Its clause that no evaluation term keeps the donor's formula is superseded by Phase E2's rule 7 (2026-12-25) and is reworded when the line is discussed | The maintainer confirms or changes it | E2.2.2 and E2.3.1 are frozen |
 | The [cross-engine review](../analysis/cross_engine_review_2026-12-10.md): a short list of what is still relevant, with the cheapest check for each, brought to the maintainer. Read against the rebuild on 2026-12-12: the board, table and shared-history items are moot since E.15 and E.16, and its fitting checks since E.9 closed | The maintainer agrees which items, if any, are scheduled | Work from that review |
 | Constants not fitted on Rarog: of the 261 search parameters the port shares with its donor's, 110 still held the donor's value on 2026-12-18, plies, counts and the clock's long-control part among them; RAR-S149 fitted 159 and RAR-R51 fitted 23 of the clock's 50 | E2.4 fits what E2.3's forms leave | E2.4's run |
 | The explosion check's clause (b), an iteration that jumps: the maintainer ruled on 2026-12-16 that E.17.2's two jumps were no explosion. Proposed the same day: drop the clause, keep (a) absolute, and add a tail count against the candidate's own baseline (a finding: over three more positions than the baseline costing over 10 million nodes to depth 20), frozen before its first use | The maintainer decides | The next explosion read, E2.4's |
@@ -457,6 +457,10 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
    are Rarog's, by PROCESS, *The independence boundary*. The search before
    the port was shaped on a donor too, which this phase does not repeat.
 6. One release, at the phase's end.
+7. *Added 2026-12-25 (maintainer direction).* The evaluation need not
+   avoid every form of the donor's: one that is essential stays, and is
+   named as kept. The record of a form, in the ledger and in Git, is which
+   form was tried and how it read.
 
 **Priors the phase starts from,** each untested here unless marked read:
 
@@ -505,15 +509,19 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
   meter's line* is the card's section 7; its source half is the agent's
   proposal and under a hold.
 - **E2.2 The hand-crafted evaluation rewritten in forms of Rarog's own — `R3` card, then `I2`/`V`.**
-  Written whole, not family by family in the engine: the ideas of the
-  families stay (material, mobility, king safety, pawns, passed pawns,
-  threats, space, endgame knowledge), the terms, their forms and their
-  order are chosen anew, and every constant is fitted on Rarog's own games
-  from a neutral start, never from a donor's value: a fit that starts at
-  the donor's values stays in the family at depth 1, and weights that
-  never were the donor's are out of every arm (RAR-M104). Judged by games
-  against the ported evaluation in one search, never by the fit's loss.
-  The forms admitted and the fit's design are E2.0's card, section 6.
+  The ideas of the families stay (material, mobility, king safety, pawns,
+  passed pawns, threats, space, endgame knowledge), and the terms, their
+  forms and their order are chosen anew; a form of the donor's stays where
+  it is essential, named as kept (rule 7). The evaluation that ships is
+  fitted whole, every constant on Rarog's own games from a neutral start,
+  never from a donor's value: a fit that starts at the donor's values
+  stays in the family at depth 1, and weights that never were the donor's
+  are out of every arm (RAR-M104). *The aim* (maintainer, 2026-12-25): an
+  evaluation of Rarog's own that is no weaker than the port, with the
+  search's constants fitted again on it (E2.3.4, E2.4); a gain is welcome
+  and not assumed. Judged by games against the ported evaluation in one
+  search, never by the fit's loss. The forms admitted and the fit's design
+  are E2.0's card, section 6, as rule 7 and E2.2.2 amend them.
     - **E2.2.1 The independent-fit read — `R2`, then `V`.**
       The port's own form with weights fitted from a neutral start on the
       results of the port's own games (`hce-v7-tb`) by the existing tuner,
@@ -528,9 +536,20 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
       larger game-tuning effort and keeping the present evaluation, with
       no hand-crafted release, until Phase F's network replaces it.
     - **E2.2.2 The evaluation's card — `R3`.**
-      The forms frozen from E2.0's section 6 by loss gained for time
-      spent, each timed on a build first (RAR-E86); AGENTS's four
-      questions; the tiers and their reads. After E2.2.1.
+      After E2.2.1. *First, zero games:* a map of where the present
+      evaluation misjudges Rarog's own positions, by kind of position;
+      and for each candidate term the shape its value should take
+      (straight, saturating, a threshold) and what it should depend on.
+      Candidates are written by hand and ranked by how much of the
+      misjudgement each explains for the time it costs, each timed on a
+      build first (RAR-E86). A present term that explains nothing for its
+      time is a candidate to drop: a percent of speed is about 2 Elo.
+      *Then the card freezes* the forms, from E2.0's section 6 and this
+      map, with AGENTS's four questions, and how they are built: a form
+      tried alone inside the present evaluation where that teaches
+      something, or the whole evaluation designed at once and grown in
+      tiers (E2.2.3). The record of each form is what it is and how it
+      read (rule 7).
       *What the constants are fitted to* is this card's to choose, from
       Rarog's own games alone: their results, the one target with a record
       here (RAR-E84), or scores by an evaluation whose weights are Rarog's
@@ -540,6 +559,11 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
       beside any other target; the corpus is the port's own games
       (`tools/texel/data/hce-v7`, 640,000 games). The step that held this
       until 2026-12-25, E2.1, is withdrawn.
+      The games' results are the base, as in every fit so far. A score is
+      tried only blended with them, and kept only if its dose read beats
+      the fit on results alone: both score targets tried here lost to
+      results, a stronger engine's scores by 17.11 Elo (RAR-E03) and half
+      results with half search scores by 13.0 ± 5.7 (RAR-E67).
       *A lead for the endgame knowledge* (RAR-M103, 2026-12-24): Rarog does not
       win 8.5% of its endings a piece up against Basilisk 1.13.0 (526 of
       6,196), Basilisk 4.8% of its own (248 of 5,114). It is not only that
@@ -577,6 +601,10 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
       at fixed nodes, and a 3,000-game dose read against the port in one
       search. Finished by a short tune of one scale a family, its step
       sized by RAR-E90's lesson.
+      A form the card sends to be tried alone is put into the present
+      evaluation, refitted for that read and given the same dose read;
+      it teaches whether the form earns its place and ships nothing. The
+      ledger records each form tried and how it read.
     - **E2.2.4 The evaluation's gate — `V`.**
       PROCESS's *Evaluation change under a fitted search* against the
       port in one search, with its margin block.
