@@ -353,3 +353,18 @@ and `rar-m104-smoke-*`.
 final head on this panel and these arms beside the release's figures here;
 a candidate evaluation or search is read against the stored answers in D1
 and N, one engine at a time.
+
+### Addendum, 2026-12-25: the release's file was replaced
+
+The file this read used for `rarog-290`,
+`15D30BAB58ABEC4DE8FAF13940DED1A500394A3FC7E2FD10F901E91C7C4F7CAD`, no longer
+exists. At 23:05 local time on 2026-12-24, after this read, the maintainer
+built the release again for RAR-M105, and that build,
+`EDD4076D8C8AA0A44B4EA50D0378AA561443E1216481CCDBDEA5FDD40A4AAEFA`, took its
+place under the same name in `target/dist` and in `D:\chess\engines\rarog\`.
+It is the same source with the same `bench 13`, 1,951,663 (RAR-M105). The
+answers above are the earlier build's, and `tools/similarity_panel.json`
+now names the file that is there. That the two builds give the same moves
+in D1 and N is expected of one source and one fingerprint, as it held
+between the earlier build and RAR-M102's head, and is not checked for this
+pair; a later read that runs `rarog-290` again shows it.
