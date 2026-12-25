@@ -375,7 +375,7 @@ GUIDE's Now (`guide_board.py`).
 | E2.2.2 | RESEARCH | R3 | In work beside E2.3.2: E2.2.1 read −24.9 ± 7.9. First what the constants are fitted to and the zero-game map of where the present evaluation misjudges, then the forms, and the finishing tune's size before any is built |
 | E2.2.3 | RESEARCH | I2 | Opens on E2.2.2's card: forms tried alone or the whole in tiers, each with its dose read |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
-| E2.3.2 | READY_FOR_IMPLEMENTATION | I1 | Next for the search, beside E2.2.2: the record feature, pricing and the tables' tool by the card's section 3; zero games |
+| E2.3.2 | IMPLEMENTED | I1 | In work beside E2.2.2: the recorder and pricing are in the tree and unchanged-when-off is proved; the first records refuted the card's curve (its Amendment 1); a review found defects in pricing, so the repairs and new records come before any figure is used |
 | E2.3.3 | RESEARCH | I2 | Opens on E2.3.2's tables: a part a commit with its form note, read beside the port's rule before it is switched on |
 | E2.3.4 | RESEARCH | V | The search's tune and gate, on the evaluation E2.2.4 accepts, or on the port if that is not ready |
 | E2.4 | RESEARCH | V | Opens on E2.2 and E2.3 |
@@ -679,7 +679,17 @@ is read.
       ordering pre-screen the card names, both to be written; the two
       records of the recording set and the tables of the card's
       section 2, with the
-      checks the instrument owes. Zero games. The clock's and the
+      checks the instrument owes. Zero games. *2026-12-25:* the
+      recorder and pricing landed, each proved to leave the search
+      unchanged when off. The first priced record showed that the
+      chance of failing high is a floor and a narrow step at beta,
+      flat in depth, not the card's curve; the card's Amendment 1
+      replaces the widths by a measured chance that a rule is wrong,
+      with a tolerance by depth as the level. An independent review
+      of the pricing code found a multi-cut still acting at priced
+      nodes and a counter raised by the extra searches: both are
+      repaired and the records made again before a figure is used.
+      The clock's and the
       threads' part opens when the first seventeen parts are in.
     - **E2.3.3 The forms, one at a time — `I2`.**
       A part a commit with its form note: its function first, read by

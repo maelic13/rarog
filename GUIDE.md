@@ -62,7 +62,7 @@ every control read, +55.0 ± 8.6 on four threads and +55.0 ± 10.8 at
     - [ ] **E2.2.4** The evaluation's gate — **RESEARCH / V**
 - [ ] **E2.3** The search's decisions rewritten together — **R3**
     - [x] **E2.3.1** The search's card — DONE 2026-12-25
-    - [ ] **E2.3.2** The instrument — **READY_FOR_IMPLEMENTATION / I1**
+    - [ ] **E2.3.2** The instrument — **IMPLEMENTED / I1**
     - [ ] **E2.3.3** The forms, one at a time — **RESEARCH / I2**
     - [ ] **E2.3.4** The tune and the gate — **RESEARCH / V**
 - [ ] **E2.4** The joint fit and the phase's gate — **RESEARCH / V**
