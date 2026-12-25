@@ -33,6 +33,17 @@ pub const ROOT: u8 = 2;
 #[cfg(feature = "search-record")]
 const PRICE_DEPTH: Depth = 12;
 
+/// The counters a search leaves on the frames around a node, which the node's
+/// parent, its later moves and its later siblings read.
+#[cfg(feature = "search-record")]
+#[derive(Copy, Clone)]
+struct Counts {
+    own_cutoffs: i32,
+    child_cutoffs: i32,
+    grandchild_cutoffs: i32,
+    child_null_fail_highs: i32,
+}
+
 /// The most moves of each kind a node remembers for its statistics.
 const SEARCHEDLIST_CAPACITY: usize = 32;
 
@@ -447,7 +458,8 @@ impl<'a> Search<'a> {
     }
 
     /// What the null search's value would have done at a priced node, with the
-    /// verification search where one is due. Nothing is cut or reduced.
+    /// verification search where one is due. Nothing is cut or reduced; true
+    /// where it would have cut.
     #[cfg(feature = "search-record")]
     fn price_null_move(
         &mut self,
@@ -457,24 +469,101 @@ impl<'a> Search<'a> {
         depth: Depth,
         r: Depth,
         null_value: Value,
-    ) {
+        unmade: bool,
+    ) -> bool {
         let cut = if null_value >= beta && !is_win(null_value) {
             if self.w.nmp_min_ply != 0 || depth < P.nmp_verify_depth() {
                 true
             } else {
+                let before = self.counts(ss);
                 self.w.nmp_min_ply = self.st[ss].ply + 3 * (depth - r) / 4;
                 let v = self.search::<NON_PV>(pos, ss, beta - 1, beta, depth - r, false);
                 self.w.nmp_min_ply = 0;
+                if unmade {
+                    self.restore_counts(ss, before);
+                }
                 record!(self, rec => rec.field(format_args!(" nmp_ver={v}")));
                 v >= beta
             }
         } else {
-            if null_value < beta && null_value >= beta - P.nmp_near_miss() && depth >= 2 {
-                record!(self, rec => rec.field(format_args!(" nmp_near=1")));
-            }
             false
         };
         record!(self, rec => rec.field(format_args!(" nmp_cut={}", u8::from(cut))));
+        cut
+    }
+
+    /// The null search at a priced node whose margin gate fails, `over` being
+    /// the evaluation less beta. Nothing is cut and nothing it leaves on the
+    /// frames stays.
+    #[cfg(feature = "search-record")]
+    fn price_free_null_move(
+        &mut self,
+        pos: &mut Position,
+        ss: usize,
+        beta: Value,
+        depth: Depth,
+        over: Value,
+    ) {
+        // The reduction by the node's own formula, repeated here because
+        // sharing it moves the release build's instructions.
+        let ply = self.st[ss].ply;
+        let mut r = P.nmp_r_base()
+            + depth / P.nmp_r_depth_div()
+            + (over / P.nmp_r_eval_div()).clamp(0, ply / 2)
+            - i32::from(self.w.thread_idx & 1 != 0);
+        r -= i32::from(self.w.seek_mate) * r / 2;
+        let before = self.counts(ss);
+        let nodes_before = self.w.nodes.load(Ordering::Relaxed);
+        record!(self, rec => rec.field(format_args!(" nmp_gate=0 nmp_r={r}")));
+        self.do_null_move(pos, ss);
+        let null_value = -self.search::<NON_PV>(pos, ss + 1, -beta, -beta + 1, depth - r, false);
+        pos.undo_null_move();
+        record!(self, rec => rec.field(format_args!(
+            " nmp_v={null_value} nmp_n={}",
+            self.w.nodes.load(Ordering::Relaxed) - nodes_before
+        )));
+        self.price_null_move(pos, ss, beta, depth, r, null_value, true);
+        self.restore_counts(ss, before);
+    }
+
+    #[cfg(feature = "search-record")]
+    fn counts(&self, ss: usize) -> Counts {
+        Counts {
+            own_cutoffs: self.st[ss].cutoff_cnt,
+            child_cutoffs: self.st[ss + 1].cutoff_cnt,
+            grandchild_cutoffs: self.st[ss + 2].cutoff_cnt,
+            child_null_fail_highs: self.st[ss + 1].prior_nmp_fail_high,
+        }
+    }
+
+    /// Takes back what a search the unpriced node would not have made left.
+    #[cfg(feature = "search-record")]
+    fn restore_counts(&mut self, ss: usize, counts: Counts) {
+        self.st[ss].cutoff_cnt = counts.own_cutoffs;
+        self.st[ss + 1].cutoff_cnt = counts.child_cutoffs;
+        self.st[ss + 2].cutoff_cnt = counts.grandchild_cutoffs;
+        self.st[ss + 1].prior_nmp_fail_high = counts.child_null_fail_highs;
+    }
+
+    /// The table cutoff's test of the entry after the stored move, as the node
+    /// makes it, so that the recorder can ask it beside the depth margin.
+    #[cfg(feature = "search-record")]
+    fn next_agrees(
+        &self,
+        pos: &mut Position,
+        m: Move,
+        legal: bool,
+        value: Value,
+        depth: Depth,
+        beta: Value,
+    ) -> bool {
+        if depth < P.tt_cutoff_verify_depth() || m.is_null() || !legal || is_decisive(value) {
+            return true;
+        }
+        pos.do_move(m, |_| ());
+        let (_, next, _) = self.tt.probe(pos.key());
+        pos.undo_move(m);
+        !is_valid(next.value) || (value >= beta) == (-next.value >= beta)
     }
 
     /// The quiescence node, recorded when the recorder is on.
@@ -569,6 +658,10 @@ impl<'a> Search<'a> {
         let root_node = NT == ROOT;
         let all_node = !(pv_node || cut_node);
         let priced = self.priced();
+        // Priced: the unpriced node would have returned by here, so what the
+        // node searches from now on is a search it would not have made.
+        #[cfg(feature = "search-record")]
+        let mut unpriced_left = false;
 
         // No depth left: quiescence settles the captures.
         if depth <= 0 {
@@ -784,6 +877,7 @@ impl<'a> Search<'a> {
                 u8::from(self.w.seek_mate),
                 u8::from(pos.has_officer(us)),
             ));
+            rec.field(format_args!(" pcap={}", u8::from(prior_capture)));
             if parent.static_eval != VALUE_NONE {
                 rec.field(format_args!(
                     " ps={} pcheck={}",
@@ -798,6 +892,7 @@ impl<'a> Search<'a> {
                     u8::from(improving),
                     u8::from(opponent_worsening),
                 ));
+                rec.position_field(pos);
             }
         });
 
@@ -814,6 +909,36 @@ impl<'a> Search<'a> {
             depth -= 1;
         }
         record!(self, rec => rec.field(format_args!(" d1={depth}")));
+
+        // The table cutoff's depth margin, and every other test of it.
+        #[cfg(feature = "search-record")]
+        if self
+            .w
+            .record
+            .as_deref_mut()
+            .is_some_and(|rec| rec.is_sampled())
+            && !pv_node
+            && excluded_move.is_null()
+            && is_valid(tt_data.value)
+        {
+            let high = tt_data.value >= beta;
+            let bound = tt_data
+                .bound
+                .includes(if high { Bound::Lower } else { Bound::Upper });
+            let node_test = cut_node == high || depth > P.tt_cutoff_any_node_depth();
+            let agrees = self.next_agrees(pos, tt_data.mv, tt_legal, tt_data.value, depth, beta);
+            let contracts =
+                bound && node_test && agrees && pos.rule50_count() < P.tt_cutoff_max_rule50();
+            record!(self, rec => {
+                rec.gate(
+                    "ttc_g",
+                    contracts,
+                    Some(tt_data.depth - depth),
+                    1 - i32::from(tt_data.value <= beta),
+                );
+                rec.field(format_args!(" ttc_nt={}", u8::from(node_test)));
+            });
+        }
 
         // Transposition cutoff, off the PV only: a stored value of enough depth
         // answers for the node.
@@ -893,16 +1018,22 @@ impl<'a> Search<'a> {
                             record!(self, rec => rec.exit("ttcut"));
                             return tt_data.value;
                         }
-                        record!(self, rec => if priced
+                        #[cfg(feature = "search-record")]
+                        if priced
                             && (!is_valid(tt_data_next.value)
                                 || (tt_data.value >= beta) == (-tt_data_next.value >= beta))
                         {
-                            rec.would_table_cut(tt_data.value >= beta);
-                        });
+                            unpriced_left = true;
+                            record!(self, rec => rec.would_table_cut(tt_data.value >= beta));
+                        }
                     } else {
                         if !priced {
                             record!(self, rec => rec.exit("ttcut"));
                             return tt_data.value;
+                        }
+                        #[cfg(feature = "search-record")]
+                        {
+                            unpriced_left = true;
                         }
                         record!(self, rec => rec.would_table_cut(tt_data.value >= beta));
                     }
@@ -964,9 +1095,21 @@ impl<'a> Search<'a> {
             }
 
             // Razoring: so far below alpha that only captures can help.
-            record!(self, rec => rec.rule(RAZOR, false));
+            record!(self, rec => {
+                rec.rule(RAZOR, false);
+                rec.gate(
+                    "razor_g",
+                    all_node && !self.w.seek_mate,
+                    Some(alpha - eval),
+                    P.razor_margin() * depth,
+                );
+            });
             if all_node && eval < alpha - P.razor_margin() * depth && !self.w.seek_mate {
                 record!(self, rec => rec.rule(RAZOR, true));
+                #[cfg(feature = "search-record")]
+                {
+                    unpriced_left |= priced;
+                }
                 if !priced {
                     record!(self, rec => rec.exit("razor"));
                     return self.qsearch::<false>(pos, ss, alpha, beta);
@@ -976,6 +1119,30 @@ impl<'a> Search<'a> {
             // Reverse futility: so far above beta that the opponent is not
             // expected to make it up.
             record!(self, rec => rec.rule(REVERSE_FUTILITY, false));
+            // The margin the test below compares with, taken whether or not its
+            // other tests hold.
+            #[cfg(feature = "search-record")]
+            if self
+                .w
+                .record
+                .as_deref_mut()
+                .is_some_and(|rec| rec.is_sampled())
+            {
+                let mult = (P.fut_mult_base() + depth * P.fut_mult_depth()).min(P.fut_mult_max())
+                    - P.fut_mult_no_tt_hit() * i32::from(!self.st[ss].tt_hit);
+                let margin = mult * depth
+                    - (P.fut_improving() * i32::from(improving)
+                        + P.fut_opp_worsening() * i32::from(opponent_worsening))
+                        * mult
+                        / 1024
+                    + correction_value.abs() / P.fut_corr_div();
+                let contracts = !self.st[ss].tt_pv
+                    && depth < (if self.w.seek_mate { 6 } else { 19 })
+                    && (tt_data.mv.is_null() || tt_capture)
+                    && !is_loss(beta)
+                    && !is_win(eval);
+                record!(self, rec => rec.gate("rfp_g", contracts, Some(eval - beta), margin));
+            }
             if !self.st[ss].tt_pv
                 && depth < (if self.w.seek_mate { 6 } else { 19 })
                 && eval >= beta
@@ -996,6 +1163,10 @@ impl<'a> Search<'a> {
 
                 if eval - futility_margin >= beta {
                     record!(self, rec => rec.rule(REVERSE_FUTILITY, true));
+                    #[cfg(feature = "search-record")]
+                    {
+                        unpriced_left |= priced;
+                    }
                     if !priced {
                         record!(self, rec => rec.exit("rfp"));
                         return (P.fut_return_beta() * beta + P.fut_return_eval() * eval) / 1024;
@@ -1004,7 +1175,24 @@ impl<'a> Search<'a> {
             }
 
             // Null move: if passing still holds beta, a real move will too.
-            record!(self, rec => rec.rule(NULL_MOVE, false));
+            // The gates of the test below that are not its margin, and the margin.
+            #[cfg(feature = "search-record")]
+            let (null_contracts, null_margin) = (
+                cut_node
+                    && excluded_move.is_null()
+                    && pos.has_officer(us)
+                    && ply >= self.w.nmp_min_ply
+                    && beta >= P.nmp_min_beta(),
+                P.nmp_base()
+                    - P.nmp_depth_mul() * depth
+                    - P.nmp_improving() * i32::from(improving)
+                    - P.nmp_fail_high_bonus() * self.st[ss].prior_nmp_fail_high,
+            );
+            record!(self, rec => {
+                rec.rule(NULL_MOVE, false);
+                rec.gate("nmp_g", null_contracts, Some(static_eval - beta), null_margin);
+                rec.field(format_args!(" nmp_prior={}", self.st[ss].prior_nmp_fail_high));
+            });
             if cut_node
                 && static_eval + P.nmp_fail_high_bonus() * self.st[ss].prior_nmp_fail_high
                     >= beta - P.nmp_depth_mul() * depth - P.nmp_improving() * i32::from(improving)
@@ -1025,18 +1213,36 @@ impl<'a> Search<'a> {
                 r -= i32::from(self.w.seek_mate) * r / 2;
                 record!(self, rec => {
                     rec.rule(NULL_MOVE, true);
-                    rec.field(format_args!(" nmp_r={r}"));
+                    rec.field(format_args!(" nmp_gate=1 nmp_r={r}"));
                 });
+                #[cfg(feature = "search-record")]
+                let (before_null, nodes_before_null) =
+                    (self.counts(ss), self.w.nodes.load(Ordering::Relaxed));
                 self.do_null_move(pos, ss);
 
                 let null_value =
                     -self.search::<NON_PV>(pos, ss + 1, -beta, -beta + 1, depth - r, false);
 
                 pos.undo_null_move();
-                record!(self, rec => rec.field(format_args!(" nmp_v={null_value}")));
+                record!(self, rec => rec.field(format_args!(
+                    " nmp_v={null_value} nmp_n={}",
+                    self.w.nodes.load(Ordering::Relaxed) - nodes_before_null
+                )));
                 #[cfg(feature = "search-record")]
                 if priced {
-                    self.price_null_move(pos, ss, beta, depth, r, null_value);
+                    if unpriced_left {
+                        self.restore_counts(ss, before_null);
+                    }
+                    let cut =
+                        self.price_null_move(pos, ss, beta, depth, r, null_value, unpriced_left);
+                    unpriced_left |= cut;
+                    if !cut
+                        && null_value < beta
+                        && null_value >= beta - P.nmp_near_miss()
+                        && depth >= 2
+                    {
+                        record!(self, rec => rec.field(format_args!(" nmp_near=1")));
+                    }
                 }
 
                 // A win found after passing the turn is not a proven win.
@@ -1076,6 +1282,12 @@ impl<'a> Search<'a> {
                     record!(self, rec => rec.field(format_args!(" nmp_near=1")));
                 }
             }
+            // Priced, the null search runs wherever its contracts hold, so that
+            // the record has its outcome outside the margin gate too.
+            #[cfg(feature = "search-record")]
+            if priced && null_contracts && static_eval - beta < null_margin {
+                self.price_free_null_move(pos, ss, beta, depth, static_eval - beta);
+            }
 
             improving |= self.st[ss].static_eval >= beta;
             record!(self, rec => rec.field(format_args!(" imp1={}", u8::from(improving))));
@@ -1094,10 +1306,24 @@ impl<'a> Search<'a> {
             // is taken to beat it at the full one.
             let prob_cut_beta =
                 beta + P.probcut_margin() - P.probcut_improving() * i32::from(improving);
-            record!(self, rec => rec.rule(PROBCUT, false));
+            record!(self, rec => {
+                rec.rule(PROBCUT, false);
+                rec.gate(
+                    "pc_g",
+                    depth >= P.probcut_min_depth() && !is_decisive(beta),
+                    is_valid(tt_data.value).then(|| tt_data.value - beta),
+                    prob_cut_beta - beta,
+                );
+            });
+            // Whether the margin gate passes: the table's value does not already
+            // rule the bar out.
+            #[cfg(feature = "search-record")]
+            let probcut_gate = !(is_valid(tt_data.value) && tt_data.value < prob_cut_beta);
+            // Priced, the search runs wherever its contracts hold.
             if depth >= P.probcut_min_depth()
                 && !is_decisive(beta)
-                && !(is_valid(tt_data.value) && tt_data.value < prob_cut_beta)
+                && (!(is_valid(tt_data.value) && tt_data.value < prob_cut_beta)
+                    || (cfg!(feature = "search-record") && priced))
             {
                 debug_assert!(prob_cut_beta < VALUE_INFINITE && prob_cut_beta > beta);
 
@@ -1116,9 +1342,10 @@ impl<'a> Search<'a> {
                         P.probcut_depth()
                     };
                 record!(self, rec => {
-                    rec.rule(PROBCUT, true);
+                    rec.rule(PROBCUT, probcut_gate);
                     rec.field(format_args!(
-                        " pc_beta={prob_cut_beta} pc_depth={prob_cut_depth}"
+                        " pc_gate={} pc_beta={prob_cut_beta} pc_depth={prob_cut_depth}",
+                        u8::from(probcut_gate)
                     ));
                 });
 
@@ -1136,6 +1363,8 @@ impl<'a> Search<'a> {
 
                     trace!(self, "C {} {}", ply, trace_move(m));
 
+                    #[cfg(feature = "search-record")]
+                    let before_capture = self.counts(ss);
                     self.do_move(pos, m, capture, ss);
 
                     // Quiescence first: it is cheap and rejects most captures.
@@ -1156,6 +1385,10 @@ impl<'a> Search<'a> {
                     }
 
                     Self::undo_move(pos, m);
+                    #[cfg(feature = "search-record")]
+                    if priced && (unpriced_left || !probcut_gate) {
+                        self.restore_counts(ss, before_capture);
+                    }
                     record!(self, rec => {
                         if first_value >= prob_cut_beta && prob_cut_depth > 0 {
                             rec.item(format_args!("{m},{first_value},{value}"));
@@ -1175,6 +1408,7 @@ impl<'a> Search<'a> {
                         record!(self, rec => rec.field(format_args!(
                             " pc_cut={m} pc_value={value}"
                         )));
+                        unpriced_left |= probcut_gate;
                         break;
                     }
 
@@ -1204,7 +1438,20 @@ impl<'a> Search<'a> {
         // ProbCut from the table alone: a stored lower bound well above beta
         // and nearly deep enough.
         let prob_cut_beta = beta + P.small_probcut_margin();
-        record!(self, rec => rec.rule(TABLE_PROBCUT, false));
+        record!(self, rec => {
+            rec.rule(TABLE_PROBCUT, false);
+            rec.gate(
+                "smallpc_g",
+                tt_data.bound.includes(Bound::Lower)
+                    && tt_data.depth >= depth - P.small_probcut_depth()
+                    && !is_decisive(beta)
+                    && is_valid(tt_data.value)
+                    && !is_decisive(tt_data.value)
+                    && !self.w.seek_mate,
+                is_valid(tt_data.value).then(|| tt_data.value - beta),
+                P.small_probcut_margin(),
+            );
+        });
         if tt_data.bound.includes(Bound::Lower)
             && tt_data.depth >= depth - P.small_probcut_depth()
             && tt_data.value >= prob_cut_beta
@@ -1214,6 +1461,10 @@ impl<'a> Search<'a> {
             && !self.w.seek_mate
         {
             record!(self, rec => rec.rule(TABLE_PROBCUT, true));
+            #[cfg(feature = "search-record")]
+            {
+                unpriced_left |= priced;
+            }
             if !priced {
                 record!(self, rec => rec.exit("smallpc"));
                 return prob_cut_beta;
@@ -1239,9 +1490,12 @@ impl<'a> Search<'a> {
 
         let mut value = best_value;
         let mut move_count = 0;
-        // Priced, the count limit drops nothing and is remembered instead.
+        // Priced, the count limit drops nothing and is remembered instead, and
+        // the moves it would not have dropped are counted on their own.
         #[cfg(feature = "search-record")]
         let mut past_count_limit = false;
+        #[cfg(feature = "search-record")]
+        let mut unpriced_count = 0;
 
         loop {
             let m = mp.next_move(pos, &self.picker_tables());
@@ -1281,7 +1535,27 @@ impl<'a> Search<'a> {
 
             let mut new_depth = depth - 1;
 
-            let mut r = self.reduction(improving, depth, move_count);
+            // The count the reduction reads: the move count, less, priced, the
+            // quiets the count limit would have dropped before this move.
+            #[cfg(not(feature = "search-record"))]
+            let rank = move_count;
+            #[cfg(feature = "search-record")]
+            let mut unpriced_skips = priced && past_count_limit && !capture && !in_check;
+            #[cfg(feature = "search-record")]
+            let rank = {
+                unpriced_count += i32::from(!unpriced_skips);
+                if unpriced_skips {
+                    move_count
+                } else {
+                    unpriced_count
+                }
+            };
+            #[cfg(feature = "search-record")]
+            if priced {
+                self.st[ss].move_count = rank;
+            }
+
+            let mut r = self.reduction(improving, depth, rank);
 
             if pv_node {
                 r -= P.lmr_pv_node();
@@ -1297,17 +1571,27 @@ impl<'a> Search<'a> {
                 rec.move_field(format_args!(" r_pre={r}"));
             });
             #[cfg(feature = "search-record")]
-            if priced && past_count_limit {
-                record!(self, rec => {
-                    rec.at_limit();
-                    if !capture && !in_check {
-                        rec.would("count");
-                    }
-                });
+            if priced {
+                record!(self, rec => rec.move_field(format_args!(" prank={unpriced_count}")));
+                if past_count_limit {
+                    record!(self, rec => {
+                        rec.at_limit();
+                        if unpriced_skips {
+                            rec.would("count");
+                        }
+                    });
+                }
             }
 
             // Pruning of single moves, once one is known not to lose.
             if !root_node && pos.has_officer(us) && !is_loss(best_value) {
+                record!(self, rec => rec.move_gate(
+                    "count_g",
+                    !capture && !in_check,
+                    rank,
+                    (P.mcp_base() + depth * depth) / (P.mcp_divisor() - i32::from(improving)),
+                ));
+
                 // Late move pruning: after enough moves for this depth, no more
                 // quiets.
                 if move_count
@@ -1343,6 +1627,15 @@ impl<'a> Search<'a> {
                     let (a, b, c, d) = capture_index(pos, m, pos.attacked(AttackedBy::Anything));
                     let capt_hist = self.w.capture_history[a][b][c][d].get();
 
+                    record!(self, rec => rec.move_gate(
+                        "capfut_g",
+                        !gives_check && lmr_depth < P.cap_fut_max_lmr_depth(),
+                        alpha - self.st[ss].static_eval - PIECE_VALUE[captured_piece],
+                        P.cap_fut_base()
+                            + P.cap_fut_lmr_depth() * lmr_depth
+                            + P.cap_fut_hist() * capt_hist / 1024,
+                    ));
+
                     // Futility pruning: even with the captured piece the
                     // evaluation stays below alpha.
                     if !gives_check && lmr_depth < P.cap_fut_max_lmr_depth() {
@@ -1357,6 +1650,10 @@ impl<'a> Search<'a> {
                                 record!(self, rec => rec.pruned("capfut", lmr_depth));
                                 continue;
                             }
+                            #[cfg(feature = "search-record")]
+                            {
+                                unpriced_skips = true;
+                            }
                             record!(self, rec => rec.would("capfut"));
                         }
                     }
@@ -1365,12 +1662,24 @@ impl<'a> Search<'a> {
                     // score the side's last piece may still be given up, since
                     // that can force stalemate.
                     let margin = P.cap_see_depth() * depth + capt_hist * P.cap_see_hist() / 1024;
+                    record!(self, rec => if rec.is_sampled() {
+                        rec.move_gate(
+                            "capsee_g",
+                            alpha >= VALUE_DRAW || !pos.is_only_officer(us, m.from_sq()),
+                            -record::exact_exchange(pos, m),
+                            margin,
+                        );
+                    });
                     if (alpha >= VALUE_DRAW || !pos.is_only_officer(us, m.from_sq()))
                         && !pos.see_ge(m, -margin)
                     {
                         if !priced {
                             record!(self, rec => rec.pruned("capsee", lmr_depth));
                             continue;
+                        }
+                        #[cfg(feature = "search-record")]
+                        {
+                            unpriced_skips = true;
                         }
                         record!(self, rec => rec.would("capsee"));
                     }
@@ -1381,12 +1690,23 @@ impl<'a> Search<'a> {
                             * self.shared.pawn_entry(pos.pawn_key())[moved_piece][toi].get())
                         / 1024;
 
+                    record!(self, rec => rec.move_gate(
+                        "hist_g",
+                        true,
+                        -history,
+                        -(P.quiet_cont_prune() * depth),
+                    ));
+
                     // History pruning: the move has done badly after the moves
                     // before it.
                     if history < P.quiet_cont_prune() * depth {
                         if !priced {
                             record!(self, rec => rec.pruned("hist", lmr_depth));
                             continue;
+                        }
+                        #[cfg(feature = "search-record")]
+                        {
+                            unpriced_skips = true;
                         }
                         record!(self, rec => rec.would("hist"));
                     }
@@ -1402,6 +1722,13 @@ impl<'a> Search<'a> {
                         + P.quiet_fut_above_alpha() * i32::from(self.st[ss].static_eval > alpha)
                         + P.quiet_fut_base();
 
+                    record!(self, rec => rec.move_gate(
+                        "quietfut_g",
+                        !in_check && lmr_depth < P.quiet_fut_max_lmr_depth(),
+                        alpha - self.st[ss].static_eval,
+                        futility_value - self.st[ss].static_eval,
+                    ));
+
                     // Futility pruning: the evaluation plus what a quiet move
                     // may gain stays below alpha.
                     if !in_check
@@ -1415,6 +1742,10 @@ impl<'a> Search<'a> {
                             record!(self, rec => rec.pruned("quietfut", lmr_depth));
                             continue;
                         }
+                        #[cfg(feature = "search-record")]
+                        {
+                            unpriced_skips = true;
+                        }
                         record!(self, rec => {
                             rec.would("quietfut");
                             rec.move_field(format_args!(" fv={futility_value}"));
@@ -1423,11 +1754,24 @@ impl<'a> Search<'a> {
 
                     lmr_depth = lmr_depth.max(0);
 
+                    record!(self, rec => if rec.is_sampled() {
+                        rec.move_gate(
+                            "quietsee_g",
+                            true,
+                            -record::exact_exchange(pos, m),
+                            P.quiet_see() * lmr_depth * lmr_depth,
+                        );
+                    });
+
                     // SEE pruning: the move loses material.
                     if !pos.see_ge(m, -P.quiet_see() * lmr_depth * lmr_depth) {
                         if !priced {
                             record!(self, rec => rec.pruned("quietsee", lmr_depth));
                             continue;
+                        }
+                        #[cfg(feature = "search-record")]
+                        {
+                            unpriced_skips = true;
                         }
                         record!(self, rec => rec.would("quietsee"));
                     }
@@ -1455,6 +1799,10 @@ impl<'a> Search<'a> {
                 let singular_depth = new_depth / 2;
                 #[cfg(feature = "search-record")]
                 let attempt_depth = depth;
+                #[cfg(feature = "search-record")]
+                let before_attempt = self.counts(ss);
+                #[cfg(feature = "search-record")]
+                let mut multicut_withheld = false;
 
                 self.st[ss].excluded_move = m;
                 value = self.search::<NON_PV>(
@@ -1466,6 +1814,10 @@ impl<'a> Search<'a> {
                     cut_node,
                 );
                 self.st[ss].excluded_move = MOVE_NONE;
+                #[cfg(feature = "search-record")]
+                if priced && (unpriced_left || unpriced_skips) {
+                    self.restore_counts(ss, before_attempt);
+                }
 
                 if value < singular_beta {
                     let corr_val_adj = correction_value.abs() / P.se_corr_div();
@@ -1489,45 +1841,60 @@ impl<'a> Search<'a> {
                 // Multi-cut: another move beats beta as well, so the node fails
                 // high.
                 else if value >= beta && !is_decisive(value) {
-                    self.w.tt_move_history.update(
-                        P.multicut_tt_move_hist() - P.multicut_tt_move_hist_depth() * depth,
-                    );
-
-                    if !in_check && value > self.st[ss].static_eval {
-                        let bonus = ((value - self.st[ss].static_eval) * P.multicut_corr() / 1024)
-                            .clamp(-CORRECTION_HISTORY_LIMIT / 4, CORRECTION_HISTORY_LIMIT / 4);
-                        self.update_correction_history(
-                            pos,
-                            ss,
-                            P.multicut_corr_scale() * bonus / 1024,
+                    // The `cfg!` is a literal, so other builds compile the cut
+                    // as without a flag.
+                    if cfg!(not(feature = "search-record")) || !priced {
+                        self.w.tt_move_history.update(
+                            P.multicut_tt_move_hist() - P.multicut_tt_move_hist_depth() * depth,
                         );
-                        record!(self, rec => rec.correction(
-                            pos,
-                            &self.st[..ss],
-                            "multicut",
-                            ply,
-                            depth,
-                            value,
-                            self.st[ss].static_eval,
-                            self.st[ss].record_raw,
-                            correction_value,
-                            P.multicut_corr_scale() * bonus / 1024,
-                            excluded_move,
-                        ));
-                    }
 
-                    record!(self, rec => {
-                        rec.singular(format_args!(
-                            "ply={ply} d={attempt_depth} move={m} ttv={} ttd={} ttb={} \
-                             bar={singular_beta} xd={singular_depth} xv={value} multicut=1",
-                            tt_data.value,
-                            tt_data.depth,
-                            record::bound_letter(tt_data.bound),
-                        ));
-                        rec.move_done(format_args!("end=multicut"));
-                        rec.exit("multicut");
-                    });
-                    return value;
+                        if !in_check && value > self.st[ss].static_eval {
+                            let bonus = ((value - self.st[ss].static_eval) * P.multicut_corr()
+                                / 1024)
+                                .clamp(-CORRECTION_HISTORY_LIMIT / 4, CORRECTION_HISTORY_LIMIT / 4);
+                            self.update_correction_history(
+                                pos,
+                                ss,
+                                P.multicut_corr_scale() * bonus / 1024,
+                            );
+                            record!(self, rec => rec.correction(
+                                pos,
+                                &self.st[..ss],
+                                "multicut",
+                                ply,
+                                depth,
+                                value,
+                                self.st[ss].static_eval,
+                                self.st[ss].record_raw,
+                                correction_value,
+                                P.multicut_corr_scale() * bonus / 1024,
+                                excluded_move,
+                            ));
+                        }
+
+                        record!(self, rec => {
+                            rec.singular(format_args!(
+                                "ply={ply} d={attempt_depth} move={m} ttv={} ttd={} ttb={} \
+                                 bar={singular_beta} xd={singular_depth} xv={value} multicut=1",
+                                tt_data.value,
+                                tt_data.depth,
+                                record::bound_letter(tt_data.bound),
+                            ));
+                            rec.move_done(format_args!("end=multicut"));
+                            rec.exit("multicut");
+                        });
+                        return value;
+                    }
+                    // Priced, the multi-cut is written and not taken, and its
+                    // history and correction writes are not made.
+                    #[cfg(feature = "search-record")]
+                    {
+                        multicut_withheld = true;
+                        unpriced_left = true;
+                        record!(self, rec => rec.field(format_args!(
+                            " mc_cut=1 mc_value={value}"
+                        )));
+                    }
                 }
                 // Negative extension: the move is not singular, so it is
                 // searched shallower.
@@ -1536,15 +1903,22 @@ impl<'a> Search<'a> {
                 }
                 record!(self, rec => rec.singular(format_args!(
                     "ply={ply} d={attempt_depth} move={m} ttv={} ttd={} ttb={} \
-                     bar={singular_beta} xd={singular_depth} xv={value} ext={extension}",
+                     bar={singular_beta} xd={singular_depth} xv={value} ext={extension}{}",
                     tt_data.value,
                     tt_data.depth,
                     record::bound_letter(tt_data.bound),
+                    if multicut_withheld { " multicut=1" } else { "" },
                 )));
             }
 
             let node_count = if root_node { self.nodes() } else { 0 };
 
+            // For a move the unpriced node would not have searched, everything
+            // its searches leave on the frames is taken back below.
+            #[cfg(feature = "search-record")]
+            let before_searches = self.counts(ss);
+            #[cfg(feature = "search-record")]
+            let mut own_value: Option<Value> = None;
             record!(self, rec => rec.make(m, self.w.nodes.load(Ordering::Relaxed)));
             self.do_move(pos, m, capture, ss);
 
@@ -1568,7 +1942,7 @@ impl<'a> Search<'a> {
                 // A constant offset for all the terms.
                 r += P.lmr_offset();
 
-                r -= move_count * P.lmr_move_count();
+                r -= rank * P.lmr_move_count();
                 r -= correction_value.abs() / P.lmr_corr_div();
 
                 // A cut node should cut on its first moves, so later ones are
@@ -1698,6 +2072,8 @@ impl<'a> Search<'a> {
                 // returned, unless it just was.
                 #[cfg(feature = "search-record")]
                 if priced && d < full_depth && !(reduced_value > alpha && new_depth > d) {
+                    own_value = Some(value);
+                    let before_full = self.counts(ss);
                     value = -self.search::<NON_PV>(
                         pos,
                         ss + 1,
@@ -1706,6 +2082,7 @@ impl<'a> Search<'a> {
                         full_depth,
                         !cut_node,
                     );
+                    self.restore_counts(ss, before_full);
                     record!(self, rec => rec.move_field(format_args!(
                         " re_d={full_depth} re_v={value}"
                     )));
@@ -1717,6 +2094,14 @@ impl<'a> Search<'a> {
                 if tt_data.mv.is_null() {
                     r += P.full_no_tt_move();
                 }
+                record!(self, rec => rec.move_field(format_args!(
+                    " zw_add={}",
+                    if tt_data.mv.is_null() {
+                        P.full_no_tt_move()
+                    } else {
+                        0
+                    }
+                )));
 
                 value = -self.search::<NON_PV>(
                     pos,
@@ -1738,6 +2123,8 @@ impl<'a> Search<'a> {
                 #[cfg(feature = "search-record")]
                 if priced && (r > P.full_reduce_one() || (r > P.full_reduce_two() && new_depth > 2))
                 {
+                    own_value = Some(value);
+                    let before_full = self.counts(ss);
                     value = -self.search::<NON_PV>(
                         pos,
                         ss + 1,
@@ -1746,11 +2133,15 @@ impl<'a> Search<'a> {
                         new_depth,
                         !cut_node,
                     );
+                    self.restore_counts(ss, before_full);
                     record!(self, rec => rec.move_field(format_args!(
                         " re_d={new_depth} re_v={value}"
                     )));
                 }
             }
+
+            #[cfg(feature = "search-record")]
+            let before_window = self.counts(ss);
 
             // On the PV the first move, and any that beats alpha, gets the full
             // window.
@@ -1777,6 +2168,17 @@ impl<'a> Search<'a> {
             }
 
             Self::undo_move(pos, m);
+            // What the unpriced node's search did not beat alpha with, it would
+            // not have searched in the full window either.
+            #[cfg(feature = "search-record")]
+            {
+                if move_count > 1 && own_value.is_some_and(|v| v <= alpha) {
+                    self.restore_counts(ss, before_window);
+                }
+                if priced && (unpriced_left || unpriced_skips) {
+                    self.restore_counts(ss, before_searches);
+                }
+            }
 
             debug_assert!(value > -VALUE_INFINITE && value < VALUE_INFINITE);
 
@@ -1818,6 +2220,17 @@ impl<'a> Search<'a> {
 
                     if value >= beta {
                         self.st[ss].cutoff_cnt += i32::from(extension < 2 || pv_node);
+                        // Not counted where the unpriced node would not have
+                        // cut: it had left, skipped this move or not beaten
+                        // alpha with it.
+                        #[cfg(feature = "search-record")]
+                        if priced
+                            && (unpriced_left
+                                || unpriced_skips
+                                || own_value.is_some_and(|v| v <= alpha))
+                        {
+                            self.st[ss].cutoff_cnt -= i32::from(extension < 2 || pv_node);
+                        }
                         break;
                     }
 
@@ -2141,11 +2554,19 @@ impl<'a> Search<'a> {
                 "E {} {} {}", ply, self.st[ss].static_eval, unadjusted_static_eval
             );
 
-            record!(self, rec => rec.field(format_args!(
-                " s={} stand={best_value} refined={}",
-                self.st[ss].static_eval,
-                u8::from(best_value != self.st[ss].static_eval)
-            )));
+            record!(self, rec => {
+                rec.field(format_args!(
+                    " s={} stand={best_value} refined={}",
+                    self.st[ss].static_eval,
+                    u8::from(best_value != self.st[ss].static_eval)
+                ));
+                rec.field(format_args!(
+                    " cv={correction_value} stored={} pcap={}",
+                    u8::from(pv_hit),
+                    u8::from(pos.captured_man() != NO_MAN)
+                ));
+                rec.table_move(pos, tt_data.mv, tt_legal);
+            });
 
             // Stand pat: nobody has to capture, so an evaluation at beta
             // already cuts.
@@ -2166,7 +2587,12 @@ impl<'a> Search<'a> {
                         tt.generation(),
                     );
                 }
-                record!(self, rec => rec.exit("standpat"));
+                record!(self, rec => {
+                    rec.exit("standpat");
+                    if !in_check {
+                        rec.position_field(pos);
+                    }
+                });
                 return best_value;
             }
 
@@ -2202,6 +2628,27 @@ impl<'a> Search<'a> {
                 gives_check,
                 Some(m.to_sq()) == prev_sq
             ));
+            // The four tests below as contracts, gap and margin: count, futility,
+            // the exchange against alpha, and the exchange alone.
+            record!(self, rec => if rec.is_sampled() {
+                let prunable = !is_loss(best_value);
+                let outside = prunable
+                    && !gives_check
+                    && Some(m.to_sq()) != prev_sq
+                    && !is_loss(futility_base);
+                let exchange = record::exact_exchange(pos, m);
+                let short = alpha - self.st[ss].static_eval;
+                rec.quiet_search_gates([
+                    (outside, move_count, P.qs_move_count()),
+                    (
+                        outside,
+                        short - PIECE_VALUE[pos.man_on(m.to_sq())],
+                        P.qs_futility_margin(),
+                    ),
+                    (outside, short - exchange, P.qs_futility_margin()),
+                    (prunable && capture, -exchange, -P.qs_see()),
+                ]);
+            });
 
             // Pruning of single moves, once one is known not to lose.
             if !is_loss(best_value) {

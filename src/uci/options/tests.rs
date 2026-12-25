@@ -34,6 +34,7 @@ fn the_table_advertises_the_engine_s_option_list() {
             "option name RecordAll type check default false",
             "option name RecordCorr type check default false",
             "option name RecordPrice type check default false",
+            "option name RecordFen type check default false",
             "option name RecordTag type string default <empty>",
         ]);
     }

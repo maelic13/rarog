@@ -70,6 +70,8 @@ struct Frame {
     /// it is at or past the count limit.
     would: String,
     at_limit: bool,
+    /// Quiescence's gates of the move in hand, appended to its item.
+    gates: String,
 }
 
 impl Frame {
@@ -94,6 +96,7 @@ impl Frame {
     fn reset_move(&mut self) {
         self.would.clear();
         self.at_limit = false;
+        self.gates.clear();
     }
 
     fn up(&self) -> u64 {
@@ -111,6 +114,8 @@ pub struct Recorder {
     pub corr: bool,
     /// Sampled nodes are priced: the pruning rules are written, not acted on.
     pub price: bool,
+    /// Sampled nodes write their position.
+    pub fen: bool,
     /// The caller's mark on the `G` lines; empty for none.
     pub tag: String,
     /// The index of the position about to be searched, where there is one.
@@ -201,6 +206,29 @@ fn exchange_value(pos: &Position, m: Move) -> Value {
     low
 }
 
+/// The bounds of [`exact_exchange`]: past anything an exchange can win or lose.
+const EXCHANGE_REACH: Value = 8000;
+
+/// The largest threshold the exchange test passes, to the unit.
+pub fn exact_exchange(pos: &Position, m: Move) -> Value {
+    let (mut low, mut high) = (-EXCHANGE_REACH, EXCHANGE_REACH);
+    while high - low > 1 {
+        let mid = low + (high - low) / 2;
+        if pos.see_ge(m, mid) {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    low
+}
+
+/// A rule's test as `contracts,gap,margin`; `-` for a gap the node lacks.
+fn gate_text(contracts: bool, gap: Option<Value>, margin: Value, separator: char) -> String {
+    let gap = gap.map_or_else(|| String::from("-"), |g| g.to_string());
+    format!("{}{separator}{gap}{separator}{margin}", u8::from(contracts))
+}
+
 /// The mean and standard deviation of the scores, truncated to whole units.
 fn spread(moves: &[(Move, i32)]) -> Option<(i64, u64)> {
     let n = i64::try_from(moves.len()).ok().filter(|&n| n > 0)?;
@@ -273,6 +301,7 @@ impl Recorder {
             all: false,
             corr: false,
             price: false,
+            fen: false,
             tag: String::new(),
             position: None,
             nodes: 0,
@@ -454,6 +483,33 @@ impl Recorder {
         self.kept().is_some()
     }
 
+    /// A rule's contracts, gap and margin, on the open node's line.
+    pub fn gate(&mut self, name: &str, contracts: bool, gap: Option<Value>, margin: Value) {
+        if let Some(frame) = self.sampled() {
+            let text = gate_text(contracts, gap, margin, ',');
+            put(&mut frame.line, format_args!(" {name}={text}"));
+        }
+    }
+
+    /// The same for a rule of the move loop, on the move in hand.
+    pub fn move_gate(&mut self, name: &str, contracts: bool, gap: Value, margin: Value) {
+        if let Some(frame) = self.sampled() {
+            let text = gate_text(contracts, Some(gap), margin, ',');
+            put(&mut frame.row, format_args!(" {name}={text}"));
+        }
+    }
+
+    /// Quiescence's four tests of the move in hand, in their order.
+    pub fn quiet_search_gates(&mut self, gates: [(bool, Value, Value); 4]) {
+        if let Some(frame) = self.sampled() {
+            frame.gates.clear();
+            for (contracts, gap, margin) in gates {
+                let text = gate_text(contracts, Some(gap), margin, '/');
+                put(&mut frame.gates, format_args!(",{text}"));
+            }
+        }
+    }
+
     /// Adds fields to the open node's line.
     pub fn field(&mut self, field: Arguments<'_>) {
         if let Some(frame) = self.sampled() {
@@ -520,6 +576,22 @@ impl Recorder {
             };
             put(line, format_args!(" ttm={kind}"));
         }
+    }
+
+    /// The open node's position, where `RecordFen` asks for it.
+    pub fn position_field(&mut self, pos: &Position) {
+        if self.fen
+            && let Some(frame) = self.sampled()
+        {
+            let fen = pos.board().to_fen().replace(' ', "_");
+            put(&mut frame.line, format_args!(" fen={fen}"));
+        }
+    }
+
+    /// The table move's kind at a quiescence node.
+    pub fn table_move(&mut self, pos: &Position, m: Move, legal: bool) {
+        let kind = if legal { move_kind(pos, m) } else { '-' };
+        self.field(format_args!(" ttm={kind}"));
     }
 
     /// A move the picker handed out, before anything is decided about it.
@@ -979,6 +1051,7 @@ impl Recorder {
                 Some(value) => put(&mut frame.list, format_args!("{value}")),
                 None => frame.list.push('-'),
             }
+            frame.list.push_str(&frame.gates);
         }
     }
 }

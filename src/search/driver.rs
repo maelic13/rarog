@@ -320,6 +320,7 @@ impl Searcher {
                 record.all = options.record_all;
                 record.corr = options.record_corr;
                 record.price = options.record_price;
+                record.fen = options.record_fen;
                 record.tag.clone_from(&options.record_tag);
             }
         }

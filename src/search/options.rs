@@ -58,6 +58,10 @@ pub struct EngineOptions {
     /// Sampled nodes are priced (`RecordPrice`).
     #[cfg(feature = "search-record")]
     pub record_price: bool,
+    /// Sampled nodes not in check write their position (`RecordFen`): every
+    /// main-search node, and a quiescence node that stands pat.
+    #[cfg(feature = "search-record")]
+    pub record_fen: bool,
     /// The caller's mark on the `G` lines (`RecordTag`).
     #[cfg(feature = "search-record")]
     pub record_tag: String,
@@ -93,6 +97,8 @@ impl Default for EngineOptions {
             record_corr: false,
             #[cfg(feature = "search-record")]
             record_price: false,
+            #[cfg(feature = "search-record")]
+            record_fen: false,
             #[cfg(feature = "search-record")]
             record_tag: String::new(),
             nodestime: 0,

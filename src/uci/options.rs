@@ -207,6 +207,7 @@ fn table() -> Vec<UciOption> {
         check("RecordAll", false, |engine, on| engine.record_all = on),
         check("RecordCorr", false, |engine, on| engine.record_corr = on),
         check("RecordPrice", false, |engine, on| engine.record_price = on),
+        check("RecordFen", false, |engine, on| engine.record_fen = on),
         UciOption {
             name: "RecordTag",
             kind: Kind::Text {
