@@ -16,7 +16,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   `D:\chess\engines\rarog\rarog-2.9.0-windows-x64-pext.exe`, SHA-256
   `EDD4076D8C8AA0A44B4EA50D0378AA561443E1216481CCDBDEA5FDD40A4AAEFA`, the
   release's own PGO `pext` build.
-- Disposition: open — registered 2026-12-25; nothing fitted yet.
+- Disposition: open — fitted and read without games 2026-12-25; the match is the maintainer's to run.
 - **Kind:** an observation that prices a method. It accepts no engine change:
   the vector lands nowhere whatever it reads.
 - **Research question:** what do weights that never were the donor's cost, when
@@ -228,3 +228,91 @@ start, where every square is worth nothing, the choice is arbitrary and no
 later round corrects it: the model was 3.7 units from the evaluator on
 average, where RAR-E84's was 0.7. Traced at the last vector it follows the
 weights. No value of the port enters by it, and nothing else changes.
+
+## RESULT 1 — the fit, the build and the zero-game reads (2026-12-25)
+
+Recorded before any game. Loss and move agreement are not Elo.
+
+**The method on a known answer.** From the neutral start on 700,000 older rows
+labelled with the port's own probabilities, the fit comes back to the port but
+for 0.135% of the loss (0.513171 against the port's 0.512478; the start's Newton
+step alone 0.516371). King danger's attackers read 79, 57, 44, 11 for 81, 52,
+44, 10 and the tempo 27 for 28. What it does not find again is mostly in the
+products: the passed pawns' rank multiplier stays at 1 and its offset at 0, for
+5 and 13, since one number at a time cannot leave them. So a small part of any
+loss below is the method's and not the weights' being independent.
+
+**The fit** (`fit_port.py --plan neutral` at `05cd50b`, a clean tree, 53
+minutes; the tuner `51C6727A…4CFD15`): every check passes, and the trace
+rebuilds all 3,694,444 rows. The changed tuner gives RAR-E84's joint vector Jb
+again, all 990 values.
+
+- The link is RAR-E84's, k0 1.0334 and k1 +1.3989.
+- The rounds' train loss: 0.486200, 0.484968, 0.484491, 0.484225, 0.484060,
+  0.483941. **They ended at the cap of six,** the last still gaining 0.00012
+  against the line of 0.00001.
+- **The prior chosen is 1e-10, the weakest of the grid;** 3e-10 is 0.00010
+  worse. A weaker one was not registered and not tried.
+- The vector `3593B5ED…E30CE00`. Of 808 numbers set neutral, 23 of the starts
+  equal the port's present value.
+- Six imbalance weights (a kind against the same kind) cancel on every row and
+  stay at zero: no row reaches them.
+
+**Held-out loss on the same 182,772 rows:** the port 0.491298, the candidate
+**0.484581, 1.367 ± 0.071% lower**. RAR-E84's furthest joint fit from the
+port's own values, never played, was 1.178% lower.
+
+**What moved.** Of 346 weights outside the square tables and the imbalance, 18
+equal the port's, 76 are within a quarter of it, 215 are more than half away
+and 52 have the other sign; part is one number standing in for another, such as
+a mobility table's level in its square table. The scores correlate 0.995 with
+the port's over 187,473 rows and their mean size is the port's (475.7 against
+475.6), so the link kept the scale.
+
+**The build:** `rarog-e92neutral-pext-pgo.exe`, SHA-256
+`3B4C6F91154B9805A9D555732EB454A91E4C98493F6DD1BBC7D593F26C833EB9`, PGO `pext`,
+rustc 1.100.1, not dirty, **`bench 13` 2,565,706**. *Recipe:*
+`analysis/arm_patches/rar-e92-neutral-fit.patch` (`4CC94425…EA1CF79`) over this
+branch's engine at `bench 13` 1,951,663; applied, it gives the built tree.
+Another session's commit to PLAN alone came between the fit and the build. The
+baseline's file is the registered hash and gives 1,951,663.
+
+**Explosion read:** no finding. No position is unfinished at depth 20, one is
+over 10 million nodes as for the port, and no iteration jumps. Nodes to depth
+12 are ×0.940 in total and ×0.942 by geometric mean, past PROCESS's 5%: **the
+tree read is flagged**.
+
+**Agreement,** the two arms on an idle host (0.7% and 1.1% busy), every answer
+there and no fault:
+
+| Against | Depth 1 | The range's edge | | 200,000 nodes | The range's edge | |
+|---|---|---|---|---|---|---|
+| Stockfish 10 | 50.41% [49.25, 51.50] | 54.50% | inside | 62.14% [61.08, 63.25] | 60.75% | outside by 0.33 |
+| Stockfish 11 | 51.12% [50.00, 52.21] | 55.08% | inside | 62.26% [61.25, 63.32] | 60.34% | outside by 0.91 |
+| Stockfish 16 hand-crafted | 48.90% [47.82, 49.99] | 52.77% | inside | 63.62% [62.60, 64.65] | 61.90% | outside by 0.70 |
+| Mean of the three | 50.14% | | | 62.67% | | |
+| 2.9.0's mean; 2.8.0's | 56.70%; 52.70% | | | 65.94%; 59.46% | | |
+| 2.9.0 | 71.46% | | | 65.16% | | |
+
+**By RAR-M104's rule: inside the unrelated range against all three at depth 1,
+and outside it against all three at 200,000 nodes,** each time by less than a
+point. (The tool's own word, "inside", is its test of three deviations and not
+this rule.) Independent weights in the donor's form take the engine about half
+of the way from 2.9.0 to 2.8.0 at fixed nodes, not out of the family. The
+phase's line needs all nine cells inside, so weights alone do not meet it.
+
+| Prediction | Read | |
+|---|---|---|
+| Loss 1.3% lower [0.9, 1.7] | 1.37% | inside |
+| The prior 1e-10 to 1e-9 (0.75) | 1e-10 | true, at the edge |
+| No explosion (0.6) | none | true |
+| Depth 1: 52.5, 55, 51.5 | 50.41, 51.12, 48.90 | inside the three bands, each below its centre |
+| Fixed nodes: 61, 61, 62.3 | 62.14, 62.26, 63.62 | inside the three bands, each above its centre |
+| Inside the range at depth 1 (0.55); at fixed nodes (0.5) | yes; no | |
+
+**Handed to the maintainer:** the match, one command, dry-run with every check
+passed.
+
+**Artifacts:** `local/tools/results/rar-e92-fit`, `rar-e92-d1` and
+`rar-e92-nodes`; `local/analysis/artifacts/e221-neutral-2026-12-25/` (the
+known-answer rows and fit, the logs, the explosion read, the panel).

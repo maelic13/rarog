@@ -372,7 +372,7 @@ GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.2.1 | RESEARCH | R2 | Next. The port's form with weights fitted from a neutral start: its agreement with Stockfish 11, zero games, and one 3,000-game read against the release |
+| E2.2.1 | RESEARCH | R2 | Fitted and read without games as RAR-E92 (2026-12-25); its match waits for the maintainer. The port's form with weights fitted from a neutral start: its agreement with Stockfish 11, zero games, and one 3,000-game read against the release |
 | E2.2.2 | RESEARCH | R3 | Opens on E2.2.1's read: first the zero-game map of where the present evaluation misjudges, then the forms |
 | E2.2.3 | RESEARCH | I2 | Opens on E2.2.2's card: forms tried alone or the whole in tiers, each with its dose read |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
