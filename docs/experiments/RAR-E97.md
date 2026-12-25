@@ -1,4 +1,4 @@
-# RAR-E97 — What a tune by games gives back to weights fitted on positions: RAR-E90's 58 evaluation coordinates tuned on RAR-E92's candidate, one rule 7c run, then the return over 3,000 games — REGISTERED 2026-12-25, before the tune build
+# RAR-E97 — What a tune by games gives back to weights fitted on positions: RAR-E90's 58 evaluation coordinates tuned on RAR-E92's candidate, one rule 7c run, then the return over 3,000 games — REGISTERED 2026-12-25, before the tune build; WITHDRAWN 2026-12-25, never started
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -19,7 +19,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 - **Binary:** a `tune` build of it, pext without PGO; at its defaults
   `bench 13` must read **2,565,706**; its hash is recorded before any
   reading, and the tune and the return read use this one file.
-- Disposition: open — registered 2026-12-25, not started.
+- Disposition: withdrawn — 2026-12-25, never started: twelve of its 58 coordinates left the code after RAR-E90 and three have seeds a tune build cannot range, and a tune that starts 25 Elo below the release lands nowhere; RAR-E99, a tune from the port along the static fits' directions, takes its place.
 - **Kind:** a tune that lands nowhere. It prices a method; the vector is
   not baked whatever it reads.
 - **Surface (frozen): RAR-E90's 58 coordinates,** the names of its
@@ -89,3 +89,24 @@ return of 3 reads at +8 or more about once in ten.
 
 **Stop rule:** one tune, one return read. Nothing is added after a game of
 the return read is seen.
+
+## WITHDRAWN 2026-12-25, never started
+
+No build was read for it and no game was played, so no prediction above
+was exposed and none is calibrated.
+
+- **Its surface no longer exists as registered.** Twelve of RAR-E90's 58
+  coordinates, the eleven family scales and the endgame half's scale, left
+  the code after RAR-E90 closed, and three of the others have a seed of
+  zero or below in the candidate (`EvComplexity0` −7, `EvComplexity3` −30,
+  `EvPassedWeightOffset` 0), which a `tune` build cannot give a range.
+  Forty-three would remain, none of them a scale.
+- **Its question moved.** A tune that starts 25 Elo below the release
+  lands nowhere whatever it returns. RAR-E95 then showed the search's fit
+  is not what a static fit loses to, and the reads since found no loss on
+  positions that sees it. RAR-E99 asks what a tune by games can do with
+  the static fits from the port itself, where a gain can land.
+
+**Retry trigger:** a set of weights fitted from zero that reads within 10
+Elo of the release and is meant to ship; its finishing tune is then
+registered on its own numbers.

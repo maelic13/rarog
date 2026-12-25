@@ -372,7 +372,7 @@ GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.2.3 | READY_FOR_IMPLEMENTATION | I2 | The tools' sub-step is done. No tier is fitted until the method's reads are in (the card's Amendment 1). RAR-E95 read −22.6 ± 8.1: the search's fit is not why a static fit loses. RAR-E96, the rows the search visits, is running; RAR-E97, a tune by games, waits on it |
+| E2.2.3 | READY_FOR_IMPLEMENTATION | I2 | The tools' sub-step is done; no tier is fitted (the card's Amendment 1). RAR-E95: the search's fit is not why a static fit loses. RAR-E96, the rows the search visits, is being read. RAR-E97 is withdrawn. By rule 9, next: RAR-E98, a step against the static fit's direction, and RAR-E99, a tune from the port along the fits' directions |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
 | E2.3.2 | LOCAL_QUALIFIED | I1 | The recorder, pricing with its repairs, the records and the models' first reads are in (the card's section 10.2): each port rule reads back from the record, and the quiet-move and capture rules hold up best at equal work. Left: the clock's and the threads' part, which opens with their forms |
 | E2.3.3 | RESEARCH | I2 | Opens on E2.3.2's repaired record, by the card's Amendment 2: the forms loosely tied to the tree first, each seeded at equal work and read alone over 10,000 games; reductions, histories, the picker, the table and the singular search kept and named |
@@ -464,6 +464,15 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
    replaced is replaced, but not at any cost: a form stays where replacing
    it costs too much, and is named as kept. This replaces the counts in
    the second part of the line in E2.0's card, section 7.
+9. *Added 2026-12-25, late (maintainer direction).* The evaluation comes
+   first and the search second: "even if the search stays pretty much
+   the same and we get some elo from the HCE, that would be fine." An
+   upgrade of the present form counts: "even just upgrading the
+   current, stockfish form, would differentiate it and make it more
+   original and I would be happy with that, especially if it brings
+   elo." So a change that gains is wanted as much as one that differs
+   at no loss, and adding to or moving the present forms' weights is a
+   route beside new weights and new forms.
 
 **Priors the phase starts from,** each untested here unless marked read:
 

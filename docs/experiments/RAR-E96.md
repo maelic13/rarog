@@ -109,3 +109,24 @@ play-out was run, and no loss, label or result was read.
   they are, such rows are left out of the read and their number is stated.
 
 The use, the prediction and the stop rule stand.
+
+## AMENDMENT 2 — 2026-12-25, after the play-outs and before their read
+
+What had been seen by the registration's author: that the play-outs had
+finished. No loss on them had been read.
+
+**The link.** The read was registered "under the link RAR-E92 held". That
+link was fitted on the results of games from quiet positions. One play-out
+from a position a search visits is a far noisier answer, and its best link
+is much flatter: on 2,000 stand-in positions the port's own link refits
+from 1.03 and +1.40 to about 0.26 and +1.50. Under the held link the
+vector with the larger values is then charged for its size and not for its
+judgement, and RAR-E92's candidate's middlegame values are 6% to 10%
+larger than the port's. A review caught this before the read
+(`local/analysis/artifacts/e2-adversarial-2026-12-25/review-2.md`).
+
+So the two losses are read twice: under the held link, as registered, and
+under a link fitted for each vector on these rows (K linear in the phase,
+the tuner's own fit). **The frozen use applies only where the two reads
+agree in sign at two standard errors.** Where they do not, the read is
+"not settled", and no fit follows from it. Everything else stands.
