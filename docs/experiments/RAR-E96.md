@@ -25,7 +25,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   at 8,000 nodes a move through `tools/datagen.py`, the conditions of the
   fit's own corpus, and takes its game's result. Only the game's first
   position is kept.
-- Disposition: closed — read 2026-12-25, not settled: on 163,876 visited positions the candidate's loss is +0.639 ± 0.093% above the port's under RAR-E92's held link and +0.082 ± 0.061% under a link fitted for each on those rows, so by the amended rule no fit follows.
+- Disposition: inconclusive — read 2026-12-25, not settled: on 163,876 visited positions the candidate's loss is +0.639 ± 0.093% above the port's under RAR-E92's held link and +0.082 ± 0.061% under a link fitted for each on those rows, so by the amended rule no fit follows.
 - **Kind:** an observation, zero games of any match. It accepts nothing.
 - **The read:** the cross-entropy against those results of the port's
   vector and of RAR-E92's candidate's, by the tuner's real evaluator under
