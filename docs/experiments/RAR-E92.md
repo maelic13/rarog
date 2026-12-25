@@ -1,4 +1,4 @@
-# RAR-E92 — What independent weights cost: the port's own evaluation form with its weights fitted from a neutral start on its own games' results, its agreement with Stockfish, and one 3,000-game read against 2.9.0 — REGISTERED 2026-12-25, before any fit
+# RAR-E92 — What independent weights cost: the port's own evaluation form with its weights fitted from a neutral start on its own games' results, its agreement with Stockfish, and one 3,000-game read against 2.9.0 — REGISTERED 2026-12-25, before any fit; PLAYED 2026-12-25: −24.9 ± 7.9 Elo
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -16,7 +16,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   `D:\chess\engines\rarog\rarog-2.9.0-windows-x64-pext.exe`, SHA-256
   `EDD4076D8C8AA0A44B4EA50D0378AA561443E1216481CCDBDEA5FDD40A4AAEFA`, the
   release's own PGO `pext` build.
-- Disposition: open — fitted and read without games 2026-12-25; the match is the maintainer's to run.
+- Disposition: observation — played 2026-12-25: independent weights in the port's form read **−24.9 ± 7.9 Elo** against 2.9.0 over 3,000 games, no fault; by the frozen use the finishing tune is sized to the difference before forms are built. Move agreement is inside the unrelated range at depth 1 and just outside it at 200,000 nodes.
 - **Kind:** an observation that prices a method. It accepts no engine change:
   the vector lands nowhere whatever it reads.
 - **Research question:** what do weights that never were the donor's cost, when
@@ -316,3 +316,83 @@ passed.
 **Artifacts:** `local/tools/results/rar-e92-fit`, `rar-e92-d1` and
 `rar-e92-nodes`; `local/analysis/artifacts/e221-neutral-2026-12-25/` (the
 known-answer rows and fit, the logs, the explosion read, the panel).
+
+## RESULT 2 — the match, played 2026-12-25: −24.9 ± 7.9 Elo
+
+Evidence layer: Elo in games on the clock at `3+0.03`, one thread, PGO `pext`
+builds, Colosseum's figures. Played by the maintainer by the registered
+command, 14:57 to 15:29 UTC, seed 2026122501, 15 games at once, complete.
+
+| | |
+|---|---|
+| Elo | **−24.9 ± 7.9** (from −32.8 to −17.0) |
+| nElo | −39.4 ± 12.4 |
+| Games | 3,000: 763 won, 1,259 drawn, 978 lost |
+| Pentanomial | 87, 418, 662, 289, 44 |
+| Faults, time losses | none, none |
+| Speed | 2.468 against 2.464 million nodes a second |
+| Depth without mate scores | 19.48 against 19.48 |
+
+The host's work outside the run was 8.1% of a slot on average in the worst slot
+(13.4% at the 95th percentile, 50.2% once), above RAR-E84's 1 to 2%. The two
+sides share a slot, their speeds agree to 0.1% overall and to 0.4% in every
+fifth of the games, so it is noted and changes nothing.
+
+**By the frozen use, the middle case** (from −10 to −30): *the finishing tune
+is sized to recover the difference before forms are built.* The interval is
+clear of −10 and reaches past −30, so the third case is not excluded: on these
+games a true loss above 30 has about one chance in ten.
+
+**What the read supports, under these conditions.**
+
+- Weights that never were the donor's, in the donor's form, by a static fit on
+  results, cost about 25 Elo. The loss is per decision and not of speed.
+- It is not told apart from what RAR-E84's furthest step from the port's own
+  values lost (−21.7 ± 7.8, 3,000 games of its own): the difference is 3.2 with
+  about ±11. Starting at the port's values did not show as an advantage once
+  the fit ran to the optimum, which is H1.
+- Held-out loss again pointed the other way: 1.37% better, 24.9 Elo worse.
+
+**What it does not separate:** the margins' misfit from the function's own
+loss; the method's shortfall (the capped rounds, the products the
+one-at-a-time step cannot free) from the static optimum's; and the results as
+a target from another target. No form of Rarog's own was tried.
+
+**The size to recover.** The phase's budget is 5 to 10 Elo, so a finishing tune
+has 15 to 20 Elo to give back at the point estimate and up to about 28 at the
+interval's far end. The record does not show that one can: a tune of 159
+search constants over 60,000 games gave 29.3 ± 4.9 back to an unfitted search
+(RAR-S150), but the one tune of evaluation constants found nothing at values
+already set by games (RAR-E90, −0.9 ± 4.6). Independent weights leave it more
+to find, untested. The size itself is E2.2.2's to register.
+
+**Margin block:** more than 15 Elo down, so it is prepared as a registration of
+its own, RAR-E93, and not started.
+
+## Calibration
+
+| Prediction | Read | |
+|---|---|---|
+| −28 Elo [−50, −12] | −24.9 | inside, 3 above the centre |
+| Above −10; −10 to −30; below −30: 0.08; 0.47; 0.45 | the middle | as the likeliest case |
+
+- *Falsification:* H1 is not falsified (neither below −45 nor above −10).
+  Competing account (a), that directions the rows say little about are worth
+  much more in games, is not supported at this size; (b), the margins, is not
+  tested.
+- *Most likely failure,* a read far below −30 from rare terms, did not happen.
+- *Sign, magnitude and mechanism* held; the band was wide.
+
+**Conditional lesson.** For this form and these results the static optimum
+costs about 25 Elo, whatever the start. A form of Rarog's own fitted this way
+should be judged first against this candidate, which shares its method, and
+then against the port.
+
+**Retry trigger:** closed. The same fit with more rounds or a weaker prior is
+not a retry: neither changes the direction. A new target or a new form is
+E2.2.2's, under its own registration; this candidate, rebuilt from its recipe,
+is the reference for it.
+
+**Artifacts:** `local/tools/results/rar-e92-match` (`games.pgn`
+`E924CB4B…C5F2BD`) and
+`local/tools/results/colosseum_match_rar-e92-match_20261225_155701.manifest.txt`.

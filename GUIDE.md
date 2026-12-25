@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E2.2.1** (`R2`): The independent-fit read.
+**Now: E2.2.2** (`R3`): The evaluation's card.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -56,7 +56,7 @@ every control read, +55.0 ± 8.6 on four threads and +55.0 ± 10.8 at
 
 - [x] **E2.0** What carries the agreement, and the phase's card — DONE 2026-12-24
 - [ ] **E2.2** The hand-crafted evaluation rewritten in forms of Rarog's own — **R3**
-    - [ ] **E2.2.1** The independent-fit read — **RESEARCH / R2**
+    - [x] **E2.2.1** The independent-fit read — DONE 2026-12-25
     - [ ] **E2.2.2** The evaluation's card — **RESEARCH / R3**
     - [ ] **E2.2.3** The tiers and the fit — **RESEARCH / I2**
     - [ ] **E2.2.4** The evaluation's gate — **RESEARCH / V**

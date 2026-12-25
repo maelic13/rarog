@@ -372,11 +372,10 @@ GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.2.1 | RESEARCH | R2 | Fitted and read without games as RAR-E92 (2026-12-25); its match waits for the maintainer. The port's form with weights fitted from a neutral start: its agreement with Stockfish 11, zero games, and one 3,000-game read against the release |
-| E2.2.2 | RESEARCH | R3 | Opens on E2.2.1's read: first the zero-game map of where the present evaluation misjudges, then the forms |
+| E2.2.2 | RESEARCH | R3 | Next: E2.2.1 read −24.9 ± 7.9. First the zero-game map of where the present evaluation misjudges, then the forms, and the finishing tune's size before any is built |
 | E2.2.3 | RESEARCH | I2 | Opens on E2.2.2's card: forms tried alone or the whole in tiers, each with its dose read |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
-| E2.3.1 | RESEARCH | R3 | Opens on E2.0's card; zero games; follows E2.2.1, whose match is the maintainer's |
+| E2.3.1 | RESEARCH | R3 | Opens on E2.0's card; zero games; nothing blocks it since E2.2.1 closed |
 | E2.3.2 | RESEARCH | I1 | Opens on E2.3.1's card; zero games |
 | E2.3.3 | RESEARCH | I2 | Opens on E2.3.2's instruments; a form at a time, zero games |
 | E2.3.4 | RESEARCH | V | The search's tune and gate, on the evaluation E2.2.4 accepts, or on the port if that is not ready |
@@ -405,6 +404,7 @@ GUIDE's Now (`guide_board.py`).
 
 | Open hold / obligation | Resume or resolve when | Must be resolved before |
 |---|---|---|
+| RAR-E93, PROCESS's margin block on E2.2.1's candidate: registered 2026-12-25, not started. The agent recommends against running it: the same block returned nothing measurable to a fit that had lost as much (RAR-E89) | The maintainer runs or withdraws it | Nothing waits for it |
 | The source half of the meter's line (`analysis/e20_card_2026-12-24.md`, section 7): how many of the fourteen decisions may stay the donor's, and which may not, are the agent's proposal. Its clause that no evaluation term keeps the donor's formula is superseded by Phase E2's rule 7 (2026-12-25) and is reworded when the line is discussed | The maintainer confirms or changes it | E2.2.2 and E2.3.1 are frozen |
 | The [cross-engine review](../analysis/cross_engine_review_2026-12-10.md): a short list of what is still relevant, with the cheapest check for each, brought to the maintainer. Read against the rebuild on 2026-12-12: the board, table and shared-history items are moot since E.15 and E.16, and its fitting checks since E.9 closed | The maintainer agrees which items, if any, are scheduled | Work from that review |
 | Constants not fitted on Rarog: of the 261 search parameters the port shares with its donor's, 110 still held the donor's value on 2026-12-18, plies, counts and the clock's long-control part among them; RAR-S149 fitted 159 and RAR-R51 fitted 23 of the clock's 50 | E2.4 fits what E2.3's forms leave | E2.4's run |
@@ -522,7 +522,7 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
   and not assumed. Judged by games against the ported evaluation in one
   search, never by the fit's loss. The forms admitted and the fit's design
   are E2.0's card, section 6, as rule 7 and E2.2.2 amend them.
-    - **E2.2.1 The independent-fit read — `R2`, then `V`.**
+    - **E2.2.1 The independent-fit read — `R2`, then `V`, DONE 2026-12-25.**
       The port's own form with weights fitted from a neutral start on the
       results of the port's own games (`hce-v7-tb`) by the existing tuner,
       registered with a prediction before the fit. Read: its agreement
@@ -535,6 +535,14 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
       built; below −30 the maintainer chooses between a larger budget, a
       larger game-tuning effort and keeping the present evaluation, with
       no hand-crafted release, until Phase F's network replaces it.
+      *Read (RAR-E92):* **−24.9 ± 7.9 Elo** over 3,000 games, the middle
+      case, on a held-out loss 1.37% lower; not told apart from RAR-E84's
+      furthest fit from the port's values. By RAR-M104's rule the engine is
+      inside the unrelated range against Stockfish 10, 11 and 16
+      hand-crafted at depth 1, and outside it by under a point each at
+      200,000 nodes: independent weights alone do not meet the phase's
+      line. The form's 182 thresholds, units and ending constants stayed
+      the port's.
     - **E2.2.2 The evaluation's card — `R3`.**
       After E2.2.1. *First, zero games:* a map of where the present
       evaluation misjudges Rarog's own positions, by kind of position;
@@ -550,6 +558,11 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
       something, or the whole evaluation designed at once and grown in
       tiers (E2.2.3). The record of each form is what it is and how it
       read (rule 7).
+      *The finishing tune is sized here, before a form is built* (E2.2.1's
+      use): it has 15 to 20 Elo to give back at the point estimate, and no
+      tune of evaluation constants has yet gained here (RAR-E90). A new
+      form is read first against RAR-E92's candidate, which shares its
+      method, then against the port.
       *What the constants are fitted to* is this card's to choose, from
       Rarog's own games alone: their results, the one target with a record
       here (RAR-E84), or scores by an evaluation whose weights are Rarog's
