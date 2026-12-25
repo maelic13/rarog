@@ -5,6 +5,12 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 - **Date / owner:** registered 2026-12-25 by the agent (PLAN E2.2.3), before
   the vector is made or built and before any game. The match is the agent's
   run on the maintainer's word of that day.
+- **The order, for the record.** The vector, its build and the two
+  zero-game reads below were made by a helper while this registration was
+  being written: the vector at 23:27, the build at 23:30, the commit of the
+  registration at 23:30, the loss and the explosion read at 23:31. The
+  author of the predictions had seen none of those readings when they were
+  frozen, and no game had been played.
 - **Why:** four static fits of the port's form stand on one line: the
   further a fit goes toward the best prediction of results, the more it
   loses (L7 −10.8 ± 7.2 at 0.43% less loss, L8 −13.3 ± 7.4 at 0.73%, Lb
@@ -94,3 +100,24 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 
 **Stop rule:** one match of 6,000 games; the second read only on the
 first branch of the use. Nothing else is added after a game is seen.
+
+## Before the match, as read — 2026-12-25
+
+`local/analysis/artifacts/e2-method-reads-2026-12-25/`: `e98_mirror.py`
+makes the vector, `rar-e98-mirror.patch` is the recipe.
+
+- **The vector:** 460 of 990 weights moved, L7's 460; root mean square 2.5
+  over the arm's 705, the largest 17; five changed sign; none clipped; no
+  divisor, cap, factor or piece value among them. The largest:
+  `passed_rank_eg[2]` 41 to 24, `pawn_weak_unopposed[1]` 27 to 43,
+  `hanging[0]` 69 to 83.
+- **The build:** `rarog-e98mirror-pext-pgo.exe`, `bench 13` 2,531,193,
+  SHA-256 `851F13BD…C00E49A3`, a clean tree; the unpatched tree read
+  1,951,663.
+- **Loss on `hce-v7-tb`'s validation rows:** L7 0.489194 (0.428% under the
+  port), the port 0.491298, the mirrored vector 0.495720, **0.900 ± 0.028%
+  above the port**: twice L7's gain, and above the predicted band of 0.3 to
+  0.8.
+- **The explosion read: no finding.** No position unfinished, none over 10
+  million nodes (the port has one); nodes to depth 12 ×1.034 in total and
+  ×0.998 by geometric mean, to depth 16 ×1.050 and ×1.047.

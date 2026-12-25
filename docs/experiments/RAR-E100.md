@@ -1,0 +1,123 @@
+# RAR-E100 — One measured rule for quiet moves in place of the count limit, history pruning, quiet futility and the quiet exchange test: 10,000 games against 2.9.0 — REGISTERED 2026-12-25, before the build
+
+Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
+
+- **Date / owner:** registered 2026-12-25 by the agent (PLAN E2.3.3), while
+  the candidate was being written and before it was compiled, run or read.
+  The match is the agent's run on the maintainer's word of that day.
+- **Why:** the search drops a quiet move at a shallow node by one of four
+  rules taken with the port. The repaired record (the search's card,
+  section 10.2) fitted one model of "this quiet's first search would beat
+  alpha" on priced nodes. Seeded where it saves the work the four rules
+  save together, it has about a third of their misses in every depth band
+  (0.51% to 0.18% pooled, held out). By the card's Amendment 2, item 1,
+  the record screens and games decide: the form alone, 10,000 games
+  against the release.
+- **Candidate.** For a quiet move (no capture, no check, no promotion)
+  where the port's block for quiet moves runs today, with that block's
+  outer conditions unchanged:
+  - a score in sixty-fourths, `−237 + 65 · gap + 46 · standing + 17 ·
+    exchange − 23 · rank + 67 · [class H]`, where the gap is the static
+    evaluation less alpha in units of 64 clipped to −185 and 105 units,
+    the standing is the picker's score of the move less the mean of the
+    node's quiets in their deviations (floor 7,504), the exchange is the
+    move's exchange value in units of 64, and the rank is the move count
+    in fours, capped at 64;
+  - the move is dropped where the score, floored, is at or under `−258 −
+    38 · d`, `d` the reduced depth the port's rules use for the move,
+    from 0 to 12;
+  - the exchange test is asked once at most, at the value the rest of the
+    score leaves open;
+  - **the list's end:** where a quiet is dropped whatever its exchange
+    value, and a quiet of its rank and depth with the best score still to
+    come would be too, the quiets after it are not handed out, as the
+    count limit does today.
+
+  The four port rules no longer act on these moves. Quiet futility's
+  raising of the best value goes with it. The level is the record's seed
+  by work saved and is not fitted by games.
+- **Where this leaves Amendment 2's item 4.** That item kept the count
+  limit as the list's end and put a model behind it only if it cost under
+  1% of speed. This candidate takes the limit's place too, since the model
+  was fitted against the four rules together; the item's condition is read
+  below as the speed read.
+- **Baseline:** the release 2.9.0,
+  `D:\chess\engines\rarog\rarog-2.9.0-windows-x64-pext.exe`, SHA-256
+  `EDD4076D…0A4AAEFA`.
+- **Binary:** a PGO `pext` build by `tools/build_test.py` from a commit of
+  the candidate, its hash and bench recorded before the match.
+- Disposition: open — registered 2026-12-25, not played.
+- **Kind:** a strength question read at a fixed length. It accepts
+  nothing.
+- **Conditions:** 10,000 games at `3+0.03`, one thread, Hash 64, the
+  paired book, no adjudication, no tables, the pinned Colosseum CLI's
+  automatic placement, seed 2026122561,
+  `local/tools/results/rar-e100-quiet-rule`, on an idle host. A 95%
+  interval of about ±4.3 Elo.
+
+## Before the match, zero games
+
+- **The rule is the fit:** over the priced quiet lines of a record made as
+  the card's, the engine's decision equals the model's as
+  `tools/search_risk.py` computes it from the line, but where the list's
+  end drops the move.
+- **What the end costs:** of the quiets the end drops, those the model
+  alone would keep, by depth band, and the same with one and two plies of
+  margin on the end's depth.
+- **Speed, coarse:** nodes a second on `bench`, five alternating runs,
+  against the release; and the same with no list's end at all.
+- PLAN's explosion read.
+
+## Use, frozen
+
+- **Before the match.** Nodes a second 5% or more under the release's
+  stop the match until the cost is found. A disagreement with the fit that
+  has no cause is repaired first. The other reads are reported.
+- **The match's interval above zero:** a gate is registered for the rule
+  alone as a strength change, and the maintainer is told.
+- **Above −6 Elo and not above zero:** the rule stays a candidate; its
+  eleven constants have never been fitted by games, and a tune of them is
+  a registration of its own.
+- **−6 or below:** the rule is left out, and the four are kept and named
+  (PLAN's rule 8).
+
+## The four questions
+
+- **Mechanism.** The four rules ask one question, whether the move can
+  still raise alpha, each with one input. One model asks it with five and
+  was fitted on what the search then found. Evidence: the card's section
+  10.2. Against: the record is `bench`'s positions at a stride, a miss is
+  small (a median of 4 to 5 units), and the four rules' constants were
+  fitted by games (RAR-S149) where the model's level is a seed.
+- **Interactions.** The reduction reads the move count, which the list's
+  end changes. The histories are updated from the quiets that were
+  searched, a different set now. The best value is no longer raised by a
+  futility value, which changes what a failing node returns and stores.
+- **Invariants.** The contracts of the card's section 5: the block's outer
+  conditions, one legal move searched at least, no rule on a decisive
+  score.
+- **Falsifier.** The match.
+
+## PRE-REGISTERED PREDICTION (frozen 2026-12-25)
+
+80% bands.
+
+| Reading | Prediction |
+|---|---|
+| The engine equals the fit on every priced line the end does not drop | 0.8 |
+| Of the quiets the rule drops, the share the end drops and the model alone would keep | 3% [0.5, 10] |
+| Nodes a second against the release | −1.5% [−5, +1] |
+| The explosion read finds nothing | 0.7 |
+| **The match** | **−4 Elo** [−13, +4] |
+| Its interval above zero | 0.12 |
+| −6 or below | 0.4 |
+
+- *Basis:* fewer misses at equal work in every band on the record;
+  against it, every form of this search that was seeded and not fitted has
+  read below the fitted one, and RAR-S150's +29.3 is what a fit by games
+  gave the port's rules.
+- *Most likely failure:* the read lands between −6 and zero and settles
+  only that the rule waits for a tune.
+
+**Stop rule:** one match of 10,000 games. Nothing is added after a game is
+seen.

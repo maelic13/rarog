@@ -1,4 +1,4 @@
-# RAR-E96 — Do the fit's rows hide what a static fit loses? The port's and RAR-E92's candidate's loss on positions the search visits, each labelled by one play-out — REGISTERED 2026-12-25, before any position is recorded
+# RAR-E96 — Do the fit's rows hide what a static fit loses? The port's and RAR-E92's candidate's loss on positions the search visits, each labelled by one play-out — not settled: the port is ahead under the held link and level under links of their own (2026-12-25)
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -25,7 +25,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   at 8,000 nodes a move through `tools/datagen.py`, the conditions of the
   fit's own corpus, and takes its game's result. Only the game's first
   position is kept.
-- Disposition: open — registered 2026-12-25, not started.
+- Disposition: closed — read 2026-12-25, not settled: on 163,876 visited positions the candidate's loss is +0.639 ± 0.093% above the port's under RAR-E92's held link and +0.082 ± 0.061% under a link fitted for each on those rows, so by the amended rule no fit follows.
 - **Kind:** an observation, zero games of any match. It accepts nothing.
 - **The read:** the cross-entropy against those results of the port's
   vector and of RAR-E92's candidate's, by the tuner's real evaluator under
@@ -130,3 +130,69 @@ under a link fitted for each vector on these rows (K linear in the phase,
 the tuner's own fit). **The frozen use applies only where the two reads
 agree in sign at two standard errors.** Where they do not, the read is
 "not settled", and no fit follows from it. Everything else stands.
+
+## AMENDMENT 3 — 2026-12-25, with the read
+
+Three corrections of fact, none of which changes the rule.
+
+- **Amendment 2 said the play-outs had finished. They had not:** they were
+  still running when it was committed (23:30) and ended at about 23:40. No
+  result or loss on these rows had been read by anyone; the helper that
+  made the read had seen only the 2,000 stand-in positions under both
+  links.
+- **31 games are left out for a search past its budget.** `tools/datagen.py`
+  refused the finished run and wrote no manifest: 31 of 11.2 million
+  searches went past 8,100 nodes on a budget of 8,000, the largest 8,223,
+  with no engine fault. Those 31 games were dropped by node count before
+  any loss was read. The fit's own corpus has the same kind of overrun, 17
+  in its first 20,000 games. The tool was not changed.
+- **The distinct positions are 164,164,** not Amendment 1's 164,170: six
+  have no legal move.
+
+## RESULT — 2026-12-25: not settled
+
+`local/analysis/artifacts/e2-method-reads-2026-12-25/e96-read.md`, made by
+`e96.py` beside it. 164,133 play-outs scored; 257 rows in endings either
+vector hands to a function of its own are out of the loss, leaving
+163,876 rows from 1,994 roots. The tables decided 3,888 rows and changed
+233. Cross-entropy against the play-outs' results; a positive difference
+favours the port; errors by bootstrap over roots.
+
+| Rows | Count | Held link: candidate less port | Own links: candidate less port |
+|---|---|---|---|
+| **All** | 163,876 | **+0.639 ± 0.093%** (+6.9 standard errors) | **+0.082 ± 0.061%** (+1.4) |
+| within 104 units of the root's score | 62,198 | −0.213 ± 0.101% | −0.475 ± 0.067% |
+| 105 to 208 | 36,839 | +0.461 ± 0.140% | +0.179 ± 0.093% |
+| 209 to 416 | 28,696 | +1.274 ± 0.206% | +1.026 ± 0.141% |
+| beyond 416 | 36,143 | +2.231 ± 0.274% | +0.427 ± 0.198% |
+
+- **By the frozen use as Amendment 2 restates it: not settled.** Under the
+  held link the port is lower by 6.9 standard errors; under a link fitted
+  for each vector on these rows by 1.4. The two do not agree at two
+  standard errors, so no fit follows.
+- **Most of the held link's gap is scale,** as Amendment 2 feared. The own
+  links are the port's 0.80 and +0.83 and the candidate's 0.75 and +0.84
+  against the held 1.03 and +1.40; with each half of the roots read under
+  the other half's link the difference is +0.081 ± 0.060%.
+- **The split, reported as the use asks:** near the root's score the
+  candidate predicts the play-outs better (7 standard errors under the own
+  links); one to two pawns away from it the port does (7.3). The registered
+  read is the pooled one; the split decides nothing.
+
+### Beside the prediction
+
+| Reading | Prediction | Read |
+|---|---|---|
+| The candidate's loss less the port's | +0.3% [−0.9, +1.5] | +0.64% held, +0.08% own: inside |
+| The port is lower by two standard errors | 0.4 | under the held link only |
+| The candidate is lower by two standard errors | 0.3 | no |
+| The difference grows with the distance from the root's score | 0.6 | yes under the held link; under the own links through three bands, then back |
+
+*Calibration.* The failure the registration named, labels too noisy, did
+not happen: 164,000 play-outs separate the two to 0.06%. What it missed is
+that a link fitted on games from quiet positions is far too sharp for one
+play-out from a visited one, and a review caught that before the read.
+
+**What follows.** Nothing from this read alone. By PLAN's rule 10 of the
+same day no vector is being fitted from zero, so the question it would
+have steered is closed for now with its retry trigger.

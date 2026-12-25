@@ -105,3 +105,66 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 
 **Stop rule:** one tune, one return read. Nothing is added after a game of
 the return read is seen.
+
+## AMENDMENT 1 — 2026-12-25, before the tune build and before RAR-E98's result
+
+What had been seen: RAR-E98's zero-game reads, and two passing lines of
+its running count (after 40 and after about 420 of its 6,000 games), from
+which nothing was taken. Nothing of this tune's build had been compiled.
+
+**The linear directions are L7's, not Lb's.** The harness perturbs every
+coordinate by two steps at once and moves one a step or two in 2,000
+iterations, so what counts is Elo for a step. RAR-E84 says where play is
+sensitive: L7 moved the weights by a root mean square of 2.5 and read
+−10.8; Lb moved them by 44.6 and read −21.7. Most of Lb's difference is
+directions that games barely feel. A coordinate at 1000 is the whole of
+L7's difference from the port for its group; a weight moves by its
+difference times the step over 1000, rounded half away from zero, so a
+step of −t mirrors +t exactly.
+
+**The surface, 23 coordinates,** all options of the `tune` build alone,
+all 0 at the port:
+
+| Coordinate | What it moves | Range | Step |
+|---|---|---|---|
+| `EvStepPlacementMg`, `EvStepPlacementEg` | placement by square, 108 and 165 weights | −4000 to 4000 | 500 |
+| `EvStepMobilityMg`, `EvStepMobilityEg` | mobility, 43 and 32 | −4000 to 4000 | 500 |
+| `EvStepThreatsMg`, `EvStepThreatsEg` | threats, 12 and 14 | −4000 to 4000 | 500 |
+| `EvStepShelter` | shelter and storm, 35 | −4000 to 4000 | 500 |
+| `EvStepPawns` | the pawn terms' two halves and one flank weight, 14 | −4000 to 4000 | 500 |
+| `EvStepPieces` | the piece terms' two halves, 19 | −4000 to 4000 | 500 |
+| `EvStepPassed` | passed pawns' two halves, 17 | −4000 to 4000 | 500 |
+| `EvStepKingDanger` | the king-danger weights along arm K's difference, 17 | −2000 to 2000 | 250 |
+| `EvStepTempoMg`, `EvStepTempoEg` | the tempo (28) by phase, in the evaluation's units | −24 to 56; −32 to 32 | 5; 4 |
+| `EvStepThinEqual1`, `2`, `3` | the general scale factor times (128 + step) / 128 where the side ahead has 1, 2 or 3 pawns and the pieces are equal | −112 to 48 | 12 |
+| `EvStepThinOther1`, `2`, `3` | the same where the pieces are not equal | −112 to 48 | 12 |
+| `EvStepExchangeMg`, `EvStepExchangeEg` | a bonus for the side one rook up and one minor down, queens equal | −144 to 432 | 36 |
+| `EvStepMinorsMg` | added to a knight's and a bishop's middlegame value in the score | −40 to 160 | 12.5 |
+| `EvStepQueenEg` | added to a queen's endgame value in the score | −268 to 132 | 25 |
+
+Every weight L7 moved but the tempo is in exactly one of the first ten
+(459 weights). The four material coordinates are terms of the score: the
+pieces' values, the phase, the endings' rules and the exchange test are
+untouched. A step here is the surface's own field and is not a sixteenth
+of the range.
+
+**The proofs before any game, four:** every coordinate at 0 reads `bench
+13` 1,951,663; the ten at 1000 with both tempo steps at +7 read RAR-E84's
+count for L7, 2,261,020; the ten at −1000 with both tempo steps at −7 read
+RAR-E98's build, 2,531,193; the king's at 1000 reads arm K's 2,328,603.
+
+**Where the tune starts, by RAR-E98's result (frozen before it):**
+
+- **+5 Elo or more:** at RAR-E98's engine, the ten at −1000 and both tempo
+  steps at −7, the rest at 0. A tune starts at the best state measured.
+- **−5 or less:** the ten are left out, fixed at 0, and the surface is the
+  other thirteen.
+- **Between:** all 23 at 0.
+
+One build serves the three; the surface file names the start.
+
+**If theta gains,** the tempo by phase, the endings' scale and the
+material terms need code in the normal build: an engine change of its own
+with its own gate.
+
+The predictions stand, with "both proofs" read as all four.
