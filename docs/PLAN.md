@@ -372,12 +372,11 @@ GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.1 | RESEARCH | R2 | Held: needs the maintainer's network file, whose place on this machine is not known. E2.2.1 and E2.3.1 to E2.3.3 do not wait for it |
 | E2.2.1 | RESEARCH | R2 | Next. The port's form with weights fitted from a neutral start: its agreement with Stockfish 11, zero games, and one 3,000-game read against the release |
-| E2.2.2 | RESEARCH | R3 | Held: opens on E2.2.1's read and E2.1's record |
-| E2.2.3 | RESEARCH | I2 | Opens on E2.2.2's card and E2.1's labels |
+| E2.2.2 | RESEARCH | R3 | Opens on E2.2.1's read |
+| E2.2.3 | RESEARCH | I2 | Opens on E2.2.2's card |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
-| E2.3.1 | RESEARCH | R3 | Opens on E2.0's card; zero games; follows E2.2.1 while E2.1 is held |
+| E2.3.1 | RESEARCH | R3 | Opens on E2.0's card; zero games; follows E2.2.1, whose match is the maintainer's |
 | E2.3.2 | RESEARCH | I1 | Opens on E2.3.1's card; zero games |
 | E2.3.3 | RESEARCH | I2 | Opens on E2.3.2's instruments; a form at a time, zero games |
 | E2.3.4 | RESEARCH | V | The search's tune and gate, on the evaluation E2.2.4 accepts, or on the port if that is not ready |
@@ -406,7 +405,6 @@ GUIDE's Now (`guide_board.py`).
 
 | Open hold / obligation | Resume or resolve when | Must be resolved before |
 |---|---|---|
-| E2.1: the maintainer's labelling network, whose file is not on this machine at a known place | The maintainer names the file | E2.2.2's card and E2.2.3's fit. E2.2.1 and E2.3.1 to E2.3.3 do not wait |
 | The source half of the meter's line (`analysis/e20_card_2026-12-24.md`, section 7): how many of the fourteen decisions may stay the donor's, and which may not, are the agent's proposal | The maintainer confirms or changes it | E2.2.2 and E2.3.1 are frozen |
 | The [cross-engine review](../analysis/cross_engine_review_2026-12-10.md): a short list of what is still relevant, with the cheapest check for each, brought to the maintainer. Read against the rebuild on 2026-12-12: the board, table and shared-history items are moot since E.15 and E.16, and its fitting checks since E.9 closed | The maintainer agrees which items, if any, are scheduled | Work from that review |
 | Constants not fitted on Rarog: of the 261 search parameters the port shares with its donor's, 110 still held the donor's value on 2026-12-18, plies, counts and the clock's long-control part among them; RAR-S149 fitted 159 and RAR-R51 fitted 23 of the clock's 50 | E2.4 fits what E2.3's forms leave | E2.4's run |
@@ -453,8 +451,8 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
    judged one by one: single forms have read weaker alone here before and
    may work together (the cluster method of Phases B and C).
 4. The rewritten evaluation's constants are fitted on Rarog's own games,
-   scored by the maintainer's network (E2.1). The network labels and never
-   ships.
+   from a neutral start. What they are fitted to is chosen at E2.2.2 and
+   judged by games (reworded 2026-12-25, maintainer direction).
 5. A form of Stockfish's is not replaced by another engine's: the new forms
    are Rarog's, by PROCESS, *The independence boundary*. The search before
    the port was shaped on a donor too, which this phase does not repeat.
@@ -502,33 +500,15 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
   search is built a form at a time, each seeded to decide as the head
   does, and fitted and judged as one cluster; the evaluation is replaced
   whole and grown in tiers, after the method is tested on the port's own
-  form (E2.2.1). *The order:* E2.2.1; the search's zero-game steps while
-  E2.1 waits; the evaluation's forms and gate; the search's tune; the
-  joint fit. *The meter's line* is the card's section 7; its source half
-  is the agent's proposal and under a hold.
-- **E2.1 The labelling network: what it is, and its scores of Rarog's games — `R2`, then `V`.**
-  The maintainer's experimental network (their account, 2026-12-22):
-  trained on Rarog's games only, elsewhere on borrowed hardware; its shape
-  chosen by another tool about half a year before and thought to be a
-  known shape; stronger than they expected, which they put down to its
-  starting values. It labels and never ships, so its shape need not be
-  Rarog's own; its data must be. Recorded before it scores anything: the
-  file and its hash, the games it was trained on and which Rarog played
-  them, the trainer and its settings, the architecture. Then a reference
-  inference outside the engine (the trainer's own, where its format is the
-  trainer's), a check of its scores against the games' results, and the
-  corpus of Rarog's own positions it labels for E2.2. The file's place on
-  this machine was not known when this was written.
-  *From E2.0's card:* `D:\code\net_trainer` on this machine holds a
-  trainer and an exact reference inference; whether the file is in its
-  format is read first. The corpus to label is the port's own games
-  (`tools/texel/data/hce-v7`, 640,000 games), and a row keeps the game's
-  result beside the label.
+  form (E2.2.1). *The order:* E2.2.1; the search's zero-game steps; the
+  evaluation's forms and gate; the search's tune; the joint fit. *The
+  meter's line* is the card's section 7; its source half is the agent's
+  proposal and under a hold.
 - **E2.2 The hand-crafted evaluation rewritten in forms of Rarog's own — `R3` card, then `I2`/`V`.**
   Written whole, not family by family in the engine: the ideas of the
   families stay (material, mobility, king safety, pawns, passed pawns,
   threats, space, endgame knowledge), the terms, their forms and their
-  order are chosen anew, and every constant is fitted on E2.1's labels
+  order are chosen anew, and every constant is fitted on Rarog's own games
   from a neutral start, never from a donor's value: a fit that starts at
   the donor's values stays in the family at depth 1, and weights that
   never were the donor's are out of every arm (RAR-M104). Judged by games
@@ -537,21 +517,29 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
     - **E2.2.1 The independent-fit read — `R2`, then `V`.**
       The port's own form with weights fitted from a neutral start on the
       results of the port's own games (`hce-v7-tb`) by the existing tuner,
-      registered with a prediction before the fit; again on E2.1's labels
-      when they exist. Read: its agreement with Stockfish 11 at depth 1
+      registered with a prediction before the fit. Read: its agreement
+      with Stockfish 11 at depth 1
       and at fixed nodes on RAR-M104's panel, zero games, then 3,000 games
       against the release at `3+0.03`, with PROCESS's margin block before
       a second read if it is more than 15 Elo down. *Use:* above −10 a
       static fit can carry a form and E2.2.2 proceeds; between −10 and −30
       the finishing tune is sized to the difference before forms are
-      built; below −30 on results and on labels the maintainer chooses
-      between a larger budget, a larger game-tuning effort and leaving the
-      evaluation's forms for after the network.
+      built; below −30 the maintainer chooses between a larger budget, a
+      larger game-tuning effort and keeping the present evaluation, with
+      no hand-crafted release, until Phase F's network replaces it.
     - **E2.2.2 The evaluation's card — `R3`.**
       The forms frozen from E2.0's section 6 by loss gained for time
       spent, each timed on a build first (RAR-E86); AGENTS's four
-      questions; the tiers and their reads. After E2.2.1 and E2.1's
-      record.
+      questions; the tiers and their reads. After E2.2.1.
+      *What the constants are fitted to* is this card's to choose, from
+      Rarog's own games alone: their results, the one target with a record
+      here (RAR-E84), or scores by an evaluation whose weights are Rarog's
+      own. Never the scores of a search on the donor's weights, which
+      would bring the donor's function back through the fit (RAR-M104),
+      and never another engine's data. A row keeps the game's result
+      beside any other target; the corpus is the port's own games
+      (`tools/texel/data/hce-v7`, 640,000 games). The step that held this
+      until 2026-12-25, E2.1, is withdrawn.
       *A lead for the endgame knowledge* (RAR-M103, 2026-12-24): Rarog does not
       win 8.5% of its endings a piece up against Basilisk 1.13.0 (526 of
       6,196), Basilisk 4.8% of its own (248 of 5,114). It is not only that
@@ -578,14 +566,14 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
       and a lower loss has not been more games: the refitted weights lost
       (RAR-E84), and the added cells read −5.9 ± 7.0 and, stopped early,
       −14.9 ± 8.9 (RAR-E88). The card reads first, zero games: whether
-      the split lowers the held-out loss on E2.1's labels below the same
-      tables without it, and whether Rarog's corpus fills the queenless
+      the split lowers the held-out loss on the fit's corpus below the
+      same tables without it, and whether that corpus fills the queenless
       cells.
     - **E2.2.3 The tiers and the fit — `I2`.**
       The new evaluation beside the port behind a switch, a tier at a
       time (material and placement; pawns; mobility; king safety; threats
-      and the rest), each fitted on E2.1's labels and read: its loss
-      beside the port's on the same labels, its agreement at depth 1 and
+      and the rest), each fitted on the target E2.2.2 chose and read: its
+      loss beside the port's on the same rows, its agreement at depth 1 and
       at fixed nodes, and a 3,000-game dose read against the port in one
       search. Finished by a short tune of one scale a family, its step
       sized by RAR-E90's lesson.
