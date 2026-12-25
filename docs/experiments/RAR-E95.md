@@ -78,3 +78,26 @@ difference of two such reads has a 95% interval of about ±11.
   nothing.
 
 **Stop rule:** one match. Nothing is added after a game is seen.
+
+## AMENDMENT 1 — 2026-12-25, before any game
+
+**The binaries are gate builds with the seeds written into the source,**
+not `tune` builds with the seeds set by option. The harness refuses two
+different `tune` builds against each other ("a tune build plays only
+against itself, by its options"), which the registration did not know.
+
+What had been seen: both `tune` builds were made and read at their
+defaults and at the seeds, no game. The port's reads `bench 13` 1,951,663
+and, with the 159 seeds set, **2,817,446**, the count RAR-S150 records for
+the unfitted port; the candidate's reads 2,565,706 and, with the seeds
+set, **2,292,693**. All 159 options were accepted.
+
+So: each of the two worktrees gets RAR-S149's seeds as the defaults of
+`src/search/params.rs` (the 159 values of
+`tools/spsa_configs/config_e17fit.json`, nothing else), committed there,
+and `python tools/build_test.py <suffix> --source <it>` makes a PGO `pext`
+build. Each must read the count its `tune` build read with the seeds set,
+2,817,446 and 2,292,693, before the match. The conditions, the use and the
+prediction stand. The reference of −24.9 ± 7.9 was read on builds of the
+same kind, which removes one of the two differences the registration
+named.
