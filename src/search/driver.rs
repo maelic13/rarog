@@ -318,6 +318,9 @@ impl Searcher {
             if let Some(record) = self.main.record.as_mut() {
                 record.stride = options.record_stride.max(1);
                 record.all = options.record_all;
+                record.corr = options.record_corr;
+                record.price = options.record_price;
+                record.tag.clone_from(&options.record_tag);
             }
         }
     }

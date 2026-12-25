@@ -62,6 +62,14 @@ struct Frame {
     handed: Vec<Move>,
     tried: Vec<Move>,
     count_limit_seen: bool,
+    /// The node's rules are off: what they would do is written, not done.
+    priced: bool,
+    /// The verdict the table's cutoff would have returned: a fail high or low.
+    table_cut: Option<bool>,
+    /// The rules that would prune the move in hand, `+`-joined, and whether
+    /// it is at or past the count limit.
+    would: String,
+    at_limit: bool,
 }
 
 impl Frame {
@@ -78,6 +86,14 @@ impl Frame {
         self.handed.clear();
         self.tried.clear();
         self.count_limit_seen = false;
+        self.priced = false;
+        self.table_cut = None;
+        self.reset_move();
+    }
+
+    fn reset_move(&mut self) {
+        self.would.clear();
+        self.at_limit = false;
     }
 
     fn up(&self) -> u64 {
@@ -91,6 +107,12 @@ pub struct Recorder {
     pub stride: u64,
     /// Every node with a best move writes its history line.
     pub all: bool,
+    /// Correction updates write their lines.
+    pub corr: bool,
+    /// Sampled nodes are priced: the pruning rules are written, not acted on.
+    pub price: bool,
+    /// The caller's mark on the `G` lines; empty for none.
+    pub tag: String,
     /// The index of the position about to be searched, where there is one.
     pub position: Option<usize>,
     /// Main-search and quiescence nodes entered since the file was opened.
@@ -249,6 +271,9 @@ impl Recorder {
             out: BufWriter::with_capacity(1 << 20, file),
             stride: 64,
             all: false,
+            corr: false,
+            price: false,
+            tag: String::new(),
             position: None,
             nodes: 0,
             frames: Vec::new(),
@@ -266,6 +291,12 @@ impl Recorder {
         let mut line = String::new();
         if let Some(index) = self.position.take() {
             put(&mut line, format_args!(" index={index}"));
+        }
+        if !self.tag.is_empty() {
+            put(
+                &mut line,
+                format_args!(" tag={}", self.tag.replace(' ', "_")),
+            );
         }
         put(&mut line, format_args!(" fen={}", fen.replace(' ', "_")));
         let numbers: [(&str, i64); 10] = [
@@ -298,8 +329,9 @@ impl Recorder {
         let _ = writeln!(self.out, "G id={} up=0{line}", self.nodes);
     }
 
-    /// A node of the main search or of quiescence is entered.
-    pub fn enter(&mut self, key: u64, nodes: u64, quiescence: bool) {
+    /// A node of the main search or of quiescence is entered; `priceable`
+    /// says whether its kind of node may be priced.
+    pub fn enter(&mut self, key: u64, nodes: u64, quiescence: bool, priceable: bool) {
         self.nodes += 1;
         if self.live == self.frames.len() {
             self.frames.push(Frame::default());
@@ -311,6 +343,7 @@ impl Recorder {
         frame.id = self.nodes;
         frame.sampled = sampled;
         frame.kept = sampled || self.all;
+        frame.priced = sampled && priceable && self.price;
         frame.quiescence = quiescence;
         frame.nodes_at_entry = nodes;
         if sampled {
@@ -329,6 +362,15 @@ impl Recorder {
             return;
         }
         let line = &mut frame.line;
+        if frame.priced {
+            line.push_str(" priced=1");
+        }
+        if let Some(high) = frame.table_cut {
+            put(
+                line,
+                format_args!(" ttcut={}", if high { 'h' } else { 'l' }),
+            );
+        }
         if frame.quiescence {
             if !frame.list.is_empty() {
                 put(line, format_args!(" moves={}", frame.list));
@@ -379,6 +421,35 @@ impl Recorder {
         self.sampled().is_some()
     }
 
+    /// Whether the open node's rules are off.
+    pub fn priced(&self) -> bool {
+        self.live
+            .checked_sub(1)
+            .is_some_and(|top| self.frames[top].priced)
+    }
+
+    /// The table's cutoff would have returned here, with this verdict.
+    pub fn would_table_cut(&mut self, high: bool) {
+        if let Some(frame) = self.sampled() {
+            frame.table_cut = Some(high);
+        }
+    }
+
+    /// `rule` would prune the move in hand.
+    pub fn would(&mut self, rule: &str) {
+        if let Some(frame) = self.sampled() {
+            let sep = if frame.would.is_empty() { "" } else { "+" };
+            put(&mut frame.would, format_args!("{sep}{rule}"));
+        }
+    }
+
+    /// The move in hand is at or past the count limit.
+    pub fn at_limit(&mut self) {
+        if let Some(frame) = self.sampled() {
+            frame.at_limit = true;
+        }
+    }
+
     pub fn is_kept(&mut self) -> bool {
         self.kept().is_some()
     }
@@ -395,6 +466,15 @@ impl Recorder {
         if let Some(frame) = self.sampled() {
             let sep = if frame.list.is_empty() { "" } else { ";" };
             put(&mut frame.list, format_args!("{sep}{item}"));
+        }
+    }
+
+    /// Adds a field the node may come to again, once.
+    pub fn field_once(&mut self, field: &str) {
+        if let Some(frame) = self.sampled()
+            && !frame.line.contains(field)
+        {
+            frame.line.push_str(field);
         }
     }
 
@@ -463,6 +543,7 @@ impl Recorder {
         if !frame.sampled {
             return;
         }
+        frame.reset_move();
         let row = &mut frame.row;
         row.clear();
         put(row, format_args!(" move={m} rank={rank}"));
@@ -472,11 +553,12 @@ impl Recorder {
         put(
             row,
             format_args!(
-                " kind={} check={} cs={} gain={} d={depth} a={alpha}",
+                " kind={} check={} cs={} gain={} gain10={} d={depth} a={alpha}",
                 move_kind(pos, m),
                 u8::from(pos.gives_check(m)),
                 u8::from(!quiet),
                 PIECE_VALUE[pos.man_on(m.to_sq())],
+                immediate_gain(pos, m),
             ),
         );
         if best > -super::types::VALUE_INFINITE {
@@ -512,6 +594,12 @@ impl Recorder {
         let frame = &mut self.frames[top];
         if !frame.sampled || frame.row.is_empty() {
             return;
+        }
+        if !frame.would.is_empty() {
+            put(&mut frame.row, format_args!(" would={}", frame.would));
+        }
+        if frame.at_limit {
+            frame.row.push_str(" atlimit=1");
         }
         let _ = writeln!(
             self.out,
@@ -593,10 +681,12 @@ impl Recorder {
             }
             qrank += 1;
             let mut row = format!(
-                " move={m} qrank={qrank} kind={} check={} cs=0 gain={} d={depth} a={alpha}",
+                " move={m} qrank={qrank} kind={} check={} cs=0 gain={} gain10={} d={depth} \
+                 a={alpha}",
                 move_kind(pos, m),
                 u8::from(pos.gives_check(m)),
                 PIECE_VALUE[pos.man_on(m.to_sq())],
+                immediate_gain(pos, m),
             );
             if best > -super::types::VALUE_INFINITE {
                 put(&mut row, format_args!(" best={best}"));
@@ -764,6 +854,9 @@ impl Recorder {
         bonus: i32,
         excluded: Move,
     ) {
+        if !self.corr {
+            return;
+        }
         let Some(top) = self.live.checked_sub(1) else {
             return;
         };
@@ -854,6 +947,7 @@ impl Recorder {
         recapture: bool,
     ) {
         if let Some(frame) = self.sampled() {
+            frame.reset_move();
             frame.row.clear();
             put(
                 &mut frame.row,
@@ -870,10 +964,16 @@ impl Recorder {
         }
     }
 
-    /// The quiescence move in hand: pruned by `rule`, or searched.
+    /// The quiescence move in hand: pruned by `rule`, or searched. At a
+    /// priced node a searched move names the rules that would have cut it.
     pub fn quiet_search_end(&mut self, rule: &str, value: Option<Value>) {
         if let Some(frame) = self.sampled() {
             let sep = if frame.list.is_empty() { "" } else { ";" };
+            let rule = if frame.would.is_empty() || value.is_none() {
+                rule
+            } else {
+                &frame.would
+            };
             put(&mut frame.list, format_args!("{sep}{},{rule},", frame.row));
             match value {
                 Some(value) => put(&mut frame.list, format_args!("{value}")),

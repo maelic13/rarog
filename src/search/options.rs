@@ -52,6 +52,15 @@ pub struct EngineOptions {
     /// Every node's history line, not only a sampled one's (`RecordAll`).
     #[cfg(feature = "search-record")]
     pub record_all: bool,
+    /// Correction updates write their lines (`RecordCorr`).
+    #[cfg(feature = "search-record")]
+    pub record_corr: bool,
+    /// Sampled nodes are priced (`RecordPrice`).
+    #[cfg(feature = "search-record")]
+    pub record_price: bool,
+    /// The caller's mark on the `G` lines (`RecordTag`).
+    #[cfg(feature = "search-record")]
+    pub record_tag: String,
     /// Nodes per millisecond the clock counts in place of time
     /// (`nodestime`); 0 plays on the clock.
     pub nodestime: u64,
@@ -80,6 +89,12 @@ impl Default for EngineOptions {
             record_stride: 64,
             #[cfg(feature = "search-record")]
             record_all: false,
+            #[cfg(feature = "search-record")]
+            record_corr: false,
+            #[cfg(feature = "search-record")]
+            record_price: false,
+            #[cfg(feature = "search-record")]
+            record_tag: String::new(),
             nodestime: 0,
             #[cfg(feature = "tune")]
             eval: crate::eval::classical::ClassicalParams::load_from_env(),

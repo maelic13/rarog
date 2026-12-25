@@ -32,6 +32,9 @@ fn the_table_advertises_the_engine_s_option_list() {
             "option name RecordFile type string default <empty>",
             "option name RecordStride type spin default 64 min 1 max 2147483647",
             "option name RecordAll type check default false",
+            "option name RecordCorr type check default false",
+            "option name RecordPrice type check default false",
+            "option name RecordTag type string default <empty>",
         ]);
     }
     let advertised: Vec<String> = table().iter().map(UciOption::advertised).collect();

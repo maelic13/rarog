@@ -205,6 +205,14 @@ fn table() -> Vec<UciOption> {
             store(&mut engine.record_stride, clamped(value, range))
         }),
         check("RecordAll", false, |engine, on| engine.record_all = on),
+        check("RecordCorr", false, |engine, on| engine.record_corr = on),
+        check("RecordPrice", false, |engine, on| engine.record_price = on),
+        UciOption {
+            name: "RecordTag",
+            kind: Kind::Text {
+                apply: |engine, tag| engine.record_tag = tag,
+            },
+        },
     ]);
     options
 }
