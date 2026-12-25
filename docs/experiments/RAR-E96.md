@@ -80,3 +80,32 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 
 **Stop rule:** one recording, one set of play-outs, one read. A tool fault
 found before the read is repaired under a dated amendment.
+
+## AMENDMENT 1 — 2026-12-25, after the recording and before any play-out or reading
+
+What had been seen: the recording was made and its positions counted. No
+play-out was run, and no loss, label or result was read.
+
+- **The rows are the distinct positions.** The recording gave 300,556
+  sampled lines from 1,994 of the 2,000 roots (six gave none), but only
+  **164,170 distinct positions** (placement, side to move, castling and
+  en-passant square): a search visits one position many times, and the
+  play-out tool refuses a book that repeats one. Each distinct position is
+  played out once and is one row, carrying the root and the static value
+  of its first line. The read is on those rows; the same read weighted by
+  the number of visits is printed beside it and decides nothing. The
+  registration's "about 300,000" is withdrawn.
+- **Where the rows stand from their root's score** (counted on the lines,
+  no label read): within half a pawn 42.0%, to a pawn 22.0%, to two 16.2%,
+  beyond 19.9%.
+- **The play-outs are by a build of 2.9.0's engine that carries a
+  sidecar,** which the released file does not and the play-out tool
+  requires: `tools/test_engines/rarog-e11head-pext-pgo.exe`, `bench 13`
+  1,951,663, whose source differs from the release's only in how the
+  arguments of `go` are read.
+- **Rows of six men or fewer take the tables' result,** by the tool that
+  relabelled the fit's corpus (`tools/texel/relabel_tb.py`), since
+  `hce-v7-tb`'s rows did; if that tool cannot be applied to these rows as
+  they are, such rows are left out of the read and their number is stated.
+
+The use, the prediction and the stop rule stand.
