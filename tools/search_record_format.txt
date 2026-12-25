@@ -2,8 +2,10 @@ The search record
 =================
 
 Written by a build with the Cargo feature `search-record`, on the main thread
-only. It only reads the search: node counts and moves are the same with and
-without it. Read it with `python tools/search_tables.py RECORD`.
+only. Unless `RecordPrice` is on, it only reads the search: node counts and moves
+are the same with and without it. Read it with
+`python tools/search_tables.py RECORD`; record a set of positions with
+`python tools/search_record_run.py`.
 
 UCI options (in this build only)
   RecordFile    a path to append to; empty (the default) is off
@@ -11,6 +13,9 @@ UCI options (in this build only)
                 default 64, at least 1
   RecordAll     every node with a best move writes its `H` line, not only the
                 sampled ones; default false
+  RecordCorr    write the `C` lines; default false
+  RecordPrice   price the sampled nodes (below); default false
+  RecordTag     a word the caller has written on the `G` lines; default empty
 
 Set the options before `go`, `bench` or `nodes_at_depth`. A new path, or the
 same path set again after another, starts a new run in the file.
@@ -29,7 +34,7 @@ computes the quantity.
   S  a singular search at a sampled node
   Q  a sampled quiescence node, written as it returns
   H  a main-search node that ends with a best move in its move loop
-  C  one update of the correction histories, at every node
+  C  one update of the correction histories, at every node, with `RecordCorr`
   R  one root iteration
 
 Every line has
@@ -60,8 +65,71 @@ Units
   0 / 1                          no / yes
 
 
+Pricing
+-------
+
+With `RecordPrice` on, a sampled main-search node is *priced* when its depth on
+entry is 12 or less and it is neither the root nor a singular search, and every
+sampled quiescence node is priced. At a priced node the pruning rules are written
+and not acted on, so the tree is not the release's:
+
+  the table's cutoff     its test is made as always, the next-position probe
+                         included; where it would return, `ttcut`. Its history
+                         rewards and its depth penalty are not applied.
+  razoring, reverse futility, ProbCut from the table
+                         where the condition holds the node goes on.
+  the null move          the null search, and the verification search where one
+                         is due, run; the node does not return, takes no
+                         near-miss ply and does not raise its fail-high count.
+  ProbCut                as always up to the capture that would return; that
+                         one is written and neither stored nor returned, and no
+                         further capture is tried. A capture passing the bar with
+                         a mate score is not stored either.
+  the six move rules     no move is pruned and no best value is raised by a
+                         futility bound; `skip_quiet_moves` is not called.
+  reduced moves          searched at the reduced depth, then in full whatever
+                         the first search returned; the node uses the full one.
+  quiescence             a capture the rules would cut is searched, and raises
+                         no best value unsearched. Quiet moves are cut as
+                         always, and the table's cutoff and stand pat stay.
+
+Hindsight, the internal reduction and the singular search act as usual, so a
+priced node may still end by multicut. Everything searched at a priced node
+counts as any search does: best value and alpha, the table, the histories and the
+correction. Moves after a fail high are not searched.
+
+The tree grows with the share of nodes priced: little at a sampling stride in the
+hundreds, and without bound towards stride 1, where no node prunes or takes a
+table cutoff.
+
+What a rule would have done, and what says whether it was right. A node's
+outcome is its line's `value`; a move's outcome is its first search, `red_v` or
+`zw_v`, at the depth the reduction in force gives it, with a null window at the
+move's `a`. (`v` is the full result, which the node used.)
+
+  written                 the rule would have           wrong where
+  razor=1                 gone to quiescence            value > alpha
+  rfp=1                   cut                           value < beta
+  smallpc=1               cut                           value < beta
+  ttcut=h                 returned a fail high          value < beta
+  ttcut=l                 returned a fail low           value >= beta
+  nmp_cut=1               cut                           value < beta
+  nmp_near=1              taken a ply                   (no cut)
+  pc_cut                  cut                           value < beta
+  M would=capfut, capsee, hist, quietfut, quietsee, count
+                          dropped the move              first search > a
+  Q prune (priced)        cut the capture               value > the item's alpha
+
+The rules come in that order: the first of razor, rfp, nmp_cut, pc_cut and
+smallpc that holds is the one that would have acted, and a table cutoff comes
+before all of them. Each is evaluated whether or not an earlier one held.
+`razor`, `rfp`, `nmp`, `pc` and `smallpc` keep their meaning, the condition held;
+for the null move and ProbCut a held gate is not yet a cut.
+
+
 G
   index        the position's line number, under `nodes_at_depth` only
+  tag          `RecordTag`, where set
   fen          the root, with `_` for each space
   depth nodes movetime wtime btime winc binc movestogo mate infinite ponder
   searchmoves  the limits that were given; a limit of 0 is left out
@@ -115,6 +183,7 @@ N   sampled main-search node, in check or not
     nmp_v        its value
     nmp_ver      the verification search's value, where one ran
     nmp_near     1 where the null move only just failed and took a ply
+    afternull    1 where the last move was a null move
     imp1         improving as widened after the null move
     pc_beta pc_depth
                  ProbCut's bar and reduced depth (0 or less: quiescence alone)
@@ -129,6 +198,16 @@ N   sampled main-search node, in check or not
     searched     moves made and searched by the loop
     handed       the loop's move count: every move it took up, pruned ones
                  included
+
+  Priced nodes only
+    priced       1
+    ttcut        h or l: the table's cutoff would have returned that verdict
+    ttrew        1: the cutoff block's history rewards were withheld
+    ttpen        1: its depth penalty was withheld
+    nmp_cut      1 or 0, where the null search ran: it would have cut
+    pc_cut       the capture ProbCut would have returned on
+    pc_value     its value
+    pc_store     1: a mate score passed ProbCut's bar and was not stored
 
   Outcome
     exit         draw (repetition, draw, dead material, maximum ply), mdp (mate
@@ -153,6 +232,8 @@ M   a move at a sampled node, searched or pruned
     gain         the value of the man on the target square, as the search
                  counts it (for castling that is the side's own rook; en passant
                  and a queen promotion that takes nothing count 0)
+    gain10       what the move wins at once: the man taken, the pawn taken in
+                 passing, and for a promotion the new piece less a pawn
     d            depth as the move is taken up
     a best       alpha and the best value before the move; best is absent
                  before any
@@ -168,6 +249,12 @@ M   a move at a sampled node, searched or pruned
     r_pre        the reduction as far as it is known before pruning
     pd           the reduced depth the pruning rules used, after their history
                  adjustment where they made one; absent where no rule ran
+    would        priced: the rules that would have pruned the move, `+`-joined,
+                 in the order they are asked; `count` is a quiet the count limit
+                 would have dropped. Absent where none would.
+    atlimit      priced: 1 on every move at or past the count limit, captures
+                 and the move that reaches it included (the limit drops neither)
+    fv           priced: the futility value, where `would` has quietfut
     prune        capfut, capsee, hist, quietfut, quietsee, count: the rule that
                  pruned it
     qgen         on a count line: 1 the node's picker had scored its quiets;
@@ -177,7 +264,9 @@ M   a move at a sampled node, searched or pruned
     stat         the statistic score, where the search computes it
     zw_d zw_v    the unreduced null-window search: its depth and value
     red_d red_v  the reduced search
-    re_d re_v    its repeat at full depth
+    re_d re_v    the second search: the repeat after the reduced search beat
+                 alpha, or, priced, the full search after it did not, and after
+                 the unreduced search that had taken a ply or two
     pv_d pv_v    the full-window search
     v            the value the move got
     nodes        moves made for it, itself included
@@ -220,7 +309,9 @@ Q   sampled quiescence node
                    see       as on `M`
                    prune     - searched; count, fut, see_alpha (exchange below
                              the futility bar), quiet, see (exchange below the
-                             fixed bar)
+                             fixed bar). Priced, a capture with a rule here was
+                             searched all the same: every rule that holds,
+                             `+`-joined.
                    value     the value searched, - where pruned
 
 

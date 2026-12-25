@@ -13,6 +13,8 @@ import tempfile
 import unittest
 from unittest import mock
 
+import numpy
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import search_tables  # noqa: E402
 from search_tables import read_record  # noqa: E402
@@ -83,6 +85,7 @@ class Checks(unittest.TestCase):
         self.assertFails(RECORD + "Z id=9 up=0\n", "not a record line")
         self.assertFails(RECORD.replace("exit=rfp", "exit=why"), "exit=why")
         self.assertFails(RECORD.replace("rfp=1", "rfp=2"), "rfp=2")
+        self.assertFails(RECORD.replace("rfp=1", "rfp=1 rfp=1"), "a field twice")
         self.assertFails("".join(RECORD.splitlines(keepends=True)[1:]), "no G line with id=0")
 
     def test_the_command_fails_on_a_bad_record(self):
@@ -93,6 +96,76 @@ class Checks(unittest.TestCase):
                 with mock.patch.object(sys, "argv", ["search_tables.py", str(record)]), \
                         contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(search_tables.main(), status)
+
+
+#: One tagged search: an off-principal priced node with a searched quiet, a
+#: searched capture and a checking move, and an unpriced node.
+PRICED = """\
+G id=0 up=0 tag=7 fen=x
+M id=1 up=1 move=e2e3 rank=1 qrank=1 kind=q check=0 cs=0 gain=0 gain10=0 d=3 a=10 see=0 red_d=1 red_v=30 re_d=2 re_v=5 v=5 end=searched
+M id=1 up=1 move=d4e5 rank=2 kind=c check=0 cs=1 gain=781 gain10=781 d=3 a=10 see=0 zw_d=2 zw_v=-4 v=-4 end=searched
+M id=1 up=1 move=b2b7 rank=3 qrank=2 kind=q check=1 cs=0 gain=0 gain10=0 d=3 a=10 see=0 red_d=1 red_v=50 v=50 end=searched
+N id=1 up=1 key=00 ply=1 kind=H d0=3 d1=3 alpha=10 beta=11 check=0 r50=0 stored=0 s=100 raw=100 e=120 ps=-90 pcheck=0 imp0=1 imp1=1 priced=1 razor=0 rfp=1 nmp=0 pc=0 smallpc=0 best=b2b7 brank=3 bkind=q searched=3 handed=3 exit=loop value=50 nodes=9
+N id=2 up=2 key=00 ply=2 kind=L d0=1 alpha=-1 beta=0 check=0 r50=0 s=40 e=40 ps=-30 pcheck=0 afternull=1 razor=0 rfp=1 nmp=n pc=n smallpc=n searched=0 handed=0 exit=rfp value=30 nodes=0
+"""
+
+
+def columns(samples) -> list[tuple]:
+    return list(zip(*samples.data))
+
+
+class Samples(unittest.TestCase):
+    def test_a_priced_node_gives_the_samples_of_every_table(self):
+        collector = search_tables.Collector()
+        self.assertEqual(read_record(lines(PRICED), collector).errors, [])
+        # position, class H, depth, e - beta, value >= beta, the improving flags
+        self.assertEqual(columns(collector.err), [(7, 1, 3, 109, 1, 1, 1)])
+        # position, quiet, reduced depth, s + gain - alpha, first search > alpha;
+        # the checking quiet is in neither move table
+        self.assertEqual(columns(collector.move), [(7, 1, 1, 90, 1), (7, 0, 2, 871, 0)])
+        # a move raises alpha by the value it got, not by its first search's
+        self.assertEqual(columns(collector.rate), [(7, 3, 1, 3, 0), (7, 3, 2, 3, 0), (7, 3, 3, 3, 1)])
+        self.assertEqual(columns(collector.rank), [(7, 3, 1, 3)])
+        self.assertEqual(columns(collector.spread), [(7, 10, 0), (7, 10, 1)])
+
+    def test_nodes_the_tables_must_not_see(self):
+        for change in (("exit=loop", "exit=stop"), ("kind=H d0=3", "kind=pv d0=3"), ("beta=11", "beta=31600"),
+                       ("d1=3", "d1=13")):
+            collector = search_tables.Collector()
+            read_record(lines(PRICED.replace(*change)), collector)
+            self.assertEqual(len(collector.err), 0, change)
+
+
+class Fits(unittest.TestCase):
+    def test_the_fit_finds_the_curve_the_samples_were_drawn_from(self):
+        generator = numpy.random.default_rng(3)
+        x = generator.integers(-600, 600, 40_000)
+        y = (generator.random(len(x)) < 1 / (1 + numpy.exp(-(x - 80) / 120))).astype(int)
+        position = numpy.zeros(len(x), dtype=int)
+        m, w = search_tables.Cell(x, y, position).fit()
+        self.assertAlmostEqual(m, 80, delta=5)
+        self.assertAlmostEqual(w, 120, delta=5)
+        self.assertIsNone(search_tables.Cell(x, numpy.ones(len(x)), position).fit())
+
+    def test_a_thin_row_borrows_and_the_widths_do_not_fall(self):
+        pairs, source = search_tables.borrow({2: (10.0, 100.0), 4: (30.0, 80.0)}, range(1, 6))
+        self.assertEqual(source, {1: 2, 2: 2, 3: 2, 4: 4, 5: 4})
+        smoothed = search_tables.smooth(pairs, source)
+        self.assertEqual([smoothed[row] for row in range(1, 6)], [(0, 100), (10, 100), (20, 100), (30, 100), (40, 100)])
+
+    def test_a_cell_is_fitted_from_400_samples_on(self):
+        # A quarter pass at -100 and three quarters at 100.
+        x = numpy.tile(numpy.array([-100] * 4 + [100] * 4), 100)
+        y = numpy.tile(numpy.array([0, 0, 0, 1, 0, 1, 1, 1]), 100)
+        data = {"d": numpy.repeat([1, 2], [401, 399]), "g": x, "y": y}
+        family = search_tables.Family(data, numpy.ones(800, dtype=bool), "d", "g", range(1, 3),
+                                      numpy.zeros(800, dtype=int))
+        self.assertEqual(family.table().source, {1: 1, 2: 1})
+
+    def test_the_count_that_holds_a_share_of_the_nodes(self):
+        ranks = numpy.array([1] * 90 + [2] * 9 + [30])
+        ones = numpy.ones(len(ranks))
+        self.assertEqual(search_tables.weighted_quantiles(ranks, ones, (0.9, 0.95, 0.99, 0.995)), [1, 2, 2, 30])
 
 
 if __name__ == "__main__":
