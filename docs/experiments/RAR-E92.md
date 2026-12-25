@@ -213,3 +213,18 @@ harness fault is handled by PROCESS's *Harness* policy.
   punish, and the match reads far below −30.
 - *Falsified:* H1 if the match reads below −45 with the interval clear of
   −30, or above −10.
+
+## AMENDMENT 1 — 2026-12-25, before any fit on a game's result
+
+*The fit* says that group 1 starts neutral again in every round. **Only the
+first round does.** A later round starts its Newton step at the last round's
+vector, with the prior still pulling toward the neutral start.
+
+The cause was seen on a problem with a known answer: 700,000 rows of an older
+corpus, each labelled with the port's own probability instead of a result. A
+king's shelter is the best of up to three squares by the present weights, and
+the trace records the one chosen where it was taken. Traced at the neutral
+start, where every square is worth nothing, the choice is arbitrary and no
+later round corrects it: the model was 3.7 units from the evaluator on
+average, where RAR-E84's was 0.7. Traced at the last vector it follows the
+weights. No value of the port enters by it, and nothing else changes.
