@@ -24,6 +24,13 @@ fn the_table_advertises_the_engine_s_option_list() {
         expected.push("option name LargePages type check default true");
     }
     expected.push("option name nodestime type spin default 0 min 0 max 10000");
+    if cfg!(feature = "search-record") {
+        expected.extend([
+            "option name RecordFile type string default <empty>",
+            "option name RecordStride type spin default 64 min 1 max 2147483647",
+            "option name RecordAll type check default false",
+        ]);
+    }
     let advertised: Vec<String> = table().iter().map(UciOption::advertised).collect();
     assert_eq!(advertised, expected);
 }

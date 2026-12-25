@@ -14,6 +14,8 @@ use super::history::{
 use super::movepick::{MovePicker, PickerTables, capture_index};
 use super::params::P;
 use super::position::{KNIGHT, MOVE_NONE, MOVE_NULL, NO_MAN, PAWN, Position, is_ok, type_of};
+#[cfg(feature = "search-record")]
+use super::record::{self, NULL_MOVE, PROBCUT, RAZOR, REVERSE_FUTILITY, TABLE_PROBCUT};
 use super::tt::TranspositionTable;
 use super::types::{
     Bound, DEPTH_QS, DEPTH_UNSEARCHED, Depth, MAX_PLY, PIECE_VALUE, VALUE_DRAW, VALUE_INFINITE,
@@ -73,6 +75,31 @@ macro_rules! trace {
         #[cfg(feature = "search-trace")]
         if let Some(out) = $s.w.trace.as_mut() {
             let _ = std::io::Write::write_fmt(out, format_args!("{}\n", format_args!($($arg)*)));
+        }
+    };
+}
+
+/// Hands the recorder to `$body` when this search is recorded; nothing
+/// otherwise. The body reads the search's state and writes none of it.
+macro_rules! record {
+    ($s:expr, $rec:ident => $body:expr) => {
+        #[cfg(feature = "search-record")]
+        if let Some($rec) = $s.w.record.as_deref_mut() {
+            $body;
+        }
+    };
+}
+
+/// The thread's tables as the picker reads them, borrowed field by field so
+/// that the recorder can be borrowed beside them.
+#[cfg(feature = "search-record")]
+macro_rules! record_tables {
+    ($s:expr) => {
+        PickerTables {
+            main_history: &$s.w.main_history,
+            low_ply_history: &$s.w.low_ply_history,
+            capture_history: &$s.w.capture_history,
+            shared: $s.shared,
         }
     };
 }
@@ -260,6 +287,11 @@ impl<'a> Search<'a> {
         self.st[ss].continuation_history =
             &shared.continuation_history(in_check, usize::from(capture))[pc][to];
         self.st[ss].continuation_correction_history = (pc, to);
+        #[cfg(feature = "search-record")]
+        {
+            let man = u8::try_from(pc).unwrap_or(0);
+            self.st[ss].record_move = (man, capture, self.st[ss].in_check);
+        }
     }
 
     fn do_null_move(&mut self, pos: &mut Position, ss: usize) {
@@ -330,13 +362,110 @@ impl<'a> Search<'a> {
             );
             let saved = self.st[ss].trace_best;
             self.st[ss].trace_best = MOVE_NONE;
-            let v = self.search_node::<NT>(pos, ss, alpha, beta, depth, cut_node);
+            let v = self.enter_node::<NT>(pos, ss, alpha, beta, depth, cut_node);
             let best = self.st[ss].trace_best;
             trace!(self, "X {} {} {}", self.st[ss].ply, v, trace_move(best));
             self.st[ss].trace_best = saved;
             return v;
         }
+        self.enter_node::<NT>(pos, ss, alpha, beta, depth, cut_node)
+    }
+
+    /// The node, recorded when the recorder is on. Without depth it is a
+    /// quiescence node and is recorded there.
+    #[inline(always)]
+    fn enter_node<const NT: u8>(
+        &mut self,
+        pos: &mut Position,
+        ss: usize,
+        alpha: Value,
+        beta: Value,
+        depth: Depth,
+        cut_node: bool,
+    ) -> Value {
+        #[cfg(feature = "search-record")]
+        if self.w.record.is_some() && depth > 0 {
+            return self.record_node::<NT>(pos, ss, alpha, beta, depth, cut_node);
+        }
         self.search_node::<NT>(pos, ss, alpha, beta, depth, cut_node)
+    }
+
+    #[cfg(feature = "search-record")]
+    fn record_node<const NT: u8>(
+        &mut self,
+        pos: &mut Position,
+        ss: usize,
+        alpha: Value,
+        beta: Value,
+        depth: Depth,
+        cut_node: bool,
+    ) -> Value {
+        let nodes = self.nodes();
+        let excluded = self.st[ss].excluded_move;
+        let ply = self.st[ss].ply;
+        record!(self, rec => {
+            rec.enter(pos.key(), nodes, false);
+            let kind = match NT {
+                ROOT => "root",
+                PV => "pv",
+                _ if cut_node => "H",
+                _ => "L",
+            };
+            rec.field(format_args!(
+                " ply={ply} kind={kind} d0={} alpha={alpha} beta={beta} check={} r50={}",
+                depth.min(MAX_PLY - 1),
+                u8::from(pos.checkers().any()),
+                pos.rule50_count(),
+            ));
+            if !excluded.is_null() {
+                rec.field(format_args!(" excl={excluded}"));
+            }
+        });
+        let v = self.search_node::<NT>(pos, ss, alpha, beta, depth, cut_node);
+        let nodes = self.nodes();
+        record!(self, rec => rec.leave(v, nodes));
+        v
+    }
+
+    /// The quiescence node, recorded when the recorder is on.
+    #[inline(always)]
+    fn enter_qnode<const PV_NODE: bool>(
+        &mut self,
+        pos: &mut Position,
+        ss: usize,
+        alpha: Value,
+        beta: Value,
+    ) -> Value {
+        #[cfg(feature = "search-record")]
+        if self.w.record.is_some() {
+            return self.record_qnode::<PV_NODE>(pos, ss, alpha, beta);
+        }
+        self.qsearch_node::<PV_NODE>(pos, ss, alpha, beta)
+    }
+
+    #[cfg(feature = "search-record")]
+    fn record_qnode<const PV_NODE: bool>(
+        &mut self,
+        pos: &mut Position,
+        ss: usize,
+        alpha: Value,
+        beta: Value,
+    ) -> Value {
+        let nodes = self.nodes();
+        let ply = self.st[ss].ply;
+        record!(self, rec => {
+            rec.enter(pos.key(), nodes, true);
+            rec.field(format_args!(
+                " ply={ply} pv={} alpha={alpha} beta={beta} check={} r50={}",
+                u8::from(PV_NODE),
+                u8::from(pos.checkers().any()),
+                pos.rule50_count(),
+            ));
+        });
+        let v = self.qsearch_node::<PV_NODE>(pos, ss, alpha, beta);
+        let nodes = self.nodes();
+        record!(self, rec => rec.leave(v, nodes));
+        v
     }
 
     /// Quiescence search of a node at ply `ss - STACK_OFFSET`. Inlined, so that
@@ -364,13 +493,13 @@ impl<'a> Search<'a> {
             );
             let saved = self.st[ss].trace_best;
             self.st[ss].trace_best = MOVE_NONE;
-            let v = self.qsearch_node::<PV_NODE>(pos, ss, alpha, beta);
+            let v = self.enter_qnode::<PV_NODE>(pos, ss, alpha, beta);
             let best = self.st[ss].trace_best;
             trace!(self, "X {} {} {}", self.st[ss].ply, v, trace_move(best));
             self.st[ss].trace_best = saved;
             return v;
         }
-        self.qsearch_node::<PV_NODE>(pos, ss, alpha, beta)
+        self.enter_qnode::<PV_NODE>(pos, ss, alpha, beta)
     }
 
     #[expect(
@@ -406,9 +535,12 @@ impl<'a> Search<'a> {
 
         // A move back into an earlier position is there to play, so the side to
         // move has at least a draw.
+        #[cfg(feature = "search-record")]
+        let entry_window = (alpha, beta);
         if !root_node && alpha < VALUE_DRAW && pos.upcoming_repetition(ply) {
             alpha = value_draw(self.nodes());
             if alpha >= beta {
+                record!(self, rec => rec.exit("draw"));
                 return alpha;
             }
         }
@@ -451,6 +583,11 @@ impl<'a> Search<'a> {
             // Dead material is a draw here and in quiescence: the evaluation
             // would still add the tempo and the correction.
             if self.stopped() || pos.is_draw(ply) || pos.is_dead_material() || ply >= MAX_PLY {
+                record!(self, rec => rec.exit(if self.signals.stop.load(Ordering::Relaxed) {
+                    "stop"
+                } else {
+                    "draw"
+                }));
                 return if ply >= MAX_PLY && !in_check {
                     self.evaluate(pos)
                 } else {
@@ -463,8 +600,13 @@ impl<'a> Search<'a> {
             alpha = mated_in(ply).max(alpha);
             beta = mate_in(ply + 1).min(beta);
             if alpha >= beta {
+                record!(self, rec => rec.exit("mdp"));
                 return alpha;
             }
+        }
+        #[cfg(feature = "search-record")]
+        if entry_window != (alpha, beta) {
+            record!(self, rec => rec.field(format_args!(" alpha_adj={alpha} beta_adj={beta}")));
         }
 
         let prev_move = self.st[ss - 1].current_move;
@@ -565,6 +707,46 @@ impl<'a> Search<'a> {
         let mut improving = static_eval > self.st[ss - 2].static_eval;
         let opponent_worsening = static_eval > -self.st[ss - 1].static_eval;
 
+        #[cfg(feature = "search-record")]
+        if !in_check && excluded_move.is_null() {
+            self.st[ss].record_raw = unadjusted_static_eval;
+        }
+        record!(self, rec => if rec.is_sampled() {
+            let parent = &self.st[ss - 1];
+            let age = if tt_hit { tt_writer.age(tt.generation()) } else { 0 };
+            rec.table_entry(
+                pos,
+                tt_hit,
+                tt_data.value,
+                tt_data.bound,
+                tt_data.depth,
+                age,
+                tt_data.mv,
+            );
+            rec.field(format_args!(
+                " stored={} follow={} pred={prior_reduction} mate={} officer={} cv={correction_value}",
+                u8::from(self.st[ss].tt_pv),
+                u8::from(self.st[ss].follow_pv),
+                u8::from(self.w.seek_mate),
+                u8::from(pos.has_officer(us)),
+            ));
+            if parent.static_eval != VALUE_NONE {
+                rec.field(format_args!(
+                    " ps={} pcheck={}",
+                    parent.static_eval,
+                    u8::from(parent.in_check)
+                ));
+            }
+            if !in_check {
+                rec.field(format_args!(
+                    " s={static_eval} raw={} e={eval} imp0={} oppw={}",
+                    self.st[ss].record_raw,
+                    u8::from(improving),
+                    u8::from(opponent_worsening),
+                ));
+            }
+        });
+
         // The parent reduced this move before its evaluation was known. A move
         // that cost its side nothing gets a ply back; one that clearly did
         // loses another.
@@ -577,6 +759,7 @@ impl<'a> Search<'a> {
         {
             depth -= 1;
         }
+        record!(self, rec => rec.field(format_args!(" d1={depth}")));
 
         // Transposition cutoff, off the PV only: a stored value of enough depth
         // answers for the node.
@@ -634,12 +817,15 @@ impl<'a> Search<'a> {
                         // At high depth the entry after the stored move must
                         // agree on the side of beta.
                         if !is_valid(tt_data_next.value) {
+                            record!(self, rec => rec.exit("ttcut"));
                             return tt_data.value;
                         }
                         if (tt_data.value >= beta) == (-tt_data_next.value >= beta) {
+                            record!(self, rec => rec.exit("ttcut"));
                             return tt_data.value;
                         }
                     } else {
+                        record!(self, rec => rec.exit("ttcut"));
                         return tt_data.value;
                     }
                 }
@@ -667,6 +853,7 @@ impl<'a> Search<'a> {
                 &tt_writer,
             )
         {
+            record!(self, rec => rec.exit("tb"));
             return value;
         }
 
@@ -694,12 +881,18 @@ impl<'a> Search<'a> {
             }
 
             // Razoring: so far below alpha that only captures can help.
+            record!(self, rec => rec.rule(RAZOR, false));
             if all_node && eval < alpha - P.razor_margin() * depth && !self.w.seek_mate {
+                record!(self, rec => {
+                    rec.rule(RAZOR, true);
+                    rec.exit("razor");
+                });
                 return self.qsearch::<false>(pos, ss, alpha, beta);
             }
 
             // Reverse futility: so far above beta that the opponent is not
             // expected to make it up.
+            record!(self, rec => rec.rule(REVERSE_FUTILITY, false));
             if !self.st[ss].tt_pv
                 && depth < (if self.w.seek_mate { 6 } else { 19 })
                 && eval >= beta
@@ -719,11 +912,16 @@ impl<'a> Search<'a> {
                     + correction_value.abs() / P.fut_corr_div();
 
                 if eval - futility_margin >= beta {
+                    record!(self, rec => {
+                        rec.rule(REVERSE_FUTILITY, true);
+                        rec.exit("rfp");
+                    });
                     return (P.fut_return_beta() * beta + P.fut_return_eval() * eval) / 1024;
                 }
             }
 
             // Null move: if passing still holds beta, a real move will too.
+            record!(self, rec => rec.rule(NULL_MOVE, false));
             if cut_node
                 && static_eval + P.nmp_fail_high_bonus() * self.st[ss].prior_nmp_fail_high
                     >= beta - P.nmp_depth_mul() * depth - P.nmp_improving() * i32::from(improving)
@@ -742,17 +940,23 @@ impl<'a> Search<'a> {
                     + ((static_eval - beta) / P.nmp_r_eval_div()).clamp(0, ply / 2)
                     - i32::from(self.w.thread_idx & 1 != 0);
                 r -= i32::from(self.w.seek_mate) * r / 2;
+                record!(self, rec => {
+                    rec.rule(NULL_MOVE, true);
+                    rec.field(format_args!(" nmp_r={r}"));
+                });
                 self.do_null_move(pos, ss);
 
                 let null_value =
                     -self.search::<NON_PV>(pos, ss + 1, -beta, -beta + 1, depth - r, false);
 
                 pos.undo_null_move();
+                record!(self, rec => rec.field(format_args!(" nmp_v={null_value}")));
 
                 // A win found after passing the turn is not a proven win.
                 if null_value >= beta && !is_win(null_value) {
                     if self.w.nmp_min_ply != 0 || depth < P.nmp_verify_depth() {
                         self.st[ss].prior_nmp_fail_high += 1;
+                        record!(self, rec => rec.exit("nmp"));
                         return null_value;
                     }
 
@@ -766,9 +970,11 @@ impl<'a> Search<'a> {
                     let v = self.search::<NON_PV>(pos, ss, beta - 1, beta, depth - r, false);
 
                     self.w.nmp_min_ply = 0;
+                    record!(self, rec => rec.field(format_args!(" nmp_ver={v}")));
 
                     if v >= beta {
                         self.st[ss].prior_nmp_fail_high += 1;
+                        record!(self, rec => rec.exit("nmp"));
                         return null_value;
                     }
                 }
@@ -777,10 +983,12 @@ impl<'a> Search<'a> {
                 else if null_value < beta && null_value >= beta - P.nmp_near_miss() && depth >= 2
                 {
                     depth -= 1;
+                    record!(self, rec => rec.field(format_args!(" nmp_near=1")));
                 }
             }
 
             improving |= self.st[ss].static_eval >= beta;
+            record!(self, rec => rec.field(format_args!(" imp1={}", u8::from(improving))));
 
             // Internal iterative reduction: with no stored move to try first,
             // search shallower and leave one for the next visit.
@@ -796,6 +1004,7 @@ impl<'a> Search<'a> {
             // is taken to beat it at the full one.
             let prob_cut_beta =
                 beta + P.probcut_margin() - P.probcut_improving() * i32::from(improving);
+            record!(self, rec => rec.rule(PROBCUT, false));
             if depth >= P.probcut_min_depth()
                 && !is_decisive(beta)
                 && !(is_valid(tt_data.value) && tt_data.value < prob_cut_beta)
@@ -816,6 +1025,12 @@ impl<'a> Search<'a> {
                     } else {
                         P.probcut_depth()
                     };
+                record!(self, rec => {
+                    rec.rule(PROBCUT, true);
+                    rec.field(format_args!(
+                        " pc_beta={prob_cut_beta} pc_depth={prob_cut_depth}"
+                    ));
+                });
 
                 loop {
                     let m = mp.next_move(pos, &self.picker_tables());
@@ -836,6 +1051,8 @@ impl<'a> Search<'a> {
                     // Quiescence first: it is cheap and rejects most captures.
                     let mut value =
                         -self.qsearch::<false>(pos, ss + 1, -prob_cut_beta, -prob_cut_beta + 1);
+                    #[cfg(feature = "search-record")]
+                    let first_value = value;
 
                     if value >= prob_cut_beta && prob_cut_depth > 0 {
                         value = -self.search::<NON_PV>(
@@ -849,6 +1066,13 @@ impl<'a> Search<'a> {
                     }
 
                     Self::undo_move(pos, m);
+                    record!(self, rec => {
+                        if first_value >= prob_cut_beta && prob_cut_depth > 0 {
+                            rec.item(format_args!("{m},{first_value},{value}"));
+                        } else {
+                            rec.item(format_args!("{m},{first_value},-"));
+                        }
+                    });
 
                     if value >= prob_cut_beta {
                         tt_writer.write(
@@ -863,6 +1087,7 @@ impl<'a> Search<'a> {
                         );
 
                         if !is_decisive(value) {
+                            record!(self, rec => rec.exit("probcut"));
                             return value - (prob_cut_beta - beta);
                         }
                     }
@@ -875,6 +1100,7 @@ impl<'a> Search<'a> {
         // ProbCut from the table alone: a stored lower bound well above beta
         // and nearly deep enough.
         let prob_cut_beta = beta + P.small_probcut_margin();
+        record!(self, rec => rec.rule(TABLE_PROBCUT, false));
         if tt_data.bound.includes(Bound::Lower)
             && tt_data.depth >= depth - P.small_probcut_depth()
             && tt_data.value >= prob_cut_beta
@@ -883,6 +1109,10 @@ impl<'a> Search<'a> {
             && !is_decisive(tt_data.value)
             && !self.w.seek_mate
         {
+            record!(self, rec => {
+                rec.rule(TABLE_PROBCUT, true);
+                rec.exit("smallpc");
+            });
             return prob_cut_beta;
         }
 
@@ -896,6 +1126,12 @@ impl<'a> Search<'a> {
         ];
 
         let mut mp = MovePicker::new(pos, tt_data.mv, tt_legal, depth, cont_hist, ply);
+        record!(self, rec => {
+            rec.field(format_args!(" dm={depth}"));
+            if rec.is_kept() {
+                mp.record_lists();
+            }
+        });
 
         let mut value = best_value;
         let mut move_count = 0;
@@ -949,6 +1185,10 @@ impl<'a> Search<'a> {
             if self.st[ss].tt_pv {
                 r += P.lmr_tt_pv();
             }
+            record!(self, rec => {
+                rec.move_start(pos, &mp, m, move_count, depth, alpha, best_value);
+                rec.move_field(format_args!(" r_pre={r}"));
+            });
 
             // Pruning of single moves, once one is known not to lose.
             if !root_node && pos.has_officer(us) && !is_loss(best_value) {
@@ -957,6 +1197,10 @@ impl<'a> Search<'a> {
                 if move_count
                     >= (P.mcp_base() + depth * depth) / (P.mcp_divisor() - i32::from(improving))
                 {
+                    record!(self, rec => if !in_check {
+                        let tables = record_tables!(self);
+                        rec.count_limit(pos, &mp, &tables, excluded_move, depth, alpha, best_value);
+                    });
                     mp.skip_quiet_moves();
                 }
 
@@ -978,6 +1222,7 @@ impl<'a> Search<'a> {
                             + P.cap_fut_hist() * capt_hist / 1024;
 
                         if futility_value <= alpha {
+                            record!(self, rec => rec.pruned("capfut", lmr_depth));
                             continue;
                         }
                     }
@@ -989,6 +1234,7 @@ impl<'a> Search<'a> {
                     if (alpha >= VALUE_DRAW || !pos.is_only_officer(us, m.from_sq()))
                         && !pos.see_ge(m, -margin)
                     {
+                        record!(self, rec => rec.pruned("capsee", lmr_depth));
                         continue;
                     }
                 } else if !self.st[ss].follow_pv || !pv_node {
@@ -1001,6 +1247,7 @@ impl<'a> Search<'a> {
                     // History pruning: the move has done badly after the moves
                     // before it.
                     if history < P.quiet_cont_prune() * depth {
+                        record!(self, rec => rec.pruned("hist", lmr_depth));
                         continue;
                     }
 
@@ -1024,6 +1271,7 @@ impl<'a> Search<'a> {
                         if best_value <= futility_value && !is_win(futility_value) {
                             best_value = futility_value;
                         }
+                        record!(self, rec => rec.pruned("quietfut", lmr_depth));
                         continue;
                     }
 
@@ -1031,9 +1279,11 @@ impl<'a> Search<'a> {
 
                     // SEE pruning: the move loses material.
                     if !pos.see_ge(m, -P.quiet_see() * lmr_depth * lmr_depth) {
+                        record!(self, rec => rec.pruned("quietsee", lmr_depth));
                         continue;
                     }
                 }
+                record!(self, rec => rec.move_field(format_args!(" pd={lmr_depth}")));
             }
 
             // Singular extension: if every other move falls well short of the
@@ -1054,6 +1304,8 @@ impl<'a> Search<'a> {
                         + P.se_beta_tt_pv() * i32::from(self.st[ss].tt_pv && !pv_node) * depth)
                         / 1024;
                 let singular_depth = new_depth / 2;
+                #[cfg(feature = "search-record")]
+                let attempt_depth = depth;
 
                 self.st[ss].excluded_move = m;
                 value = self.search::<NON_PV>(
@@ -1100,8 +1352,32 @@ impl<'a> Search<'a> {
                             ss,
                             P.multicut_corr_scale() * bonus / 1024,
                         );
+                        record!(self, rec => rec.correction(
+                            pos,
+                            &self.st[..ss],
+                            "multicut",
+                            ply,
+                            depth,
+                            value,
+                            self.st[ss].static_eval,
+                            self.st[ss].record_raw,
+                            correction_value,
+                            P.multicut_corr_scale() * bonus / 1024,
+                            excluded_move,
+                        ));
                     }
 
+                    record!(self, rec => {
+                        rec.singular(format_args!(
+                            "ply={ply} d={attempt_depth} move={m} ttv={} ttd={} ttb={} \
+                             bar={singular_beta} xd={singular_depth} xv={value} multicut=1",
+                            tt_data.value,
+                            tt_data.depth,
+                            record::bound_letter(tt_data.bound),
+                        ));
+                        rec.move_done(format_args!("end=multicut"));
+                        rec.exit("multicut");
+                    });
                     return value;
                 }
                 // Negative extension: the move is not singular, so it is
@@ -1109,13 +1385,22 @@ impl<'a> Search<'a> {
                 else if tt_data.value >= beta || cut_node {
                     extension = P.se_negative_extension();
                 }
+                record!(self, rec => rec.singular(format_args!(
+                    "ply={ply} d={attempt_depth} move={m} ttv={} ttd={} ttb={} \
+                     bar={singular_beta} xd={singular_depth} xv={value} ext={extension}",
+                    tt_data.value,
+                    tt_data.depth,
+                    record::bound_letter(tt_data.bound),
+                )));
             }
 
             let node_count = if root_node { self.nodes() } else { 0 };
 
+            record!(self, rec => rec.make(m, self.w.nodes.load(Ordering::Relaxed)));
             self.do_move(pos, m, capture, ss);
 
             new_depth += extension;
+            record!(self, rec => rec.move_field(format_args!(" ext={extension} nd={new_depth}")));
 
             // The late move reduction `r`, in 1024ths of a ply.
             if pv_node || depth > 1 {
@@ -1209,6 +1494,12 @@ impl<'a> Search<'a> {
                 extension,
                 new_depth
             );
+            record!(self, rec => {
+                rec.move_field(format_args!(" r={r}"));
+                if pv_node || depth > 1 {
+                    rec.move_field(format_args!(" stat={}", self.st[ss].stat_score));
+                }
+            });
 
             // The reduced search, with a null window.
             if depth >= 2 && move_count > 1 {
@@ -1224,6 +1515,7 @@ impl<'a> Search<'a> {
                 self.st[ss].reduction = new_depth - d;
                 value = -self.search::<NON_PV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
                 self.st[ss].reduction = 0;
+                record!(self, rec => rec.move_field(format_args!(" red_d={d} red_v={value}")));
 
                 // It beat alpha, so search again unreduced: a ply deeper if it
                 // did very well, a ply shallower if only just.
@@ -1243,6 +1535,9 @@ impl<'a> Search<'a> {
                             new_depth,
                             !cut_node,
                         );
+                        record!(self, rec => rec.move_field(format_args!(
+                            " re_d={new_depth} re_v={value}"
+                        )));
                     }
 
                     self.update_continuation_histories(ss, moved_piece, toi, P.lmr_cont_bonus());
@@ -1265,6 +1560,12 @@ impl<'a> Search<'a> {
                         - i32::from(r > P.full_reduce_two() && new_depth > 2),
                     !cut_node,
                 );
+                record!(self, rec => rec.move_field(format_args!(
+                    " zw_d={} zw_v={value}",
+                    new_depth
+                        - i32::from(r > P.full_reduce_one())
+                        - i32::from(r > P.full_reduce_two() && new_depth > 2)
+                )));
             }
 
             // On the PV the first move, and any that beats alpha, gets the full
@@ -1286,6 +1587,9 @@ impl<'a> Search<'a> {
                 }
 
                 value = -self.search::<PV>(pos, ss + 1, -beta, -alpha, new_depth, false);
+                record!(self, rec => rec.move_field(format_args!(
+                    " pv_d={new_depth} pv_v={value}"
+                )));
             }
 
             Self::undo_move(pos, m);
@@ -1294,8 +1598,10 @@ impl<'a> Search<'a> {
 
             // A stopped search has no value to use.
             if self.stopped() {
+                record!(self, rec => rec.exit("stop"));
                 return VALUE_ZERO;
             }
+            record!(self, rec => rec.searched(value, self.w.nodes.load(Ordering::Relaxed)));
 
             if root_node {
                 self.update_root_move(m, value, alpha, beta, move_count, node_count, ss);
@@ -1319,6 +1625,7 @@ impl<'a> Search<'a> {
                     {
                         self.st[ss].trace_best = m;
                     }
+                    record!(self, rec => rec.best(pos, m, move_count));
 
                     // Before the cutoff, so a line that fails high is kept too.
                     if pv_node && !root_node {
@@ -1353,6 +1660,8 @@ impl<'a> Search<'a> {
             }
         }
 
+        record!(self, rec => rec.exit("loop"));
+
         // A value above beta is pulled toward beta, more at low depth.
         if best_value >= beta && !is_decisive(best_value) && !is_decisive(alpha) {
             best_value = (best_value * depth + beta) / (depth + 1);
@@ -1367,6 +1676,10 @@ impl<'a> Search<'a> {
                 VALUE_DRAW
             };
         } else if !best_move.is_null() {
+            record!(self, rec => if rec.is_kept() {
+                let tables = record_tables!(self);
+                rec.history(pos, &mp, &tables, &self.st[..ss], ply, depth, best_move);
+            });
             let stats_depth = depth + i32::from(!in_check && self.st[ss].static_eval <= best_value);
             self.update_all_stats(
                 pos,
@@ -1484,6 +1797,19 @@ impl<'a> Search<'a> {
                 })
                 / 128)
                 .clamp(-CORRECTION_HISTORY_LIMIT / 4, CORRECTION_HISTORY_LIMIT / 4);
+            record!(self, rec => rec.correction(
+                pos,
+                &self.st[..ss],
+                "node",
+                ply,
+                depth,
+                best_value,
+                self.st[ss].static_eval,
+                self.st[ss].record_raw,
+                correction_value,
+                P.corr_update_scale() * bonus / 1024,
+                excluded_move,
+            ));
             self.update_correction_history(pos, ss, P.corr_update_scale() * bonus / 1024);
         }
 
@@ -1518,6 +1844,7 @@ impl<'a> Search<'a> {
         if alpha < VALUE_DRAW && pos.upcoming_repetition(ply) {
             alpha = value_draw(self.nodes());
             if alpha >= beta {
+                record!(self, rec => rec.exit("draw"));
                 return alpha;
             }
         }
@@ -1538,6 +1865,7 @@ impl<'a> Search<'a> {
         }
 
         if pos.is_draw(ply) || pos.is_dead_material() || ply >= MAX_PLY {
+            record!(self, rec => rec.exit("draw"));
             return if ply >= MAX_PLY && !in_check {
                 self.evaluate(pos)
             } else {
@@ -1562,6 +1890,17 @@ impl<'a> Search<'a> {
             VALUE_NONE
         };
         let pv_hit = tt_hit && tt_data.is_pv;
+        record!(self, rec => {
+            rec.field(format_args!(" tt={}", u8::from(tt_hit)));
+            if tt_hit && is_valid(tt_data.value) {
+                rec.field(format_args!(
+                    " ttv={} ttb={} ttd={}",
+                    tt_data.value,
+                    record::bound_letter(tt_data.bound),
+                    tt_data.depth
+                ));
+            }
+        });
 
         // Transposition cutoff, off the PV only.
         if !PV_NODE
@@ -1573,6 +1912,7 @@ impl<'a> Search<'a> {
                 Bound::Upper
             })
         {
+            record!(self, rec => rec.exit("ttcut"));
             return tt_data.value;
         }
 
@@ -1616,6 +1956,12 @@ impl<'a> Search<'a> {
                 "E {} {} {}", ply, self.st[ss].static_eval, unadjusted_static_eval
             );
 
+            record!(self, rec => rec.field(format_args!(
+                " s={} stand={best_value} refined={}",
+                self.st[ss].static_eval,
+                u8::from(best_value != self.st[ss].static_eval)
+            )));
+
             // Stand pat: nobody has to capture, so an evaluation at beta
             // already cuts.
             if best_value >= beta {
@@ -1635,6 +1981,7 @@ impl<'a> Search<'a> {
                         tt.generation(),
                     );
                 }
+                record!(self, rec => rec.exit("standpat"));
                 return best_value;
             }
 
@@ -1663,6 +2010,13 @@ impl<'a> Search<'a> {
             let capture = pos.capture_stage(m);
 
             move_count += 1;
+            record!(self, rec => rec.quiet_search_move(
+                pos,
+                m,
+                alpha,
+                gives_check,
+                Some(m.to_sq()) == prev_sq
+            ));
 
             // Pruning of single moves, once one is known not to lose.
             if !is_loss(best_value) {
@@ -1670,6 +2024,7 @@ impl<'a> Search<'a> {
                 // tried, and only if they can reach alpha.
                 if !gives_check && Some(m.to_sq()) != prev_sq && !is_loss(futility_base) {
                     if move_count > P.qs_move_count() {
+                        record!(self, rec => rec.quiet_search_end("count", None));
                         continue;
                     }
 
@@ -1679,23 +2034,27 @@ impl<'a> Search<'a> {
                     // evaluation to alpha.
                     if futility_value <= alpha {
                         best_value = best_value.max(futility_value);
+                        record!(self, rec => rec.quiet_search_end("fut", None));
                         continue;
                     }
 
                     // SEE pruning: nor does the exchange as a whole.
                     if !pos.see_ge(m, alpha - futility_base) {
                         best_value = best_value.max(alpha.min(futility_base));
+                        record!(self, rec => rec.quiet_search_end("see_alpha", None));
                         continue;
                     }
                 }
 
                 // A quiet evasion, when another already avoids the loss.
                 if !capture {
+                    record!(self, rec => rec.quiet_search_end("quiet", None));
                     continue;
                 }
 
                 // SEE pruning: the capture loses material.
                 if !pos.see_ge(m, P.qs_see()) {
+                    record!(self, rec => rec.quiet_search_end("see", None));
                     continue;
                 }
             }
@@ -1705,6 +2064,7 @@ impl<'a> Search<'a> {
             self.do_move(pos, m, capture, ss);
             let value = -self.qsearch::<PV_NODE>(pos, ss + 1, -beta, -alpha);
             Self::undo_move(pos, m);
+            record!(self, rec => rec.quiet_search_end("-", Some(value)));
 
             debug_assert!(value > -VALUE_INFINITE && value < VALUE_INFINITE);
 
@@ -1731,6 +2091,8 @@ impl<'a> Search<'a> {
                 }
             }
         }
+
+        record!(self, rec => rec.exit("loop"));
 
         if move_count == 0 {
             if in_check {

@@ -79,7 +79,7 @@ jobs:
           cargo clippy --workspace --all-targets -- -D warnings
           cargo clippy --all-targets --all-features -- -D warnings
           for features in tune diag texel foreign-eval search-trace \
-            diag,tune diag,texel texel,tune; do
+            search-record diag,tune diag,texel texel,tune; do
             cargo clippy --lib --bins --features "$features" -- -D warnings
           done
           cargo clippy --manifest-path tools/texel-tuner/Cargo.toml --all-targets -- -D warnings

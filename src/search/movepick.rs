@@ -21,6 +21,8 @@ use super::history::{
 };
 use super::params::P;
 use super::position::{BISHOP, KING, KNIGHT, Position, QUEEN, ROOK, type_of};
+#[cfg(feature = "search-record")]
+use super::record::Kept;
 use super::tt::prefetch;
 use super::types::{Depth, MAX_MOVES, PIECE_VALUE};
 
@@ -120,6 +122,9 @@ pub struct MovePicker<'h> {
     /// The generated moves; nothing is written before generation, so a
     /// picker costs no clearing of its buffer.
     moves: FixedList<ScoredMove, MAX_MOVES>,
+    /// The lists as scored, kept for the recorder when a node asks.
+    #[cfg(feature = "search-record")]
+    kept: Option<Box<Kept>>,
 }
 
 /// Sorts the moves of at least `limit` to the front, best first, equal
@@ -220,6 +225,8 @@ impl<'h> MovePicker<'h> {
             skip_quiets: false,
             continuation_history,
             moves: FixedList::new(),
+            #[cfg(feature = "search-record")]
+            kept: None,
         }
     }
 
@@ -252,6 +259,8 @@ impl<'h> MovePicker<'h> {
             skip_quiets: false,
             continuation_history,
             moves: FixedList::new(),
+            #[cfg(feature = "search-record")]
+            kept: None,
         }
     }
 
@@ -267,6 +276,98 @@ impl<'h> MovePicker<'h> {
             &mut self.moves.as_mut_slice()[self.cur..self.end_cur],
             limit,
         );
+        #[cfg(feature = "search-record")]
+        if let Some(kept) = self.kept.as_deref_mut() {
+            let list = self.moves.as_slice()[self.cur..self.end_cur]
+                .iter()
+                .map(|e| (e.mv(), e.score()));
+            match KIND {
+                QUIETS => {
+                    kept.quiets.extend(list);
+                    kept.quiets_made = true;
+                }
+                CAPTURES => {
+                    kept.captures.extend(list);
+                    kept.captures_made = true;
+                }
+                _ => {
+                    let (captures, quiets): (Vec<_>, Vec<_>) =
+                        list.partition(|e| pos.capture_stage(e.0));
+                    kept.captures.extend(captures);
+                    kept.quiets.extend(quiets);
+                    kept.captures_made = true;
+                    kept.quiets_made = true;
+                }
+            }
+        }
+    }
+
+    /// Keeps the lists scored from here on.
+    #[cfg(feature = "search-record")]
+    pub fn record_lists(&mut self) {
+        self.kept = Some(Box::default());
+    }
+
+    #[cfg(feature = "search-record")]
+    pub fn record_kept(&self) -> Option<&Kept> {
+        self.kept.as_deref()
+    }
+
+    #[cfg(feature = "search-record")]
+    pub fn record_table_move(&self) -> Move {
+        self.tt_move
+    }
+
+    /// The score `m` was handed out with; none for the table's move.
+    #[cfg(feature = "search-record")]
+    pub fn record_score(&self, m: Move) -> Option<i32> {
+        let e = self.moves.as_slice().get(self.cur.checked_sub(1)?)?;
+        (e.mv() == m).then(|| e.score())
+    }
+
+    /// The quiets as a picker here would score them now, without touching
+    /// this one.
+    #[cfg(feature = "search-record")]
+    pub fn record_quiets(&self, pos: &Position, t: &PickerTables<'_>) -> Vec<(Move, i32)> {
+        if pos.checkers().any() {
+            return self.record_list::<EVASIONS>(i32::MIN, pos, t, |m| !pos.capture_stage(m));
+        }
+        let limit = P.mp_quiet_sort_limit() * self.depth;
+        self.record_list::<QUIETS>(limit, pos, t, |_| true)
+    }
+
+    /// The captures, the same way.
+    #[cfg(feature = "search-record")]
+    pub fn record_captures(&self, pos: &Position, t: &PickerTables<'_>) -> Vec<(Move, i32)> {
+        if pos.checkers().any() {
+            return self.record_list::<EVASIONS>(i32::MIN, pos, t, |m| pos.capture_stage(m));
+        }
+        self.record_list::<CAPTURES>(i32::MIN, pos, t, |_| true)
+    }
+
+    #[cfg(feature = "search-record")]
+    fn record_list<const KIND: GenType>(
+        &self,
+        limit: i32,
+        pos: &Position,
+        t: &PickerTables<'_>,
+        wanted: impl Fn(Move) -> bool,
+    ) -> Vec<(Move, i32)> {
+        let mut other = Self::new(
+            pos,
+            Move::NULL,
+            false,
+            self.depth,
+            self.continuation_history,
+            self.ply,
+        );
+        let end = other.generate_and_score::<KIND>(pos, t);
+        partial_sort(&mut other.moves.as_mut_slice()[..end], limit);
+        other.moves.as_slice()[..end]
+            .iter()
+            .filter(|e| wanted(e.mv()))
+            .map(|e| (e.mv(), e.score()))
+            .collect()
     }
 
     /// Generates and scores [`Self::fill_list`]'s list, and returns its end.
