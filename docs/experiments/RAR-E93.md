@@ -1,4 +1,4 @@
-# RAR-E93 — PROCESS's margin block on RAR-E92's candidate: how much of independent weights' 25 Elo is the search's margins — REGISTERED 2026-12-25, not started; the agent recommends against running it
+# RAR-E93 — PROCESS's margin block on RAR-E92's candidate: how much of independent weights' 25 Elo is the search's margins — REGISTERED 2026-12-25, not started; WITHDRAWN 2026-12-25, never run
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -14,7 +14,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   `tools/test_engines/rarog-e93margins-tune.exe`, `pext` without PGO. Its
   `bench 13` at its defaults must read **2,565,706**, RAR-E92's. Its hash is
   recorded before any reading, and every read below and the tune use it.
-- Disposition: open — registered 2026-12-25, not started; waits for the maintainer, who may withdraw it.
+- Disposition: withdrawn — 2026-12-25, never started: no build, no reading and no game. The maintainer left the decision to the agent, which withdrew it on the case below; E2.4 refits the search on the final evaluation.
 - **Research question:** of the 24.9 Elo that independent weights lost, how
   much is the search's margins, fitted to the port's evaluation, meeting
   another one?
@@ -112,3 +112,27 @@ added after a game is seen.
   account is settled.
 - *Evidence layers:* the tune's figures only stop it; the return read is Elo
   between two settings of one binary.
+
+## WITHDRAWN 2026-12-25, never run
+
+No build, reading or game was made, so no prediction above was exposed and
+none is calibrated. The maintainer left the decision to the agent on
+2026-12-25. It is withdrawn on the case above and on what the ledger's four
+blocks after an evaluation change returned, tuned margins against untuned:
+
+| Record | The evaluation change | Returned, Elo |
+|---|---|---|
+| RAR-E24 | the surface refitted (C.2) | +19.3 ± 9.3 over 2,000 games |
+| RAR-E25 | the king-safety unit (C.3) | −0.9 ± 9.0 over 2,000 games |
+| RAR-S146 | the whole evaluation replaced by the port (E.4.4.4) | +5.9 ± 3.4 at an SPRT's stop, 14,156 games |
+| RAR-E89 | the port's weights refitted on results | about +1.7, with ±12 on the difference |
+
+Pooled by their errors that is +6.3 ± 2.9 Elo, and the four do not agree
+among themselves (chi-square 10.5 on 3 degrees of freedom). A refit of the
+margins to this candidate would cost eleven hours or more for a figure of that
+size, on weights that land nowhere.
+
+**Retry trigger:** RAR-E89's stands unchanged: the block follows an untuned
+read at or above the head, or is part of E2.4's fit on the final evaluation.
+The surface `tools/spsa_configs/config_e92margins.json` stays as the record of
+what was registered.

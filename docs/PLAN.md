@@ -372,10 +372,10 @@ GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.2.2 | RESEARCH | R3 | Next: E2.2.1 read −24.9 ± 7.9. First the zero-game map of where the present evaluation misjudges, then the forms, and the finishing tune's size before any is built |
+| E2.2.2 | RESEARCH | R3 | In work beside E2.3.1: E2.2.1 read −24.9 ± 7.9. First what the constants are fitted to and the zero-game map of where the present evaluation misjudges, then the forms, and the finishing tune's size before any is built |
 | E2.2.3 | RESEARCH | I2 | Opens on E2.2.2's card: forms tried alone or the whole in tiers, each with its dose read |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
-| E2.3.1 | RESEARCH | R3 | Opens on E2.0's card; zero games; nothing blocks it since E2.2.1 closed |
+| E2.3.1 | RESEARCH | R3 | In work beside E2.2.2, on E2.0's card; zero games; the source is judged by rule 8 |
 | E2.3.2 | RESEARCH | I1 | Opens on E2.3.1's card; zero games |
 | E2.3.3 | RESEARCH | I2 | Opens on E2.3.2's instruments; a form at a time, zero games |
 | E2.3.4 | RESEARCH | V | The search's tune and gate, on the evaluation E2.2.4 accepts, or on the port if that is not ready |
@@ -398,14 +398,12 @@ GUIDE's Now (`guide_board.py`).
 | Speed | *2026-12-20:* 3.05 M nodes a second on `bench 13`, pooled PGO `pext` (RAR-P83); a node costs about 1.07 to 1.08 times Stockfish 16 HCE's, inferred from RAR-P82 |
 | Conversion | *2026-12-24,* endings a piece up that were not won, by chance: 4.9% to 7.1% against the two Stockfish builds, which fail 10.0% to 13.3%; **8.5% of 6,196 against Basilisk 1.13.0, which fails 4.8% of 5,114** (RAR-M103). *2026-12-25,* over the ten opponents both met: Rarog 4.2% ± 0.7 of 2,935, Basilisk 2.6% ± 0.6 of 2,840 (RAR-M105); whether those endings were winning is unread (E2.2.2) |
 | Harness | **Colosseum CLI 0.7.0** (`v0.7.0`, `cab6d10`; Windows x64 executable SHA-256 EA16D94D…5957DA), pinned 2026-12-22 with one set of Python tools shared with Basilisk (`analysis/colosseum_cli_070_adoption_2026-12-22.md`): `tools/colosseum.py`, `nps.py`, `nps_pool.py`, `datagen.py`, `spsa_read.py`. Speed is read on game positions, no longer on `bench 13`; gates play 15 games at once, a removal's bracket is `[-5, 0]`. A clock figure read on CLI 0.5.0 is not compared with a later one |
-| Active experiment | None is open. The last was **RAR-M105**, 2026-12-25, an observation: 2.9.0's place among the hand-crafted engines and the first two networks |
+| Active experiment | None is open. The last was **RAR-E92**, 2026-12-25, an observation: independent weights in the port's form read −24.9 ± 7.9 Elo against 2.9.0; RAR-E93, the margin block on them, was withdrawn unrun the same day |
 
 ### Holds and obligations
 
 | Open hold / obligation | Resume or resolve when | Must be resolved before |
 |---|---|---|
-| RAR-E93, PROCESS's margin block on E2.2.1's candidate: registered 2026-12-25, not started. The agent recommends against running it: the same block returned nothing measurable to a fit that had lost as much (RAR-E89) | The maintainer runs or withdraws it | Nothing waits for it |
-| The source half of the meter's line (`analysis/e20_card_2026-12-24.md`, section 7): how many of the fourteen decisions may stay the donor's, and which may not, are the agent's proposal. Its clause that no evaluation term keeps the donor's formula is superseded by Phase E2's rule 7 (2026-12-25) and is reworded when the line is discussed | The maintainer confirms or changes it | E2.2.2 and E2.3.1 are frozen |
 | The [cross-engine review](../analysis/cross_engine_review_2026-12-10.md): a short list of what is still relevant, with the cheapest check for each, brought to the maintainer. Read against the rebuild on 2026-12-12: the board, table and shared-history items are moot since E.15 and E.16, and its fitting checks since E.9 closed | The maintainer agrees which items, if any, are scheduled | Work from that review |
 | Constants not fitted on Rarog: of the 261 search parameters the port shares with its donor's, 110 still held the donor's value on 2026-12-18, plies, counts and the clock's long-control part among them; RAR-S149 fitted 159 and RAR-R51 fitted 23 of the clock's 50 | E2.4 fits what E2.3's forms leave | E2.4's run |
 | The explosion check's clause (b), an iteration that jumps: the maintainer ruled on 2026-12-16 that E.17.2's two jumps were no explosion. Proposed the same day: drop the clause, keep (a) absolute, and add a tail count against the candidate's own baseline (a finding: over three more positions than the baseline costing over 10 million nodes to depth 20), frozen before its first use | The maintainer decides | The next explosion read, E2.4's |
@@ -461,6 +459,12 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
    avoid every form of the donor's: one that is essential stays, and is
    named as kept. The record of a form, in the ledger and in Git, is which
    form was tried and how it read.
+8. *Added 2026-12-25 (maintainer direction).* The source is judged, not
+   counted: original enough that the engine cannot be called a clone or a
+   copy, while staying of Stockfish's family is accepted. What can be
+   replaced is replaced, but not at any cost: a form stays where replacing
+   it costs too much, and is named as kept. This replaces the counts in
+   the second part of the line in E2.0's card, section 7.
 
 **Priors the phase starts from,** each untested here unless marked read:
 
@@ -491,6 +495,26 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
    level of unrelated engines, and two searches on one evaluation on
    69.50%; RAR-M102 had it from the head's 58.50% with Stockfish 19. For
    the search the meter is the source comparison, not the move test.
+7. *read from the record, 2026-12-25:* the search's fit depends little on
+   the evaluation it was made on. The four margin blocks played after an
+   evaluation change returned +19.3 ± 9.3 (RAR-E24), −0.9 ± 9.0
+   (RAR-E25), +5.9 ± 3.4 at an SPRT's stop after the whole evaluation was
+   replaced (RAR-S146) and about +1.7 (RAR-E89): +6.3 ± 2.9 Elo pooled,
+   the four not agreeing among themselves. An evaluation read in a search
+   fitted to another is low by about that much.
+
+**The order of work** (the agent's decision of 2026-12-25, which the
+maintainer left to it; prior 7 is its ground). The evaluation and the
+search are built side by side, since neither construction waits on the
+other and the search's forms sit behind switches that leave the normal
+build the release's search. Each is read against the release with the
+other held. The games go to the evaluation first: its reads are short,
+and the budget and the move test are decided there. The search's one
+tune runs when its forms are all in, on the evaluation accepted by then
+or on the port's, and E2.4 joins the two with one refit of the margins.
+A search tuned first and alone would not be wasted, and is not chosen
+because it would spend the phase's longest runs before its largest risk
+is read.
 
 - **E2.0 What carries the agreement, and the phase's card — `R3`, DONE 2026-12-24.**
   Zero games. The card is `analysis/e20_card_2026-12-24.md`, its read
@@ -506,8 +530,8 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
   whole and grown in tiers, after the method is tested on the port's own
   form (E2.2.1). *The order:* E2.2.1; the search's zero-game steps; the
   evaluation's forms and gate; the search's tune; the joint fit. *The
-  meter's line* is the card's section 7; its source half is the agent's
-  proposal and under a hold.
+  meter's line* is the card's section 7; its source half was the agent's
+  proposal and is replaced by rule 8 (2026-12-25).
 - **E2.2 The hand-crafted evaluation rewritten in forms of Rarog's own — `R3` card, then `I2`/`V`.**
   The ideas of the families stay (material, mobility, king safety, pawns,
   passed pawns, threats, space, endgame knowledge), and the terms, their
@@ -562,7 +586,9 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
       use): it has 15 to 20 Elo to give back at the point estimate, and no
       tune of evaluation constants has yet gained here (RAR-E90). A new
       form is read first against RAR-E92's candidate, which shares its
-      method, then against the port.
+      method, then against the port. The forms are built whatever the
+      choice of target reads (maintainer, 2026-12-25): that choice sets
+      what they are fitted to, and rule 8 says how far the rewrite goes.
       *What the constants are fitted to* is this card's to choose, from
       Rarog's own games alone: their results, the one target with a record
       here (RAR-E84), or scores by an evaluation whose weights are Rarog's
@@ -704,7 +730,8 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
   and not proved.
 - **E2.5 The read again, and what may be said — `V`.** RAR-M104's panel and
   arms and the source comparison on the final head, beside the release's
-  figures and against the line frozen in E2.0's card, section 7; then the
+  figures and against the line frozen in E2.0's card, section 7, its
+  second part as rule 8 replaces it; then the
   README's wording, which the maintainer decides on those figures.
 - **E2.6 The phase's release — `M`.** Its version set at the cut. The
   network's data (Phase F) is generated by this head.

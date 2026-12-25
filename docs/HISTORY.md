@@ -84,6 +84,21 @@ leaf continues here, this is the mapping; everything else is history.
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-25 — E2.2.1 closed: independent weights in the port's form
+  cost about 25 Elo; the phase's order and its line for the source set.**
+  RAR-E92 fitted the port's evaluation form from a neutral start on the
+  results of its own games and read −24.9 ± 7.9 Elo against 2.9.0 over
+  3,000 games, on a held-out loss 1.37% lower; by RAR-M104's rule the
+  engine is then inside the unrelated range at depth 1 and outside it by
+  under a point at 200,000 nodes. RAR-E93, the margin block on those
+  weights, was registered and withdrawn unrun. The maintainer's directions
+  of the day: the evaluation's forms are built whatever the choice of
+  target reads, and the source is judged as original enough not to be
+  called a clone or a copy, not counted (Phase E2's rules 7 and 8). The
+  agent, asked to decide the order, set the evaluation and the search to
+  be built side by side and joined by E2.4's fit, on the record's four
+  margin blocks after an evaluation change (+6.3 ± 2.9 Elo pooled).
+
 - **2026-12-24 — E2.0 closed: the evaluation carries the agreement with
   Stockfish, the search none of it; the phase's card frozen.** The branch
   `e2-own-forms` opened with the version's bump to `2.10.0-dev` (`411dc14`,
