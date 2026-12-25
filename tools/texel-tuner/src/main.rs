@@ -16,17 +16,20 @@
 //!   or excluded, with the reason.
 //! - `--fit <fit rows> [<validation rows>] --out <dir> [--arm A]
 //!   [--split-field N] [--with-endgame] [--seeds V] [--freeze W]
-//!   [--null SEED [--walk-threshold N]] [--optimiser newton|adam] [--epochs N]
-//!   [--rate R] [--decay D] [--patience N]`: fits the link with the seeds and
-//!   holds it, then the arm's free coordinates, by damped Newton (the
-//!   default) or Adam with a decaying rate (the last four options are
-//!   Adam's). With one file, `--split-field N` sends rows whose
+//!   [--null SEED [--walk-threshold N]] [--optimiser newton|lbfgs]
+//!   [--cell-floor NAME,...]`: fits the link with the seeds and holds it, then
+//!   the arm's free coordinates, by damped Newton (the default) or, for more
+//!   coordinates than its Hessian can hold, by limited-memory BFGS. With one
+//!   file, `--split-field N` sends rows whose
 //!   field N is even to the fit and odd to validation. `--null` replaces the
 //!   results by draws from the seeds' probabilities: the null refit, whose
 //!   `walked.txt` a later `--freeze` reads. `--l2 L` adds the prior
 //!   `L x sum((w - seed)^2)` to the mean loss over the linear weights, and
 //!   `--l2-king L` over king danger's (`--l2`'s when not given). Any check
 //!   failing exits 2.
+//!   `--cell-floor` holds at zero each weight of the fields named that fewer
+//!   than 2,000 fit rows or 1,000 games reach, counted before `--start-share`
+//!   thins the rows.
 //! - `--grid <rows...> --out <dir> [--lambdas L,...] [--grid-prior linear|king]`
 //!   and the fit's options: one fit for each lambda of the linear prior (or
 //!   of king danger's), then a table of each integer vector's validation
@@ -74,7 +77,9 @@
 
 mod coordinate;
 mod fit;
+mod floor;
 mod grid;
+mod lbfgs;
 mod manifest;
 mod model;
 mod rows;
@@ -236,11 +241,8 @@ const FIT_OPTIONS: &[&str] = &[
     "--freeze",
     "--null",
     "--walk-threshold",
-    "--epochs",
-    "--rate",
-    "--decay",
-    "--patience",
     "--optimiser",
+    "--cell-floor",
     "--l2",
     "--l2-king",
     "--link-from",
@@ -266,12 +268,42 @@ fn rows_of(positional: &[String], args: &Args) -> (Vec<RawRow>, Vec<RawRow>) {
     }
 }
 
-/// The rows of a fit with the link `--link-from` names, fitted on all the fit
-/// rows before `--start-share` thins them.
-fn linked_rows(
-    positional: &[String],
-    args: &Args,
-) -> (Vec<RawRow>, Vec<RawRow>, Option<model::Link>) {
+/// The weights of `--cell-floor`'s fields that too few of `train` reach.
+fn thin_cells(train: &[RawRow], args: &Args) -> BTreeSet<usize> {
+    let Some(fields) = args.value("--cell-floor") else {
+        return BTreeSet::new();
+    };
+    let cells: Vec<usize> = fields
+        .split(',')
+        .flat_map(|name| {
+            manifest::field_slots(name)
+                .unwrap_or_else(|| die(&format!("--cell-floor: not a field: {name}")))
+        })
+        .collect();
+    let seeds = arm_seeds(args.arm(), &args.vector("--seeds"));
+    let thin = floor::thin(train, &seeds, &cells);
+    println!(
+        "cell floor: {} of {} weights reached by fewer than {} fit rows or {} games",
+        thin.len(),
+        cells.len(),
+        floor::MIN_ROWS,
+        floor::MIN_STARTS
+    );
+    thin
+}
+
+/// A fit's rows, and what is read from all the fit rows before
+/// `--start-share` thins them.
+struct FitRows {
+    train: Vec<RawRow>,
+    validation: Vec<RawRow>,
+    /// The link fitted with the vector `--link-from` names.
+    link: Option<model::Link>,
+    /// The weights `--cell-floor` holds.
+    thin: BTreeSet<usize>,
+}
+
+fn linked_rows(positional: &[String], args: &Args) -> FitRows {
     let (mut train, validation) = rows_of(positional, args);
     let link = args.value("--link-from").map(|_| {
         grid::link_at_seeds(
@@ -280,13 +312,19 @@ fn linked_rows(
             args.switch("--with-endgame"),
         )
     });
+    let thin = thin_cells(&train, args);
     let share: u64 = args.number("--start-share", 1);
     if share == 0 {
         die("--start-share: 1 or more");
     }
     train.retain(|row| row.cluster % share == 0);
     println!("fit rows used: {}", train.len());
-    (train, validation, link)
+    FitRows {
+        train,
+        validation,
+        link,
+        thin,
+    }
 }
 
 fn fit_rows(args: &Args) -> (Vec<RawRow>, Vec<RawRow>) {
@@ -296,8 +334,8 @@ fn fit_rows(args: &Args) -> (Vec<RawRow>, Vec<RawRow>) {
 fn fit_options(args: &Args, out: &str) -> fit::Options {
     let optimiser = match args.value("--optimiser").unwrap_or("newton") {
         "newton" => fit::Optimiser::Newton,
-        "adam" => fit::Optimiser::Adam,
-        other => die(&format!("--optimiser: newton or adam, not {other}")),
+        "lbfgs" => fit::Optimiser::Lbfgs,
+        other => die(&format!("--optimiser: newton or lbfgs, not {other}")),
     };
     fit::Options {
         arm: args.arm(),
@@ -313,10 +351,7 @@ fn fit_options(args: &Args, out: &str) -> fit::Options {
         centre: args
             .value("--prior-centre")
             .map(|_| args.vector("--prior-centre")),
-        epochs: args.number("--epochs", 3000),
-        rate: args.number("--rate", 2.0),
-        decay: args.number("--decay", 400.0),
-        patience: args.number("--patience", 100),
+        thin: BTreeSet::new(),
         null: args.value("--null").map(|_| args.number("--null", 0)),
         walk: args.number("--walk-threshold", 8),
         out: out.to_string(),
@@ -400,16 +435,17 @@ fn main() {
         }
         "--fit" => {
             args.only(FIT_OPTIONS);
-            let (train, validation, link) = linked_rows(&args.positional, &args);
+            let rows = linked_rows(&args.positional, &args);
             let options = fit::Options {
-                link,
+                link: rows.link,
+                thin: rows.thin,
                 ..fit_options(
                     &args,
                     args.value("--out")
                         .unwrap_or_else(|| die("--fit needs --out <dir>")),
                 )
             };
-            let outcome = fit::run(&train, &validation, &options);
+            let outcome = fit::run(&rows.train, &rows.validation, &options);
             if !outcome.failures.is_empty() {
                 eprintln!("FAIL: {} checks failed", outcome.failures.len());
                 exit(2);
@@ -420,7 +456,7 @@ fn main() {
             allowed.push("--lambdas");
             allowed.push("--grid-prior");
             args.only(&allowed);
-            let (train, validation, link) = linked_rows(&args.positional, &args);
+            let rows = linked_rows(&args.positional, &args);
             let out = args
                 .value("--out")
                 .unwrap_or_else(|| die("--grid needs --out <dir>"));
@@ -443,10 +479,11 @@ fn main() {
                 other => die(&format!("--grid-prior: linear or king, not {other}")),
             };
             let failed = grid::run(
-                &train,
-                &validation,
+                &rows.train,
+                &rows.validation,
                 &fit::Options {
-                    link,
+                    link: rows.link,
+                    thin: rows.thin,
                     ..args_base(&args, out)
                 },
                 &lambdas,
@@ -474,10 +511,13 @@ fn main() {
                 "--out",
                 "--sweeps",
                 "--start-share",
+                "--split-field",
                 "--with-endgame",
             ]);
-            let (train, validation, link) = linked_rows(&args.positional, &args);
-            let link = link.unwrap_or_else(|| die("--coordinates needs --link-from V"));
+            let rows = linked_rows(&args.positional, &args);
+            let link = rows
+                .link
+                .unwrap_or_else(|| die("--coordinates needs --link-from V"));
             let out = args
                 .value("--out")
                 .unwrap_or_else(|| die("--coordinates needs --out <dir>"));
@@ -485,8 +525,8 @@ fn main() {
                 die("--coordinates needs --weights V");
             }
             coordinate::run(
-                &train,
-                &validation,
+                &rows.train,
+                &rows.validation,
                 &args.vector("--weights"),
                 link,
                 args.switch("--with-endgame"),

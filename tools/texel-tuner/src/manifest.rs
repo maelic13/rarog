@@ -333,6 +333,9 @@ pub struct Manifest {
 /// The reason a walked coordinate is frozen.
 pub const WALKED: &str = "the null-refit walk: it moved on results the seeds already fit";
 
+/// The reason a cell the fit rows reach too seldom is frozen.
+pub const THIN: &str = "the cell floor: too few fit rows or too few games reach it; held at zero";
+
 impl Manifest {
     pub fn new(arm: Arm, walked: &BTreeSet<usize>) -> Self {
         let mut status = Vec::with_capacity(ClassicalParams::FLAT_SIZE);
@@ -374,6 +377,16 @@ impl Manifest {
             }
         }
         Self { arm, status }
+    }
+
+    /// The manifest with the free weights among `thin` held.
+    pub fn without_thin(mut self, thin: &BTreeSet<usize>) -> Self {
+        for &flat in thin {
+            if self.status[flat] == Status::Free {
+                self.status[flat] = Status::Frozen(THIN);
+            }
+        }
+        self
     }
 
     /// The free coordinates' flat indices.
@@ -552,6 +565,13 @@ pub fn neutral_start() -> ClassicalParams {
         params.set(div, 0, grid);
     }
     params
+}
+
+/// The flat indices of the field `name`, or `None` if there is no such field.
+pub fn field_slots(name: &str) -> Option<std::ops::Range<usize>> {
+    let &(_, len) = ClassicalParams::NAMES.iter().find(|(f, _)| *f == name)?;
+    let first = ClassicalParams::offset(name);
+    Some(first..first + len)
 }
 
 /// Every weight's `(name, index)`, by flat index.

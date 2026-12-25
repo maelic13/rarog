@@ -20,6 +20,7 @@ use rarog::eval::classical::ClassicalParams;
 use rarog::eval::classical::trace::family::{self, Family};
 
 use crate::fit::{Group, Prior, newton};
+use crate::floor::{MIN_ROWS, MIN_STARTS};
 use crate::manifest::{Arm, Manifest, flat_names};
 use crate::model::{Link, Map, Model, fit_link};
 use crate::rows::{RawRow, TraceSet, par_chunks, trace_rows};
@@ -29,9 +30,6 @@ pub const GRID: [f64; 5] = [1e-11, 1e-10, 1e-9, 1e-8, 1e-7];
 pub const FOLDS: u64 = 5;
 pub const DRAWS: usize = 2000;
 pub const BOOTSTRAP_SEED: u64 = 9485;
-/// A cell seen in fewer train rows or starts stays at zero.
-pub const MIN_ROWS: usize = 2000;
-pub const MIN_STARTS: usize = 1000;
 
 /// Each family's control: the existing fields freed with it.
 pub fn control(f: Family) -> &'static [&'static str] {

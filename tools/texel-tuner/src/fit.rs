@@ -1,5 +1,5 @@
-//! A fit: the link at the seeds, then the free coordinates by Adam with a
-//! decaying rate, and the checks any of which fails the run.
+//! A fit: the link at the seeds, then the free coordinates by damped Newton
+//! or by limited-memory BFGS, and the checks any of which fails the run.
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -9,6 +9,7 @@ use std::path::Path as FsPath;
 use rarog::board::{Board, Color};
 use rarog::eval::classical::{ClassicalEvaluator, ClassicalParams};
 
+use crate::lbfgs::lbfgs;
 use crate::manifest::{Arm, Manifest, arm_seeds, flat_names, flat_values, from_flat};
 use crate::model::{Link, Map, Model, cross_entropy, fit_link, mean_loss};
 use crate::rows::{Path, RawRow, TraceSet, par_chunks, trace_rows, verify};
@@ -36,11 +37,12 @@ pub fn link_at_bound(link: Link) -> Vec<String> {
 /// cannot move a seed unseen.
 pub const CLAMPS: &[(&str, i32, i32)] = &[];
 
-/// How the free coordinates are fitted.
+/// How the free coordinates are fitted: with a dense Hessian, whose memory
+/// grows with their square, or from gradients alone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Optimiser {
     Newton,
-    Adam,
+    Lbfgs,
 }
 
 #[derive(Clone)]
@@ -60,12 +62,8 @@ pub struct Options {
     pub link: Option<Link>,
     /// What the prior pulls toward, when not the seeds.
     pub centre: Option<ClassicalParams>,
-    pub epochs: usize,
-    pub rate: f64,
-    /// The rate at epoch `t` is `rate / (1 + t / decay)`.
-    pub decay: f64,
-    /// Epochs without a better validation loss before the run stops.
-    pub patience: usize,
+    /// Weights a fit row reaches too seldom, held at zero.
+    pub thin: BTreeSet<usize>,
     /// Results drawn from the seeds' own probabilities, with this seed: the
     /// null refit.
     pub null: Option<u64>,
@@ -83,7 +81,7 @@ pub struct Prior {
 }
 
 impl Prior {
-    fn cost(priors: &[Self], delta: &[f64]) -> f64 {
+    pub fn cost(priors: &[Self], delta: &[f64]) -> f64 {
         delta
             .iter()
             .zip(priors)
@@ -366,7 +364,7 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
         failures: Vec::new(),
     };
     let seeds = arm_seeds(options.arm, &options.seeds);
-    let manifest = Manifest::new(options.arm, &options.walked);
+    let manifest = Manifest::new(options.arm, &options.walked).without_thin(&options.thin);
     let free = manifest.free();
     let [n_free, n_frozen, n_excluded] = manifest.counts();
     fs::write(out.join("manifest.tsv"), manifest.table(&seeds)).expect("the manifest");
@@ -377,8 +375,22 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
         ClassicalParams::FLAT_SIZE
     ));
 
-    // The clamps leave the seeds.
     let seed_flat: Vec<f64> = flat_values(&seeds).into_iter().map(f64::from).collect();
+    if !options.thin.is_empty() {
+        report.line(format!(
+            "the cell floor holds {} weights at zero",
+            options.thin.len()
+        ));
+        let elsewhere = options.thin.iter().filter(|&&flat| seed_flat[flat] != 0.0);
+        let elsewhere = elsewhere.count();
+        if elsewhere > 0 {
+            report.fail(format!(
+                "{elsewhere} weights under the cell floor do not start at zero"
+            ));
+        }
+    }
+
+    // The clamps leave the seeds.
     let mut clamped = seed_flat.clone();
     clamp(&mut clamped);
     let moved: Vec<String> = flat_names()
@@ -571,18 +583,37 @@ pub fn run(train: &[RawRow], validation: &[RawRow], options: &Options) -> Outcom
             ));
             delta
         }
-        Optimiser::Adam => adam(
-            &train_model,
-            &valid_model,
-            link,
-            &free,
-            &seed_flat,
-            &groups,
-            &priors,
-            options,
-            &mut report,
-            &mut epochs,
-        ),
+        Optimiser::Lbfgs => {
+            let found = lbfgs(
+                &train_model,
+                Some(&valid_model),
+                link,
+                &groups,
+                &priors,
+                &mut epochs,
+            );
+            report.line(format!(
+                "optimiser: L-BFGS, {} iterations, {} passes over the rows, {}",
+                found.iterations,
+                found.passes,
+                if found.converged {
+                    "converged"
+                } else {
+                    "not converged"
+                }
+            ));
+            if !found.converged {
+                report.fail(format!(
+                    "L-BFGS did not converge in {} iterations",
+                    found.iterations
+                ));
+            }
+            let largest = found.delta.iter().fold(0.0f64, |a, d| a.max(d.abs()));
+            report.line(format!(
+                "travel: largest {largest:.1}; no step size bounds it"
+            ));
+            found.delta
+        }
     };
     fs::write(out.join("epochs.tsv"), epochs).expect("the epochs");
 
@@ -839,114 +870,6 @@ pub fn newton(
         }
     }
     (delta, converged, iterations)
-}
-
-/// Adam with a decaying rate, stopped when the validation loss has not
-/// improved for `patience` epochs. It fails if it reaches its last epoch
-/// still improving, or if a coordinate travels 0.9 of what the rates allow
-/// (Adam moves a coordinate about one rate an epoch).
-#[expect(clippy::too_many_arguments, reason = "one optimiser's whole state")]
-fn adam(
-    train_model: &Model,
-    valid_model: &Model,
-    link: Link,
-    free: &[usize],
-    seed_flat: &[f64],
-    groups: &[Group],
-    priors: &[Prior],
-    options: &Options,
-    report: &mut Report,
-    epochs: &mut String,
-) -> Vec<f64> {
-    let (beta1, beta2, eps) = (0.9, 0.999, 1e-8);
-    let n = free.len();
-    let seeds_valid = valid_model.loss(link, &vec![0.0; n], None).mean();
-    let (mut delta, mut m, mut v) = (vec![0.0; n], vec![0.0; n], vec![0.0; n]);
-    let mut best = (seeds_valid, 0usize, delta.clone());
-    let mut travel_bound = 0.0;
-    let mut bound_at_best = 0.0;
-    epochs.push_str("epoch\trate\tfit_loss\tvalidation_loss\n");
-    let mut last = 0;
-    let mut stopped = false;
-    for epoch in 1..=options.epochs {
-        last = epoch;
-        let mut gradient = vec![0.0; n];
-        let fit = train_model.loss(link, &delta, Some(&mut gradient));
-        for ((g, d), p) in gradient.iter_mut().zip(&delta).zip(priors) {
-            *g += 2.0 * fit.rows as f64 * p.strength * (d - p.centre);
-        }
-        project(groups, &mut gradient);
-        let rate = options.rate / (1.0 + (epoch - 1) as f64 / options.decay);
-        travel_bound += rate;
-        for j in 0..n {
-            let g = gradient[j] / fit.rows as f64;
-            m[j] = beta1 * m[j] + (1.0 - beta1) * g;
-            v[j] = beta2 * v[j] + (1.0 - beta2) * g * g;
-            let m_hat = m[j] / (1.0 - beta1.powi(epoch as i32));
-            let v_hat = v[j] / (1.0 - beta2.powi(epoch as i32));
-            delta[j] -= rate * m_hat / (v_hat.sqrt() + eps);
-        }
-        project(groups, &mut delta);
-        if !CLAMPS.is_empty() {
-            let mut flat = seed_flat.to_vec();
-            for (j, &f) in free.iter().enumerate() {
-                flat[f] += delta[j];
-            }
-            clamp(&mut flat);
-            for (j, &f) in free.iter().enumerate() {
-                delta[j] = flat[f] - seed_flat[f];
-            }
-        }
-        let valid = valid_model.loss(link, &delta, None).mean();
-        let _ = writeln!(epochs, "{epoch}\t{rate:.6}\t{:.8}\t{valid:.8}", fit.mean());
-        if valid < best.0 {
-            best = (valid, epoch, delta.clone());
-            bound_at_best = travel_bound;
-        }
-        if epoch % 50 == 0 {
-            println!(
-                "  epoch {epoch}: rate {rate:.4} fit {:.6} validation {valid:.6} (best {:.6} at {})",
-                fit.mean(),
-                best.0,
-                best.1
-            );
-        }
-        if epoch - best.1 >= options.patience {
-            stopped = true;
-            break;
-        }
-    }
-    let (_, best_epoch, delta) = best;
-    report.line(format!(
-        "optimiser: Adam, rate {} / (1 + t / {}), {last} epochs run, best validation at epoch {best_epoch}, patience {}",
-        options.rate, options.decay, options.patience
-    ));
-    if !stopped {
-        report.fail(format!(
-            "the run reached its last epoch ({last}) still improving (best at {best_epoch}): not converged"
-        ));
-    }
-    let limit = 0.9 * bound_at_best;
-    let far: Vec<String> = free
-        .iter()
-        .zip(&delta)
-        .filter(|&(_, d)| d.abs() >= limit && limit > 0.0)
-        .map(|(&flat, d)| {
-            let (name, index) = flat_names()[flat];
-            format!("{name}[{index}] {d:+.1}")
-        })
-        .collect();
-    let largest = delta.iter().fold(0.0f64, |a, d| a.max(d.abs()));
-    report.line(format!(
-        "travel: largest {largest:.1}, the step size allows {bound_at_best:.1} by the best epoch"
-    ));
-    if !far.is_empty() {
-        report.fail(format!(
-            "travel reaches 0.9 of the step size's bound: {}",
-            far.join(", ")
-        ));
-    }
-    delta
 }
 
 /// `name index value` for every weight, in declaration order: the format the
