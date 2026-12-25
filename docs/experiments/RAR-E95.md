@@ -1,4 +1,4 @@
-# RAR-E95 — Is the static fit's loss the search's fit to the port's values? RAR-E92's candidate against the port, both on a search whose 159 fitted constants are back at their seeds, 3,000 games — REGISTERED 2026-12-25, before either build
+# RAR-E95 — Is the static fit's loss the search's fit to the port's values? RAR-E92's candidate against the port, both on a search whose 159 fitted constants are back at their seeds, 3,000 games — REGISTERED 2026-12-25, before either build; PLAYED 2026-12-25: −22.6 ± 8.1 Elo, the same as with the search fitted
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -26,7 +26,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   seeds set both must read one count each, recorded with the hashes before
   the match. A wire read first: the 159 options are accepted and the count
   moves.
-- Disposition: open — registered 2026-12-25, not played.
+- Disposition: observation — played 2026-12-25: RAR-E92's candidate reads **−22.6 ± 8.1 Elo** against the port with the search's 159 fitted constants at their seeds, where it read −24.9 ± 7.9 with the search fitted; by the frozen use the search's fit to the port's values is not the cause of what a static fit loses.
 - **Kind:** an observation that splits a loss. It accepts nothing.
 - **Conditions:** 3,000 games at `3+0.03`, one thread, Hash 64, the paired
   book, no adjudication, no tables, the pinned Colosseum CLI's automatic
@@ -101,3 +101,61 @@ build. Each must read the count its `tune` build read with the seeds set,
 prediction stand. The reference of −24.9 ± 7.9 was read on builds of the
 same kind, which removes one of the two differences the registration
 named.
+
+## RESULT — played 2026-12-25: −22.6 ± 8.1 Elo
+
+Evidence layer: Elo in games on the clock at `3+0.03`, one thread, PGO
+`pext` builds, Colosseum's figures. Played by the agent, 21:13 to 21:45
+UTC, seed 2026122521, 15 games at once, complete, the host 0.8% busy at
+the start.
+
+**The binaries,** by Amendment 1: `rarog-e95seedcand-pext-pgo.exe`
+(SHA-256 `12445679…6ABA859B`, `bench 13` **2,292,693**) and
+`rarog-e95seedport-pext-pgo.exe` (`30EF19C1…5B4101AF`, **2,817,446**),
+each the count its `tune` build read with the 159 seeds set; the port's
+is the count RAR-S150 records for the unfitted port. *Recipe:* the engine
+source as at `a56803f`; for the candidate
+`analysis/arm_patches/rar-e92-neutral-fit.patch` over it; then in both the
+159 values of `tools/spsa_configs/config_e17fit.json` written as the
+defaults of `src/search/params.rs` (142 of them differ from the fitted
+ones).
+
+| | |
+|---|---|
+| `R`, the candidate against the port, the search at its seeds | **−22.6 ± 8.1** (from −30.7 to −14.5) |
+| nElo | −34.9 ± 12.4 |
+| Games | 3,000: 798 won, 1,209 drawn, 993 lost |
+| Pentanomial | 99, 397, 647, 314, 43 |
+| Faults, time losses | none, none |
+| Speed | 2.556 against 2.569 million nodes a second |
+| The same pair with the search fitted (RAR-E92) | −24.9 ± 7.9 |
+
+**By the frozen use: at or below −20, the search's fit is not the cause.**
+The difference from the fitted read is +2.3 with about ±11. Whether its
+159 constants are the port's fitted values or the seeds, the independent
+weights stand the same distance below the port's. What a static fit of
+the evaluation loses is in the evaluation.
+
+**What it does not show.** Why. The rows the fit sees are RAR-E96's to
+read. And it does not say the search needs no refit to a new evaluation:
+both arms here are equally unfitted.
+
+## Calibration
+
+| Prediction | Read | |
+|---|---|---|
+| `R` −20 Elo [−32, −8] | −22.6 | inside |
+| At or above −12 (0.2) | no | |
+| At or below −20 (0.5) | yes | |
+
+- *Sign, magnitude and mechanism* as predicted: PLAN's prior 7 (the
+  search's fit depends little on the evaluation it was made on) held on
+  the part of the fit no margin block had tested.
+- *Most likely failure,* a read between the lines, did not happen, though
+  the interval reaches −14.5.
+
+**Retry trigger:** closed.
+
+**Artifacts:** `local/tools/results/rar-e95-seeds` and
+`local/analysis/artifacts/e2-method-reads-2026-12-25/` (the runner, the
+seeds' baker, the logs).

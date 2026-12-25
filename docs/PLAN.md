@@ -372,7 +372,7 @@ GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.2.3 | READY_FOR_IMPLEMENTATION | I2 | The tools' sub-step and F1's note go on. No tier is fitted until RAR-E95, RAR-E96 and RAR-E97 are read (the card's Amendment 1, after an adversarial review): why a static fit loses 25 Elo, and what a tune gives back |
+| E2.2.3 | READY_FOR_IMPLEMENTATION | I2 | The tools' sub-step is done. No tier is fitted until the method's reads are in (the card's Amendment 1). RAR-E95 read −22.6 ± 8.1: the search's fit is not why a static fit loses. RAR-E96, the rows the search visits, is running; RAR-E97, a tune by games, waits on it |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
 | E2.3.2 | IMPLEMENTED | I1 | In work beside E2.2.2: the recorder and pricing are in the tree and unchanged-when-off is proved; the first records refuted the card's curve (its Amendment 1); a review found defects in pricing, so the repairs and new records come before any figure is used |
 | E2.3.3 | RESEARCH | I2 | Opens on E2.3.2's repaired record, by the card's Amendment 2: the forms loosely tied to the tree first, each seeded at equal work and read alone over 10,000 games; reductions, histories, the picker, the table and the singular search kept and named |
@@ -500,7 +500,10 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
    (RAR-E25), +5.9 ± 3.4 at an SPRT's stop after the whole evaluation was
    replaced (RAR-S146) and about +1.7 (RAR-E89): +6.3 ± 2.9 Elo pooled,
    the four not agreeing among themselves. An evaluation read in a search
-   fitted to another is low by about that much.
+   fitted to another is low by about that much. *Read again 2026-12-25
+   (RAR-E95):* with all 159 of the search's fitted constants back at
+   their seeds, independent weights stand −22.6 ± 8.1 below the port's,
+   as with the search fitted (−24.9 ± 7.9).
 
 **The order of work** (the agent's decision of 2026-12-25, which the
 maintainer left to it; prior 7 is its ground). The evaluation and the
