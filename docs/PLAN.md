@@ -372,12 +372,11 @@ GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.2.2 | RESEARCH | R3 | In work beside E2.3.1: E2.2.1 read −24.9 ± 7.9. First what the constants are fitted to and the zero-game map of where the present evaluation misjudges, then the forms, and the finishing tune's size before any is built |
+| E2.2.2 | RESEARCH | R3 | In work beside E2.3.2: E2.2.1 read −24.9 ± 7.9. First what the constants are fitted to and the zero-game map of where the present evaluation misjudges, then the forms, and the finishing tune's size before any is built |
 | E2.2.3 | RESEARCH | I2 | Opens on E2.2.2's card: forms tried alone or the whole in tiers, each with its dose read |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
-| E2.3.1 | RESEARCH | R3 | In work beside E2.2.2, on E2.0's card; zero games; the source is judged by rule 8 |
-| E2.3.2 | RESEARCH | I1 | Opens on E2.3.1's card; zero games |
-| E2.3.3 | RESEARCH | I2 | Opens on E2.3.2's instruments; a form at a time, zero games |
+| E2.3.2 | READY_FOR_IMPLEMENTATION | I1 | Next for the search, beside E2.2.2: the record feature, pricing and the tables' tool by the card's section 3; zero games |
+| E2.3.3 | RESEARCH | I2 | Opens on E2.3.2's tables: a part a commit with its form note, read beside the port's rule before it is switched on |
 | E2.3.4 | RESEARCH | V | The search's tune and gate, on the evaluation E2.2.4 accepts, or on the port if that is not ready |
 | E2.4 | RESEARCH | V | Opens on E2.2 and E2.3 |
 | E2.5 | RESEARCH | V | After E2.4, before the release |
@@ -650,27 +649,50 @@ is read.
       `tests/classical_parity.rs` pins the port's values and leaves with
       it, in a commit of its own.
 - **E2.3 The search's decisions rewritten together — `R3` card, then `I2`/`V`.**
-  One cluster of the forms E2.0's card admits (its section 5: the
-  fourteen decisions, each with a form whose shape is read from Rarog's
-  own searches), built a form at a time, fitted by one tune that is the
+  One cluster of the forms E2.3.1's card defines, each written once as
+  a function in the engine, read beside the port's rule before it may
+  act, built behind a switch, fitted by one tune that is the
   maintainer's, and gated once; a part is tried alone only to explain a
   cluster that failed. The move test does not read the search
-  (RAR-M104); its meter is the source comparison.
-    - **E2.3.1 The search's card — `R3`.**
-      For each decision the form's exact definition, its instrument, its
-      seed and its replay figure, before any search code changes. A form
-      whose replay fails is not built, and its decision is named kept.
-    - **E2.3.2 The instruments — `I1`.**
-      The recorder on the engine's own trace and the three zero-game
-      tools: the error tables, a move's standing among its siblings, and
-      decision replay.
+  (RAR-M104); the source is judged by rule 8.
+    - **E2.3.1 The search's card — `R3`, DONE 2026-12-25.**
+      `analysis/e231_search_card_2026-12-25.md`, zero games, from five
+      fact sheets of the present search and two reviews against the
+      source. It freezes the method (margins as widths of the
+      evaluation's error measured on Rarog's own searches, a move's
+      standing among its siblings, measured rates), each decision's
+      form as a shape, the instrument, every level's seed, the
+      contracts a form carries and the criterion that keeps a part.
+      *Changed from this step as first written:* no instrument sees a
+      search decision today, so the seeds and the figures are not in
+      the card; E2.3.2 and E2.3.3 read them and enter them in its
+      section 10. A rule could not be specified to the line from
+      outside the code, so each part's last detail is a form note at
+      E2.3.3. Thirteen decisions get forms, ten of them in the
+      seventeen parts built first; the table (decision 7) is kept and
+      named. The card corrects E2.0's table in nine rows and lists
+      what it found in passing.
+    - **E2.3.2 The instrument — `I1`.**
+      The card's section 3: a `search-record` feature (sampled nodes,
+      forms read beside the port's rules, pricing), not the present
+      trace, which records no decision; the tables' tool and the
+      ordering pre-screen the card names, both to be written; the two
+      records of the recording set and the tables of the card's
+      section 2, with the
+      checks the instrument owes. Zero games. The clock's and the
+      threads' part opens when the first seventeen parts are in.
     - **E2.3.3 The forms, one at a time — `I2`.**
-      A form a commit, behind a switch the normal build folds away: the
-      fingerprint unchanged with it off, `bench 13` and a fixed-node move
-      read with it on. `src/search/tests.rs` pins the tree and is updated
-      in a commit of its own when a switch becomes the default. While the
-      donor's weights stand, a higher depth-1 agreement with Stockfish 11
-      is the evaluation showing and no finding against a form.
+      A part a commit with its form note: its function first, read by
+      the record build while nothing acts on it, its seed by the
+      card's section 6 and its figure by section 7 entered in the
+      card; then, if kept, behind a switch the normal build folds
+      away: the fingerprint unchanged with it off, `bench 13`, the
+      behaviour tests and a fixed-node move read with it on. A part
+      that fails leaves with its function, and its rule is named
+      kept. `src/search/tests.rs` pins the tree and is updated in a
+      commit of its own when a switch becomes the default. While the
+      donor's weights stand, a higher depth-1 agreement with Stockfish
+      11 is the evaluation showing and no finding against a form.
     - **E2.3.4 The tune and the gate — `V`.**
       Rule 8's paired run against the release (more than 25 Elo down goes
       to leave-one-out reads before any tune), one rule-7c run on the

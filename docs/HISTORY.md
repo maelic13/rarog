@@ -84,6 +84,19 @@ leaf continues here, this is the mapping; everything else is history.
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-25 — E2.3.1 closed: the search's card.**
+  `analysis/e231_search_card_2026-12-25.md`, zero games: the port's
+  margins are to become widths of the evaluation's error measured on
+  Rarog's own searches, with a level on each left to the fit;
+  thirteen of the fourteen decisions get a form, ten of them in the
+  seventeen parts built first, and the table is kept and named. The
+  read found that nothing in the
+  engine records a search decision, so the instrument (E2.3.2) comes
+  before any figure, and a part's last detail is fixed in a note when
+  it is built (E2.3.3). Two reviews against the source changed the
+  draft: 71 findings in the first, 16 new false statements and gaps
+  in the second.
+
 - **2026-12-25 — E2.2.1 closed: independent weights in the port's form
   cost about 25 Elo; the phase's order and its line for the source set.**
   RAR-E92 fitted the port's evaluation form from a neutral start on the
