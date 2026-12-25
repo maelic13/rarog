@@ -84,6 +84,20 @@ leaf continues here, this is the mapping; everything else is history.
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-25 — E2.2.2 closed: the evaluation's card.**
+  `analysis/e222_evaluation_card_2026-12-25.md`, zero games. Three reads
+  came first (RAR-E94, RAR-M106): where the present evaluation's
+  prediction misses its own games' results; a ladder of table forms
+  fitted from zero, which reaches the present evaluation's loss; and
+  the endings a piece up that were not won, whose lead dissolved. The
+  card makes a family's own form a table of states fitted from zero,
+  defines the families of the first two tiers, leaves the rest as
+  candidates each on a note and a test, reads every tier against
+  RAR-E92's candidate, and stops the rewrite at the first tier that
+  plays inside the unrelated range, where rule 8 is the maintainer's
+  to apply. Two reviews changed it: the drafts' tables for pawns, the
+  king, threats and pieces could not say what the port's families say.
+
 - **2026-12-25 — E2.3.1 closed: the search's card.**
   `analysis/e231_search_card_2026-12-25.md`, zero games: the port's
   margins are to become widths of the evaluation's error measured on

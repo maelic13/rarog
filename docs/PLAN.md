@@ -372,8 +372,7 @@ GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.2.2 | RESEARCH | R3 | In work beside E2.3.2: E2.2.1 read −24.9 ± 7.9. First what the constants are fitted to and the zero-game map of where the present evaluation misjudges, then the forms, and the finishing tune's size before any is built |
-| E2.2.3 | RESEARCH | I2 | Opens on E2.2.2's card: forms tried alone or the whole in tiers, each with its dose read |
+| E2.2.3 | READY_FOR_IMPLEMENTATION | I2 | Next for the evaluation, beside E2.3.2: the tools' sub-step, then tier 1 (placement with offsets from both kings) by the card, registered before its fit |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
 | E2.3.2 | IMPLEMENTED | I1 | In work beside E2.2.2: the recorder and pricing are in the tree and unchanged-when-off is proved; the first records refuted the card's curve (its Amendment 1); a review found defects in pricing, so the repairs and new records come before any figure is used |
 | E2.3.3 | RESEARCH | I2 | Opens on E2.3.2's tables: a part a commit with its form note, read beside the port's rule before it is switched on |
@@ -536,15 +535,20 @@ is read.
   passed pawns, threats, space, endgame knowledge), and the terms, their
   forms and their order are chosen anew; a form of the donor's stays where
   it is essential, named as kept (rule 7). The evaluation that ships is
-  fitted whole, every constant on Rarog's own games from a neutral start,
-  never from a donor's value: a fit that starts at the donor's values
-  stays in the family at depth 1, and weights that never were the donor's
-  are out of every arm (RAR-M104). *The aim* (maintainer, 2026-12-25): an
+  fitted whole, every fitted weight on Rarog's own games from a neutral
+  start, never from a donor's value: a fit that starts at the donor's
+  values stays in the family at depth 1, and weights that never were
+  the donor's are out of every arm (RAR-M104). A kept form keeps the
+  numbers that say what it is, and is named. *How far the rewrite goes*
+  (E2.2.2's card): family by family in tiers, to the first tier at
+  which the engine plays inside the unrelated range; there the
+  maintainer applies rule 8, and a family not reached keeps the port's
+  form with weights of the engine's own. *The aim* (maintainer, 2026-12-25): an
   evaluation of Rarog's own that is no weaker than the port, with the
   search's constants fitted again on it (E2.3.4, E2.4); a gain is welcome
   and not assumed. Judged by games against the ported evaluation in one
-  search, never by the fit's loss. The forms admitted and the fit's design
-  are E2.0's card, section 6, as rule 7 and E2.2.2 amend them.
+  search, never by the fit's loss. The forms and the fit's design are
+  E2.2.2's card, which replaces E2.0's section 6.
     - **E2.2.1 The independent-fit read — `R2`, then `V`, DONE 2026-12-25.**
       The port's own form with weights fitted from a neutral start on the
       results of the port's own games (`hce-v7-tb`) by the existing tuner,
@@ -566,83 +570,53 @@ is read.
       200,000 nodes: independent weights alone do not meet the phase's
       line. The form's 182 thresholds, units and ending constants stayed
       the port's.
-    - **E2.2.2 The evaluation's card — `R3`.**
-      After E2.2.1. *First, zero games:* a map of where the present
-      evaluation misjudges Rarog's own positions, by kind of position;
-      and for each candidate term the shape its value should take
-      (straight, saturating, a threshold) and what it should depend on.
-      Candidates are written by hand and ranked by how much of the
-      misjudgement each explains for the time it costs, each timed on a
-      build first (RAR-E86). A present term that explains nothing for its
-      time is a candidate to drop: a percent of speed is about 2 Elo.
-      *Then the card freezes* the forms, from E2.0's section 6 and this
-      map, with AGENTS's four questions, and how they are built: a form
-      tried alone inside the present evaluation where that teaches
-      something, or the whole evaluation designed at once and grown in
-      tiers (E2.2.3). The record of each form is what it is and how it
-      read (rule 7).
-      *The finishing tune is sized here, before a form is built* (E2.2.1's
-      use): it has 15 to 20 Elo to give back at the point estimate, and no
-      tune of evaluation constants has yet gained here (RAR-E90). A new
-      form is read first against RAR-E92's candidate, which shares its
-      method, then against the port. The forms are built whatever the
-      choice of target reads (maintainer, 2026-12-25): that choice sets
-      what they are fitted to, and rule 8 says how far the rewrite goes.
-      *What the constants are fitted to* is this card's to choose, from
-      Rarog's own games alone: their results, the one target with a record
-      here (RAR-E84), or scores by an evaluation whose weights are Rarog's
-      own. Never the scores of a search on the donor's weights, which
-      would bring the donor's function back through the fit (RAR-M104),
-      and never another engine's data. A row keeps the game's result
-      beside any other target; the corpus is the port's own games
-      (`tools/texel/data/hce-v7`, 640,000 games). The step that held this
-      until 2026-12-25, E2.1, is withdrawn.
-      The games' results are the base, as in every fit so far. A score is
-      tried only blended with them, and kept only if its dose read beats
-      the fit on results alone: both score targets tried here lost to
-      results, a stronger engine's scores by 17.11 Elo (RAR-E03) and half
-      results with half search scores by 13.0 ± 5.7 (RAR-E67).
-      *A lead for the endgame knowledge* (RAR-M103, 2026-12-24): Rarog does not
-      win 8.5% of its endings a piece up against Basilisk 1.13.0 (526 of
-      6,196), Basilisk 4.8% of its own (248 of 5,114). It is not only that
-      pairing: over the ten opponents both met in RAR-M105 Rarog fails 4.2% ±
-      0.7 and Basilisk 2.6% ± 0.6, most against the strongest defenders. The
-      card reads first, zero games, which kinds of ending these are and how
-      many were won by the tables; at most about 4 Elo, inferred, and about
-      2 in RAR-M105's field.
-      *A lead for placement* (2026-12-24, passed on by the maintainer from
-      another session's read of Ratchet HCE, GPL-3.0-or-later,
-      `github.com/ratchet-chess/ratchet-hce` at `960c64f`; its results
-      page was checked for these figures, its source was not opened):
-      placement tables split by whether the opponent still has a queen, a
-      second axis beside the split by the own king's side that E2.0's
-      card admits. An idea only, under rule 5: no table, value or layout
-      of that engine, and the tables and the data are Rarog's. Its
-      author's figures order a test and accept nothing: king-bucketed
-      tables +52.3 ± 13.0 Elo in 1,024 games, then the queen split
-      together with a refit of its pawn tables +18.5 ± 7.0 in 2,984, each
-      at an SPRT's stop at `24+0.24` against its own version before, the
-      split's own share not separated, on fits of 43 to 168 million
-      positions that are partly another engine's. Against it here: the
-      taper already blends each table's two halves by the material left,
-      and a lower loss has not been more games: the refitted weights lost
-      (RAR-E84), and the added cells read −5.9 ± 7.0 and, stopped early,
-      −14.9 ± 8.9 (RAR-E88). The card reads first, zero games: whether
-      the split lowers the held-out loss on the fit's corpus below the
-      same tables without it, and whether that corpus fills the queenless
-      cells.
+    - **E2.2.2 The evaluation's card — `R3`, DONE 2026-12-25.**
+      `analysis/e222_evaluation_card_2026-12-25.md`, zero games, after
+      two reviews against the source and the evidence. *Its reads*
+      (RAR-E94, RAR-M106): the present evaluation under-weights
+      material and the exchange against the rest, is over-confident in
+      piece endings, and wants a tempo by phase; simple added terms
+      explain little; and families of table forms fitted from zero
+      reach the present evaluation's loss (0.46719 against 0.46670 on
+      held-out rows) but stand behind the port's own forms fitted the
+      same way. Placement by offsets from both kings is the largest
+      step and the form that adds most on top of the port's; the lead
+      for a split by the opponent's queen helps by a quarter of that.
+      The lead for the endings a piece up dissolves: thrown table wins
+      are worth about half an Elo, and the gap to Basilisk is arriving
+      in endings already drawn. *What it freezes:* a family's own form
+      is a table of states, fitted from zero; the three families of
+      tiers 1 and 2 (placement with offsets from both kings; material
+      pairs; tempo and the scale by kind of ending); the others as
+      candidates, each defined by a note when its tier is reached and
+      built only if its table can say what the port's family says; the
+      fit on the games' results, read against RAR-E92's candidate; the
+      rule that flags a tier and sends a family back; where the rewrite
+      stops; and the finishing tune's size, about twenty scales in one
+      rule 7c run. *Changed from this step as first written:* the
+      timing of each candidate moved to its tier; the rewrite is no
+      longer of every family at once but goes by tiers to a stop the
+      maintainer rules on; and the card plans no target but the
+      results (the step that held the target until 2026-12-25, E2.1,
+      stays withdrawn).
     - **E2.2.3 The tiers and the fit — `I2`.**
-      The new evaluation beside the port behind a switch, a tier at a
-      time (material and placement; pawns; mobility; king safety; threats
-      and the rest), each fitted on the target E2.2.2 chose and read: its
-      loss beside the port's on the same rows, its agreement at depth 1 and
-      at fixed nodes, and a 3,000-game dose read against the port in one
-      search. Finished by a short tune of one scale a family, its step
-      sized by RAR-E90's lesson.
-      A form the card sends to be tried alone is put into the present
-      evaluation, refitted for that read and given the same dose read;
-      it teaches whether the form earns its place and ships nothing. The
-      ledger records each form tried and how it read.
+      By the card's sections 4 and 5. *First the tools:* the baker, the
+      fit's driver, the tuner's first-order path proved against its
+      Newton step on RAR-E92's known rows, the flags through the fit,
+      the test of a form against the port's family, and the tests that
+      count weights. *Then the tiers,* each family behind its own flag
+      beside the port's, the values the release's with every flag at
+      port: 1, placement with offsets from both kings; 2, material
+      pairs with tempo and scale; then threats; pawns and passed pawns;
+      men and pawns; the king and mobility, each of these on its note.
+      A tier is registered before its fit, timed on a build, fitted
+      whole from zero on the results, and read: its loss, its agreement
+      at depth 1 and at fixed nodes, and 3,000 games against RAR-E92's
+      candidate, which shares its method (against 2.9.0 once, at the
+      tier the rewrite stops on). A tier 12 Elo below the one before
+      it, or 20 below the reference, sends its family back to the
+      port's form. The ledger records each form tried and how it read
+      (rule 7). Finished by the tune the card sizes.
     - **E2.2.4 The evaluation's gate — `V`.**
       PROCESS's *Evaluation change under a fitted search* against the
       port in one search, with its margin block.
