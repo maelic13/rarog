@@ -1,4 +1,4 @@
-# RAR-E104 — A table of material pairs, fitted on what the result says beyond the searched score and scaled to the gate's time control: an SPRT against the base — REGISTERED 2026-12-26, before the candidate is compiled
+# RAR-E104 — A table of material pairs, fitted on what the result says beyond the searched score and scaled to the gate's time control: an SPRT against the base — stopped unresolved at 39,322 games, −0.2 ± 1.9 Elo; −1.0 ± 7.9 over 2,000 at `10+0.1` (2026-12-26)
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -78,7 +78,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   branch's engine, `bench 13` 1,951,663, SHA-256 `F3633158…0360519A`.
 - **Binary:** a PGO `pext` build by `tools/build_test.py` from a commit of
   the candidate, its hash and bench recorded before the first game.
-- Disposition: open — registered 2026-12-26, before the candidate is compiled.
+- Disposition: inconclusive — stopped by the maintainer before a bound (2026-12-26): Elo −0.2 ± 1.9 over 39,322 games at `3+0.03` and −1.0 ± 7.9 over 2,000 at `10+0.1`; the table stays out.
 - **Kind:** a playing-strength gate. It claims strength, so it takes the
   default bracket.
 - **The gate (frozen):** SPRT `[0,3]` nElo, the pinned Colosseum CLI,
@@ -232,3 +232,45 @@ The gate and the predictions stand.
 - **The command** (seed 2026122605):
   `python tools/colosseum.py match tools/test_engines/rarog-pairs-pext-pgo.exe tools/test_engines/rarog-e2base-pext-pgo.exe --bench-a 2099910 --bench-b 1951663 --name-a pairs --name-b e2base --tc 10+0.1 --games 2000 --seed 2026122605 --dir local/tools/results/rar-e104-pairs-ltc`;
   its dry run passed every check.
+
+## RESULT — 2026-12-26: inconclusive, the table stays out
+
+- **The gate** (amendment 2): the table of material pairs at 0.39
+  (`rarog-pairs-pext-pgo.exe`, bench 2,099,910) against the release's
+  engine (`rarog-e2base-pext-pgo.exe`, bench 1,951,663) at `3+0.03`,
+  stopped by the maintainer before a bound: **Elo −0.2 ± 1.9, nElo −0.3 ±
+  3.4 over 39,322 games**, LLR −1.79 in [−2.94, 2.94], no fault.
+- **The read at `10+0.1`:** the same two binaries, 2,000 games, **Elo −1.0
+  ± 7.9, nElo −2.0 ± 15.2**, W/D/L 484/1,026/490, pentanomial
+  `[16, 219, 528, 229, 8]`, no fault and no time loss; depth 29.31 against
+  29.39, 2.483M nodes a second against 2.499M. The interval does not lie
+  above zero, so by the frozen use nothing follows it.
+- **Disposition:** inconclusive. The SPRT reached neither bound, so the
+  table is neither accepted nor rejected. It stays out: the maintainer
+  keeps a form with its constants only on a gain (2026-12-26).
+  `local/tools/results/rar-e104-material-pairs`,
+  `local/tools/results/rar-e104-pairs-ltc`.
+
+## Beside the prediction
+
+| Reading | Prediction | Read |
+|---|---|---|
+| The explosion read finds nothing | 0.9 | nothing |
+| The veto does not fire | 0.85 | it did not |
+| The build's own searched score reads better than the release's | 0.7 | better, by 2.5 errors |
+| The table's true worth | −0.5 Elo [−4, +3] | −0.2 ± 1.9 |
+| The SPRT ends at H1 / H0 / the cap | 0.15 / 0.65 / 0.2 | none: stopped at LLR −1.79 |
+| The read at `10+0.1` | −1 Elo [−8, +6] | −1.0 ± 7.9 |
+| Its interval wholly above zero | 0.03 | no |
+
+- The forecast of zero or below for a candidate chosen by a read that has
+  not ordered candidates of known strength held a fourth time.
+- **What the reads were worth.** The table gained +0.384 ± 0.017% of loss
+  held out on top of the searched score, +0.06% to +0.10% at the gate's
+  control at its fitted multiple, and its build's own searched score read
+  the results 2.5 errors better than the release's. In games it read level
+  at both controls. So the leaf's trigger for a table family, 0.1% of loss
+  held out, fired on a table that gains nothing measurable, and RAR-E103's
+  veto passing with a margin is no forecast of a gain. A second family
+  that fires the same trigger is forecast at zero.
+- The table costs 0.6% to 0.8% of the nodes a second.
