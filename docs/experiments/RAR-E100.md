@@ -225,3 +225,74 @@ What this gives up is stated: at −258 the candidate had both a smaller
 tree and fewer misses a drop, and the rule frozen in Amendment 2 does not
 let that be played as it is. A match at the registered level would be a
 new registration.
+
+## AMENDMENT 4 — 2026-12-26, the level seeded again, before the first game
+
+Evidence: `local/analysis/artifacts/e233-quiet-rule-2026-12-25/`.
+
+**The level is −335.** The scan on a `tune` build, which at −258
+reproduced the gate build's nodes on all 280 positions:
+
+| Level | Nodes to depth 12, total | Geometric mean |
+|---|---|---|
+| −258 | 0.827 | 0.828 |
+| −323 | 0.979 | 1.019 |
+| −331 | 0.937 | 1.006 |
+| **−335** | **1.011** | **1.038** |
+| −339 | 1.045 | 1.070 |
+| −355 | 1.076 | 1.107 |
+| −387 | 1.214 | 1.211 |
+
+The total is not monotonic in the level near the answer; −335 is the first
+bisected level within 0.02.
+
+**Both stop rules pass at −335.**
+
+- **The rule on its own tree:** its drops whose first search beats alpha
+  are **0.067%** pooled (0.068, 0 and 0 by depth band), against the limit
+  of 0.36% and the release's 0.506% at the same settings.
+- **The tree's size:** nodes to depth 12 against the base's gate build
+  ×1.011 in total, ×1.038 by geometric mean; to depth 16 ×0.876 and
+  ×0.908. No explosion finding.
+
+**The build:** `rarog-qrule-pext-pgo.exe`, `bench 13` 2,424,024, SHA-256
+`C7A81E9E…AC66FE6A`, a clean tree.
+
+**The other reads.**
+
+- The engine's decision equals the fit's on 99.984% of 1,507,347 priced
+  lines; all 247 differences come from the record's grid for the exchange
+  value.
+- The list's end drops 0.094% of the rule's drops that the model alone
+  would keep (4.5% at depth 4 to 6). A node hands out 11.45 quiets against
+  the release's 6.57.
+- Speed, coarse (five alternating `bench` runs, a quiet host): nodes a
+  second 12.9% above the base's on a tree of other nodes; `bench 13` takes
+  715 ms against 650. The stop at 5% under does not fire. Without the
+  list's end: 17.3% above, 748 ms.
+- The best value is raised wherever the port's futility test holds for a
+  dropped quiet, which is more often than the port raises it: the port
+  never reaches that test for a move past its count limit or one history
+  pruning takes first. A fail-low node's value changes at 8.6% of priced
+  fail-low nodes against 4.4% under the narrower reading, by a median of
+  27 units.
+
+**Two behaviour tests fail, and are left as they are.**
+
+- `kqks_shortest_mate_is_reported_at_depth_12`: king and queen's mate in 4
+  is first reported at depth 15 where the base does at 12, the mate in 3
+  at 14 where it does at 7, king and rook's at 13 for 12. No single cause
+  was found; the depth moves irregularly with the level.
+- `no_mate_in_one_is_allowed`, new at −335: in one position at depth 3 the
+  candidate plays a move that allows mate in one. The mating reply is a
+  quiet check, which the model does not judge and the port's own count
+  limit drops at the nodes of depth 1 and 2; the release drops it there
+  too and does not choose the move.
+
+**What that means for the use.** The SPRT measures the rule's strength as
+registered. **Whatever it reads, the rule cannot land while a behaviour
+test fails:** the repair is a change of its own with its own gate, and
+neither test is edited to pass.
+
+**The command** (its dry run passed every check):
+`python tools/colosseum.py sprt tools/test_engines/rarog-qrule-pext-pgo.exe tools/test_engines/rarog-e2base-pext-pgo.exe --bench-a 2424024 --bench-b 1951663 --name-a qrule --name-b e2base --max-pairs 10000 --seed 2026122561 --dir local/tools/results/rar-e100-quiet-rule`.
