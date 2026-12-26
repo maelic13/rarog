@@ -199,3 +199,36 @@ after a game is seen.
   its dry run passed every check.
 
 The gate and the predictions stand.
+
+## AMENDMENT 2 — 2026-12-26, the SPRT stopped on the maintainer's word; a read at `10+0.1` registered before its first game
+
+- **The stop.** The maintainer stopped the SPRT on 2026-12-26 at 20:17,
+  before a bound or the cap, to give the host's hours to RAR-E105: the
+  registered stop rule was left on their word. The runner stopped at a
+  committed game and reports, over 39,322 paired games, **Elo −0.2 ± 1.9,
+  nElo −0.3 ± 3.4**, W/D/L 10,087/19,127/10,108, pentanomial
+  `[322, 4747, 9568, 4678, 346]`, LLR −1.79 in [−2.94, 2.94], no fault and
+  no time loss. The candidate searched 2.473M nodes a second against the
+  base's 2.494M and to depth 22.41 against 22.50.
+- **What the stop is:** unresolved. Neither bound was reached, so the
+  table is neither accepted nor rejected, and it stays out.
+- **A read at the longer control, registered here.** It answers one
+  question of the maintainer's: whether the table reads far from zero at
+  `10+0.1`, where the multiple it asks for is expected to be smaller than
+  at the gate's control (*What is known against it*). A fixed read of
+  2,000 games, the two binaries of the gate, `10+0.1`, one thread, Hash
+  64, the paired book, no adjudication, no tables, seed 2026122605,
+  `local/tools/results/rar-e104-pairs-ltc`, on an idle host. About 2,000
+  games resolve 8 Elo.
+- **Use, frozen.** The read accepts nothing: by PLAN's rule 10 a change
+  enters by gaining at a registered gate, and a fixed read is not one. If
+  the runner's interval lies wholly above zero, the maintainer is told and
+  decides whether a gate at `10+0.1` is registered, as an experiment of
+  its own. Otherwise nothing follows it. Either way the table stays out
+  and this record closes inconclusive.
+- **Prediction (frozen 2026-12-26):** Elo −1 [−8, +6], an 80% band; the
+  interval wholly above zero 0.03, wholly below zero 0.05. *Basis:* the
+  stop's estimate, and a multiple that falls with the depth of the search.
+- **The command** (seed 2026122605):
+  `python tools/colosseum.py match tools/test_engines/rarog-pairs-pext-pgo.exe tools/test_engines/rarog-e2base-pext-pgo.exe --bench-a 2099910 --bench-b 1951663 --name-a pairs --name-b e2base --tc 10+0.1 --games 2000 --seed 2026122605 --dir local/tools/results/rar-e104-pairs-ltc`;
+  its dry run passed every check.
