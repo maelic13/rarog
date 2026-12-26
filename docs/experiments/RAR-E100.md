@@ -351,3 +351,45 @@ a second what the record's two screens could not.
 - **A behaviour test that a candidate breaks stops its match** until the
   break is understood. That is the rule this registration should have
   frozen.
+
+## THE CAUSE, AS FAR AS READ — 2026-12-26, from the games; not proved
+
+`local/analysis/artifacts/e233-quiet-rule-2026-12-25/diagnosis.md`. Read
+from the played games and 40 single searches while another SPRT was
+playing; no build, so no arm that would separate the readings below.
+
+- **No defect was found.** The engine equals the fit on 99.98% of priced
+  lines. One is not excluded: the best value's raise on moves past the
+  port's count limit could not be tested without a build.
+- **The reading that fits: the rule does what the fit says, and the fit
+  is wrong for play.**
+  - The rule knows no node depth. Beside the gap and the node's class its
+    inputs are all history: the rank, the standing, and a reduced depth
+    that a poor history takes to 0 at any node. The release's count limit
+    grows with the square of the depth and at depth 13 is past 100 moves.
+    So the rule drops late quiets at deep nodes that the release
+    searches, and at shallow nodes searches two to three times the
+    release's share of quiets (22%, 23% and 28% of quiets at node depth 1
+    to 3, 4 to 7 and 8 or more, against 9%, 14% and 32%, on one traced
+    search).
+  - A dropped move is never searched, so it never earns the history that
+    would bring it back. In the traced case (game 707) the refuting quiet
+    stands 41st with a history four times worse than in the release,
+    where it is 17th, is searched at reduced depth 5 and fails high.
+  - **Why the miss count could not see it:** a priced node searches every
+    move the rule would drop, once, at its reduced depth. It never sees
+    the node where the move is no longer searched at all, nor the history
+    the move loses by it.
+- **What argues against stopping there:** in the traced case the
+  candidate still misses the refutation at depth 17 with the list's end
+  off and with the level so low that the rule hardly drops; the base
+  finds it at depth 11.
+- **From the games:** of the candidate's 388 losses in the PGN, 55 turn on
+  a move after which its own score falls by two pawns while the base
+  already saw it, against 5 of the base's 71; 40 of the 55 are quiets. A
+  tactical suite does not show the difference (138 of 300 against 142 at
+  equal effort); the two behaviour tests did.
+
+**A read that might screen such a rule,** untested as a gate: the share of
+quiets searched by node depth, candidate beside base. It shows the
+inversion in seconds.
