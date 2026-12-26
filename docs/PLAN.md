@@ -372,10 +372,10 @@ GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.2.3 | READY_FOR_IMPLEMENTATION | I2 | By rule 10 the tiers and weights from zero are stopped, with retry triggers in the leaf; the work is the present form improved from 2.9.0. RAR-E98, the step away from the static fit, read −34.2 ± 5.2 where the step toward it read −10.8: the release's weights stand at a top along that direction, closed both ways (RAR-E101 not played, RAR-E99 deferred). What is left is terms the search does not supply, read after the search: first RAR-E102, a scale for endings with few pawns, as an SPRT |
+| E2.2.3 | READY_FOR_IMPLEMENTATION | I2 | By rule 10 the tiers and weights from zero are stopped, with retry triggers in the leaf; the work is the present form improved from 2.9.0. RAR-E98, the step away from the static fit, read −34.2 ± 5.2 where the step toward it read −10.8: the release's weights stand at a top along that direction, closed both ways (RAR-E101 not played, RAR-E99 deferred; prior 8). What is left is terms the search does not supply, read after the search: first RAR-E102, a scale for endings with few pawns, built and registered as an SPRT `[0,3]`, queued behind RAR-E100 |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
 | E2.3.2 | LOCAL_QUALIFIED | I1 | The recorder, pricing with its repairs, the records and the models' first reads are in (the card's section 10.2): each port rule reads back from the record, and the quiet-move and capture rules hold up best at equal work. Left: the clock's and the threads' part, which opens with their forms |
-| E2.3.3 | RESEARCH | I2 | By rule 10 a form is built where the repaired record reads it better at equal work, and is read alone over 10,000 games against the release (the card's Amendment 2, item 1). First: one measured rule for quiet moves in place of the count limit, history pruning, quiet futility and the quiet exchange test (RAR-E100, an SPRT after a read of the rule on its own tree). Reductions, histories, the picker, the table and the singular search are kept and named |
+| E2.3.3 | RESEARCH | I2 | By rule 10 a form is built where the repaired record reads it better at equal work, and is read alone over 10,000 games against the release (the card's Amendment 2, item 1). First: one measured rule for quiet moves in place of the count limit, history pruning, quiet futility and the quiet exchange test (RAR-E100: at the level seeded again its misses on its own tree are 0.067% against 0.506% at the base's tree size; its SPRT is playing; two behaviour tests fail and block a landing). Reductions, histories, the picker, the table and the singular search are kept and named |
 | E2.3.4 | RESEARCH | V | The search's tune and gate, on the evaluation E2.2.4 accepts, or on the port if that is not ready |
 | E2.4 | RESEARCH | V | Opens on E2.2 and E2.3 |
 | E2.5 | RESEARCH | V | After E2.4, before the release |
@@ -532,6 +532,14 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
    (RAR-E95):* with all 159 of the search's fitted constants back at
    their seeds, independent weights stand −22.6 ± 8.1 below the port's,
    as with the search fitted (−24.9 ± 7.9).
+8. *read 2026-12-26 (RAR-E98):* the release's weights stand at a top
+   for play along the direction of the static fits. One step of the
+   shortest fit toward the fit reads −10.8 ± 7.2 (RAR-E84), the same
+   step away from it −34.2 ± 5.2; a parabola through the three points
+   has its top at the release to within 1.5 Elo. New weights for the
+   present form are not where the evaluation gains; a term the search
+   does not already supply may be, and it is read after the search,
+   on the searched score of played games, never on a static loss.
 
 **The order of work** (the agent's decision of 2026-12-25, which the
 maintainer left to it; prior 7 is its ground). The evaluation and the
