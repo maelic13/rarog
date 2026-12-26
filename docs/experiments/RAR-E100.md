@@ -1,4 +1,4 @@
-# RAR-E100 — One measured rule for quiet moves in place of the count limit, history pruning, quiet futility and the quiet exchange test: an SPRT against the base — REGISTERED 2026-12-25, before the build
+# RAR-E100 — One measured rule for quiet moves in place of the count limit, history pruning, quiet futility and the quiet exchange test: an SPRT against the base — H0 after 756 games, −148.1 ± 15.6 Elo (2026-12-26)
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -46,7 +46,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   `EDD4076D…0A4AAEFA`.
 - **Binary:** a PGO `pext` build by `tools/build_test.py` from a commit of
   the candidate, its hash and bench recorded before the match.
-- Disposition: open — registered 2026-12-25, not played.
+- Disposition: rejected — played 2026-12-26: SPRT `[0,3]` ended at H0 after 756 games, −148.1 ± 15.6 Elo, no fault, although the rule read a seventh of the four rules' misses at the same tree size; it is left out and the four are kept and named.
 - **Kind:** a strength question read at a fixed length. It accepts
   nothing.
 - **Conditions:** 10,000 games at `3+0.03`, one thread, Hash 64, the
@@ -296,3 +296,58 @@ neither test is edited to pass.
 
 **The command** (its dry run passed every check):
 `python tools/colosseum.py sprt tools/test_engines/rarog-qrule-pext-pgo.exe tools/test_engines/rarog-e2base-pext-pgo.exe --bench-a 2424024 --bench-b 1951663 --name-a qrule --name-b e2base --max-pairs 10000 --seed 2026122561 --dir local/tools/results/rar-e100-quiet-rule`.
+
+## RESULT — 2026-12-26: H0 after 756 games, −148.1 ± 15.6 Elo
+
+`local/tools/results/rar-e100-quiet-rule`, manifest
+`colosseum_sprt_rar-e100-quiet-rule_20261226_012625.manifest.txt`; played
+01:26 to 01:35.
+
+- **The SPRT: H0** at game 756, LLR −2.95 against −2.94. **−148.1 ± 15.6
+  Elo** (nElo −265.4 ± 24.8): 71 won, 310 drawn, 375 lost; pentanomial
+  [58, 205, 98, 17, 0]. No fault, no time loss; the host was 0.5% busy
+  before the first game.
+- **It searched more and deeper and lost:** 183,000 nodes a move against
+  161,000, 2.80M nodes a second against 2.49M, mean depth 23.2 against
+  22.3.
+- **By the frozen use:** the rule is left out; the count limit, history
+  pruning, quiet futility and the quiet exchange test are kept and named.
+
+### Beside the prediction
+
+| Reading | Prediction | Read |
+|---|---|---|
+| The engine equals the fit on every priced line the end does not drop | 0.8 | yes, but for the record's grid of the exchange value |
+| Of the rule's drops, the share the end drops and the model would keep | 3% [0.5, 10] | 0.094%: below the band |
+| Nodes a second against the base | −1.5% [−5, +1] | +12.9% on `bench`, +12.6% in the games: above the band |
+| The explosion read finds nothing | 0.7 | nothing found |
+| The rule's miss share on its own tree at or under 0.36% | 0.6 | 0.159%, then 0.067% at the level seeded again |
+| The node ratio inside 0.92 to 1.08 | 0.6 | no at the registered level (0.827); 1.011 after seeding again |
+| The match | −4 Elo [−13, +4] | −148.1 ± 15.6 |
+| The SPRT ends at H1 | 0.1 | H0 |
+
+*Calibration.* The centre was put at −4, and a review put it at −7, on
+reads that said the rule was wrong a seventh as often as the four it
+replaced at the same tree size. Both were out by more than 140 Elo. No
+one had evidence that fewer misses by that measure meant better play, and
+the one sign before the match that pointed the other way was filed as a
+cost to repair later: a candidate that lets itself be mated in one at
+depth 3, and reports a king and queen's mate seven plies late, should not
+have been played before that was understood. Two behaviour tests said in
+a second what the record's two screens could not.
+
+**What follows.**
+
+- **The record's miss measure does not screen for strength.** A drop is
+  counted wrong where the move's first, reduced search beats alpha. That
+  search runs under the same rule, so a rule that removes the moves which
+  would have shown it wrong reads well by its own count. The read on the
+  candidate's own tree was meant to meet this and did not.
+- **No further form is built from the record's models** (the capture
+  rule, the null move's gate, ProbCut, the cutoff's guard) until the cause
+  here is found: a defect of this candidate, or what the measure cannot
+  see. The trigger is a zero-game read that orders candidates whose
+  strength is already known.
+- **A behaviour test that a candidate breaks stops its match** until the
+  break is understood. That is the rule this registration should have
+  frozen.
