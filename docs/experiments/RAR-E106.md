@@ -163,3 +163,42 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 **Stop rule:** a failed check before the first game, the veto, the SPRT's
 bounds or its cap; then the read at equal nodes, once. Nothing is changed
 after a game is seen.
+
+## AMENDMENT 1 — 2026-12-26, the candidate as built, before its first game
+
+`local/analysis/artifacts/e2-combiner-2026-12-26/`: the recipe is
+`apply_combiner.py` with `model8/`, its result `rar-e106-combiner.patch`.
+
+- **The build:** `rarog-comb-pext-pgo.exe`, `bench 13` 3,057,865, SHA-256
+  `A902DB0B…16D21ACC`, a clean tree.
+- **With the multiple at zero the bench is the release's,** 1,951,663:
+  gathering the inputs changes no value.
+- **The engine plays the fit's combiner** (`parity.log`). On RAR-E105's
+  1,419,131 positions held out the candidate's played value less the
+  release's is the fit's arithmetic at 0.48 on 96.6% and within a unit on
+  every one; nothing is added on the 81,739 where the engine takes the
+  lazy exit or plays a specialised ending. With the colours exchanged the
+  value from the side to move is the same on every one of them. What is
+  added is 11.3 units in mean size, over 24 on a tenth, 196 at most.
+- **The explosion read: no finding** (`e106-explosion.log`). No position
+  is unfinished and none costs over 10 million nodes against the base's
+  one. Nodes to depth 12 ×1.007 in total and ×0.975 by geometric mean, to
+  depth 16 ×1.021 and ×1.013. The bench's own 40 positions take 57% more
+  nodes to depth 13.
+- **RAR-E103's veto does not fire** (`e106-veto-read.log`): on that
+  record's 100,000 kept roots of 6,662 games, each searched to 200,000
+  nodes, the build's own searched score reads the results better than the
+  release's, by 0.00140 ± 0.00045 nats a root (0.28% of the loss), 3.1 of
+  its errors on the better side. Its move differs from the release's at
+  31.6% of the roots; no search failed.
+- **Tests that fail, left unedited:** three pinned to the release's values
+  (`classical_parity`'s fixture rows and the two pinned-tree tests of the
+  search). Every other test passes, in the `texel` and `tune` builds too;
+  format, lints and the comment check pass.
+- **The commands** (seeds 2026122606 and 2026122607):
+  `python tools/colosseum.py sprt tools/test_engines/rarog-comb-pext-pgo.exe tools/test_engines/rarog-e2base-pext-pgo.exe --bench-a 3057865 --bench-b 1951663 --name-a comb --name-b e2base --max-pairs 40000 --seed 2026122606 --dir local/tools/results/rar-e106-combiner`,
+  then
+  `python tools/colosseum.py match tools/test_engines/rarog-comb-pext-pgo.exe tools/test_engines/rarog-e2base-pext-pgo.exe --bench-a 3057865 --bench-b 1951663 --name-a comb --name-b e2base --nodes 160000 --games 20000 --seed 2026122607 --dir local/tools/results/rar-e106-combiner-nodes`;
+  the dry run of each passed every check.
+
+The gate, the read at equal nodes and the predictions stand.
