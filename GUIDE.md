@@ -58,7 +58,7 @@ every control read, +55.0 ± 8.6 on four threads and +55.0 ± 10.8 at
 - [ ] **E2.2** The hand-crafted evaluation rewritten in forms of Rarog's own — **R3**
     - [x] **E2.2.1** The independent-fit read — DONE 2026-12-25
     - [x] **E2.2.2** The evaluation's card — DONE 2026-12-25
-    - [ ] **E2.2.3** The tiers and the fit — **READY_FOR_IMPLEMENTATION / I2**
+    - [ ] **E2.2.3** The tiers and the fit — **RESEARCH / I2**
     - [ ] **E2.2.4** The evaluation's gate — **RESEARCH / V**
 - [ ] **E2.3** The search's decisions rewritten together — **R3**
     - [x] **E2.3.1** The search's card — DONE 2026-12-25

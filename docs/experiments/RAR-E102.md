@@ -1,4 +1,4 @@
-# RAR-E102 — A scale for endings where the side ahead has one to three pawns: four cells on the general scale factor, an SPRT against the base — REGISTERED 2026-12-26, before the candidate is built
+# RAR-E102 — A scale for endings where the side ahead has one to three pawns: four cells on the general scale factor, an SPRT against the base — H0 after 13,250 games, −4.0 ± 3.1 Elo (2026-12-26)
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -52,7 +52,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   `F3633158…0360519A`.
 - **Binary:** a PGO `pext` build by `tools/build_test.py` from a commit of
   the candidate, its hash and bench recorded before the first game.
-- Disposition: open — registered 2026-12-26, not played.
+- Disposition: rejected — played 2026-12-26: SPRT `[0,3]` ended at H0 after 13,250 games, −4.0 ± 3.1 Elo, no fault, although every cell stood more than five of its errors from zero and a second sample agreed; the term is left out.
 - **Kind:** a playing-strength gate. It claims strength, so it takes the
   default bracket.
 - **The gate (frozen):** SPRT `[0,3]` nElo, the pinned Colosseum CLI,
@@ -147,3 +147,59 @@ game is seen.
   its dry run passed every check.
 
 The gate and the predictions stand.
+
+## RESULT — 2026-12-26: H0 after 13,250 games, −4.0 ± 3.1 Elo
+
+`local/tools/results/rar-e102-thin-endings`, manifest
+`colosseum_sprt_rar-e102-thin-endings_20261226_013526.manifest.txt`; played
+01:35 to 03:58.
+
+- **The SPRT: H0** at game 13,250, LLR −2.9446 against −2.9444. **−4.0 ± 3.1
+  Elo** (nElo −7.4 ± 5.9): 3,296 won, 6,507 drawn, 3,447 lost; pentanomial
+  [98, 1569, 3431, 1440, 87]. No fault, no time loss; the host was 0.4%
+  busy before the first game.
+- **The two searched alike:** 159,927 nodes a move against 159,660, 2.488M
+  nodes a second against 2.484M, mean depth 22.48 against 22.43.
+- **Other work ran on the host during the first fifth,** against the rule
+  for a match. A diagnosis of RAR-E100's games ran between 01:40 and 01:55:
+  forty single searches of two seconds or less, one engine process left up
+  for about three minutes, and reads of record files on one thread. In that
+  fifth both engines ran 0.7% slower than over the four after it (2.474M
+  and 2.470M nodes a second against 2.487M to 2.494M and 2.480M to 2.492M)
+  and their ratio did not move (0.9985 against 0.9975 to 0.9990). The
+  result is read as it stands.
+- **By the frozen gate:** the term is rejected and left out. No pinned test
+  is edited.
+
+### Beside the prediction
+
+| Reading | Prediction | Read |
+|---|---|---|
+| The explosion read finds nothing | 0.8 | no finding |
+| The term's true worth | +1.5 Elo [−1.5, +4.5] | −4.0 ± 3.1: the centre is below the band, the interval reaches its lower end |
+| The SPRT ends at H1 | 0.3 | no |
+| At H0 | 0.3 | H0, at game 13,250 |
+| At the cap | 0.4 | no |
+
+*Calibration.* The third forecast of the night with its centre above what
+was read: RAR-E98 +4 against −34.2, RAR-E100 −4 against −148.1, here +1.5
+against −4.0. The basis named the reason, that every change of this
+evaluation made on evidence other than games had lost, and the centre was
+put above zero all the same. A candidate chosen by a read that has not yet
+ordered candidates of known strength is forecast at zero or below.
+
+**What follows.**
+
+- **The slope after the search does not screen for strength either.** Each
+  cell stood more than five of its errors from zero, a second sample
+  agreed, and the term made from them did not gain. Why is not read. One
+  reading, untested: the slope says what a score is worth in the games
+  that reached a class of ending, and the term changes which endings the
+  engine chooses, which the slope does not measure.
+- **Three kinds of read made without games have each chosen a candidate
+  that lost:** the static loss (RAR-E84, RAR-E92, RAR-E98), the search
+  record's misses (RAR-E100) and the slope after the search (here).
+- **E2.2.3 is held.** No further term is chosen by the slope (the exchange
+  and tempo by phase of RAR-E99's list among them) until a zero-game read
+  is shown to order candidates whose strength is already known. Those of
+  RAR-E84, RAR-E88, RAR-E92, RAR-E98, RAR-E100 and this one are that set.

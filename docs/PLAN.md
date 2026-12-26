@@ -372,7 +372,7 @@ GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.2.3 | READY_FOR_IMPLEMENTATION | I2 | By rule 10 the tiers and weights from zero are stopped, with retry triggers in the leaf; the work is the present form improved from 2.9.0. RAR-E98, the step away from the static fit, read −34.2 ± 5.2 where the step toward it read −10.8: the release's weights stand at a top along that direction, closed both ways (RAR-E101 not played, RAR-E99 deferred; prior 8). What is left is terms the search does not supply, read after the search: first RAR-E102, a scale for endings with few pawns, built and registered as an SPRT `[0,3]`, queued behind RAR-E100 |
+| E2.2.3 | RESEARCH | I2 | Held. By rule 10 the tiers and weights from zero are stopped, with retry triggers in the leaf; the work was the present form improved from 2.9.0, and its candidates are spent. RAR-E98, the step away from the static fit, read −34.2 ± 5.2 where the step toward it read −10.8: the release's weights stand at a top along that direction, closed both ways (RAR-E101 not played, RAR-E99 deferred; prior 8). RAR-E102, a scale for endings with few pawns chosen by the slope of the result on the searched score, lost its SPRT `[0,3]` at game 13,250, −4.0 ± 3.1 Elo. No read made without games has yet chosen a candidate that gained. Unblock: a zero-game read shown to order candidates of known strength, or the phase closed on the release's evaluation, the first hold below |
 | E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
 | E2.3.2 | LOCAL_QUALIFIED | I1 | The recorder, pricing with its repairs, the records and the models' first reads are in (the card's section 10.2): each port rule reads back from the record, and the quiet-move and capture rules hold up best at equal work. Left: the clock's and the threads' part, which opens with their forms |
 | E2.3.3 | RESEARCH | I2 | Held. The first form from the record's models, one measured rule for quiet moves, read a seventh of the four rules' misses at the base's tree size and lost its SPRT in 756 games, −148.1 ± 15.6 Elo (RAR-E100; the card's section 10.3). The miss measure does not screen for strength, so no further form is built from those models. Unblock: the cause found, and a zero-game read shown to order candidates of known strength. The count limit, history pruning, quiet futility and the quiet exchange test are kept and named beside the reductions, histories, the picker, the table and the singular search |
@@ -396,13 +396,13 @@ GUIDE's Now (`guide_board.py`).
 | Speed | *2026-12-20:* 3.05 M nodes a second on `bench 13`, pooled PGO `pext` (RAR-P83); a node costs about 1.07 to 1.08 times Stockfish 16 HCE's, inferred from RAR-P82 |
 | Conversion | *2026-12-24,* endings a piece up that were not won, by chance: 4.9% to 7.1% against the two Stockfish builds, which fail 10.0% to 13.3%; **8.5% of 6,196 against Basilisk 1.13.0, which fails 4.8% of 5,114** (RAR-M103). *2026-12-25,* over the ten opponents both met: Rarog 4.2% ± 0.7 of 2,935, Basilisk 2.6% ± 0.6 of 2,840 (RAR-M105); whether those endings were winning is unread (E2.2.2) |
 | Harness | **Colosseum CLI 0.7.0** (`v0.7.0`, `cab6d10`; Windows x64 executable SHA-256 EA16D94D…5957DA), pinned 2026-12-22 with one set of Python tools shared with Basilisk (`analysis/colosseum_cli_070_adoption_2026-12-22.md`): `tools/colosseum.py`, `nps.py`, `nps_pool.py`, `datagen.py`, `spsa_read.py`. Speed is read on game positions, no longer on `bench 13`; gates play 15 games at once, a removal's bracket is `[-5, 0]`. A clock figure read on CLI 0.5.0 is not compared with a later one |
-| Active experiment | None is open. The last was **RAR-E92**, 2026-12-25, an observation: independent weights in the port's form read −24.9 ± 7.9 Elo against 2.9.0; RAR-E93, the margin block on them, was withdrawn unrun the same day |
+| Active experiment | None is open. The last was **RAR-E102**, 2026-12-26, rejected: a scale for endings with few pawns lost its SPRT `[0,3]` at game 13,250, −4.0 ± 3.1 Elo against the release's engine. The same night RAR-E98, a step against the static fit, read −34.2 ± 5.2 and RAR-E100, one measured rule for quiet moves, −148.1 ± 15.6; RAR-E99 is deferred and RAR-E101 was not played |
 
 ### Holds and obligations
 
 | Open hold / obligation | Resume or resolve when | Must be resolved before |
 |---|---|---|
-| Where the phase's 5 to 10 Elo go, and which line is "original enough" in play (2026-12-25, an adversarial review of both cards): the evaluation's forms, or the search with the evaluation's forms kept and named until the network; the similarity instrument's own rule, which weights of the engine's own may already meet, or the stricter line of E2.0's card. The search's gate bracket, `[-5, 0]` or `[-10, 0]`, goes with it | The maintainer decides, on RAR-E95, RAR-E96 and RAR-E97's figures | Any tier of E2.2.3 is fitted; E2.3.4's registration |
+| Whether Phase E2 closes on the release's evaluation and search (2026-12-26). Rule 10 settled the hold of 2026-12-25 on the budget, the line and the search's bracket: a change enters by gaining at a registered gate. Every candidate since has lost: RAR-E98 −34.2 ± 5.2, RAR-E100 −148.1 ± 15.6, RAR-E102 −4.0 ± 3.1. E2.2.3 and E2.3.3 are held, and no read made without games has ordered candidates rightly. The agent recommends closing on the release's forms; what of E2.4 to E2.6 is still done is part of the decision | The maintainer decides | E2.2.4; E2.3.4; E2.4's registration |
 | The [cross-engine review](../analysis/cross_engine_review_2026-12-10.md): a short list of what is still relevant, with the cheapest check for each, brought to the maintainer. Read against the rebuild on 2026-12-12: the board, table and shared-history items are moot since E.15 and E.16, and its fitting checks since E.9 closed | The maintainer agrees which items, if any, are scheduled | Work from that review |
 | Constants not fitted on Rarog: of the 261 search parameters the port shares with its donor's, 110 still held the donor's value on 2026-12-18, plies, counts and the clock's long-control part among them; RAR-S149 fitted 159 and RAR-R51 fitted 23 of the clock's 50 | E2.4 fits what E2.3's forms leave | E2.4's run |
 | The explosion check's clause (b), an iteration that jumps: the maintainer ruled on 2026-12-16 that E.17.2's two jumps were no explosion. Proposed the same day: drop the clause, keep (a) absolute, and add a tail count against the candidate's own baseline (a finding: over three more positions than the baseline costing over 10 million nodes to depth 20), frozen before its first use | The maintainer decides | The next explosion read, E2.4's |
@@ -540,6 +540,10 @@ decisions its form; 45% of `src/` sits in files that are transliterations.
    present form are not where the evaluation gains; a term the search
    does not already supply may be, and it is read after the search,
    on the searched score of played games, never on a static loss.
+   *Read 2026-12-26 (RAR-E102):* the first such term, a scale for
+   endings with few pawns chosen by the slope of the result on the
+   searched score, lost its gate, −4.0 ± 3.1 Elo. That read does not
+   choose a gaining term either.
 
 **The order of work** (the agent's decision of 2026-12-25, which the
 maintainer left to it; prior 7 is its ground). The evaluation and the
@@ -676,6 +680,16 @@ is read.
       directions with small new terms beside them (the scale of
       endings with few pawns, the exchange, tempo by phase). What
       gains goes to a registered gate.
+      *Held 2026-12-26:* RAR-E98 read −34.2 ± 5.2 and closed the
+      fits' direction both ways; RAR-E99 is deferred; RAR-E102, the
+      scale of endings with few pawns chosen by the slope of the
+      result on the searched score, lost its gate, −4.0 ± 3.1. The
+      static loss, the search record's misses (RAR-E100) and the
+      slope after the search have each chosen a candidate that lost.
+      *Unblock:* a zero-game read shown to order candidates of known
+      strength (those of RAR-E84, RAR-E88, RAR-E92, RAR-E98, RAR-E100
+      and RAR-E102 are the set), or the phase closed on the release's
+      evaluation.
     - **E2.2.4 The evaluation's gate — `V`.**
       PROCESS's *Evaluation change under a fitted search* against the
       port in one search, with its margin block.
