@@ -1,4 +1,4 @@
-# RAR-E105 — After the search, do the evaluation's own terms say more about the result weighed by context than added? A combiner over the term groups, read without games — REGISTERED 2026-12-26, before a row is extracted
+# RAR-E105 — After the search, do the evaluation's own terms say more about the result weighed by context than added? A combiner over the term groups, read without games — both rules hold: +0.232 ± 0.009% of loss over the table held out, +0.110 ± 0.012% at `3+0.03` (2026-12-26)
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -63,7 +63,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   halves of every row), `combine.py` (the fits and the doses; it fails
   unless the two tools agree on every row's phase and side to move),
   `run_read.py` (the whole read).
-- Disposition: open — registered 2026-12-26, before a row is extracted.
+- Disposition: observation — read 2026-12-26: the terms taken together say more than added, +0.232 ± 0.009% of loss over the table held out and +0.110 ± 0.012% at `3+0.03`; the combiner goes to a build.
 - **Kind:** an observation, zero games. It accepts nothing. Loss is not
   Elo.
 
@@ -135,3 +135,70 @@ is repaired and named in the result.
 **The command:**
 `python local/analysis/artifacts/e2-combiner-2026-12-26/run_read.py`, on an
 idle host after RAR-E104's SPRT has ended.
+
+## RESULT — 2026-12-26: both rules hold, the combiner goes to a build
+
+`local/analysis/artifacts/e2-combiner-2026-12-26/`: `fit.log`, `dose.log`,
+`model/`; one run, no defect found by the tools' own checks.
+
+- **Rows.** Fitted on 2,443,633 positions of 613,311 games, a tenth of the
+  games held to choose; read on 1,419,131 positions of 356,173 games, the
+  whole evaluation played on 1,337,392 of them, the lazy exit on 55,999
+  and a specialised ending on 25,740. The groups rebuild both halves of
+  every row.
+- **Chosen:** 32 wide, the second start. On the held tenth the six read
+  0.40547 and 0.40549 (8 wide), 0.40537 and 0.40525 (16), 0.40518 and
+  0.40513 (32), the table 0.40615 and the linear weights 0.40595.
+- **On the games held out,** in percent of the loss each is taken over:
+
+  | Reading | Gain | Errors from zero |
+  |---|---|---|
+  | The table over the score | +0.360 ± 0.012 | 29.4 |
+  | The linear weights over the table | +0.028 ± 0.003 | 8.6 |
+  | **The combiner over the table** | **+0.232 ± 0.009** | 26.7 |
+  | The combiner over the linear weights | +0.204 ± 0.008 | 25.6 |
+
+  **Rule 1 holds.** The combiner's value is 30.4 units in mean size where
+  it plays, over 67.5 on a tenth of the rows.
+- **At `3+0.03`:** 652,778 positions of 81,604 games. The rows ask for
+  0.498 ± 0.015 of the table and **0.445 ± 0.014 of the combiner**. On the
+  third of the games held out the table at its multiple gains +0.108 ±
+  0.011% over the score, and the combiner at its multiple **+0.110 ±
+  0.012%** over that, 9.6 errors; the whole combiner reads worse than
+  none, −0.159%. **Rule 2 holds.**
+- **A check added after the read** (`link_check.py`, `link-check.log`;
+  it could speak against the combiner, not for it). The registered models
+  give the searched score one slope by phase, so a gain could be the shape
+  of that link and nothing about the position. With the score given ten
+  odd functions of itself by phase, the link gains +0.356% over the score,
+  the table +0.330% over the link, and the combiner as fitted, at a
+  multiple of 0.994, +0.219 ± 0.009% over both. With the static value
+  given the same functions (+0.023%), the combiner still gains +0.190 ±
+  0.008%. So the gain is neither the link's shape nor a function of the
+  static value alone.
+- **Disposition:** an observation. By the frozen use the combiner is
+  registered as a candidate before it is compiled.
+
+## Beside the prediction
+
+| Reading | Prediction | Read |
+|---|---|---|
+| The table over the score | +0.38 [+0.33, +0.43] | +0.360 |
+| The linear weights over the table | +0.02 [0.00, +0.06] | +0.028 |
+| The combiner over the table | +0.06 [+0.02, +0.14] | **+0.232**, above the band |
+| Rule 1 holds | 0.2 | it holds |
+| The combiner over the linear weights by more than two errors | 0.6 | yes, 25.6 |
+| Rule 2 holds, should rule 1 | 0.6 | it holds |
+| The combiner goes to a build | 0.12 | it does |
+| The table's multiple on the `3+0.03` rows | 0.39 [0.33, 0.45] | 0.498 ± 0.015, above the band |
+
+- **The miss is in magnitude, and its cause is the basis.** Six families
+  of single features adding 0.03% or less were taken to say that little
+  is left after the search. They say that about features taken one at a
+  time; the terms taken together hold four times what the forecast gave
+  them, and nearly all of it is their combination, not new weights.
+- The table's multiple was forecast from RAR-E104's rows. These differ:
+  eight positions a game, the mover not in check, and RAR-E104's own
+  39,322 games among them. The band belonged to other rows.
+- **What the read does not say.** Loss is not Elo: the table gains
+  +0.108% on these `3+0.03` rows and read level in 39,322 games.
