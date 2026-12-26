@@ -114,3 +114,36 @@ the release's values that the term makes fail, named and left unedited
 
 **Stop rule:** the SPRT's bounds or its cap. Nothing is changed after a
 game is seen.
+
+## AMENDMENT 1 — 2026-12-26, the candidate as built, before its first game
+
+`local/analysis/artifacts/e2-method-reads-2026-12-25/`: the recipe is
+`rar-e102-thin-endings.patch`.
+
+- **The build:** `rarog-thin4-pext-pgo.exe`, `bench 13` 2,215,054, SHA-256
+  `94048890…74FB92F3`, a clean tree.
+- **The explosion read: no finding.** Two positions cost over 10 million
+  nodes against the base's one (the rule allows three more); the largest
+  is 20.3 million against 10.0. Nodes to depth 12 ×1.025 in total, ×1.023
+  by geometric mean.
+- **Confined:** over about 178,000 positions no static value changes
+  unless one side is in a cell. Format, lints and the comment check pass.
+- **Tests that fail, left unedited:** three pinned to the release's
+  values (`classical_parity`'s fixture rows, 1,607 of 6,151 differ; the
+  two pinned-tree tests of the search), and in the `texel` build the
+  test that every weight moves a fixture value, where three single-unit
+  changes no longer show; that one needs new fixture positions if the
+  term lands.
+- **Three corrections to the registration's text.**
+  1. The present rule adds a constant 3 after `min(factor, 36 + 7 ×
+     pawns)`. The cells cut the `min` alone, as registered, and the 3 is
+     added after; in effect they act as about −56, −34, −17 and −28.
+  2. So the step at the bounded cell is 0.595 to 0.340 of the endgame
+     half's share, not 0.556 to 0.300.
+  3. Of the seven matches of the first sample, six are RAR-E84's and
+     RAR-E88's of 2026-12-21; only RAR-E92's is of 2026-12-25.
+- **The command** (seed 2026122581):
+  `python tools/colosseum.py sprt tools/test_engines/rarog-thin4-pext-pgo.exe tools/test_engines/rarog-e2base-pext-pgo.exe --bench-a 2215054 --bench-b 1951663 --name-a thin4 --name-b e2base --max-pairs 40000 --seed 2026122581 --dir local/tools/results/rar-e102-thin-endings`;
+  its dry run passed every check.
+
+The gate and the predictions stand.
