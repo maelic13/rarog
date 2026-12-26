@@ -153,3 +153,49 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
 
 **Stop rule:** the veto, the SPRT's bounds or its cap. Nothing is changed
 after a game is seen.
+
+## AMENDMENT 1 — 2026-12-26, the candidate as built, before its first game
+
+`local/analysis/artifacts/e2-pawn-table-2026-12-26/`: the recipe is
+`rar-e104-material-pairs.patch`, the table as fitted `baked/`.
+
+- **The build:** `rarog-pairs-pext-pgo.exe`, `bench 13` 2,099,910, SHA-256
+  `9B7B8CC1…6641E33B`, a clean tree.
+- **The table in the engine is the fit's:** a test in the module holds nine
+  materials to the values the fit's own arithmetic gives them, each with
+  its mirror; it fails when two indices of a cell are swapped.
+- **The explosion read: no finding.** No position costs over 10 million
+  nodes against the base's one; the largest is 7.2 million against 10.0.
+  Nodes to depth 12 ×0.996 in total, ×0.957 by geometric mean.
+- **Confined:** over about 182,000 positions of played games and the
+  parity fixture, by each tree's own evaluator. No static value changes at
+  level material (19,172 positions) or where the material has a value
+  function or a scaling rule of its own (16,712). Elsewhere no value moves
+  against the table's sign, and none of the 17,059 where the table rounds
+  to zero moves; 118,902 move by at most the table's value, 8,836 with a
+  table value do not move, and 1,091 move by more. The last two are not
+  split by cause: a small value can round away in the search's units, an
+  ending's scale can take the endgame half, and the initiative's cap and
+  the scale factor's side both read the half the table moves.
+- **RAR-E103's veto does not fire:** on that record's 100,000
+  kept roots of 6,662 games, each searched to 200,000 nodes, the build's
+  own searched score reads the results better than the release's, by
+  0.00119 ± 0.00048 nats a root (0.24% of the loss), 2.5 of its errors
+  on the better side. The four builds of known strength read worse, by
+  1.3 to 5.7 errors. The build's move differs from the release's at
+  30.0% of the roots; no search failed.
+- **Tests that fail, left unedited:** three pinned to the release's values
+  (`classical_parity`'s fixture rows, 3,244 of 6,151 differ; the two
+  pinned-tree tests of the search), and in the `texel` build the test that
+  every weight moves a fixture value. Every other test passes, the trace's
+  rebuild of the halves among them; format, lints and the comment check
+  pass.
+- **A correction to the registration's text:** read 3's two samples are
+  22,279 and 20,000 games, 42,279 together, as written; the fit of the
+  multiple groups five pairs of them as one game each, their offsets in
+  their files being equal. It moves nothing that is quoted.
+- **The command** (seed 2026122604):
+  `python tools/colosseum.py sprt tools/test_engines/rarog-pairs-pext-pgo.exe tools/test_engines/rarog-e2base-pext-pgo.exe --bench-a 2099910 --bench-b 1951663 --name-a pairs --name-b e2base --max-pairs 40000 --seed 2026122604 --dir local/tools/results/rar-e104-material-pairs`;
+  its dry run passed every check.
+
+The gate and the predictions stand.
