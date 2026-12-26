@@ -184,3 +184,44 @@ working tree
 miss share on its own tree is at or under 0.36%, 0.6; the node ratio is
 inside 0.92 to 1.08, 0.6; the SPRT ends at H1, 0.1. The match's centre
 stays −4 Elo [−13, +4].
+
+## AMENDMENT 3 — 2026-12-26, after the first zero-game reads, before any game
+
+The candidate at the registered level (−258), zero games:
+
+- **The rule is the fit:** on a priced record of the candidate (1,000
+  positions, stride 320) the engine's decision equals the model's on
+  99.993% of the lines; all 136 differences come from the record's
+  16-unit grid for the exchange value.
+- **The rule on its own tree: it passes.** Its drops whose first search
+  beats alpha are **0.159%** pooled against the limit of 0.36%, where the
+  release's four rules on the release's tree read 0.506% at the same
+  settings. By depth band 0.160, 0.044 and 0.000 against 0.507, 0.388 and
+  0.372.
+- **The tree's size: it fails.** Nodes to depth 12 over the 280 positions,
+  candidate over release, ×0.827 in total and ×0.828 by geometric mean,
+  outside 0.92 to 1.08; to depth 16 ×0.829 and ×0.768. No explosion
+  finding. `bench 13` 1,875,296.
+- **One behaviour test fails and is left as it is:**
+  `kqks_shortest_mate_is_reported_at_depth_12`. The candidate first
+  reports king and queen's mate in 4 at depth 14 where the release does
+  at 12, and the mate in 3 at depth 12 where the release does at 7. It is
+  a cost of the candidate that must be resolved before the rule could
+  land; the tests pinned to the release's trees were pinned again in a
+  commit of their own in the candidate's worktree.
+
+So by Amendment 2 the match is not played at this level. The work did not
+carry over: with every node using the rule the tree is a sixth smaller.
+
+**The level is seeded again, by this rule (frozen before the scan):** only
+the level's constant moves; the slope in depth, the coefficients, the
+knots and the floor stay. It is the whole number at which nodes to depth
+12 over the same 280 positions, candidate over the base's gate build, read
+1.00 within 0.02, found by bisection on a `tune` build of the candidate.
+Both stop rules are then read again on a build with that level, and the
+SPRT plays only if both pass.
+
+What this gives up is stated: at −258 the candidate had both a smaller
+tree and fewer misses a drop, and the rule frozen in Amendment 2 does not
+let that be played as it is. A match at the registered level would be a
+new registration.
