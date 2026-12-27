@@ -166,7 +166,7 @@ square.
 `python3 tools/syzygy_oracle/oracle.py check`, exit 0: Stockfish's prober at `feb944e2` on
 the same 18,391,168 positions, its WDL and its single-position DTZ. **No difference.** The
 driver is `tools/syzygy_oracle/driver.cpp`, SHA-256
-`913fa9c49d2967a93781996dd7fa3a66f5484a99b122320bf85f41960377a896`, built with
+`8e4592de6acaf436205f147ed1b32d46a9476349f3592a4adc8eb123b2ed34e7`, built with
 Apple clang 21, `-O3 -flto`, no profile.
 
 It counts 476 fewer positions with en passant (49,504 of 49,980): in those a knight or
@@ -175,7 +175,8 @@ when it reads the FEN where Rarog's board keeps it and generates no capture. No 
 reaches such a position.
 
 The sums in `tests/fixtures/syzygy/golden.tsv` (145 `real` lines, 8 `committed`) cover the
-first 10,000 sampled positions of each table, which are among those of both reads.
+first 10,000 sampled positions of each table (2,000 for `committed`), which are among those
+of both reads; the real set's test takes 3 seconds here, within the plan's minute.
 
 What these two reads do not cover: six and seven men, and with them wide distance values.
 
@@ -183,12 +184,26 @@ What these two reads do not cover: six and seven men, and with them wide distanc
 
 The first form of `benches/syzygy.rs` asked for the same 580 positions again and again.
 The decoder's branches follow the data, and a processor learns those of a few hundred
-positions, which no search repeats: the time a probe grew by half from 2,002 distinct
-positions to 28,178, and the order of the two probers turned with it. So the result
-workload now asks after every legal move of at least 2,048 roots, each move made and
-unmade on a board that is in the cache, as a search does. The list workload is over the
-same roots. The driver's `rate` does the same, and all sums must agree. The rules of read
-4 are unchanged. These trials ran on the MacBook and say nothing about read 4's result.
+positions, which no search repeats. So the result workload now asks after every legal move
+of 2,048 roots (one a table if there are more tables), each move made and unmade on a board
+that is in the cache, as a search does. The list workload is over the same roots. The
+driver's `rate` does the same, and all sums must agree. The rules of read 4 are unchanged,
+and:
+
+- **The rates of results are net.** A pass that makes and unmakes the same moves and asks
+  nothing is timed among the arms, and its time is left out: read 4's rules are read on
+  the net rates. Stockfish's make is not Rarog's, and with it in the rate the third arm
+  would be charged for its board. The rate of lists stays whole, since each prober plays
+  the moves itself there.
+- **The repeated set is run once as a diagnostic, without a verdict**
+  (`--roots 40`), so that a reader sees both regimes on the measuring host.
+- **What had been seen before the choice.** Two trials on the MacBook, which does not
+  measure and whose numbers are guidance only: on the 580 repeated positions the new
+  prober was 11% below Fathom, on the new workload with tens of thousands of positions 3%
+  to 4% above it.
+- **The driver's `rate` is a process of its own** and cannot take turns with the other
+  arms. It is run before and after the bench and both are recorded; their gap is its
+  noise.
 
 ## Calibration
 

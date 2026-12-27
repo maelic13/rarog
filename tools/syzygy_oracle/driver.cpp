@@ -136,10 +136,14 @@ int rate(const char* file) {
     }
 
     // The bench's estimator: a warm-up, eleven samples of 150 ms, the median
-    // and the median absolute deviation.
-    const auto measure = [&](const char* label, std::size_t answers, long long expected,
-                             auto ask) {
-        const auto pass = [&] {
+    // and the median absolute deviation, as seconds a pass.
+    const auto median = [](std::vector<double> v) {
+        std::sort(v.begin(), v.end());
+        return v[v.size() / 2];
+    };
+    const auto measure = [&](const char* label, auto ask) {
+        long long  first = 0;
+        const auto pass  = [&] {
             long long sum = 0;
             for (auto& [pos, list] : roots)
                 for (const auto move : list) {
@@ -147,39 +151,52 @@ int rate(const char* file) {
                     sum += ask(*pos);
                     pos->undo_move(move);
                 }
-            if (sum != expected) {
-                std::cerr << label << ": the sum is " << sum << ", not " << expected << std::endl;
-                std::exit(1);
-            }
+            return sum;
         };
-        for (const auto start = Clock::now(); seconds_since(start) < 0.15;)
-            pass();
-        std::vector<double> rates;
+        for (const auto start = Clock::now(); seconds_since(start) < 0.3;)
+            first = pass();
+        std::vector<double> times;
         for (int sample = 0; sample < 11; ++sample) {
-            long long  passes  = 0;
-            const auto start   = Clock::now();
-            double     elapsed = 0;
-            for (; elapsed < 0.15; elapsed = seconds_since(start)) {
-                pass();
+            int        passes = 0;
+            const auto start  = Clock::now();
+            while (seconds_since(start) < 0.15) {
+                if (pass() != first) {
+                    std::cerr << label << ": the sum changes" << std::endl;
+                    std::exit(1);
+                }
                 ++passes;
             }
-            rates.push_back(double(passes) * double(answers) / elapsed);
+            times.push_back(seconds_since(start) / passes);
         }
-        const auto median = [](std::vector<double> v) {
-            std::sort(v.begin(), v.end());
-            return v[v.size() / 2];
-        };
-        const double middle = median(rates);
-        for (double& r : rates)
-            r = std::abs(r - middle);
-        std::printf("%-22s %14.0f  MAD %5.2f%%\n", label, middle,
-                    100 * median(rates) / middle);
+        const double middle = median(times);
+        for (double& t : times)
+            t = std::abs(t - middle);
+        std::printf("%-18s MAD %5.2f%%\n", label, 100 * median(times) / middle);
+        return std::pair{middle, first};
     };
-    measure("results a second", moves, row.wdl, [](Position& pos) {
+    const auto expect = [](const char* label, long long sum, long long expected) {
+        if (sum != expected) {
+            std::cerr << label << ": the sum is " << sum << ", Rarog's " << expected << std::endl;
+            std::exit(1);
+        }
+    };
+
+    // The moves alone, which the net rate of results leaves out.
+    const double idle = measure("moves alone", [](Position& pos) {
+        return pos.checkers() != 0;
+    }).first;
+    const auto [results, result_sum] = measure("results", [](Position& pos) {
         TB::ProbeState state;
         return int(TB::probe_wdl(pos, &state));
     });
-    measure("lists a second", roots.size(), row.dtz, last_move_distance);
+    expect("results", result_sum, row.wdl);
+    const auto [lists, list_sum] = measure("lists", last_move_distance);
+    expect("lists", list_sum, row.dtz);
+    std::printf("roots %zu, moves %zu\n", roots.size(), moves);
+    std::printf("moves alone a second  %14.0f\n", double(moves) / idle);
+    std::printf("results a second      %14.0f  net %14.0f\n", double(moves) / results,
+                double(moves) / (results - idle));
+    std::printf("lists a second        %14.0f\n", double(roots.size()) / lists);
     return 0;
 }
 

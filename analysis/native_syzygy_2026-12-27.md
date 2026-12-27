@@ -244,6 +244,8 @@ impl Tablebases {
     pub fn probe_wdl(&self, board: &mut Board) -> Option<Wdl>;
     /// Plies to the next zeroing move, signed for the side to move.
     pub fn probe_dtz(&self, board: &mut Board) -> Option<i32>;
+    /// The distance of the move that led to `board`, counted from before it.
+    pub fn probe_last_move(&self, board: &mut Board) -> Option<i32>;
 }
 ```
 
@@ -261,7 +263,10 @@ impl Tablebases {
   1 to 100 a win in that many plies with the counter at zero; above 100
   a win the fifty-move rule takes; negative the same for a loss; −1 the
   side to move is mated. It can be one ply short, as the tables round.
-  The root's "distance counted from the root" stays in `tb.rs`.
+  The distance of a move counted from the position before it is the
+  prober's too (`probe_last_move`), because the one-ply step needs the
+  same arithmetic; the override for repetitions and the fifty-move rule
+  stays in `tb.rs` (amended at the third review).
 
 ### The registry
 
@@ -390,7 +395,7 @@ seconds, and the suite stays under a minute here.
 
 Fast, on every push, on Linux, macOS and Windows.
 
-- **The fixture grows** by 305,424 bytes. Each new file is there for a
+- **The fixture grows** by 305,744 bytes. Each new file is there for a
   path nothing else reaches:
 
   | File | Bytes | Why |
@@ -398,6 +403,7 @@ Fast, on every push, on Linux, macOS and Windows.
   | `KPvK.rtbz` | 4,176 | DTZ with pawns: a table a file, the value map |
   | `KNNvK.rtbw`, `.rtbz` | 1,360, 80 | no unique piece (the king-pair index), two men of a kind, a DTZ table of one value |
   | `KPvKP.rtbw`, `.rtbz` | 245,328, 54,480 | pawns on both sides and en passant |
+  | `KNvK.rtbw`, `.rtbz`, `KBvK.rtbw`, `.rtbz` | 80 each | with them KPvK and KNNvK have every answer (added in stage 1) |
 
   `KPvKP` is most of the weight. Without it en passant and the two-sided
   pawn header have no test in CI, so it is proposed; the maintainer may
@@ -642,10 +648,14 @@ MacBook's sessions; its questions go to the maintainer.
 
 1. Fetch the branch. Check out the last commit with both probers
    (RAR-P85 names it). `cargo test` on Windows.
-2. The differential with `RAROG_SYZYGY_PATH` at the 6-man set, then at
-   the folder of selected 7-man tables the maintainer names. The second
-   answer key the same way.
-3. The probe-rate read, three arms, by RAR-P85's rule, the host idle.
+2. `every_table_of_a_real_set_opens` first, with `RAROG_SYZYGY_PATH` at
+   the 6-man set and then at the folder of selected 7-man tables the
+   maintainer names: only real files show that no check at opening is too
+   strict. Then the differential on both. The second answer key the same
+   way (`oracle.py build --clone` names the host's Stockfish clone).
+3. The probe-rate read, three arms, by RAR-P85's rule, the host idle;
+   the driver's `rate` before and after the bench, and `--roots 40` once
+   as a diagnostic.
 4. Check out the head. `cargo test`, `fmt`, `clippy`, `bench 13`,
    `cargo test -p xtask`, the tier builds, the universal binary and its
    ISA check, a package (PROCESS, *Release*, names the commands).

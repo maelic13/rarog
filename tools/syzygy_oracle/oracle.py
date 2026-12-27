@@ -7,12 +7,13 @@ Stockfish revision and has it read the same files: its WDL result and its
 distance to zeroing of every position must be Rarog's. `rate` times the same
 prober on the positions the probe bench wrote.
 
-The revision comes from a clone under `local/`, is unpacked and built under
+The revision comes from a clone, `local/donors/stockfish` unless `--clone` names
+another, is unpacked and built under
 `local/tools/syzygy_oracle/`, and is never tracked. The build has no profile
 and no network: the evaluation is linked but never called.
 
 Usage:
-  python tools/syzygy_oracle/oracle.py build [--cxx g++]
+  python tools/syzygy_oracle/oracle.py build [--cxx g++] [--clone <folder>]
   python tools/syzygy_oracle/oracle.py check <SyzygyPath> <folder of files>
   python tools/syzygy_oracle/oracle.py rate <SyzygyPath> <file>
 
@@ -55,14 +56,14 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build(cxx):
+def build(cxx, clone):
     """Unpack the revision, compile every source but its `main` with the
     driver, and record what was built."""
     compiler = shutil.which(cxx)
     if compiler is None:
         sys.exit(f"no compiler {cxx}: name one with --cxx")
     archive = subprocess.run(
-        ["git", "-C", str(CLONE), "-c", "core.autocrlf=false", "archive", REVISION, "src"],
+        ["git", "-C", str(clone), "-c", "core.autocrlf=false", "archive", REVISION, "src"],
         check=True, capture_output=True).stdout
     source, objects = WORK / "src", WORK / "obj"
     for folder in (source, objects):
@@ -133,14 +134,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("build").add_argument("--cxx", default="g++")
+    command = commands.add_parser("build")
+    command.add_argument("--cxx", default="g++")
+    command.add_argument("--clone", type=pathlib.Path, default=CLONE)
     for name in ("check", "rate"):
         command = commands.add_parser(name)
         command.add_argument("tables")
         command.add_argument("positions", type=pathlib.Path)
     args = parser.parse_args()
     if args.command == "build":
-        build(args.cxx)
+        build(args.cxx, args.clone)
         return 0
     require_build()
     if args.command == "check":
