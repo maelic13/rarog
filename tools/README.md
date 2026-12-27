@@ -30,7 +30,7 @@ they run on.
 
 Colosseum CLI plays and measures; these tools hold what it is asked for and refuse
 what could not be believed afterwards (PROCESS, *Harness* and *Speed reads*). They
-are **shared with Basilisk**, and a change is agreed with that project. `python tools/<tool>.py --help` is each one's guide.
+are Rarog's own, and one is changed for a stated reason. `python tools/<tool>.py --help` is each one's guide.
 
 | Tool | Purpose |
 |---|---|
@@ -48,11 +48,11 @@ are **shared with Basilisk**, and a change is agreed with that project. `python 
 | `spsa_theta_audit.py` | After a tune: the coordinates that moved a full step, ended at a rail or turned back, each owed a line in its analysis |
 | `diag/test_harness.py`, `diag/test_nps.py`, `diag/test_spsa_read.py`, `diag/test_spsa_theta_audit.py` | Every refusal watched as it fires; dry runs of every mode where the runner and builds are staged |
 
-Rarog's own beside them:
+Beside them:
 
 | Tool | Purpose |
 |---|---|
-| `project.json` | What the shared tools need to know of this project: names, directories, the book, the pool's build command |
+| `project.json` | What the tools above need to know of this project: names, directories, the book, the pool's build command |
 | `build_test.py` | A gate, tune or feature-arm engine through `cargo xtask build`, with its sidecar |
 
 ## Search diagnostics (`--features diag` builds)

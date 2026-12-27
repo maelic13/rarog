@@ -280,12 +280,12 @@ pairs, gauntlets, data generation and every speed read (maintainer decisions
 `tools/colosseum/colosseum.pin.json` and staged by `python tools/setup_tools.py`; a
 build that is not the pinned one is refused, not substituted.
 
-**The tools around it are shared with Basilisk** (maintainer direction 2026-12-22;
-`analysis/colosseum_cli_070_adoption_2026-12-22.md`): the same text in both
-projects, in Python, on Windows, Linux and macOS. Each says so in its first lines.
-A shared file is changed by agreement of the two projects and copied; `git diff
---no-index` between the checkouts shows a difference. What is Rarog's own is in
-`tools/project.json` and `tools/build_test.py`. macOS cannot pin a process to a
+**The tools around it are Rarog's own** (maintainer decision 2026-12-27, replacing
+the set shared with Basilisk since 2026-12-22, while that engine is frozen;
+`analysis/colosseum_cli_070_adoption_2026-12-22.md`), in Python, on Windows, Linux
+and macOS. One is changed when there is a stated reason for it. What they need to
+know of this project is in `tools/project.json`, and `tools/build_test.py` makes
+the builds they play. macOS cannot pin a process to a
 core, so what is played there is for trying a tool and not for a gate (RAR-M48).
 
 - `tools/spsa_configs/README.md` says what a tune's surface files hold, and

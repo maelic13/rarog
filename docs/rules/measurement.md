@@ -24,8 +24,8 @@ line below applies; when unsure, read it.
 
 - Colosseum CLI is the one harness for games, tunes, data generation and speed
   reads. `tools/colosseum.py`, `tools/nps.py` and `tools/datagen.py` drive it and
-  carry every guard; they are shared with Basilisk, so a change to one is agreed
-  with it (PROCESS, *Harness*). What the runner reports is quoted, never
+  carry every guard; they are Rarog's own, and one is changed for a stated reason
+  (maintainer decision 2026-12-27; PROCESS, *Harness*). What the runner reports is quoted, never
   recomputed by a script of our own. No script is written for a job the runner
   does: check `colosseum-cli --help` and its guide first (maintainer direction
   2026-12-22).
