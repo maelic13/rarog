@@ -12,9 +12,9 @@ shape and the file.
 
 ## The pinned revision
 
-`ba82af5be80205abb930a9f94a7024d7ecd3ea6a` of 2026-12-23, the newest on
-Bullet's main branch when it was chosen on 2026-12-27. Bullet has no releases,
-so the pin is a revision. It was taken because on this host (RTX 4090, CUDA
+`ba82af5b` of 2026-12-23 (`Cargo.toml` has it in full), the newest on Bullet's
+main branch when it was chosen on 2026-12-27. Bullet has no releases, so the
+pin is a revision. It was taken because on this host (RTX 4090, CUDA
 13.5, Rust 1.101.0):
 
 - it builds with the `cuda` feature;
