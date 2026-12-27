@@ -1,4 +1,4 @@
-# RAR-E106 — A combiner over the evaluation's own term groups, 8 wide at 0.48: an SPRT against the base, then a read at equal nodes — REGISTERED 2026-12-26, before the candidate is compiled
+# RAR-E106 — A combiner over the evaluation's own term groups, 8 wide at 0.48: an SPRT against the base, then a read at equal nodes — H0 at game 6,664, −9.1 ± 4.6 Elo; +5.9 ± 2.9 over 20,000 games at equal nodes (2026-12-27)
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -57,7 +57,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   branch's engine, `bench 13` 1,951,663, SHA-256 `F3633158…0360519A`.
 - **Binary:** a PGO `pext` build by `tools/build_test.py` from a commit of
   the candidate, its hash and bench recorded before the first game.
-- Disposition: open — registered 2026-12-26, before the candidate is compiled.
+- Disposition: rejected — played 2026-12-27: H0 after 6,664 games, −9.1 ± 4.6 Elo, no fault, at 7.7% fewer nodes a second; 20,000 games at equal nodes read +5.9 ± 2.9, so the form's own worth is above zero and its cost a node outweighs it; a cheaper form is the maintainer's decision.
 - **Kind:** a playing-strength gate. It claims strength, so it takes the
   default bracket.
 - **The gate (frozen):** SPRT `[0,3]` nElo, the pinned Colosseum CLI,
@@ -202,3 +202,67 @@ after a game is seen.
   the dry run of each passed every check.
 
 The gate, the read at equal nodes and the predictions stand.
+
+## RESULT — 2026-12-27: rejected at the clock; at equal nodes the combiner reads above zero
+
+- **The gate:** the combiner 8 wide at 0.48 (`rarog-comb-pext-pgo.exe`,
+  bench 3,057,865) against the release's engine
+  (`rarog-e2base-pext-pgo.exe`, bench 1,951,663) at `3+0.03`: **H0 at game
+  6,664, Elo −9.1 ± 4.6, nElo −16.4 ± 8.3**, LLR −2.95 in [−2.94, 2.94],
+  W/D/L 1,603/3,284/1,777, pentanomial `[57, 896, 1590, 742, 47]`, no
+  fault and no time loss. The combiner's side searched 2.297M nodes a
+  second against 2.488M (the runner's B/A 1.0834, 7.7% fewer), 147,569
+  nodes a move against 159,497, to depth 22.24 against 22.49.
+- **The read at equal nodes:** the same two binaries, 20,000 games at
+  160,000 nodes a move: **Elo +5.9 ± 2.9, nElo +9.7 ± 4.8**, W/D/L
+  5,778/8,781/5,441, pentanomial `[282, 2279, 4616, 2466, 357]`, no fault.
+  Each side searched 157,360 nodes a move, the largest report 160,694 and
+  160,819, to depth 26.27 and 26.28. Over the engines' own time 2.457M
+  nodes a second against 2.651M (B/A 1.0790, 7.3% fewer), the same in each
+  fifth of the games.
+- **Disposition:** rejected. The candidate lost its gate and stays out.
+  The read at equal nodes accepts nothing. Its interval lies wholly above
+  zero, so by its frozen use the maintainer is told and this record does
+  not close the form. `local/tools/results/rar-e106-combiner`,
+  `local/tools/results/rar-e106-combiner-nodes`.
+
+## What the two reads say together
+
+- **What the combiner knows is worth about 6 Elo at this depth, and this
+  form of it costs about 15.** The two reads stand 15.0 Elo apart, their
+  errors 4.6 and 2.9, for 7.3% to 7.7% of the nodes a second: about 2 Elo
+  a percent, the rate read three times before.
+- **By that rate a form of it breaks even near 3% of speed** and gains
+  only below that.
+- **The cost was underestimated.** The hidden layer timed alone, 36 ns at
+  whole evaluations, came to about 4% of speed; the games measure nearly
+  twice that. Where the rest goes, gathering the inputs, the pieces' pass
+  returning its parts or the second scale factor, is not measured here.
+- **What the read at equal nodes does not say.** It is one budget, about
+  the depth of `3+0.03`. The multiple falls with the depth of the search,
+  so the worth at a longer control is expected smaller and is unread.
+  Equal nodes is not the clock, and no build of the combiner has gained
+  at the clock.
+- It is the phase's first candidate for the evaluation that games read
+  above zero, and only with its cost taken away.
+
+## Beside the prediction
+
+| Reading | Prediction | Read |
+|---|---|---|
+| The explosion read finds nothing | 0.85 | nothing |
+| The veto does not fire | 0.8 | it did not; 3.1 errors on the better side |
+| The candidate's nodes a second against the base's, in the games | −5% [−8, −3.5] | −7.7% at the gate, −7.3% at equal nodes |
+| The combiner's true worth at the clock | −8 Elo [−14, −3] | −9.1 ± 4.6 |
+| The SPRT ends at H1 / H0 / the cap | 0.03 / 0.93 / 0.04 | H0 at game 6,664 |
+| The read at equal nodes | +1 Elo [−2.5, +4.5] | **+5.9 ± 2.9**, above the band |
+| Its interval wholly above zero | 0.15 | it does |
+
+- The forecasts at the clock held: H0 within 10,000 games, the estimate
+  near the cost of the speed, and the speed near the band's far end.
+- **The read at equal nodes is above its band,** the second forecast
+  after RAR-E105's to put the combiner too low. The basis was RAR-E104's
+  table, whose larger gain in loss read level in games. Those games were
+  at the clock, where the table paid 0.6% to 0.8% of speed, and one
+  form's rate between loss and games was taken for another's. No rate
+  between loss after the search and Elo is established by either.
