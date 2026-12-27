@@ -67,9 +67,9 @@ The Windows ARM64 linker override is not retested here: it needs the ARM host.
 instructions different, and the speed not judged.** Three reads were void by
 PROCESS's rule, since both arms' two cycles lay about 2% apart in each.
 
-- **Commits** (on `rust-1.101.0`): registration `2d62297b`; pin `2fab67ec`,
-  the channel and the two `rust-version` lines. The new compiler demanded no
-  fix.
+- **Commits** (on `rust-1.101.0`, landed as `1828175`): registration
+  `2d62297b`; pin `2fab67ec`, the channel and the two `rust-version` lines.
+  The new compiler demanded no fix.
 - **Pools** (`local/analysis/artifacts/toolchain-1.101.0/`): every build from
   a clean tree at **1,951,663**; each mode one stamp-free image a compiler.
 - **The code** (`code-pgo.txt`, `code-plain.txt`): different in both modes.
