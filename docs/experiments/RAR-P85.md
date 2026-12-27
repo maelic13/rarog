@@ -152,7 +152,43 @@ The prediction above stands as frozen. Three things are added.
 
 ## Result
 
-None yet.
+### Read 2 on the MacBook: the 3-, 4- and 5-man set (2026-12-27)
+
+`cargo test --test syzygy_differential a_real_set -- --ignored`, exit 0: 145 tables of
+each kind, every file opened. **No difference** from Fathom in 18,391,168 positions
+(100,000 sampled a table, and every legal position of the five 3-man tables) and in
+239,381,919 distances of root moves; no position without an answer. KPvKP, KPPvKP and the
+four other tables with pawns on both sides had 8,330 positions each with an en-passant
+square.
+
+### Read 3 on the MacBook: the second answer key (2026-12-27)
+
+`python3 tools/syzygy_oracle/oracle.py check`, exit 0: Stockfish's prober at `feb944e2` on
+the same 18,391,168 positions, its WDL and its single-position DTZ. **No difference.** The
+driver is `tools/syzygy_oracle/driver.cpp`, SHA-256
+`913fa9c49d2967a93781996dd7fa3a66f5484a99b122320bf85f41960377a896`, built with
+Apple clang 21, `-O3 -flto`, no profile.
+
+It counts 476 fewer positions with en passant (49,504 of 49,980): in those a knight or
+another pawn checks the king, so the capture is illegal, and Stockfish drops the square
+when it reads the FEN where Rarog's board keeps it and generates no capture. No game
+reaches such a position.
+
+The sums in `tests/fixtures/syzygy/golden.tsv` (145 `real` lines, 8 `committed`) cover the
+first 10,000 sampled positions of each table, which are among those of both reads.
+
+What these two reads do not cover: six and seven men, and with them wide distance values.
+
+### Read 4's instrument, changed before any read (2026-12-27)
+
+The first form of `benches/syzygy.rs` asked for the same 580 positions again and again.
+The decoder's branches follow the data, and a processor learns those of a few hundred
+positions, which no search repeats: the time a probe grew by half from 2,002 distinct
+positions to 28,178, and the order of the two probers turned with it. So the result
+workload now asks after every legal move of at least 2,048 roots, each move made and
+unmade on a board that is in the cache, as a search does. The list workload is over the
+same roots. The driver's `rate` does the same, and all sums must agree. The rules of read
+4 are unchanged. These trials ran on the MacBook and say nothing about read 4's result.
 
 ## Calibration
 

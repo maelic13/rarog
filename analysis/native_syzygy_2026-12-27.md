@@ -207,8 +207,10 @@ plays. `bench 13` loads no tables and cannot reach it either.
    format's rules.
 3. **Zero dependencies stay zero.** The memory mapping is our own few
    declarations of the system's calls.
-4. **All `unsafe` in one small file**, the mapping. The parser, the
-   index and the decoder are safe Rust on a byte slice.
+4. **All `unsafe` blocks in one small file**, the mapping. The system
+   calls it needs are declared where the crate declares all of them,
+   `unix.rs` and `win32.rs` (amended at the first review, 2026-12-27).
+   The parser, the index and the decoder are safe Rust on a byte slice.
 5. **No engine is named** in `src/`, `tests/`, `benches/` or `xtask/`
    (the names rule), and comments follow the comments rule. "Syzygy" is
    the format's name and stays.
@@ -282,10 +284,11 @@ impl Tablebases {
 
 ### The mapping
 
-- Unix: `mmap`, `munmap` and `madvise(MADV_RANDOM)` declared by hand;
-  the file is opened by `std`. Windows: `CreateFileMappingW`,
-  `MapViewOfFile`, `UnmapViewOfFile` and `CloseHandle` declared by hand;
-  the file is opened by `std` with `FILE_FLAG_RANDOM_ACCESS`. `std`
+- Unix: `mmap`, `munmap` and `madvise(MADV_RANDOM)`, declared by hand in
+  `unix.rs` and called in the mapping; the file is opened by `std`.
+  Windows: `CreateFileMappingW`, `MapViewOfFile`, `UnmapViewOfFile` and
+  `CloseHandle`, declared by hand in `win32.rs`; the file is opened by
+  `std` with `FILE_FLAG_RANDOM_ACCESS`. `std`
   opens a path as the system encodes it, so a non-ASCII `SyzygyPath`
   works without the patch Fathom needed.
 - The constants are checked against each system's headers, not typed
