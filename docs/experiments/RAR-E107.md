@@ -1,4 +1,4 @@
-# RAR-E107 — The combiner in whole numbers, cheaper a node: twelve inputs an evaluation, the material's share added up once a material; a speed read, then an SPRT against the base
+# RAR-E107 — The combiner in whole numbers, cheaper a node: twelve inputs an evaluation, the material's share added up once a material; a speed read, then an SPRT against the base — stopped unresolved at 7,850 games, +0.0 ± 4.3 Elo (2026-12-27)
 
 Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -93,7 +93,7 @@ Indexed under *5. Evaluation and data experiments* in [`docs/EXPERIMENTS.md`](..
   `F3633158…0360519A`.
 - **Binary:** a PGO `pext` build by `tools/build_test.py` from a commit of
   the candidate, its hash and bench recorded before the first game.
-- Disposition: open — registered 2026-12-27, before any measured build.
+- Disposition: inconclusive — stopped by the maintainer before a bound (2026-12-27): Elo +0.0 ± 4.3 over 7,850 games at `3+0.03`, at 2.0% fewer nodes a second; the combiner stays out.
 - **Kind:** a playing-strength gate. It claims strength, so it takes the
   default bracket.
 
@@ -265,3 +265,66 @@ game is seen.
   its dry run passed every check.
 
 The gate and the predictions stand.
+
+## RESULT — 2026-12-27: inconclusive, the combiner stays out
+
+- **The gate:** the combiner in whole numbers at 0.46
+  (`rarog-e107-pext-pgo.exe`, bench 2,630,141) against the release's
+  engine (`rarog-e2base-pext-pgo.exe`, bench 1,951,663) at `3+0.03`,
+  stopped by the maintainer before a bound, 1 hour 24 minutes in: **Elo
+  +0.0 ± 4.3, nElo +0.0 ± 7.7 over 7,850 games**, W/D/L
+  2,005/3,840/2,005, pentanomial `[70, 949, 1878, 967, 61]`, LLR −0.29 in
+  [−2.94, 2.94], no fault and no time loss. The same command would resume
+  the run; nothing schedules that.
+- **Its speed in the games:** 2.442M nodes a second against the base's
+  2.493M, the base 1.0208 times the candidate and between 1.0198 and
+  1.0220 in every fifth of the games; depth 22.35 against 22.45.
+- **Why it was stopped.** The maintainer judged that the form gains about
+  +1 Elo at most, if anything, and that a cap of 40,000 pairs, some 15
+  hours, was far too long to spend on that. They asked whether a gate at
+  `10+0.1` or a tune with the combiner in might show a gain; the agent
+  recommended against both and the maintainer closed the record. At
+  `3+0.03` the form asks for 0.46 of the size its fit on games of 8,000
+  nodes gives it, so a deeper search needs it less while the cost of its
+  speed falls too; and a tune of the search gains with the combiner what
+  it gains without, so gated together the tune's gain would be read as
+  the combiner's.
+- **Disposition:** inconclusive. The SPRT reached neither bound, so the
+  combiner is neither accepted nor rejected. It stays out: the maintainer
+  keeps a form with its constants only on a gain (2026-12-26). The
+  candidate is not in the tree; its recipe is `apply_e107.py` with
+  `fits/f-lean12.tables.json`, and `rar-e107-combiner.patch` is the tree
+  it gave, in `local/analysis/artifacts/e2-combiner-cheap-2026-12-27/`.
+  `local/tools/results/rar-e107-combiner`.
+
+## Beside the prediction
+
+| Reading | Prediction | Read |
+|---|---|---|
+| The speed read | −1.6% [−2.4, −1.0] | −1.82% [−2.17, −1.47] |
+| Its estimate is under 2.0% | 0.7 | it was |
+| The fit over the table on the games held out | +0.165% [+0.148, +0.182] | +0.153 ± 0.007% |
+| The engine plays the fit's whole numbers, first try | 0.85 | it did |
+| The explosion read finds nothing | 0.9 | nothing |
+| The veto does not fire | 0.85 | it did not |
+| The candidate's nodes a second against the base's, in the games | −1.4% [−2.2, −0.8] | −2.0% |
+| The combiner's true worth at the clock | +2.0 Elo [−1.5, +5.5] | +0.0 ± 4.3 over 7,850 games |
+| The SPRT ends at H1 / H0 / the cap | 0.45 / 0.30 / 0.25 | none: stopped at LLR −0.29 |
+
+- Every read lies inside its band, and each of the three that carry the
+  form's worth on its weak side: the cost dearer, the fit smaller, the
+  games slower. The registration's most likely failure, a cost near 2%
+  and a worth near +1 Elo, is what the reads made without games already
+  pointed at before the first game.
+- **What the leaf has from it.** The colours' passes folded into one, the
+  material's share summed once a material and a curve without a division
+  bring the combiner's cost from 8.70% of speed to 1.82% and keep nine
+  tenths of its fit, +0.153% against +0.168% held out. By 2 Elo a percent
+  that cost is some 4 Elo, against a worth at equal nodes read at +5.9 ±
+  2.9 for the wider form: what is left is less than a gate here resolves
+  in hours worth spending.
+- **The cap.** 40,000 pairs was the agent's choice, the length a `[0,3]`
+  bracket needs near its middle, and the maintainer called it far too
+  long. The agent's lesson: a gain gate is capped by the hours the
+  smallest gain worth having justifies, and a candidate forecast under
+  about +3 Elo is put to the maintainer before its first game.
