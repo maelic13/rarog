@@ -636,6 +636,9 @@ it turns up, and nothing is linked in its place.
   difference is by construction and accepted: the root ranking no longer
   needs the root's own DTZ value, so with an incomplete set it can rank
   where Fathom fell back to WDL.
+- The smaller tables are complete: a capture's table that is missing
+  leaves the position without an answer. Only what a pawn promotes to
+  may be missing, as beside a choice of 7-man tables.
 - No dependency enters `Cargo.toml`. No `unsafe` outside the mapping.
 - No allocation, lock, board clone or `Arc` in a probe.
 - No test waits on the clock except where time is what it tests.
@@ -661,6 +664,9 @@ MacBook's sessions; its questions go to the maintainer.
    (its link changed with the removal and no arm64 host can run it),
    `cargo test`, `cargo test -p xtask`, `fmt`, `clippy`, `bench 13`, the
    tier builds and a package (PROCESS, *Release*, names the commands).
+   With them the six document checks, `tools/diag/check_*.py` as CI runs
+   them; the citation check needs the pull requests' refs
+   (`docs/rules/evidence.md` has the refspec).
 3. The tables open: `cargo test --lib every_table_of_a_real_set_opens --
    --ignored`, `RAROG_SYZYGY_PATH` naming the folders of the 3- to 6-man
    set and of the selected 7-man tables. Only real files show that no
@@ -670,22 +676,33 @@ MacBook's sessions; its questions go to the maintainer.
    apply`). The patch holds the prober's one fix since then and lets the
    differential choose tables by their men. `cargo test --test
    syzygy_differential a_real_set -- --ignored --nocapture`:
-   - six men: the path of the 3- to 6-man set, `RAROG_SYZYGY_MEN=6`.
-     Complete, so "without an answer" has to be 0; with the variable set
-     the test does not demand that itself, so read it off its last line;
+   - **first the cost**: each run below once with
+     `RAROG_SYZYGY_SAMPLES=1000`, timed, and the time of 100,000 a table
+     worked out from it. The 6-man set is some 150 GB and a sampled
+     position lands anywhere in it, so the disk sets the pace and nobody
+     has measured it. If the full size would take more than a few hours,
+     stop and put a smaller one to the maintainer; the size chosen goes
+     into RAR-P85 before the real run, and a run that has started is not
+     cut short;
+   - three to six men: the path of that set alone and no
+     `RAROG_SYZYGY_MEN`, so the test itself demands every answer and
+     every list. It repeats the 3- to 5-man tables, which nothing else
+     puts through the Windows build;
    - seven men: the same path and the selected folder,
      `RAROG_SYZYGY_MEN=7`. Positions whose promotions lead to a table
      that is not there have no answer; their number is recorded.
-5. The second answer key, at the head: `cargo test --test syzygy_golden
+5. The second answer key, at the head, with the two paths and settings
+   of 4 and the size chosen there: `cargo test --test syzygy_golden
    written_for -- --ignored --nocapture` with `RAROG_SYZYGY_DUMP` naming
-   an empty folder for each of the two runs (some gigabytes at six men),
-   then `oracle.py build --clone <Stockfish clone> --cxx <g++>` and
-   `oracle.py check <SyzygyPath> <folder>`, with `--selected` for seven.
-   The driver has been built with Apple clang only.
+   an empty folder for each run (some gigabytes at six men), then
+   `oracle.py build --clone <Stockfish clone> --cxx <g++>` and
+   `oracle.py check <SyzygyPath> <folder>`, with `--selected` for seven
+   men. The driver has been built with Apple clang only.
 6. The golden sums: `cargo test --test syzygy_golden real_set_gives --
-   --ignored` prints the missing lines, for `RAROG_SYZYGY_MEN` 6 and 7.
-   They are committed as test data once 4 and 5 agree. A 7-man table
-   that lacks what its pawns promote to gets no line.
+   --ignored` prints the missing lines: for six men without
+   `RAROG_SYZYGY_MEN`, so that a missing answer fails, and for seven
+   with it at 7. They are committed as test data once 4 and 5 agree. A
+   7-man table that lacks what its pawns promote to gets no line.
 7. The probe-rate read, three arms, by RAR-P85's rule, the host idle, in
    the worktree of 4, the path being the 3- to 6-man set alone: the
    driver's `rate` before and after the bench, on the file the bench

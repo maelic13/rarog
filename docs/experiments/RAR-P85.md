@@ -239,11 +239,16 @@ agrees with them.
 
 So the equality reads at six and seven men, and read 4, are taken at `88ec22ec` with
 [`rar_p85_selected_tables.patch`](../../analysis/arm_patches/rar_p85_selected_tables.patch),
+(SHA-256 `10436edc933ea94bcb7f92f74da53a6c4c386f4bcdd3cc1e89a89ea0cab73c5e`),
 which holds that fix and lets the differential choose tables by their men. With it, on those
 four tables, 20,000 positions each: no difference from Fathom in 66,182 lists of 848,610
 moves, 13,730 positions where Fathom has no list; and every answer the new prober gives
 there is Stockfish's with the full set. Read 2 repeated on the full 5-man set with the patch
 gives its counts again and no difference.
+
+The size of read 2 at six and seven men, 100,000 positions a table, was set without knowing
+its cost. The x64 host times a run of 1,000 a table first; if the full size would take more
+than a few hours the maintainer chooses another, which is written here before the run.
 
 ## Calibration
 
