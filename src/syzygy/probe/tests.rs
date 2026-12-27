@@ -321,3 +321,16 @@ fn distances_of_flat_tables() {
     }
     assert!(tables.take_damaged().is_empty());
 }
+
+/// Tables can be missing: a pawn move that keeps the win is found although
+/// another pawn's promotion, which comes first, has no table.
+#[test]
+fn a_missing_promotion_hides_no_winning_pawn_move() {
+    let folder = FlatTables::new("tables-promotion", &[("KPPvK", Kind::Wdl, [4, 0])]);
+    let tables = folder.open();
+    let two_pawns = "8/1P6/8/8/8/k7/6P1/3K4 w - - 0 1";
+    assert_eq!(tables.probe_dtz(&mut board(two_pawns)), Some(1));
+    // With every pawn on the seventh rank nothing is known.
+    let promotions = "8/1P4P1/8/8/8/k7/8/3K4 w - - 0 1";
+    assert_eq!(tables.probe_dtz(&mut board(promotions)), None);
+}

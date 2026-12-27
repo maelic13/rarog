@@ -169,7 +169,9 @@ impl Tablebases {
         board.generate_all(&mut moves);
         if wdl > 0 {
             // A pawn move that keeps the result is the shortest way, and the
-            // table does not hold it either.
+            // table does not hold it either. One without an answer, a
+            // promotion whose table is missing, matters only if no other does.
+            let mut unanswered = false;
             for &mv in &moves {
                 if board.is_capture(mv) || board.moving_piece(mv) != Piece::Pawn {
                     continue;
@@ -177,9 +179,14 @@ impl Tablebases {
                 board.make_move(mv);
                 let reply = self.result(board);
                 board.unmake_move(mv);
-                if -reply? == wdl {
-                    return Some(zeroing);
+                match reply {
+                    Some(reply) if -reply == wdl => return Some(zeroing),
+                    Some(_) => {}
+                    None => unanswered = true,
                 }
+            }
+            if unanswered {
+                return None;
             }
         }
 
