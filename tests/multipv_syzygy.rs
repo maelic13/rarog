@@ -1,5 +1,4 @@
-//! MultiPV against a tablebase-filtered root. Tablebase state is global to
-//! the process, so these tests live in their own binary. They need tables,
+//! MultiPV against a tablebase-filtered root. The tests need tables,
 //! so they are ignored by default and fail rather than pass when run without
 //! them: set `RAROG_SYZYGY_PATH` to a directory holding at least the 4-man set
 //! (the 6-man set for the record positions) and pass `--ignored`.
@@ -10,7 +9,7 @@ use rarog::Searcher;
 use rarog::board::Board;
 use rarog::search::options::SearchOptions;
 use rarog::search::{InfoReport, InfoSink, SearchEvent};
-use rarog::syzygy::{self, Wdl};
+use rarog::syzygy::{Tablebases, Wdl};
 
 struct Recorder(Arc<Mutex<Vec<String>>>);
 
@@ -23,11 +22,11 @@ impl InfoSink for Recorder {
     }
 }
 
-/// The table directory, loaded; a test that needs tables and finds none fails.
+/// The table directory; a test that needs tables and finds none fails.
 fn tables(men: usize) -> String {
     let path = std::env::var("RAROG_SYZYGY_PATH")
         .expect("set RAROG_SYZYGY_PATH to a Syzygy directory to run this test");
-    let largest = syzygy::initialize(&path);
+    let largest = Tablebases::open(&path).max_men();
     assert!(
         largest >= men,
         "RAROG_SYZYGY_PATH={path} holds tables up to {largest} men; this test needs {men}"
@@ -75,6 +74,7 @@ fn search(path: &str, fen: &str, lines: usize) -> (Vec<String>, Vec<String>, Str
 #[ignore = "needs RAROG_SYZYGY_PATH with the 4-man set"]
 fn a_won_tablebase_root_reports_its_best_ranked_group() {
     let path = tables(4);
+    let all = Tablebases::open(&path);
     // KQ v K: distance to zeroing is distance to mate, so the root keeps the
     // fastest wins only, a strict subset of the winning moves, and reports
     // one line per kept move however many lines are asked for.
@@ -86,7 +86,7 @@ fn a_won_tablebase_root_reports_its_best_ranked_group() {
         .filter(|&&mv| {
             let mut after = board.clone();
             after.make_move(mv);
-            syzygy::probe_wdl(&after, false) == Some(Wdl::Loss)
+            all.probe_wdl(&mut after) == Some(Wdl::Loss)
         })
         .map(ToString::to_string)
         .collect();
@@ -118,6 +118,7 @@ fn a_won_tablebase_root_reports_its_best_ranked_group() {
 #[ignore = "needs RAROG_SYZYGY_PATH with the 4-man set"]
 fn a_drawn_tablebase_root_reports_only_the_drawing_moves() {
     let path = tables(4);
+    let all = Tablebases::open(&path);
     // KR v KR: rook moves that hang the rook lose, the rest hold the draw.
     let fen = "4k3/8/8/8/8/8/r7/4K2R w - - 0 1";
     let board = Board::from_fen(fen).expect("valid FEN");
@@ -127,7 +128,7 @@ fn a_drawn_tablebase_root_reports_only_the_drawing_moves() {
         .filter(|&&mv| {
             let mut after = board.clone();
             after.make_move(mv);
-            syzygy::probe_wdl(&after, false) == Some(Wdl::Draw)
+            all.probe_wdl(&mut after) == Some(Wdl::Draw)
         })
         .map(ToString::to_string)
         .collect();

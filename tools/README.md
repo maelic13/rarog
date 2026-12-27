@@ -83,6 +83,7 @@ Rarog's own beside them:
 | `diag/conversion_audit.py` | Games thrown away after a persistent material advantage | PLAN conversion measurements |
 | `diag/endgame_game_audit.py` | Stored games' endings against Syzygy: half points discarded, by engine and family | PLAN E.8 |
 | `diag/export_tournament_pgn.py` | Export one Colosseum tournament to a PGN archive | conversion and pool rows |
+| `syzygy_oracle/oracle.py`, `syzygy_oracle/driver.cpp` | Stockfish's tablebase prober, built from a clone under `local/`, on the positions a test of `tests/syzygy_golden.rs` writes: every WDL result and distance compared, and its probe rate | RAR-P85 |
 
 ## Tuning and data
 

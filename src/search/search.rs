@@ -7,6 +7,7 @@ use std::sync::atomic::Ordering;
 
 use crate::board::{AttackedBy, Color, FixedList, Move};
 use crate::search::{InfoSink, SearchEvent};
+use crate::syzygy::Tablebases;
 
 use super::history::{
     CORRECTION_HISTORY_LIMIT, LOW_PLY_HISTORY_SIZE, PieceToHistory, SharedHistories,
@@ -70,11 +71,13 @@ fn to_corrected_static_eval(v: Value, cv: i32) -> Value {
 }
 
 /// One search over the tables it shares: a worker, the transposition table,
-/// the shared histories and the signals, with the stack of plies.
+/// the shared histories, the tablebases and the signals, with the stack of
+/// plies.
 pub struct Search<'a> {
     pub w: &'a mut Worker,
     pub tt: &'a TranspositionTable,
     pub shared: &'a SharedHistories,
+    pub tablebases: &'a Tablebases,
     pub signals: &'a Signals,
     pub st: [Stack<'a>; STACK_SIZE],
     /// Asked every so many nodes on the main thread for the engine's
@@ -137,6 +140,7 @@ impl<'a> Search<'a> {
         w: &'a mut Worker,
         tt: &'a TranspositionTable,
         shared: &'a SharedHistories,
+        tablebases: &'a Tablebases,
         signals: &'a Signals,
         poll: &'a mut dyn FnMut() -> SearchEvent,
         sink: Option<&'a dyn InfoSink>,
@@ -146,6 +150,7 @@ impl<'a> Search<'a> {
             w,
             tt,
             shared,
+            tablebases,
             signals,
             st: [Stack::zeroed(sentinel); STACK_SIZE],
             poll,

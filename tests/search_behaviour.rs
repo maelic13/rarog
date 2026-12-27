@@ -9,18 +9,20 @@ use rarog::board::{Board, Move};
 use rarog::search::DRAW_SPREAD;
 use rarog::search::options::SearchOptions;
 use rarog::search::{InfoReport, InfoSink, ScoreBound, SearchEvent, SearchExit};
-use rarog::syzygy;
+use rarog::syzygy::Tablebases;
 use rarog::tools::bench::BENCH_FENS;
 use rarog::uci::go;
 use std::sync::{Arc, Mutex};
 
 #[test]
 fn syzygy_disabled_path_leaves_tablebase_probes_unavailable() {
-    let board = Board::from_fen("4k3/8/8/8/8/8/8/4K3 w - - 0 1").expect("valid FEN");
+    let mut board = Board::from_fen("4k3/8/8/8/8/8/8/4K3 w - - 0 1").expect("valid FEN");
 
-    assert_eq!(syzygy::initialize(""), 0);
-    assert_eq!(syzygy::largest(), 0);
-    assert!(syzygy::probe_wdl(&board, true).is_none());
+    let searcher = Searcher::default();
+    assert_eq!(searcher.tablebases().max_men(), 0);
+    assert!(searcher.tablebases().probe_wdl(&mut board).is_none());
+    assert_eq!(Tablebases::open("").max_men(), 0);
+    assert!(Tablebases::open("").probe_wdl(&mut board).is_none());
 }
 
 #[test]

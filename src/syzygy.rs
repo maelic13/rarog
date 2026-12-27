@@ -1,328 +1,278 @@
-use std::ffi::CString;
-use std::fs;
-use std::os::raw::{c_char, c_uint};
-use std::sync::{
-    LazyLock, Mutex,
-    atomic::{AtomicUsize, Ordering},
-};
+//! Syzygy endgame tablebases: which files a path holds, and what they say
+//! about a position.
+//!
+//! [`Tablebases`] is a value like any other: the search borrows it, and
+//! nothing about it is global. A file is mapped and checked by the first probe
+//! that needs it. One that is damaged is left out and named
+//! ([`Tablebases::take_damaged`]), and its positions have no answer.
 
-use crate::board::{Board, Color, Move, Piece};
+mod index;
+mod map;
+mod probe;
+mod table;
 
-const TB_LOSS: u32 = 0;
-const TB_BLESSED_LOSS: u32 = 1;
-const TB_DRAW: u32 = 2;
-const TB_CURSED_WIN: u32 = 3;
-const TB_WIN: u32 = 4;
-const TB_RESULT_FAILED: u32 = 0xFFFF_FFFF;
-const TB_RESULT_WDL_MASK: u32 = 0x0000_000F;
-const TB_RESULT_TO_MASK: u32 = 0x0000_03F0;
-const TB_RESULT_FROM_MASK: u32 = 0x0000_FC00;
-const TB_RESULT_PROMOTES_MASK: u32 = 0x0007_0000;
-const TB_RESULT_DTZ_MASK: u32 = 0xFFF0_0000;
-const TB_RESULT_DTZ_SHIFT: u32 = 20;
-const TB_RESULT_WDL_SHIFT: u32 = 0;
-const TB_RESULT_TO_SHIFT: u32 = 4;
-const TB_RESULT_FROM_SHIFT: u32 = 10;
-const TB_RESULT_PROMOTES_SHIFT: u32 = 16;
-const TB_MAX_MOVES: usize = 193;
+use std::collections::BTreeMap;
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock, PoisonError};
 
-static SYZYGY_PATH: LazyLock<Mutex<String>> = LazyLock::new(|| Mutex::new(String::new()));
-static LARGEST: AtomicUsize = AtomicUsize::new(0);
+use crate::board::Color;
+use crate::infra;
 
-unsafe extern "C" {
-    static mut TB_LARGEST: c_uint;
+use index::Men;
+use map::Mapping;
+use table::{Kind, Table};
 
-    fn tb_init(path: *const c_char) -> bool;
-    fn tb_probe_wdl_impl(
-        white: u64,
-        black: u64,
-        kings: u64,
-        queens: u64,
-        rooks: u64,
-        bishops: u64,
-        knights: u64,
-        pawns: u64,
-        ep: c_uint,
-        turn: bool,
-    ) -> c_uint;
-    fn tb_probe_root_impl(
-        white: u64,
-        black: u64,
-        kings: u64,
-        queens: u64,
-        rooks: u64,
-        bishops: u64,
-        knights: u64,
-        pawns: u64,
-        rule50: c_uint,
-        ep: c_uint,
-        turn: bool,
-        results: *mut c_uint,
-    ) -> c_uint;
-}
-
+/// A position's result for the side to move, best play assumed.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Wdl {
     Loss,
+    /// Lost, but the fifty-move rule makes it a draw.
     BlessedLoss,
     Draw,
+    /// Won, but the fifty-move rule makes it a draw.
     CursedWin,
     Win,
 }
 
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub(crate) struct RootMove {
-    pub from: u8,
-    pub to: u8,
-    promotes: Option<Piece>,
-}
-
-#[derive(Copy, Clone)]
-struct TbPosition {
-    white: u64,
-    black: u64,
-    kings: u64,
-    queens: u64,
-    rooks: u64,
-    bishops: u64,
-    knights: u64,
-    pawns: u64,
-    rule50: u32,
-    ep: u32,
-    turn: bool,
-}
-
-impl TbPosition {
-    /// The position's Fathom form: one bitboard per colour and per piece
-    /// kind, the rule-50 counter, the en passant square (0 for none) and the
-    /// side to move.
-    fn of(board: &Board) -> Self {
-        TbPosition {
-            white: board.color_occ(Color::White).0,
-            black: board.color_occ(Color::Black).0,
-            kings: (board.pieces(Color::White, Piece::King)
-                | board.pieces(Color::Black, Piece::King))
-            .0,
-            queens: (board.pieces(Color::White, Piece::Queen)
-                | board.pieces(Color::Black, Piece::Queen))
-            .0,
-            rooks: (board.pieces(Color::White, Piece::Rook)
-                | board.pieces(Color::Black, Piece::Rook))
-            .0,
-            bishops: (board.pieces(Color::White, Piece::Bishop)
-                | board.pieces(Color::Black, Piece::Bishop))
-            .0,
-            knights: (board.pieces(Color::White, Piece::Knight)
-                | board.pieces(Color::Black, Piece::Knight))
-            .0,
-            pawns: (board.pieces(Color::White, Piece::Pawn)
-                | board.pieces(Color::Black, Piece::Pawn))
-            .0,
-            rule50: board.halfmove_clock(),
-            ep: board.ep_square().map_or(0, |sq| u32::from(sq.0)),
-            turn: board.side_to_move() == Color::White,
-        }
-    }
-
-    /// Fathom's WDL probe.
-    fn probe_wdl(self) -> u32 {
-        // SAFETY: FFI into Fathom with by-value bitboards; no pointers are
-        // passed and the tables were initialised by `tb_init`.
-        unsafe {
-            tb_probe_wdl_impl(
-                self.white,
-                self.black,
-                self.kings,
-                self.queens,
-                self.rooks,
-                self.bishops,
-                self.knights,
-                self.pawns,
-                self.ep,
-                self.turn,
-            )
-        }
-    }
-
-    /// Fathom's DTZ root probe: each legal move's result into `results`,
-    /// with the terminator after them.
-    fn probe_root(self, results: &mut [u32; TB_MAX_MOVES + 1]) -> u32 {
-        // SAFETY: FFI into Fathom. `results` holds TB_MAX_MOVES + 1 entries, enough
-        // for every legal move and the terminator Fathom writes after them.
-        unsafe {
-            tb_probe_root_impl(
-                self.white,
-                self.black,
-                self.kings,
-                self.queens,
-                self.rooks,
-                self.bishops,
-                self.knights,
-                self.pawns,
-                self.rule50,
-                self.ep,
-                self.turn,
-                results.as_mut_ptr(),
-            )
-        }
+impl Wdl {
+    const fn from_number(number: i32) -> Option<Self> {
+        Some(match number {
+            -2 => Self::Loss,
+            -1 => Self::BlessedLoss,
+            0 => Self::Draw,
+            1 => Self::CursedWin,
+            2 => Self::Win,
+            _ => return None,
+        })
     }
 }
 
-pub fn initialize(path: &str) -> usize {
-    let mut current_path = SYZYGY_PATH.lock().expect("syzygy path mutex poisoned");
-    if *current_path == path {
-        return largest();
+/// The tables of one `SyzygyPath`.
+pub struct Tablebases {
+    entries: Vec<Entry>,
+    /// Open addressing by the material's key; at least half the slots are
+    /// empty.
+    slots: Box<[Slot]>,
+    max_men: usize,
+    /// What is wrong with the files that could not be used, until somebody
+    /// asks.
+    damaged: Mutex<Vec<String>>,
+}
+
+/// One set of men and its two files.
+struct Entry {
+    men: Men,
+    wdl: TableFile,
+    dtz: TableFile,
+}
+
+/// A file that was found, opened when it is first probed.
+#[derive(Default)]
+struct TableFile {
+    path: Option<PathBuf>,
+    opened: OnceLock<Option<OpenTable>>,
+}
+
+struct OpenTable {
+    data: Mapping,
+    table: Table,
+}
+
+/// A material key and its entry. No set of men has the key 0.
+#[derive(Clone, Copy, Default)]
+struct Slot {
+    key: u64,
+    entry: usize,
+    /// Black has the men of the table's first side.
+    black_is_strong: bool,
+}
+
+impl Default for Tablebases {
+    fn default() -> Self {
+        Self::empty()
+    }
+}
+
+impl Tablebases {
+    /// No tables: every probe is without an answer.
+    pub fn empty() -> Self {
+        Self::of_entries(Vec::new(), Vec::new())
     }
 
-    let Ok(c_path) = CString::new(path) else {
-        *current_path = String::new();
-        LARGEST.store(0, Ordering::Relaxed);
-        return 0;
-    };
-
-    // `tb_init` returns `true` at both of its exits, so `TB_LARGEST` is its
-    // only result: zero for an empty path or when no table loaded.
-    // SAFETY: FFI into Fathom. `c_path` is a live NUL-terminated CString that
-    // outlives the call, and `tb_init` does not retain the pointer. The
-    // `extern "C"` global it sets is read while this function holds the path
-    // mutex, so no other `initialize` runs.
-    let largest = unsafe {
-        tb_init(c_path.as_ptr());
-        TB_LARGEST as usize
-    };
-    if largest > 0 {
-        *current_path = path.to_string();
-    } else {
-        current_path.clear();
-    }
-    LARGEST.store(largest, Ordering::Relaxed);
-    largest
-}
-
-pub(crate) fn current_path() -> String {
-    SYZYGY_PATH
-        .lock()
-        .expect("syzygy path mutex poisoned")
-        .clone()
-}
-
-#[inline(always)]
-pub fn largest() -> usize {
-    LARGEST.load(Ordering::Relaxed)
-}
-
-pub(crate) fn tablebase_file_counts(path: &str) -> (usize, usize) {
-    let mut wdl = 0usize;
-    let mut dtz = 0usize;
-    for part in std::env::split_paths(path) {
-        if part.as_os_str().is_empty() {
-            continue;
-        }
-        let Ok(entries) = fs::read_dir(part) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            let Some(extension) = path.extension().and_then(|ext| ext.to_str()) else {
+    /// The tables in the folders of `paths`, which the system's path separator
+    /// divides. A file is taken from the first folder that has it. Nothing is
+    /// opened yet.
+    pub fn open(paths: &str) -> Self {
+        let mut found: BTreeMap<u64, Entry> = BTreeMap::new();
+        let mut damaged = Vec::new();
+        for folder in std::env::split_paths(paths) {
+            if folder.as_os_str().is_empty() {
+                continue;
+            }
+            let Ok(files) = std::fs::read_dir(folder) else {
                 continue;
             };
-            match extension.to_ascii_lowercase().as_str() {
-                "rtbw" => wdl += 1,
-                "rtbz" => dtz += 1,
-                _ => {}
+            for file in files.flatten() {
+                let path = file.path();
+                let Some((men, kind)) = named_table(&path) else {
+                    continue;
+                };
+                // Through a link, unlike the folder entry's own metadata.
+                let Ok(metadata) = std::fs::metadata(&path) else {
+                    continue;
+                };
+                if !table::is_table_length(metadata.len()) {
+                    damaged.push(complaint(&path, "its length is not a table's"));
+                    continue;
+                }
+                let key = men.material(Color::White).key();
+                let entry = found.entry(key).or_insert_with(|| Entry {
+                    men,
+                    wdl: TableFile::default(),
+                    dtz: TableFile::default(),
+                });
+                entry.file_mut(kind).path.get_or_insert(path);
+            }
+        }
+        Self::of_entries(found.into_values().collect(), damaged)
+    }
+
+    fn of_entries(entries: Vec<Entry>, damaged: Vec<String>) -> Self {
+        let mut slots = vec![Slot::default(); (4 * entries.len()).next_power_of_two()];
+        let mut max_men = 0;
+        for (number, entry) in entries.iter().enumerate() {
+            if entry.wdl.path.is_some() {
+                max_men = max_men.max(entry.men.count());
+            }
+            for strong in [Color::White, Color::Black] {
+                let key = entry.men.material(strong).key();
+                let mut at = home_slot(key, slots.len());
+                while slots[at].key != 0 && slots[at].key != key {
+                    at = (at + 1) & (slots.len() - 1);
+                }
+                // The second colouring of a symmetric table is the first.
+                if slots[at].key == 0 {
+                    slots[at] = Slot {
+                        key,
+                        entry: number,
+                        black_is_strong: strong == Color::Black,
+                    };
+                }
+            }
+        }
+        Self {
+            entries,
+            slots: slots.into_boxed_slice(),
+            max_men,
+            damaged: Mutex::new(damaged),
+        }
+    }
+
+    /// The men of the largest win-draw-loss table found, 0 without tables.
+    #[inline(always)]
+    pub fn max_men(&self) -> usize {
+        self.max_men
+    }
+
+    /// How many win-draw-loss files and how many distance files were found.
+    pub fn file_counts(&self) -> (usize, usize) {
+        let count = |kind| {
+            let files = self.entries.iter().map(|entry| entry.file(kind));
+            files.filter(|file| file.path.is_some()).count()
+        };
+        (count(Kind::Wdl), count(Kind::Dtz))
+    }
+
+    /// Names every damaged file met since the last call, with what is wrong
+    /// with it.
+    pub fn take_damaged(&self) -> Vec<String> {
+        let mut damaged = self.damaged.lock().unwrap_or_else(PoisonError::into_inner);
+        std::mem::take(&mut damaged)
+    }
+
+    /// The entry for a material key, and whether Black has the men of its
+    /// first side.
+    #[inline]
+    fn find(&self, key: u64) -> Option<(&Entry, bool)> {
+        let mut at = home_slot(key, self.slots.len());
+        loop {
+            let slot = &self.slots[at];
+            if slot.key == key {
+                return Some((&self.entries[slot.entry], slot.black_is_strong));
+            }
+            if slot.key == 0 {
+                return None;
+            }
+            at = (at + 1) & (self.slots.len() - 1);
+        }
+    }
+
+    /// The entry's table of `kind`, opened if no probe has needed it yet.
+    #[inline]
+    fn table<'a>(&self, entry: &'a Entry, kind: Kind) -> Option<&'a OpenTable> {
+        let file = entry.file(kind);
+        let opened = file.opened.get_or_init(|| self.open_table(entry, kind));
+        opened.as_ref()
+    }
+
+    #[cold]
+    fn open_table(&self, entry: &Entry, kind: Kind) -> Option<OpenTable> {
+        let path = entry.file(kind).path.as_deref()?;
+        let opened = Mapping::open(path)
+            .map_err(|error| error.to_string())
+            .and_then(|data| {
+                let table = Table::parse(&data, &entry.men, kind).map_err(|e| e.to_string())?;
+                Ok(OpenTable { data, table })
+            });
+        match opened {
+            Ok(table) => Some(table),
+            Err(reason) => {
+                let mut damaged = self.damaged.lock().unwrap_or_else(PoisonError::into_inner);
+                damaged.push(complaint(path, &reason));
+                None
             }
         }
     }
-    (wdl, dtz)
 }
 
-pub fn probe_wdl(board: &Board, use_rule50: bool) -> Option<Wdl> {
-    if !can_probe_wdl(board, use_rule50) {
-        return None;
+impl Entry {
+    #[inline(always)]
+    const fn file(&self, kind: Kind) -> &TableFile {
+        match kind {
+            Kind::Wdl => &self.wdl,
+            Kind::Dtz => &self.dtz,
+        }
     }
 
-    wdl_from_raw(TbPosition::of(board).probe_wdl())
-}
-
-/// Every legal root move with its distance to zeroing counted from the
-/// root, from the root side's view: positive a win, negative a loss, 0 a
-/// draw; a mating move 1. `None` when the root is not in the tables or a
-/// probe fails. The game history is not read: a move into a repetition
-/// keeps its table distance.
-pub(crate) fn root_move_dtz(board: &Board) -> Option<Vec<(Move, i32)>> {
-    let mut results = [TB_RESULT_FAILED; TB_MAX_MOVES + 1];
-    let root = TbPosition::of(board).probe_root(&mut results);
-    if root == TB_RESULT_FAILED {
-        return None;
+    const fn file_mut(&mut self, kind: Kind) -> &mut TableFile {
+        match kind {
+            Kind::Wdl => &mut self.wdl,
+            Kind::Dtz => &mut self.dtz,
+        }
     }
-    let mut moves = Vec::new();
-    for &result in results
-        .iter()
-        .take_while(|&&result| result != TB_RESULT_FAILED)
-    {
-        let mv = legal_move_from_root_probe(board, root_move_from_result(result)?)?;
-        let distance = i32::try_from((result & TB_RESULT_DTZ_MASK) >> TB_RESULT_DTZ_SHIFT).ok()?;
-        // Fathom reports the move's result from the root side's view and
-        // the absolute distance; the sign follows the result.
-        let dtz = match wdl_from_raw((result & TB_RESULT_WDL_MASK) >> TB_RESULT_WDL_SHIFT)? {
-            Wdl::Win | Wdl::CursedWin => distance,
-            Wdl::Loss | Wdl::BlessedLoss => -distance,
-            Wdl::Draw => 0,
-        };
-        moves.push((mv, dtz));
-    }
-    Some(moves)
 }
 
-pub(crate) fn legal_move_from_root_probe(board: &Board, root_move: RootMove) -> Option<Move> {
-    board.generate_legal_movelist().iter().copied().find(|mv| {
-        mv.from_sq().0 == root_move.from
-            && mv.landing_sq().0 == root_move.to
-            && mv.promotion() == root_move.promotes
-    })
+/// Where the search for `key` begins among `slots` slots, a power of two.
+#[inline(always)]
+const fn home_slot(key: u64, slots: usize) -> usize {
+    // The counts sit in a few bits of the key, which the product spreads.
+    let spread = key.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 32;
+    infra::index(spread) & (slots - 1)
 }
 
-fn can_probe_wdl(board: &Board, use_rule50: bool) -> bool {
-    if largest() == 0 || board.castling().0 != 0 {
-        return false;
-    }
-    if use_rule50 && board.halfmove_clock() != 0 {
-        return false;
-    }
-    board.occupied_count() as usize <= largest()
+/// The men and the kind of table a file's name announces.
+fn named_table(path: &Path) -> Option<(Men, Kind)> {
+    let extension = path.extension().and_then(OsStr::to_str)?;
+    let kind = [Kind::Wdl, Kind::Dtz]
+        .into_iter()
+        .find(|kind| extension.eq_ignore_ascii_case(kind.extension()))?;
+    let men = Men::parse(path.file_stem().and_then(OsStr::to_str)?)?;
+    Some((men, kind))
 }
 
-fn root_move_from_result(result: u32) -> Option<RootMove> {
-    root_move(
-        ((result & TB_RESULT_FROM_MASK) >> TB_RESULT_FROM_SHIFT) as u8,
-        ((result & TB_RESULT_TO_MASK) >> TB_RESULT_TO_SHIFT) as u8,
-        (result & TB_RESULT_PROMOTES_MASK) >> TB_RESULT_PROMOTES_SHIFT,
-    )
-}
-
-/// Fathom's promotion code (0 none, 1 queen … 4 knight) is shared by both of
-/// its move encodings. An unknown code or a null move decodes to `None`.
-fn root_move(from: u8, to: u8, promotion_code: u32) -> Option<RootMove> {
-    let promotes = match promotion_code {
-        0 => None,
-        1 => Some(Piece::Queen),
-        2 => Some(Piece::Rook),
-        3 => Some(Piece::Bishop),
-        4 => Some(Piece::Knight),
-        _ => return None,
-    };
-    (from != to).then_some(RootMove { from, to, promotes })
-}
-
-fn wdl_from_raw(value: u32) -> Option<Wdl> {
-    match value {
-        TB_LOSS => Some(Wdl::Loss),
-        TB_BLESSED_LOSS => Some(Wdl::BlessedLoss),
-        TB_DRAW => Some(Wdl::Draw),
-        TB_CURSED_WIN => Some(Wdl::CursedWin),
-        TB_WIN => Some(Wdl::Win),
-        _ => None,
-    }
+fn complaint(path: &Path, reason: &str) -> String {
+    format!("{} cannot be used: {reason}", path.display())
 }
 
 #[cfg(test)]

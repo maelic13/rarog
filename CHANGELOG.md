@@ -11,6 +11,16 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
 
 ## [Unreleased]
 
+### Changed
+
+- **Tablebase probing is Rarog's own code.** It gives the same answers as
+  before.
+- **A damaged tablebase file no longer ends the engine.** It is skipped, and a
+  message names it. The message on loading `SyzygyPath` counts only the files
+  that can be used.
+- **Downloads no longer hold Fathom's licence**, since Rarog no longer uses
+  Fathom. Rarog's own licence is there as before.
+
 ## [2.9.0] - 2026-12-24
 
 A new engine inside. 2.9.0 plays about 130 Elo stronger than 2.8.0 in

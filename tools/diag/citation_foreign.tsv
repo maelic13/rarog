@@ -101,6 +101,8 @@ a0a239741	Reckless commit: licence deleted (2025-02-22)
 22bfa15	Basilisk development snapshot for the cross-engine review
 e564c17	Manta development snapshot for the cross-engine review
 feb944e2	Stockfish development commit of 2026-12-08, the tree E.15 ports the search from
+c0bb0415	Stockfish commit of 2016-11-05, the rewrite of its tablebase reader (analysis/native_syzygy_2026-12-27.md)
+6633069d	shakmaty-syzygy commit (tag v0.26.0), read for ideas only (analysis/native_syzygy_2026-12-27.md)
 15e6351	Basilisk commit: its board rewritten, the main source of E.15.8
 95b0951	Weiss commit TCEC Season 30 played (analysis/hce_field_survey_2026-12-16.md)
 c735b8f	Weiss master commit built for the hand-crafted field (analysis/hce_field_survey_2026-12-16.md)

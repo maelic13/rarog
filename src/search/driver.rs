@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use crate::board::{Board, MoveList};
 use crate::search::options::{EngineOptions, HashRequest, SearchOptions, SyzygyPathRequest};
 use crate::search::{InfoSink, SearchEvent, SearchExit, SearchResult};
+use crate::syzygy::Tablebases;
 
 use super::history::SharedHistories;
 use super::manager::OutputOptions;
@@ -43,7 +44,10 @@ pub struct Searcher {
     hash_mb: usize,
     threads: usize,
     large_pages: bool,
+    /// `SyzygyPath` as last given, and the path the tables in use came from:
+    /// empty without any, so that a path without tables is looked at again.
     last_syzygy_path: String,
+    syzygy_path: String,
     /// The trace file now open, so an unchanged option keeps it.
     #[cfg(feature = "search-trace")]
     trace_path: String,
@@ -130,6 +134,7 @@ pub(super) fn helper_search(shared: Arc<SharedState>) -> Job {
             worker,
             &shared.tt,
             &shared.histories,
+            &shared.tablebases,
             &shared.signals,
             &mut never,
             None,
@@ -163,6 +168,7 @@ impl Searcher {
             shared: Arc::new(SharedState {
                 tt,
                 histories: SharedHistories::new(1),
+                tablebases: Tablebases::empty(),
                 signals: Signals::default(),
             }),
             pool: ThreadPool::default(),
@@ -171,6 +177,7 @@ impl Searcher {
             threads: 1,
             large_pages: defaults.large_pages,
             last_syzygy_path: String::new(),
+            syzygy_path: String::new(),
             #[cfg(feature = "search-trace")]
             trace_path: String::new(),
             #[cfg(feature = "search-record")]
@@ -263,19 +270,8 @@ impl Searcher {
         }
 
         if syzygy_path == SyzygyPathRequest::Sent || options.syzygy.path != self.last_syzygy_path {
-            let old_path = crate::syzygy::current_path();
-            let largest = crate::syzygy::initialize(&options.syzygy.path);
             self.last_syzygy_path.clone_from(&options.syzygy.path);
-            if old_path != options.syzygy.path && !options.syzygy.path.is_empty() {
-                if largest == 0 {
-                    self.notice(format_args!("SyzygyPath loaded no usable tablebases."));
-                } else {
-                    let (wdl, dtz) = crate::syzygy::tablebase_file_counts(&options.syzygy.path);
-                    self.notice(format_args!(
-                        "Syzygy tables loaded: {wdl} WDL and {dtz} DTZ files, up to {largest} men."
-                    ));
-                }
-            }
+            self.load_tablebases(&options.syzygy.path);
         }
 
         if backing_changed {
@@ -324,6 +320,51 @@ impl Searcher {
                 record.tag.clone_from(&options.record_tag);
             }
         }
+    }
+
+    /// Opens the tables of `path` in place of the ones in use, and says what was
+    /// found. The path in use is not read again, unless it held no tables. If
+    /// the shared state cannot be had, the old tables stay until `SyzygyPath`
+    /// is sent again.
+    fn load_tablebases(&mut self, path: &str) {
+        if path == self.syzygy_path {
+            return;
+        }
+        let tables = Tablebases::open(path);
+        let (men, (wdl, dtz)) = (tables.max_men(), tables.file_counts());
+        self.syzygy_path = if men > 0 {
+            path.to_string()
+        } else {
+            String::new()
+        };
+        let Some(shared) = self.shared_mut() else {
+            self.syzygy_path.clear();
+            self.notice(format_args!("Unable to change the tablebases."));
+            return;
+        };
+        shared.tablebases = tables;
+        if path.is_empty() {
+            return;
+        }
+        if men == 0 {
+            self.notice(format_args!("SyzygyPath loaded no usable tablebases."));
+        } else {
+            self.notice(format_args!(
+                "Syzygy tables loaded: {wdl} WDL and {dtz} DTZ files, up to {men} men."
+            ));
+        }
+    }
+
+    /// Names each table file found damaged since the last time.
+    fn name_damaged_tables(&self) {
+        for damaged in self.shared.tablebases.take_damaged() {
+            self.notice(format_args!("Tablebase file {damaged}"));
+        }
+    }
+
+    /// The tablebases in use.
+    pub fn tablebases(&self) -> &Tablebases {
+        &self.shared.tablebases
     }
 
     /// `setoption name Threads`: every thread built again, the shared
@@ -483,7 +524,17 @@ impl Searcher {
         if root_moves.is_empty() {
             root_moves.extend(legal.iter().map(|&m| RootMove::new(m)));
         }
-        let tb_config = rank_root_moves(&tb_options, &mut pos, &mut root_moves, false, &|| false);
+        let tb_config = rank_root_moves(
+            &tb_options,
+            &shared.tablebases,
+            &mut pos,
+            &mut root_moves,
+            false,
+            &|| false,
+        );
+        if emit_info {
+            self.name_damaged_tables();
+        }
 
         let setup = Arc::new(Setup {
             board: Mutex::new(root),
@@ -544,12 +595,16 @@ impl Searcher {
             &mut self.main,
             &shared.tt,
             &shared.histories,
+            &shared.tablebases,
             &shared.signals,
             &mut events,
             sink,
         );
         let outcome = search.start_searching(&mut pos, &self.pool, &shared);
         drop(shared);
+        if emit_info {
+            self.name_damaged_tables();
+        }
 
         let (nodes, tb_hits) = self.main.manager.as_ref().map_or((0, 0), |manager| {
             (manager.threads.nodes_searched(), manager.threads.tb_hits())

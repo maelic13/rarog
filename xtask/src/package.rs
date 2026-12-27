@@ -3,8 +3,7 @@
 //!
 //! A release asset is an archive, not a bare executable: one folder named
 //! after the binary (`rarog-<name>-<os>-<arch>/`) holding the binary, the
-//! engine's licence, Fathom's, the README and the changelog. Windows gets a
-//! `.zip`; Linux and macOS a `.tar.gz`, which keeps the executable bit. The
+//! engine's licence, the README and the changelog. Windows gets a `.zip`; Linux and macOS a `.tar.gz`, which keeps the executable bit. The
 //! archive is made by the system's `tar`, so xtask carries no archive code and
 //! no dependency; Windows ships bsdtar, which writes zip. The release workflow
 //! packages each binary on the runner that built it, takes it back out with
@@ -18,9 +17,8 @@ type Result<T> = std::result::Result<T, String>;
 
 /// The files beside the binary: where each is read from (relative to the
 /// repository root) and the name it takes in the archive.
-const COMPANIONS: [(&str, &str); 4] = [
+const COMPANIONS: [(&str, &str); 3] = [
     ("LICENSE", "LICENSE"),
-    ("vendor/fathom/LICENSE", "LICENSE-Fathom"),
     ("README.md", "README.md"),
     ("CHANGELOG.md", "CHANGELOG.md"),
 ];
@@ -108,7 +106,7 @@ fn parent_of(path: &Path) -> Result<PathBuf> {
 }
 
 /// Stages the folder in `out`, archives it with tar, reads the archive back
-/// with the same tar and refuses it unless it holds exactly the folder's five
+/// with the same tar and refuses it unless it holds exactly the folder's four
 /// files. Returns its path and listing.
 pub fn package(binary: &Path, root: &Path, out: &Path) -> Result<(PathBuf, Vec<Entry>)> {
     let binary_name = file_name(binary)?;
@@ -303,7 +301,6 @@ mod tests {
             [
                 format!("{dir}/CHANGELOG.md"),
                 format!("{dir}/LICENSE"),
-                format!("{dir}/LICENSE-Fathom"),
                 format!("{dir}/README.md"),
                 format!("{dir}/{dir}"),
             ]
@@ -330,7 +327,6 @@ mod tests {
             [
                 "rarog-2.8.0-windows-arm64/CHANGELOG.md",
                 "rarog-2.8.0-windows-arm64/LICENSE",
-                "rarog-2.8.0-windows-arm64/LICENSE-Fathom",
                 "rarog-2.8.0-windows-arm64/README.md",
                 "rarog-2.8.0-windows-arm64/rarog-2.8.0-windows-arm64.exe",
             ]
@@ -379,7 +375,7 @@ mod tests {
     #[test]
     fn a_missing_companion_or_a_foreign_name_is_refused() {
         let (scratch, binary) = tree("rarog-2.8.0-linux-x64");
-        fs::remove_file(scratch.0.join("vendor/fathom/LICENSE")).unwrap();
+        fs::remove_file(scratch.0.join("LICENSE")).unwrap();
         let out = scratch.0.join("out");
         let err = package(&binary, &scratch.0, &out).unwrap_err();
         assert!(err.contains("LICENSE"), "{err}");

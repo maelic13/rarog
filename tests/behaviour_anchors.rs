@@ -1,11 +1,5 @@
 //! Search, evaluation and endgame behaviour kept as regression anchors. One is `#[ignore]`d: it is the acceptance test of
 //! the repair that owns it, named in its reason.
-//!
-//! Every test holds one process-wide lock, because the Syzygy tables are global
-//! to the process: a test that loads them must not run beside a search that
-//! expects none, and it unloads them before it releases the lock.
-
-use std::sync::{Mutex, MutexGuard};
 
 use rarog::Searcher;
 use rarog::board::{Board, CastlingRights, Color, Move, Piece, Square, UciMove};
@@ -14,7 +8,7 @@ use rarog::score::MATE_SCORE;
 use rarog::search::DRAW_SPREAD;
 use rarog::search::options::SearchOptions;
 use rarog::search::{SearchEvent, SearchResult};
-use rarog::syzygy::{self, Wdl};
+use rarog::syzygy::{Tablebases, Wdl};
 use rarog::tools::bench::BENCH_FENS;
 use rarog::tools::wac::wac_positions;
 
@@ -22,14 +16,6 @@ const ENDGAMES_EPD: &str = include_str!("endgames.epd");
 
 /// The mate band: a score at or above `MATE_SCORE - 256` is a mate.
 const MATE_BAND: i32 = MATE_SCORE - 256;
-
-static SERIAL: Mutex<()> = Mutex::new(());
-
-fn serial() -> MutexGuard<'static, ()> {
-    SERIAL
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-}
 
 fn board(fen: &str) -> Board {
     Board::from_fen(fen).unwrap_or_else(|e| panic!("bad FEN {fen}: {e}"))
@@ -121,7 +107,6 @@ fn eval_white(fen: &str) -> i32 {
 /// score is a forced mate shorter than the stuck-on-8 pathology.
 #[test]
 fn shortest_mate_not_first_mate() {
-    let _g = serial();
     let fen = "4K3/2Q5/6k1/8/8/8/8/8 w - - 0 1";
     let r = search(fen, Some(18), 0);
     let s = summary(&r);
@@ -137,7 +122,6 @@ fn shortest_mate_not_first_mate() {
 /// `rook_promotions` 1: a rook only where the queen would stalemate (depth 8).
 #[test]
 fn rook_promotion_where_the_queen_stalemates() {
-    let _g = serial();
     let fen = "8/5P1k/5K2/8/8/8/8/8 w - - 0 1";
     let r = search(fen, Some(8), 0);
     let s = summary(&r);
@@ -150,7 +134,6 @@ fn rook_promotion_where_the_queen_stalemates() {
 /// and a tie at 0 must not pick the rook (200,000 nodes, no depth cap).
 #[test]
 fn queen_promotion_where_the_rook_only_transposes() {
-    let _g = serial();
     let fen = "3r4/P7/2K1p3/R7/5p2/6kP/8/8 w - - 2 66";
     let r = search(fen, None, 200_000);
     let s = summary(&r);
@@ -180,7 +163,6 @@ fn queen_promotion_where_the_rook_only_transposes() {
 /// from the position.
 #[test]
 fn promotion_on_f8_wins_where_the_rook_transposes() {
-    let _g = serial();
     let fen = "2k2rr1/6P1/2P5/7p/1B2p3/4P3/5K2/8 w - - 0 46";
     let r = search(fen, None, 100_000);
     let s = summary(&r);
@@ -205,7 +187,6 @@ fn promotion_on_f8_wins_where_the_rook_transposes() {
 /// `rook_promotions` 4: Saavedra, c8=R wins where c8=Q draws (100,000 nodes).
 #[test]
 fn saavedra_rook_promotion_wins() {
-    let _g = serial();
     let fen = "8/2P5/8/8/3r4/8/2K5/k7 w - - 0 6";
     let r = search(fen, None, 100_000);
     let s = summary(&r);
@@ -219,7 +200,6 @@ fn saavedra_rook_promotion_wins() {
 /// of rules-infraction games (depths 10 and 6).
 #[test]
 fn tournament_infraction_positions() {
-    let _g = serial();
     for (fen, depth) in [
         ("8/6K1/8/8/8/p7/P7/1k6 b - - 4 71", 10),
         ("8/8/8/K3R3/3Q4/8/6p1/2k4q w - - 26 91", 6),
@@ -232,7 +212,6 @@ fn tournament_infraction_positions() {
 /// `rule50_mate_found` 2: a quiet position at clock 100 scores a draw.
 #[test]
 fn rule50_quiet_position_at_clock_100_is_a_draw() {
-    let _g = serial();
     let r = search("7k/8/5K2/8/8/8/8/6Q1 b - - 100 1", Some(4), 0);
     // A draw scores a unit either side of zero, by the node count.
     assert!(r.score.abs() <= DRAW_SPREAD, "{}", summary(&r));
@@ -369,7 +348,6 @@ fn sweep(label: &str, fens: &[String], failures: &mut Vec<String>) -> usize {
 /// `tests/` (only `endgames.epd`).
 #[test]
 fn packaged_fens_strictly_legal() {
-    let _g = serial();
     let mut failures = Vec::new();
     let bench: Vec<String> = BENCH_FENS.iter().map(|f| (*f).to_string()).collect();
     let wac: Vec<String> = wac_positions().into_iter().map(|p| p.fen).collect();
@@ -394,7 +372,6 @@ fn packaged_fens_strictly_legal() {
 /// `tools/books` are not tracked, so a fresh checkout cannot read them.
 #[test]
 fn tracked_tool_epds_strictly_legal() {
-    let _g = serial();
     let mut failures = Vec::new();
     let mut checked = 0;
     for rel in [
@@ -424,7 +401,6 @@ const BI: &str = "1B3B2/8/8/2k2K2/8/8/8/8 b - - 0 77";
 /// `bare_king_material_is_monotone` 1: from KBP-K, Q > R > N and R > B.
 #[test]
 fn bare_king_promotion_order() {
-    let _g = serial();
     let (q, r, n, bi) = (eval_white(Q), eval_white(R), eval_white(N), eval_white(BI));
     assert!(q > r && r > n && r > bi, "Q {q} R {r} N {n} B {bi}");
 }
@@ -435,7 +411,6 @@ fn bare_king_promotion_order() {
 /// it may move the bishop first and promote after.
 #[test]
 fn bare_king_promotion_choice_in_search() {
-    let _g = serial();
     eprintln!(
         "same-colour KBB-K draws (endgames.epd 62, 63): {} {}; opposite-colour 1B4B1: {}",
         eval_white("2B5/8/2B5/8/3k2K1/8/8/8 w - - 0 1"),
@@ -502,7 +477,6 @@ fn bare_king_range(men: &str) -> (i32, i32) {
 /// knight are worth less than the same men and a pawn, or a queen beside either.
 #[test]
 fn bishop_and_knight_rank_below_every_richer_win() {
-    let _g = serial();
     let (_, mate) = bare_king_range("BN");
     for richer in ["BNP", "BQ", "NQ"] {
         let (least, _) = bare_king_range(richer);
@@ -516,7 +490,6 @@ fn bishop_and_knight_rank_below_every_richer_win() {
 /// 18, including the KQK stalemate trap (Qb7# mates, Qb6 stalemates).
 #[test]
 fn near_mate_recognition() {
-    let _g = serial();
     let cases: [(&str, i32, &str); 5] = [
         ("k7/7Q/2K5/8/8/8/8/8 w - - 0 1", 2, "KQK: mate-in-1 (Qb7#)"),
         ("k7/8/2K5/8/8/8/8/1Q6 w - - 0 1", 2, "KQK stalemate trap"),
@@ -545,7 +518,6 @@ fn near_mate_recognition() {
 /// better for White, for both bishop colours.
 #[test]
 fn kbnk_corner_preference() {
-    let _g = serial();
     let dark_right = eval_white("8/8/8/8/4K3/5N2/3B4/k7 b - - 0 1");
     let dark_wrong = eval_white("k7/8/8/8/4K3/5N2/3B4/8 b - - 0 1");
     let light_right = eval_white("k7/8/8/8/4K3/3B1N2/8/8 b - - 0 1");
@@ -561,7 +533,6 @@ fn kbnk_corner_preference() {
 /// king's approach is rewarded.
 #[test]
 fn kbbk_drive_gradient() {
-    let _g = serial();
     let centre = eval_white("8/8/8/3k1B2/5B2/4K3/8/8 b - - 0 1");
     let edge = eval_white("8/8/8/5B2/5B2/4K3/8/4k3 b - - 0 1");
     let corner = eval_white("8/8/8/5B2/5B2/2K5/8/k7 b - - 0 1");
@@ -614,7 +585,6 @@ fn kbnk_playout(fen: &str, nodes: u64) -> Result<(), String> {
 /// the board carries the game's history.
 #[test]
 fn kbnk_keeps_both_minors() {
-    let _g = serial();
     let fen = "8/8/8/2K5/8/3k4/8/N1B5 w - - 0 1";
     let at_60k = kbnk_playout(fen, 60_000);
     // Information only: the neighbouring budgets Rarog's own KBNK anchor uses.
@@ -633,7 +603,6 @@ fn kbnk_keeps_both_minors() {
 /// search keeps the win, whatever scale the search's wrapper gives it.
 #[test]
 fn kq_against_two_minors_is_the_queens_win_at_depth_1() {
-    let _g = serial();
     let mut failures = Vec::new();
     for fen in [
         "8/8/3nb3/4k3/8/8/8/K6Q b - - 1 1",
@@ -662,60 +631,56 @@ fn kq_against_two_minors_is_the_queens_win_at_depth_1() {
 #[test]
 #[ignore = "KR-KB, KRB-KR and KRN-KR draws read as wins; needs RAROG_SYZYGY_PATH with 4- and 5-man tables"]
 fn pawnless_scale_truth_table() {
-    let _g = serial();
     let path = std::env::var("RAROG_SYZYGY_PATH").expect("RAROG_SYZYGY_PATH");
-    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        assert!(syzygy::initialize(&path) >= 5, "5-man tables at {path}");
-        // KQ-KNN is mostly the queen's win but this placement is a draw, so a
-        // per-position check of it would claim more than an unscaled class.
-        let rows: [(&str, i32, &str); 8] = [
-            ("4k3/8/8/2bn4/8/8/8/3QK3 b - - 0 1", 64, "KQ-KBN unscaled"),
-            ("4k3/8/8/2bb4/8/8/8/3QK3 b - - 0 1", 64, "KQ-KBB unscaled"),
-            ("4k3/8/8/2r5/8/8/8/3QK3 b - - 0 1", 64, "KQ-KR unscaled"),
-            ("4k3/8/8/2b5/8/8/8/3RK3 b - - 0 1", 4, "KR-KB near draw, 4"),
-            ("4k3/8/8/2n5/8/8/8/3BK3 b - - 0 1", 0, "KB-KN dead draw"),
-            (
-                "4k3/8/8/2r5/8/8/8/2BRK3 b - - 0 1",
-                14,
-                "KRB-KR near draw, 14",
-            ),
-            (
-                "4k3/8/8/2r5/8/8/8/2NRK3 b - - 0 1",
-                14,
-                "KRN-KR near draw, 14",
-            ),
-            (
-                "4k3/8/8/2rb4/8/8/8/3QK3 b - - 0 1",
-                14,
-                "KQ-KRB near draw, 14",
-            ),
-        ];
-        let mut failures = Vec::new();
-        for (fen, scale, note) in rows {
-            let b = board(fen);
-            let wdl = syzygy::probe_wdl(&b, true).unwrap_or_else(|| panic!("probe {fen}"));
-            // Black is to move: a black loss is White's win.
-            let white = match wdl {
-                Wdl::Loss => 1,
-                Wdl::Win => -1,
-                _ => 0,
-            };
-            let e = eval_white(fen);
-            eprintln!("{note}: Syzygy {wdl:?} (Black to move), eval {e} (White)");
-            let ok = match white {
-                1 => e >= 150,
-                -1 => e <= -150,
-                _ if scale == 0 => e.abs() <= 25,
-                _ => e.abs() < 150,
-            };
-            if !ok {
-                failures.push(format!("[{note}] {fen}: Syzygy {wdl:?}, eval {e}"));
-            }
+    let tables = Tablebases::open(&path);
+    assert!(tables.max_men() >= 5, "5-man tables at {path}");
+    // KQ-KNN is mostly the queen's win but this placement is a draw, so a
+    // per-position check of it would claim more than an unscaled class.
+    let rows: [(&str, i32, &str); 8] = [
+        ("4k3/8/8/2bn4/8/8/8/3QK3 b - - 0 1", 64, "KQ-KBN unscaled"),
+        ("4k3/8/8/2bb4/8/8/8/3QK3 b - - 0 1", 64, "KQ-KBB unscaled"),
+        ("4k3/8/8/2r5/8/8/8/3QK3 b - - 0 1", 64, "KQ-KR unscaled"),
+        ("4k3/8/8/2b5/8/8/8/3RK3 b - - 0 1", 4, "KR-KB near draw, 4"),
+        ("4k3/8/8/2n5/8/8/8/3BK3 b - - 0 1", 0, "KB-KN dead draw"),
+        (
+            "4k3/8/8/2r5/8/8/8/2BRK3 b - - 0 1",
+            14,
+            "KRB-KR near draw, 14",
+        ),
+        (
+            "4k3/8/8/2r5/8/8/8/2NRK3 b - - 0 1",
+            14,
+            "KRN-KR near draw, 14",
+        ),
+        (
+            "4k3/8/8/2rb4/8/8/8/3QK3 b - - 0 1",
+            14,
+            "KQ-KRB near draw, 14",
+        ),
+    ];
+    let mut failures = Vec::new();
+    for (fen, scale, note) in rows {
+        let mut b = board(fen);
+        let wdl = tables
+            .probe_wdl(&mut b)
+            .unwrap_or_else(|| panic!("probe {fen}"));
+        // Black is to move: a black loss is White's win.
+        let white = match wdl {
+            Wdl::Loss => 1,
+            Wdl::Win => -1,
+            _ => 0,
+        };
+        let e = eval_white(fen);
+        eprintln!("{note}: Syzygy {wdl:?} (Black to move), eval {e} (White)");
+        let ok = match white {
+            1 => e >= 150,
+            -1 => e <= -150,
+            _ if scale == 0 => e.abs() <= 25,
+            _ => e.abs() < 150,
+        };
+        if !ok {
+            failures.push(format!("[{note}] {fen}: Syzygy {wdl:?}, eval {e}"));
         }
-        assert!(failures.is_empty(), "{failures:#?}");
-    }));
-    syzygy::initialize("");
-    if let Err(panic) = outcome {
-        std::panic::resume_unwind(panic);
     }
+    assert!(failures.is_empty(), "{failures:#?}");
 }

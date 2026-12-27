@@ -220,6 +220,12 @@ impl Board {
         self.by_type[piece.type_code()]
     }
 
+    /// The men with the code `code` (see [`Piece`]).
+    #[inline(always)]
+    pub(crate) fn men_of_code(&self, code: u8) -> Bitboard {
+        self.by_type[(code & 7) as usize] & self.by_color[(code >> 3 & 1) as usize]
+    }
+
     #[inline(always)]
     pub fn color_occ(&self, color: Color) -> Bitboard {
         self.by_color[color as usize]

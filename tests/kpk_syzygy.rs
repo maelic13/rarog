@@ -2,12 +2,11 @@
 //! sides to move, against Syzygy's WDL verdict from the committed `KPvK.rtbw`
 //! (`tests/fixtures/syzygy`). A drawn KPK is the bitbase's verdict and must
 //! read exactly 0; a won one falls through to the generic evaluation, and
-//! nothing else holds its sign. Tablebase state is global to the process, so
-//! these tests have their own binary.
+//! nothing else holds its sign.
 
 use rarog::board::Board;
 use rarog::eval::Evaluator;
-use rarog::syzygy::{self, Wdl};
+use rarog::syzygy::{Tablebases, Wdl};
 
 /// Every legal KPK position: two pawn colours, two sides to move.
 const LEGAL_KPK_POSITIONS: usize = 662_704;
@@ -63,11 +62,8 @@ fn fen(
 /// Every legal KPK position with its FEN, Syzygy's verdict and the static
 /// evaluation (side to move's view).
 fn every_kpk_position() -> Vec<(String, Wdl, i32)> {
-    assert_eq!(
-        syzygy::initialize(&fixture_path()),
-        4,
-        "the fixture holds up to 4-man tables"
-    );
+    let tables = Tablebases::open(&fixture_path());
+    assert_eq!(tables.max_men(), 4, "the fixture holds up to 4-man tables");
     let mut evaluator = Evaluator::default();
     let mut positions = Vec::with_capacity(LEGAL_KPK_POSITIONS);
     for pawn_white in [true, false] {
@@ -82,10 +78,11 @@ fn every_kpk_position() -> Vec<(String, Wdl, i32)> {
                         };
                         // The parser rejects adjacent kings and a side not to
                         // move in check: what parses is every legal position.
-                        let Ok(board) = Board::from_fen(&fen) else {
+                        let Ok(mut board) = Board::from_fen(&fen) else {
                             continue;
                         };
-                        let wdl = syzygy::probe_wdl(&board, false)
+                        let wdl = tables
+                            .probe_wdl(&mut board)
                             .expect("KPvK.rtbw answers every KPK position");
                         let eval = evaluator.evaluate(&board);
                         positions.push((fen, wdl, eval));

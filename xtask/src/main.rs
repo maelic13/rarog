@@ -512,8 +512,7 @@ that section's summary and `### Highlights`, each paragraph on one line, with
 a link to the full changelog, as the notes (a section with neither is refused).
 `package` wraps a release binary in its archive (a .zip for .exe, else a
 .tar.gz with the executable bit), a folder holding the binary, LICENSE,
-Fathom's licence, README.md and CHANGELOG.md read from the current
-directory, and lists it; `unpack` extracts one into an empty folder.
+README.md and CHANGELOG.md read from the current directory, and lists it; `unpack` extracts one into an empty folder.
 `declared-fingerprint` prints the `bench 13` node
 count PLAN's Development head row declares, which every asset must reproduce.
 
@@ -647,9 +646,9 @@ fn rustflags(arch: Arch, native: bool) -> Vec<String> {
 // tier computes exactly the right node count on every machine that can run it
 // at all, and crashes with `#UD` on the machines the tier exists for.
 //
-// The drift is real: `-C target-cpu` is a rustc flag that `cc` never sees, so
-// `vendor/fathom` picks its popcount from the compiler rather than from the
-// target (`build.rs` pins it). This command catches that class of drift.
+// `-C target-cpu` does not bind everything in a binary: code that asks for an
+// instruction by name, the standard library and the C runtime come with choices
+// of their own. This command catches that class of drift.
 //
 // SCOPE, stated honestly: this proves the CLASSES named below and nothing
 // wider. It is a lower bound on conformance, not a proof of it.
@@ -870,8 +869,8 @@ fn isa_contract(arch: Arch) -> IsaContract {
             required: &[],
         },
         // The whole image holds every tier, so it is held to their union:
-        // the pext tier's contract. Each tier, the dispatcher and Fathom are
-        // held to their own before the link (`universal::build`).
+        // the pext tier's contract. Each tier and the dispatcher are held to
+        // their own before the link (`universal::build`).
         Arch::Universal => IsaContract {
             classes: X86_CLASSES,
             also_forbidden: &[],
@@ -1469,8 +1468,7 @@ fn find_rustup_llvm_tool(name: &str) -> Option<PathBuf> {
 /// The C runtime linked into the binary where the platform allows it, so a
 /// user needs nothing installed: the Visual C++ runtime and the UCRT on
 /// Windows, musl or glibc on Linux (a static PIE, no glibc floor). macOS cannot:
-/// Apple supports no static `libSystem`, which every Mac has. `cc` follows,
-/// so Fathom's C is built against the same runtime.
+/// Apple supports no static `libSystem`, which every Mac has.
 fn runtime_flags(target: &str) -> Vec<String> {
     if links_runtime_statically(target) {
         vec!["-C".to_string(), "target-feature=+crt-static".to_string()]

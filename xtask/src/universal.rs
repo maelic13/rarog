@@ -11,11 +11,10 @@
 //!    `rarog_<tier>_<name>`, so no tier can resolve to another's copy and no
 //!    profile is ever matched against a renamed symbol. Only COMDAT constants
 //!    named by their own value stay shared; their bytes are their name.
-//! 3. rustc links the dispatcher with the four renamed objects, one Fathom
-//!    and the libraries of the base tier's own link line, all at the
-//!    baseline.
+//! 3. rustc links the dispatcher with the four renamed objects and the
+//!    libraries of the base tier's own link line.
 //!
-//! Each tier object, Fathom and the dispatcher are held to their own ISA
+//! Each tier object and the dispatcher are held to their own ISA
 //! contract before the link, and the image to the union after it; every
 //! forced tier is benched for one fingerprint (`check`).
 
@@ -107,8 +106,6 @@ pub(super) fn build(config: &Config, version: &str) -> Result<PathBuf> {
     }
     let base_line = base_line.ok_or("the base tier left no link line")?;
     let shared = SharedInputs::from_base_line(&base_line)?;
-    // Fathom is the base tier's, built at the baseline; it is linked once.
-    check_isa(&shared.engine_archive, Arch::Base, &config.target, false)?;
     link(config, &dir, &objects, &shared)
 }
 
@@ -236,12 +233,10 @@ fn post_lto_object(line: &[String]) -> Result<PathBuf> {
     }
 }
 
-/// What the universal link takes from the base tier's own link line: its
-/// engine archive (which carries Fathom, built at the baseline), the
+/// What the universal link takes from the base tier's own link line: the
 /// compiler builtins, the system libraries, and whether cargo had the linker
 /// strip debug information.
 struct SharedInputs {
-    engine_archive: PathBuf,
     archives: Vec<String>,
     libraries: Vec<String>,
     /// Cargo's release default strips the debug information std brings
@@ -256,19 +251,19 @@ impl SharedInputs {
         // The name after the last separator of either kind: a link line's
         // paths are its own platform's, and the tests read both kinds.
         let file_name = |arg: &str| arg.rsplit(['/', '\\']).next().unwrap_or(arg).to_string();
-        let engine: Vec<&String> = line
-            .iter()
-            .filter(|arg| {
-                let name = file_name(arg);
-                name.starts_with("librarog-") && name.ends_with(".rlib")
-            })
-            .collect();
-        let [engine_archive] = engine.as_slice() else {
-            return Err(format!(
-                "expected the engine's archive once in the base link line, found {}",
-                engine.len()
-            ));
-        };
+        // The engine is all in the post-LTO object, so rustc names its archive
+        // only for code of another compiler in it. The link below would leave
+        // that out.
+        if line.iter().any(|arg| {
+            let name = file_name(arg);
+            name.starts_with("librarog-") && name.ends_with(".rlib")
+        }) {
+            return Err(
+                "the engine's archive is in the base link line: it holds foreign code, \
+                        which the universal link does not carry"
+                    .to_string(),
+            );
+        }
         // Rust's own musl and its unwinder, in the tier's own link order. The
         // linker reads an archive once, and rustc names them before the
         // tiers, so the tiers' calls need them again.
@@ -308,7 +303,6 @@ impl SharedInputs {
             .collect();
         libraries.dedup();
         Ok(SharedInputs {
-            engine_archive: PathBuf::from(engine_archive.as_str()),
             archives,
             libraries,
             strip_debuginfo: line.iter().any(|arg| arg == "-Wl,--strip-debug"),
@@ -687,14 +681,13 @@ fn link(
     for input in objects
         .iter()
         .map(|object| object.display().to_string())
-        .chain([shared.engine_archive.display().to_string()])
         .chain(shared.archives.iter().cloned())
         .chain(shared.libraries.iter().cloned())
     {
         command.arg("-C").arg(format!("link-arg={input}"));
     }
     println_flush(format_args!(
-        "Linking the universal binary: the dispatcher, {} tiers, Fathom and {} libraries",
+        "Linking the universal binary: the dispatcher, {} tiers and {} libraries",
         objects.len(),
         shared.libraries.len()
     ));
@@ -732,7 +725,6 @@ mod tests {
         let line: Vec<String> = [
             r"C:\VC\link.exe",
             r"D:\t\deps\rarog.rarog.ab-cgu.0.rcgu.o",
-            r"D:\t\deps\rustcAb\librarog-6a3bb779a354820a.rlib",
             r"D:\t\deps\rustcAb\libstd-38.rlib",
             r"C:\sysroot\lib\libcompiler_builtins-99.rlib",
             "kernel32.lib",
@@ -742,13 +734,6 @@ mod tests {
         .map(String::from)
         .to_vec();
         let shared = SharedInputs::from_base_line(&line).unwrap();
-        // As text: a Windows path is one component on a Unix host.
-        assert!(
-            shared
-                .engine_archive
-                .to_string_lossy()
-                .ends_with(r"rustcAb\librarog-6a3bb779a354820a.rlib")
-        );
         assert_eq!(shared.archives.len(), 2);
         assert_eq!(shared.libraries, ["kernel32.lib", "advapi32.lib"]);
         // MSVC's line strips nothing, so neither does the universal link.
@@ -758,12 +743,7 @@ mod tests {
         assert!(SharedInputs::from_base_line(&unix).unwrap().strip_debuginfo);
         // A dynamic ELF link passes its libraries; a static one leaves them
         // to rustc, whose own static group already holds them.
-        let mut elf = vec![
-            "cc".to_string(),
-            r"/t/deps/rustcAb/librarog-6a3bb779a354820a.rlib".to_string(),
-            "-lpthread".to_string(),
-            "-lc".to_string(),
-        ];
+        let mut elf = vec!["cc".to_string(), "-lpthread".to_string(), "-lc".to_string()];
         assert_eq!(
             SharedInputs::from_base_line(&elf).unwrap().libraries,
             ["-lpthread", "-lc"]
@@ -792,8 +772,15 @@ mod tests {
                 "/s/lib/libcompiler_builtins-9.rlib"
             ]
         );
-        let two_engines = [line.clone(), line].concat();
-        assert!(SharedInputs::from_base_line(&two_engines).is_err());
+        // Foreign code in the engine would be left out, so it is refused.
+        for archive in [
+            r"D:\t\deps\rustcAb\librarog-6a3bb779a354820a.rlib",
+            "/t/deps/rustcAb/librarog-6a3bb779a354820a.rlib",
+        ] {
+            let mut foreign = line.clone();
+            foreign.push(archive.to_string());
+            assert!(SharedInputs::from_base_line(&foreign).is_err());
+        }
     }
 
     #[test]

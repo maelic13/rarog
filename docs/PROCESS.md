@@ -1054,8 +1054,7 @@ the universal x86-64 binary, `rarog-X.Y.Z-<linux|windows>-x64[.exe]`, and the
 three `rarog-X.Y.Z-<os>-arm64[.exe]` (PLAN E.3.3, RAR-P56). Each ships in an
 archive of its own, `rarog-X.Y.Z-<os>-<arch>.zip` (Windows) or `.tar.gz`
 (Linux, macOS; the executable bit kept), holding one folder of that name with
-the binary, `LICENSE`, `LICENSE-Fathom` (`vendor/fathom/LICENSE`),
-`README.md` and `CHANGELOG.md`. `cargo xtask package --binary <file> --out
+the binary, `LICENSE`, `README.md` and `CHANGELOG.md`. `cargo xtask package --binary <file> --out
 <dir>` stages the folder and has the system's `tar` write the archive (on
 Windows the bsdtar in `System32`, by its full path: the first `tar` on a PATH
 may be GNU tar, which cannot write zip), then checks and lists it; `cargo xtask
@@ -1077,8 +1076,8 @@ release checks that 11.0 is the minimum). The Linux x64 download links glibc,
 which is 1.9% faster there than musl (RAR-P84). The Linux arm64 download links
 musl, so that Android can run it: Android ends an app's process at a system call
 outside its list, and glibc's start-up makes two (`set_robust_list`, `rseq`).
-A musl build needs `musl-tools` for Fathom's C and `--target
-<arch>-unknown-linux-musl`; without `--target` a Linux host builds on glibc.
+A musl build needs `--target <arch>-unknown-linux-musl`, for which Rust brings
+musl itself; without `--target` a Linux host builds on glibc.
 A binary on glibc carries
 glibc's variants of its string and math functions for newer instruction sets
 (SVE `memcpy` on arm64, AVX `memmove`), which glibc picks at run time; the

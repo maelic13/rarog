@@ -49,6 +49,14 @@ impl Material {
         }
     }
 
+    /// The count of `men`.
+    pub(crate) fn of(men: impl IntoIterator<Item = (Color, Piece)>) -> Self {
+        men.into_iter()
+            .fold(Self::NONE, |material, (color, piece)| {
+                material.with(piece.code(color) as usize)
+            })
+    }
+
     /// A number every set of men has for its own.
     #[inline(always)]
     pub const fn key(self) -> u64 {

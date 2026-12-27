@@ -1,5 +1,6 @@
 //! The Windows API the engine calls, declared once: the timer-resolution
-//! request, the large-page allocation path and the physical-memory query. One
+//! request, the large-page allocation path, the physical-memory query and the
+//! mapping of a tablebase file. One
 //! `unsafe extern` block holds every foreign declaration the crate makes on
 //! Windows; each caller of an `unsafe` one holds the block that justifies its
 //! call, and a function sound for every argument is declared `safe`.
@@ -30,6 +31,9 @@ pub(crate) const MEM_RESERVE: u32 = 0x2000;
 pub(crate) const MEM_RELEASE: u32 = 0x8000;
 pub(crate) const MEM_LARGE_PAGES: u32 = 0x2000_0000;
 pub(crate) const PAGE_READWRITE: u32 = 0x04;
+pub(crate) const PAGE_READONLY: u32 = 0x02;
+pub(crate) const FILE_MAP_READ: u32 = 0x04;
+pub(crate) const FILE_FLAG_RANDOM_ACCESS: u32 = 0x1000_0000;
 
 /// `MEMORYSTATUSEX`; `length` must be the struct's size before the call.
 #[repr(C)]
@@ -67,6 +71,22 @@ unsafe extern "system" {
         protect: u32,
     ) -> *mut c_void;
     pub(crate) fn VirtualFree(address: *mut c_void, size: usize, kind: u32) -> i32;
+    pub(crate) fn CreateFileMappingW(
+        file: Handle,
+        attributes: *const c_void,
+        protect: u32,
+        size_high: u32,
+        size_low: u32,
+        name: *const u16,
+    ) -> Handle;
+    pub(crate) fn MapViewOfFile(
+        mapping: Handle,
+        access: u32,
+        offset_high: u32,
+        offset_low: u32,
+        length: usize,
+    ) -> *mut c_void;
+    pub(crate) fn UnmapViewOfFile(start: *const c_void) -> i32;
     pub(crate) fn OpenProcessToken(process: Handle, access: u32, token: *mut Handle) -> i32;
     pub(crate) fn LookupPrivilegeValueW(
         system: *const u16,
