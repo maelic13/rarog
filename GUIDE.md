@@ -70,7 +70,9 @@ read made without games chose a candidate that gained.
 - [x] **F.0** Investigation: board events, accumulator ownership, trainer choice, data format, first architecture — DONE 2026-12-27
 - [ ] **F.1** Board events and accumulator scaffolding, behaviour-neutral for HCE; cost ledger — **READY_FOR_IMPLEMENTATION / I2**
 - [ ] **F.2** Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback — **READY_FOR_IMPLEMENTATION / I2**
-- [ ] **F.3** Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — **RESEARCH / I2**
+- [ ] **F.3** Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — **I2**
+    - [ ] **F.3.1** The first pass, on x64: all of F.3 but the NEON tier — **RESEARCH / I2**
+    - [ ] **F.3.2** The ARM NEON tier: the network's kernels on ARM64, tested on the ARM machines — **RESEARCH / I2**
 - [ ] **F.4** Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes F.5 — **READY_FOR_IMPLEMENTATION / I2**
 - [ ] **F.5** Data generation at scale: the corpus F.4's learning curve sizes, splits, manifests, hashes — **V**
     - [ ] **F.5.1** Classical refit on search-visited data: the frozen HCE's whole surface refitted on F.5's dataset, gated as an evaluation change; the classical line's release if it wins — **RESEARCH / V**

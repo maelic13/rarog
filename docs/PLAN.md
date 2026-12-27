@@ -398,10 +398,11 @@ GUIDE's Now (`guide_board.py`).
 |---|---|---|---|
 | F.1 | READY_FOR_IMPLEMENTATION | I2 | Next. F.0's card, sections 3 and 7: the record of men, the evaluator's stack, the ledger's first stage |
 | F.2 | READY_FOR_IMPLEMENTATION | I2 | After F.1. F.0's card, sections 6 and 8: the trainer crate's export first, then the scalar network and its conformance |
-| F.3 | RESEARCH | I2 | After F.2, numbered F.5 until 2026-12-27 (maintainer decision: inference at speed before any network is trained). It needs no trained network; its packet is written at F.2's close from F.0's card, sections 3.3, 6.1 and 7 |
+| F.3.1 | RESEARCH | I2 | After F.2; F.3's work but for NEON. F.3 was numbered F.5 until 2026-12-27 (maintainer decision: inference at speed before any network is trained). It needs no trained network; its packet is written at F.2's close from F.0's card, sections 3.3, 6.1 and 7 |
+| F.3.2 | RESEARCH | I2 | Held 2026-12-27 (maintainer decision): waits for F.3.1 and for a session on the maintainer's two ARM machines. F.4 to F.8 do not wait for it; it closes before F.9 (*Holds*) |
 | F.4 | READY_FOR_IMPLEMENTATION | I2 | After F.2; its engine part, its tools and the pilot's generation do not wait for F.3. F.0's card, sections 4.5, 5 and 12: the soft node limit, the tools, then the pilot it registers |
 | F.5.1 | RESEARCH | V | On F.5's dataset; its text is rewritten when it is reached (*Holds*) |
-| F.6 | RESEARCH | V | After F.3 and F.5; its text is rewritten when it is reached (*Holds*) |
+| F.6 | RESEARCH | V | After F.3.1 and F.5; its text is rewritten when it is reached (*Holds*) |
 | F.7.1 | RESEARCH | R3 | An optional rung beside F.7's ladder |
 | F.7.2 | RESEARCH | R2 | An optional rung beside F.7's ladder |
 | F.8 | RESEARCH | V | Not opened |
@@ -436,6 +437,7 @@ GUIDE's Now (`guide_board.py`).
 | The maintainer's own look at what the remote holds after D.18's sweeps and those at the closes of Phases E and E2 | A file that should stay is named in the document or code that needs it and moved back from `local/`; one that should go is named to the agent | No step waits on it |
 | The search recorder (`search-record`, E2.3.2) and its pricing stay in the engine though the phase that built them closed with no form from them; the tools that read its records leave the tree with the phase's closing sweep, for `local/tools/` | The maintainer decides whether the recorder is kept for the search's later work or removed | H.2's opening |
 | F.0's card, section 12, the maintainer's answers of 2026-12-27, leaves two things open: what a released network's record says of its labels; and where published networks live, proposed there as a separate public repository with release assets named by content hash, fetched and verified at build | The maintainer decides | The labels' wording before a network ships (F.9); the networks' home at F.6 |
+| The network's ARM NEON tier (F.3.2), left out of F.3's first pass because the development machine cannot run it (maintainer decision 2026-12-27) | F.3.1 is closed and there is a session on the maintainer's MacBook Air and Snapdragon laptop | F.9 |
 
 Follow the earliest unblocked leaf in the register's order, which the board's Now shows.
 
@@ -697,7 +699,8 @@ to be confirmed here:
   an option still loads a file, and a build without a network file
   builds and plays the classical evaluation.
 - **F.3 Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — `I2`, then `V`.** Same-net incremental parity
-  on every move type, SIMD tiers (AVX2, PEXT builds, ARM NEON), scalar
+  on every move type, SIMD tiers (AVX2 and PEXT builds in F.3.1, ARM NEON
+  in F.3.2), scalar
   reference retained, pooled-PGO NPS attribution. Priors against (H36,
   BAS-P26): slider tables compressed and expanded with `pdep` −0.98%
   [−1.19, −0.78] (the flat tables' hot lines stay in cache), `-mtune=znver3`
@@ -729,6 +732,17 @@ to be confirmed here:
   its tier's. It is of use only if such a kernel is picked at run time (the
   AVX-VNNI tier above is the candidate); a tier compiled whole for its CPU
   needs neither attribute.
+    - **F.3.1 The first pass, on x64: all of F.3 but the NEON tier — `I2`, then `V`.** F.3's
+      text above is its contract.
+    - **F.3.2 The ARM NEON tier: the network's kernels on ARM64, tested on the ARM machines — `I2`.** The
+      first layer's update and the output's sum in NEON, proved by the same
+      parity tests as the x64 tiers against the scalar reference, which
+      stays. A sub-step of its own by maintainer decision 2026-12-27: the
+      development machine cannot run it. It is written and tested on the
+      maintainer's MacBook Air (Apple silicon) and Snapdragon laptop (Windows
+      on ARM); CI's macOS job runs the tests on Apple silicon too. It closes
+      before F.9, or the three ARM64 release files would run the network's
+      scalar path.
 - **F.4 Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes F.5 — `I2`, then `V`.** Deterministic
   pipeline, two seeds per configuration, validation selects, frozen test
   reports once. It trains on a pilot slice generated to F.0's data contract
