@@ -517,7 +517,7 @@ every engine commit is `bench 13` 1,951,663.
 
 | Stage | Where | What | Done when |
 |---|---|---|---|
-| 0 | MacBook | The version's bump, as the other development branch carries it: the four-file change of `e2-own-forms`'s first commit, *Start the next development version* (`Cargo.toml` and the three lock files to `2.10.0-dev`). If `master` has it, `master` is merged; if not, that one commit is cherry-picked. The other branch itself is never merged | bench unchanged; `uci` answers with a development name |
+| 0 | MacBook | The version's bump, cherry-picked from the other development branch (maintainer decision 2026-12-27): the one commit *Start the next development version*, the first of `e2-own-forms`, which sets `Cargo.toml` and the three lock files to `2.10.0-dev`. Should `master` have the bump by then, `master` is merged instead. The other branch itself is never merged | bench unchanged; `uci` answers with a development name |
 | 1 | MacBook | The prober as new modules beside the FFI, unused by the engine; its unit tests; the new fixture files | `cargo test`, `fmt`, `clippy --all-features --all-targets` clean; bench unchanged |
 | 2 | MacBook | The differential, the sampler, the probe bench, the Stockfish driver | the differential runs on the committed tables; a planted index bug fails it |
 | 3 | MacBook | The 5-man differential and the second answer key; the golden sums for 3 to 5 men | no difference unexplained; the planted-bug list done |
@@ -569,6 +569,12 @@ So:
   `git merge-tree --write-tree --name-only --no-messages HEAD
   origin/e2-own-forms`. Exit 0 is no conflict. A file it lists is
   designed away, or named in the report with how it resolves.
+- The maintainer chose the cherry-pick over a bump that lands on
+  `master` alone (2026-12-27), and accepts that the lock files may
+  conflict for whichever branch is second.
+- Before stage 6, `git fetch origin`: if `master` has moved, it is
+  merged then, because merging before the removal of `cc` is the order
+  without a conflict.
 - If the lock files do conflict, the side that has the removal is kept
   and `cargo metadata --locked` is run for each of the three manifests;
   exit 0 proves the lock files fit.
@@ -669,10 +675,6 @@ packet.
 
 ## For the maintainer
 
-- Whether the version's bump lands on `master` alone, ahead of both
-  branches. It is the only order with no conflict in the lock files
-  whichever branch follows; PROCESS's rule has the bump ride in with the
-  first branch.
 - `KPvKP` in the committed fixture: 299,808 bytes for en passant in CI,
   or not.
 - The README's acknowledgement and licence paragraphs, drafted in the
