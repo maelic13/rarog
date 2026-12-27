@@ -115,6 +115,24 @@ fn distances_end_where_the_game_does() {
     }
 }
 
+/// The few positions of the kings' own numbering that are not drawn: two
+/// knights that mate in one, and the king they have mated.
+#[test]
+fn two_knights_win_only_where_they_mate() {
+    let tables = Tablebases::open(FIXTURE);
+    for (fen, expected) in [
+        ("K1n5/2k5/8/8/n7/8/8/8 b - - 0 1", (Wdl::Win, 1)),
+        ("6k1/8/7K/4n3/5n2/8/8/8 b - - 0 1", (Wdl::Win, 1)),
+        ("K1n5/2k5/1n6/8/8/8/8/8 w - - 0 1", (Wdl::Loss, -1)),
+        ("8/8/8/8/1N6/1N6/2K5/k7 b - - 0 1", (Wdl::Loss, -1)),
+        ("K1n5/2k5/8/8/n7/8/8/8 w - - 0 1", (Wdl::Draw, 0)),
+    ] {
+        let mut board = board(fen);
+        let answer = (tables.probe_wdl(&mut board), tables.probe_dtz(&mut board));
+        assert_eq!(answer, (Some(expected.0), Some(expected.1)), "{fen}");
+    }
+}
+
 /// A folder of tables in which every position has one value.
 struct FlatTables(PathBuf);
 

@@ -7,6 +7,10 @@
 //! positions because the decoder's branches follow the data: on a few hundred
 //! the processor learns them, and the rates then say little about a search.
 //!
+//! A pass that makes and unmakes the same moves and asks nothing is timed among
+//! the arms. The net rate of results leaves its time out, so that it is the
+//! probers' and not the board's; it is the one to compare.
+//!
 //! The sum of the answers has to be the same in every pass and every arm. Each
 //! prober runs twice, as two arms that take turns with the others: the two
 //! halves of one prober differ by the noise, which says how small a difference
@@ -16,7 +20,8 @@
 //! 150 ms an arm, the median and the median absolute deviation. The warm-up
 //! reads every table, so no sample waits for the disk.
 //!
-//! `--write <file>` writes the roots with their answers, one a line as
+//! `--roots <n>` takes another number of roots; a few show the rates on
+//! positions the processor has learnt. `--write <file>` writes the roots with their answers, one a line as
 //! `<fen>;<wdl>;<dtz>`, then the workloads' sums as `sums;<results>;<lists>`,
 //! and measures nothing.
 
@@ -35,6 +40,7 @@ use tablebase_positions::{Sampler, table_names};
 const WARMUP: Duration = Duration::from_millis(300);
 const SAMPLES: usize = 11;
 const SAMPLE_TIME: Duration = Duration::from_millis(150);
+/// How many roots, or one for each table if there are more tables.
 const ROOTS: usize = 2048;
 
 /// A position and its legal moves.
@@ -44,8 +50,8 @@ type Pass<'a> = Box<dyn FnMut(&mut [Root]) -> i64 + 'a>;
 struct Arm<'a> {
     label: &'static str,
     pass: Pass<'a>,
-    /// Answers a second, one entry a sample.
-    rates: Vec<f64>,
+    /// Seconds a pass, one entry a sample.
+    times: Vec<f64>,
 }
 
 impl<'a> Arm<'a> {
@@ -53,24 +59,14 @@ impl<'a> Arm<'a> {
         Self {
             label,
             pass: Box::new(pass),
-            rates: Vec::new(),
+            times: Vec::new(),
         }
     }
 
-    fn median(&self) -> f64 {
-        median(self.rates.clone())
-    }
-
     fn spread_pct(&self) -> f64 {
-        let middle = self.median();
-        100.0
-            * median(
-                self.rates
-                    .iter()
-                    .map(|rate| (rate - middle).abs())
-                    .collect(),
-            )
-            / middle
+        let middle = median(self.times.clone());
+        let deviations = self.times.iter().map(|time| (time - middle).abs());
+        100.0 * median(deviations.collect()) / middle
     }
 }
 
@@ -80,18 +76,23 @@ fn median(mut values: Vec<f64>) -> f64 {
 }
 
 fn main() {
+    let mut write_to = None;
+    let mut wanted = None;
     let mut arguments = std::env::args().skip(1).filter(|arg| arg != "--bench");
-    let write_to = match arguments.next().as_deref() {
-        None => None,
-        Some("--write") => Some(arguments.next().expect("--write <file>")),
-        Some(_) => panic!("usage: syzygy [--write <file>]"),
-    };
+    while let Some(option) = arguments.next() {
+        let value = arguments.next();
+        match (option.as_str(), value) {
+            ("--write", Some(file)) => write_to = Some(file),
+            ("--roots", Some(roots)) => wanted = Some(roots.parse().expect("a number of roots")),
+            _ => panic!("usage: syzygy [--roots <n>] [--write <file>]"),
+        }
+    }
     let Ok(path) = std::env::var("RAROG_SYZYGY_PATH") else {
         println!("nothing measured: RAROG_SYZYGY_PATH names no tables");
         return;
     };
     let tables = Tablebases::open(&path);
-    let mut roots = roots(&path);
+    let mut roots = roots(&path, wanted);
     let moves = roots.iter().map(|(_, moves)| moves.len()).sum();
 
     let native_results = |roots: &mut [Root]| {
@@ -135,9 +136,12 @@ fn main() {
         })
     };
     compare(
-        "results a second, each with its make and unmake",
+        "results a second",
         moves,
         &mut roots,
+        Some(Box::new(|roots| {
+            after_each_move(roots, |board| i64::from(board.is_in_check()))
+        })),
         vec![
             Arm::new("library", library_results),
             Arm::new("native", native_results),
@@ -159,6 +163,7 @@ fn main() {
         "lists of root moves a second",
         count,
         &mut roots,
+        None,
         vec![
             Arm::new("library", library_lists),
             Arm::new("native", native_lists),
@@ -181,8 +186,15 @@ fn after_each_move(roots: &mut [Root], mut ask: impl FnMut(&mut Board) -> i64) -
     sum
 }
 
-/// The arms' rates, the samples taken in turn, and each against the first arm.
-fn compare(what: &str, answers: usize, roots: &mut [Root], mut arms: Vec<Arm<'_>>) {
+/// The arms' rates, the samples taken in turn, and each against the first arm:
+/// net of `idle`, a pass that asks nothing, where there is one.
+fn compare(
+    what: &str,
+    answers: usize,
+    roots: &mut [Root],
+    mut idle: Option<Pass<'_>>,
+    mut arms: Vec<Arm<'_>>,
+) {
     let expected = (arms[0].pass)(roots);
     for arm in &mut arms {
         let start = Instant::now();
@@ -190,53 +202,78 @@ fn compare(what: &str, answers: usize, roots: &mut [Root], mut arms: Vec<Arm<'_>
             assert_eq!((arm.pass)(roots), expected, "{} disagrees", arm.label);
         }
     }
+    let mut idle_times = Vec::new();
     for _ in 0..SAMPLES {
+        if let Some(idle) = &mut idle {
+            idle_times.push(sample(roots, idle).0);
+        }
         for arm in &mut arms {
-            let start = Instant::now();
-            let mut passes = 0u32;
-            let mut sum = 0;
-            while start.elapsed() < SAMPLE_TIME {
-                sum += black_box((arm.pass)(black_box(roots)));
-                passes += 1;
-            }
-            let elapsed = start.elapsed().as_secs_f64();
+            let (time, passes, sum) = sample(roots, &mut arm.pass);
             assert_eq!(sum, expected * i64::from(passes), "{} drifted", arm.label);
-            arm.rates.push(f64::from(passes) * answers as f64 / elapsed);
+            arm.times.push(time);
         }
     }
+    let idle_time = idle.map_or(0.0, |_| median(idle_times));
+    let rates = |arm: &Arm<'_>| {
+        let time = median(arm.times.clone());
+        (answers as f64 / time, answers as f64 / (time - idle_time))
+    };
     println!();
     println!("{what}");
-    let first = arms[0].median();
+    if idle_time > 0.0 {
+        println!("moves alone      {:>14.0}", answers as f64 / idle_time);
+    }
+    let first = rates(&arms[0]).1;
     for arm in &arms {
-        let against = 100.0 * (arm.median() / first - 1.0);
+        let (raw, net) = rates(arm);
         println!(
-            "{:<16} {:>14.0}  MAD {:>5.2}%  {against:>+7.2}% against {}",
+            "{:<16} {raw:>14.0}  net {net:>14.0}  MAD {:>5.2}%  net {:>+7.2}% against {}",
             arm.label,
-            arm.median(),
             arm.spread_pct(),
+            100.0 * (net / first - 1.0),
             arms[0].label
         );
     }
 }
 
-/// Positions with a legal move, table by table until there are enough.
-fn roots(path: &str) -> Vec<Root> {
+/// The seconds a pass takes in one sample, its passes and their sum.
+fn sample(roots: &mut [Root], pass: &mut dyn FnMut(&mut [Root]) -> i64) -> (f64, u32, i64) {
+    let start = Instant::now();
+    let (mut passes, mut sum) = (0, 0);
+    while start.elapsed() < SAMPLE_TIME {
+        sum += black_box(pass(black_box(roots)));
+        passes += 1;
+    }
+    (
+        start.elapsed().as_secs_f64() / f64::from(passes),
+        passes,
+        sum,
+    )
+}
+
+/// Positions with a legal move, the tables taken in turn, or evenly spread
+/// ones where fewer than one a table are wanted.
+fn roots(path: &str, wanted: Option<usize>) -> Vec<Root> {
     let mut samplers: Vec<Sampler> = table_names(path)
         .iter()
         .map(|name| Sampler::new(name, u8::MAX))
         .collect();
-    assert!(!samplers.is_empty(), "no tables at {path}");
-    let mut roots = Vec::new();
-    while roots.len() < ROOTS {
-        for sampler in &mut samplers {
-            let board = std::iter::repeat_with(|| sampler.position())
-                .find(Board::has_legal_move)
-                .expect("a position with a move");
-            let moves = board.generate_legal_moves();
-            roots.push((board, moves));
-        }
-    }
-    roots
+    let tables = samplers.len();
+    assert!(tables > 0, "no tables at {path}");
+    let wanted = wanted.unwrap_or(ROOTS.max(tables));
+    let root = |number: usize| {
+        let table = if wanted < tables {
+            number * tables / wanted
+        } else {
+            number % tables
+        };
+        let board = std::iter::repeat_with(|| samplers[table].position())
+            .find(Board::has_legal_move)
+            .expect("a position with a move");
+        let moves = board.generate_legal_moves();
+        (board, moves)
+    };
+    (0..wanted).map(root).collect()
 }
 
 fn number(wdl: Option<Wdl>) -> i32 {

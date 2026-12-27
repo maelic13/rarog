@@ -7,9 +7,9 @@
 //! table last. Results are numbers from -2 (loss) to 2 (win), 1 and -1 being
 //! those that the fifty-move rule turns into draws.
 //!
-//! The board goes at most six plies deeper: five captures from seven men down
-//! to the kings, and a step before them for a distance. The board's ring of
-//! states has room for that at any ply of a search.
+//! The board goes at most seven plies deeper: for a distance a quiet step and
+//! then a pawn move, and from there five captures from seven men down to the
+//! kings. The board's ring of states has room for that at any ply of a search.
 
 use crate::board::{Board, Move, MoveList, Piece};
 
