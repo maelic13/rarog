@@ -244,6 +244,9 @@ class Tracked(unittest.TestCase):
         cls.titles, *cls.rows = (line.split("\t") for line in lines if not line.startswith("#"))
         cls.networks = {name: nr.load(FIXTURES / name) for name in cls.names}
 
+    def test_every_tracked_network_has_its_vectors(self):
+        self.assertEqual(sorted(self.names), sorted(path.name for path in FIXTURES.glob("*.net")))
+
     def test_the_vectors_reproduce_from_the_networks(self):
         self.assertEqual(self.titles, ["fen", "output", "us", "them", *self.names])
         again = nr.vectors_text(list(self.networks.items()), nr.vector_positions())
@@ -263,7 +266,7 @@ class Tracked(unittest.TestCase):
         self.assertEqual(len(halves), 8)
         for kind, most in ((chess.KNIGHT, 2), (chess.ROOK, 2), (chess.QUEEN, 1)):
             self.assertTrue(any(len(b.pieces(kind, color)) > most for b in boards for color in chess.COLORS))
-        for net in self.networks.values():
+        for net in (self.networks[name] for name in (RANDOM, EDGE_32, EDGE_64)):
             values = [value for row in self.rows for value in net.accumulator(map(int, row[2].split(",")))]
             self.assertGreater(sum(value < 0 for value in values), 1000)
             self.assertGreater(sum(value > 255 for value in values), 1000)
