@@ -652,35 +652,56 @@ The session there reads `AGENTS.md`, this packet and RAR-P85, and
 `docs/rules/measurement.md` before any number. It cannot reach the
 MacBook's sessions; its questions go to the maintainer.
 
-1. Fetch the branch. Check out the last commit with both probers
-   (RAR-P85 names it). `cargo test` on Windows.
-2. `every_table_of_a_real_set_opens` first, with `RAROG_SYZYGY_PATH` at
-   the 6-man set and then at the folder of selected 7-man tables the
-   maintainer names: only real files show that no check at opening is too
-   strict. Then the differential on both. The second answer key the same
-   way (`oracle.py build --clone` names the host's Stockfish clone).
-3. The probe-rate read, three arms, by RAR-P85's rule, the host idle;
-   the driver's `rate` before and after the bench, and `--roots 40` once
-   as a diagnostic.
-4. Check out the head. `cargo test`, `fmt`, `clippy`, `bench 13`,
-   `cargo test -p xtask`, the tier builds, the universal binary and its
-   ISA check, a package (PROCESS, *Release*, names the commands). The
-   universal build comes first: its link changed with the removal and
-   no arm64 host can run it.
-5. The golden sums extended to 6 men and the selected 7-man tables,
-   committed as test data.
-6. Two pools, `master` and the head (`python tools/nps_pool.py build`),
+1. Fetch the branch. If `master` has moved, merge it into the branch
+   (*The other branch in flight*: the lock files keep this branch's
+   side, and `cargo metadata --locked` exits 0 for each of the three
+   manifests). `bench 13` is then that `master`'s.
+2. The head builds and works on this host, before any long read, so that
+   a repair here comes first: the universal binary and its ISA check
+   (its link changed with the removal and no arm64 host can run it),
+   `cargo test`, `cargo test -p xtask`, `fmt`, `clippy`, `bench 13`, the
+   tier builds and a package (PROCESS, *Release*, names the commands).
+3. The tables open: `cargo test --lib every_table_of_a_real_set_opens --
+   --ignored`, `RAROG_SYZYGY_PATH` naming the folders of the 3- to 6-man
+   set and of the selected 7-man tables. Only real files show that no
+   check at opening is too strict.
+4. Equality with Fathom, in a throwaway worktree at `88ec22ec` with
+   `analysis/arm_patches/rar_p85_selected_tables.patch` applied (`git
+   apply`). The patch holds the prober's one fix since then and lets the
+   differential choose tables by their men. `cargo test --test
+   syzygy_differential a_real_set -- --ignored --nocapture`:
+   - six men: the path of the 3- to 6-man set, `RAROG_SYZYGY_MEN=6`.
+     Complete, so "without an answer" has to be 0; with the variable set
+     the test does not demand that itself, so read it off its last line;
+   - seven men: the same path and the selected folder,
+     `RAROG_SYZYGY_MEN=7`. Positions whose promotions lead to a table
+     that is not there have no answer; their number is recorded.
+5. The second answer key, at the head: `cargo test --test syzygy_golden
+   written_for -- --ignored --nocapture` with `RAROG_SYZYGY_DUMP` naming
+   an empty folder for each of the two runs (some gigabytes at six men),
+   then `oracle.py build --clone <Stockfish clone> --cxx <g++>` and
+   `oracle.py check <SyzygyPath> <folder>`, with `--selected` for seven.
+   The driver has been built with Apple clang only.
+6. The golden sums: `cargo test --test syzygy_golden real_set_gives --
+   --ignored` prints the missing lines, for `RAROG_SYZYGY_MEN` 6 and 7.
+   They are committed as test data once 4 and 5 agree. A 7-man table
+   that lacks what its pawns promote to gets no line.
+7. The probe-rate read, three arms, by RAR-P85's rule, the host idle, in
+   the worktree of 4, the path being the 3- to 6-man set alone: the
+   driver's `rate` before and after the bench, on the file the bench
+   writes with `--write`, and `--roots 40` once as a diagnostic.
+8. Two pools, `master` and the head (`python tools/nps_pool.py build`),
    and the ordinary read twice with `--no-regression`: once as it is,
    once with `SyzygyPath` given to both arms by `--base-option` and
    `--cand-option`.
-7. Where the oracle can be built there: node parity against it on
+9. Where the oracle can be built there: node parity against it on
    tablebase roots with the same `SyzygyPath`, as a diagnostic.
-8. The results appended to RAR-P85, its calibration written, its index
-   row updated, in one documentation commit.
+10. The results appended to RAR-P85, its calibration written, its index
+    row updated, in one documentation commit.
 
-A failure at 2 is diagnosed there. The fix is committed on the head and
-proved on a throwaway worktree: the last commit with both probers plus
-the fix cherry-picked, the differential run again. The worktree and its
+A failure at 3, 4 or 5 is diagnosed there. The fix is committed on the
+head and proved in the worktree of 4 with the fix cherry-picked, the
+differential run again. The worktree and its
 branch are deleted afterwards.
 
 ### Review and questions

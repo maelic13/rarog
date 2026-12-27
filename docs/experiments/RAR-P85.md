@@ -166,7 +166,7 @@ square.
 `python3 tools/syzygy_oracle/oracle.py check`, exit 0: Stockfish's prober at `feb944e2` on
 the same 18,391,168 positions, its WDL and its single-position DTZ. **No difference.** The
 driver is `tools/syzygy_oracle/driver.cpp`, SHA-256
-`8e4592de6acaf436205f147ed1b32d46a9476349f3592a4adc8eb123b2ed34e7`, built with
+`25025319c74614f8d6d2207ea71d0007d1c2955b9d6f7a4c03bbacb89ce6957c`, built with
 Apple clang 21, `-O3 -flto`, no profile.
 
 It counts 476 fewer positions with en passant (49,504 of 49,980): in those a knight or
@@ -227,6 +227,23 @@ with positions of its own, 1,115 searches and 12,845 lines, none different.
 With Fathom gone the positions and answers for the second answer key are written by
 `tests/syzygy_golden.rs`: 18,391,168 positions, byte for byte the files of read 3, and
 again no difference from Stockfish's prober.
+
+### A set with tables missing, and one fix to the prober (2026-12-27)
+
+A choice of 7-man tables lacks some of what its pawns promote to. Trying that with four
+5-man tables beside the full 3- and 4-man set showed 97 distances that Fathom gave and the
+new prober did not: it gave up at the first pawn move without an answer, where another one
+wins. It now gives up only when no pawn move is known to win. Nothing changes with a
+complete set: the 18,391,168 answers of read 3 are the same bytes, and Stockfish's prober
+agrees with them.
+
+So the equality reads at six and seven men, and read 4, are taken at `88ec22ec` with
+[`rar_p85_selected_tables.patch`](../../analysis/arm_patches/rar_p85_selected_tables.patch),
+which holds that fix and lets the differential choose tables by their men. With it, on those
+four tables, 20,000 positions each: no difference from Fathom in 66,182 lists of 848,610
+moves, 13,730 positions where Fathom has no list; and every answer the new prober gives
+there is Stockfish's with the full set. Read 2 repeated on the full 5-man set with the patch
+gives its counts again and no difference.
 
 ## Calibration
 

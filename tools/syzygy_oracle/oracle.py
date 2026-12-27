@@ -15,8 +15,11 @@ and no network: the evaluation is linked but never called.
 
 Usage:
   python tools/syzygy_oracle/oracle.py build [--cxx g++] [--clone <folder>]
-  python tools/syzygy_oracle/oracle.py check <SyzygyPath> <folder of files>
+  python tools/syzygy_oracle/oracle.py check <SyzygyPath> <folder of files> [--selected]
   python tools/syzygy_oracle/oracle.py rate <SyzygyPath> <file>
+
+`--selected` is for a choice of tables beside a complete set of the smaller
+ones (RAROG_SYZYGY_MEN): what a pawn promotes to may be missing there.
 
 Exit status is 0 when every answer agrees, 1 on a difference, 2 when something
 could not be run.
@@ -101,9 +104,10 @@ def require_build():
         sys.exit("driver.cpp has changed since the build: run `oracle.py build`")
 
 
-def check(tables, folder):
+def check(tables, folder, selected):
     """Every file through the driver, the largest first on whichever process is
-    free. Returns the exit status."""
+    free. Returns the exit status: only a `selected` set may lack tables, so that
+    Stockfish has no distance for a position."""
     files = sorted(folder.glob("*.txt"), key=lambda path: -path.stat().st_size)
     if not files:
         sys.exit(f"no position files in {folder}")
@@ -112,7 +116,7 @@ def check(tables, folder):
         return path, subprocess.run([str(PROGRAM), "check", tables, str(path)],
                                     capture_output=True, text=True)
 
-    totals, broken = [0, 0, 0], 0
+    totals, broken = [0, 0, 0, 0], 0
     with concurrent.futures.ThreadPoolExecutor(max(1, (os.cpu_count() or 2) - 2)) as pool:
         for path, done in pool.map(run, files):
             lines = done.stdout.splitlines()
@@ -127,8 +131,8 @@ def check(tables, folder):
             counts = [int(part.split()[-1]) for part in summary.split(", ")]
             totals = [a + b for a, b in zip(totals, counts)]
     print(f"{len(files)} files, {totals[0]} positions, {totals[1]} with en passant, "
-          f"{totals[2]} differences, {broken} files not read")
-    return 2 if broken else 1 if totals[2] else 0
+          f"{totals[2]} differences, {totals[3]} without a distance, {broken} files not read")
+    return 2 if broken else 1 if totals[2] or (totals[3] and not selected) else 0
 
 
 def main():
@@ -142,13 +146,15 @@ def main():
         command = commands.add_parser(name)
         command.add_argument("tables")
         command.add_argument("positions", type=pathlib.Path)
+        if name == "check":
+            command.add_argument("--selected", action="store_true")
     args = parser.parse_args()
     if args.command == "build":
         build(args.cxx, args.clone)
         return 0
     require_build()
     if args.command == "check":
-        return check(args.tables, args.positions)
+        return check(args.tables, args.positions, args.selected)
     return subprocess.run([str(PROGRAM), "rate", args.tables, str(args.positions)]).returncode
 
 

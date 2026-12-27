@@ -60,7 +60,7 @@ void set(Position& pos, const std::string& fen) {
 
 int check(int count, char** files) {
     auto      pos  = std::make_unique<Position>();
-    long long rows = 0, passant = 0, wrong = 0;
+    long long rows = 0, passant = 0, wrong = 0, failed = 0;
     for (int i = 0; i < count; ++i) {
         std::ifstream in(files[i]);
         if (!in) {
@@ -74,18 +74,20 @@ int check(int count, char** files) {
             TB::ProbeState wdl_state, dtz_state;
             const int      wdl = TB::probe_wdl(*pos, &wdl_state);
             const int      dtz = TB::probe_dtz(*pos, &dtz_state);
-            const bool     failed = wdl_state == TB::FAIL || dtz_state == TB::FAIL;
             ++rows;
-            if (failed || wdl != row.wdl || dtz != row.dtz) {
+            // Without some table it may have no distance where Rarog has one.
+            const bool no_distance = dtz_state == TB::FAIL;
+            failed += no_distance;
+            if (wdl_state == TB::FAIL || wdl != row.wdl || (!no_distance && dtz != row.dtz)) {
                 ++wrong;
                 std::cout << "DIFFERENCE " << row.fen << ": Rarog " << row.wdl << " " << row.dtz
                           << ", Stockfish " << wdl << " " << dtz
-                          << (failed ? " (a probe failed)" : "") << "\n";
+                          << (wdl_state == TB::FAIL ? " (no result)" : "") << "\n";
             }
         }
     }
     std::cout << "positions " << rows << ", en passant " << passant << ", differences " << wrong
-              << std::endl;
+              << ", without a distance " << failed << std::endl;
     return wrong != 0;
 }
 
