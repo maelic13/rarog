@@ -101,17 +101,15 @@ pub fn manifest_version(manifest: &str) -> Result<String> {
 pub fn changelog_section(changelog: &str, version: &str) -> Result<String> {
     let heading = format!("## [{version}] - ");
     let lines: Vec<&str> = changelog.lines().collect();
-    let start = lines
-        .iter()
-        .position(|l| l.starts_with(&heading) && is_date(&l[heading.len()..]))
+    let (_, rest) = lines
+        .split_once(|l| l.starts_with(&heading) && is_date(&l[heading.len()..]))
         .ok_or_else(|| {
             format!("CHANGELOG.md has no `## [{version}] - YYYY-MM-DD` section; close [Unreleased] first")
         })?;
-    let end = lines[start + 1..]
-        .iter()
-        .position(|l| l.starts_with("## "))
-        .map_or(lines.len(), |n| start + 1 + n);
-    let body = lines[start + 1..end].join("\n").trim().to_string();
+    let section = rest
+        .split_once(|l| l.starts_with("## "))
+        .map_or(rest, |(section, _)| section);
+    let body = section.join("\n").trim().to_string();
     if body.is_empty() {
         return Err(format!("the CHANGELOG section for {version} is empty"));
     }
@@ -129,17 +127,18 @@ const HIGHLIGHTS: &str = "### Highlights";
 /// missing, not both: a page that says nothing is refused.
 pub fn release_notes(section: &str, tag: &str) -> Result<String> {
     let lines: Vec<&str> = section.lines().collect();
-    let is_heading = |l: &&str| l.starts_with("### ");
-    let first = lines.iter().position(is_heading).unwrap_or(lines.len());
-    let summary = lines[..first].join("\n").trim().to_string();
+    let before_heading = |lines: &[&str]| {
+        lines
+            .split_once(|l| l.starts_with("### "))
+            .map_or(lines, |(before, _)| before)
+            .join("\n")
+            .trim()
+            .to_string()
+    };
+    let summary = before_heading(&lines);
     let highlights = lines
-        .iter()
-        .position(|l| l.trim() == HIGHLIGHTS)
-        .map(|start| {
-            let rest = &lines[start + 1..];
-            let end = rest.iter().position(is_heading).unwrap_or(rest.len());
-            rest[..end].join("\n").trim().to_string()
-        })
+        .split_once(|l| l.trim() == HIGHLIGHTS)
+        .map(|(_, rest)| before_heading(rest))
         .unwrap_or_default();
     if summary.is_empty() && highlights.is_empty() {
         return Err(format!(
