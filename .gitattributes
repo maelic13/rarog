@@ -10,6 +10,10 @@ tools/donor-eval/*.sh text eol=lf
 # Committed Syzygy tables are binary test fixtures; never convert them.
 tests/fixtures/syzygy/*.rtbw -text -diff
 tests/fixtures/syzygy/*.rtbz -text -diff
+# Networks are named by the hash of their bytes, and the vectors are compared
+# byte for byte with what tools/netref.py writes.
+tests/fixtures/network/*.net -text -diff
+tests/fixtures/network/*.tsv text eol=lf
 # The game-position NPS sets: their manifests hash these exact bytes.
 tools/nps_positions_v*.jsonl -text
 tools/game_cohort_v*.epd -text

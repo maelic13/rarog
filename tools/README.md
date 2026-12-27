@@ -85,6 +85,13 @@ Beside them:
 | `diag/export_tournament_pgn.py` | Export one Colosseum tournament to a PGN archive | conversion and pool rows |
 | `syzygy_oracle/oracle.py`, `syzygy_oracle/driver.cpp` | Stockfish's tablebase prober, built from a clone under `local/`, on the positions a test of `tests/syzygy_golden.rs` writes: every WDL result and distance compared, and its probe rate | RAR-P85 |
 
+## The network
+
+| Tool | Purpose | Used by |
+|---|---|---|
+| `netref.py` | The network's inputs, integer arithmetic, file and bounds in plain Python, apart from the engine and the trainer: writes a network from a seed and the conformance vectors, prints values and input indices, checks a file | `tests/fixtures/network/`; F.0's card, 6.1 and 6.4 |
+| `diag/test_netref.py` | The reference against cases worked by hand, every refusal of a file, the tracked networks and vectors | CI |
+
 ## Tuning and data
 
 | Tool | Purpose | Used by |
