@@ -84,6 +84,29 @@ leaf continues here, this is the mapping; everything else is history.
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-27 — Phase E2 closed with the engine unchanged; its text left
+  PLAN.** The maintainer closed the phase after its last candidate, the
+  cheaper combiner of RAR-E107, was stopped level. No change gained at a
+  registered gate, so the evaluation and the search are the release's and
+  nothing was released; the search's tune, the joint fit, the read of the
+  agreement and the release were not run. The engine's one addition is the
+  search recorder, a feature the normal build leaves out; the head is
+  2.9.0's engine as `2.10.0-dev` at fingerprint 1,951,663. What the phase
+  found: no read made without games chose a candidate that gained
+  (RAR-E103), and what a combiner over the evaluation's terms knows is
+  worth strength that its cost a node takes back (RAR-E106, RAR-E107).
+  Phase E2's steps, the register, the checkpoint, the holds and the order
+  of work as they stood are verbatim in
+  `docs/archive/PLAN-phase-E2-2026-12-27.md` under `local/` and in
+  `docs/PLAN.md` at `cd332a2`. Phase F opens on a new branch. Phase E2's
+  steps and how each closed:
+  - **E2.0** What carries the agreement, and the phase's card: DONE 2026-12-24; the evaluation carries the agreement in play and the search none (RAR-M104).
+  - **E2.2** The hand-crafted evaluation rewritten in forms of Rarog's own: NO_CHANGE 2026-12-27. Weights from a neutral start read −24.9 ± 7.9 (RAR-E92, E2.2.1); the card froze table families in tiers (E2.2.2) and rule 10 stopped them before one was built (E2.2.3); of the present form's improvements a step against the static fits read −34.2 ± 5.2 (RAR-E98), a scale for endings with few pawns −4.0 ± 3.1 (RAR-E102), a table of material pairs −0.2 ± 1.9 when stopped (RAR-E104), a combiner over the terms −9.1 ± 4.6 at the clock and +5.9 ± 2.9 at equal nodes (RAR-E106) and its cheaper form +0.0 ± 4.3 when stopped (RAR-E107); the gate (E2.2.4) was not run.
+  - **E2.3** The search's decisions rewritten together: NO_CHANGE 2026-12-27. The card (E2.3.1) and the recorder with its pricing and records (E2.3.2) are in; the one form built from them, a measured rule for quiet moves, read −148.1 ± 15.6 (RAR-E100, E2.3.3); the tune and its gate (E2.3.4) were not run.
+  - **E2.4** The joint fit and the phase's gate: CLOSED 2026-12-27, not run; what it carried is in PLAN's holds.
+  - **E2.5** The read again, and what may be said: CLOSED 2026-12-27, not run; the figures are the release's (RAR-M102, RAR-M104).
+  - **E2.6** The phase's release: CLOSED 2026-12-27; no release.
+
 - **2026-12-25 — E2.2.2 closed: the evaluation's card.**
   `analysis/e222_evaluation_card_2026-12-25.md`, zero games. Three reads
   came first (RAR-E94, RAR-M106): where the present evaluation's
