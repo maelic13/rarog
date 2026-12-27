@@ -723,6 +723,12 @@ to be confirmed here:
   is generated. Its contract starts from F.0's card: the stack, the lazy
   update and the refresh cache of section 3.3, the bounds of 6.1 that
   let a file take the 32-bit path, and the ledger's stages 3 and 4.
+  *Rust 1.101 (2026-12-27, `analysis/rust_1.101_features_2026-12-27.md`):*
+  `#[inline(always)]` is now allowed beside `#[target_feature]`, so small
+  helpers can be forced inline into a kernel compiled for instructions above
+  its tier's. It is of use only if such a kernel is picked at run time (the
+  AVX-VNNI tier above is the candidate); a tier compiled whole for its CPU
+  needs neither attribute.
 - **F.4 Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes F.5 — `I2`, then `V`.** Deterministic
   pipeline, two seeds per configuration, validation selects, frozen test
   reports once. It trains on a pilot slice generated to F.0's data contract
