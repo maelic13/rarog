@@ -607,7 +607,7 @@ Everything in *What exists only for Fathom*, and:
   the maintainer in the pull request. Ronald de Man's tables and probing
   code, and Stockfish's reader, are what the draft credits.
 - `CHANGELOG.md`, `[Unreleased]`, in users' words: tablebase probing is
-  Rarog's own code; downloads hold one licence file; a damaged table is
+  Rarog's own code; downloads no longer hold Fathom's licence; a damaged table is
   skipped and named instead of ending the engine; the load notice counts
   the tables that can be used.
 - `docs/PROCESS.md`: the release's asset list and the musl note.
@@ -696,6 +696,19 @@ packet.
 
 ## For the maintainer
 
+- Notices for the code that the toolchain links into the downloads, found
+  at stage 6, older than this change and not touched. No download carries
+  one. Read in the toolchain's own files (`share/doc/rust`): Rust's
+  standard library is Apache-2.0 or MIT, and both ask for the notice or
+  the licence with a copy. From memory only: musl (Linux arm64) is MIT;
+  glibc (Linux x64) is LGPL, which asks most of a static link; the Visual
+  C++ runtime asks for no notice. The shape of a fix: a notices file in
+  each archive, `COPYRIGHT-library.html` copied by xtask from the sysroot
+  that built the binary, with musl's and glibc's beside it where they
+  apply.
+- The downloads stay archives (both sessions' recommendation): the GPL
+  has its text travel with the program, and Rarog conveys code ported
+  from Stockfish.
 - `KPvKP` in the committed fixture: 299,808 bytes for en passant in CI,
   or not.
 - The README's acknowledgement and licence paragraphs, drafted in the
