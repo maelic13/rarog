@@ -117,3 +117,9 @@ ec81cd42	SHA-256 prefix of the Weiss build in D:\chess\engines (analysis/hce_fie
 554bce83	SHA-256 prefix of the Sirius build in D:\chess\engines (analysis/hce_field_survey_2026-12-16.md)
 4887a053	SHA-256 prefix of the Lynx build in D:\chess\engines (analysis/hce_field_survey_2026-12-16.md)
 ea1d58e	Basilisk commit: release 1.12.0 (tag v1.12.0), its build in RAR-M99
+84eda064	Stockfish development commit of 2026-12-13 (F.0's reading of the network runtime)
+ba82af5b	Bullet commit of 2026-12-23 (F.0's reading of the trainer)
+cebc78a0	Bullet commit that net_trainer pins (F.0's card)
+17d9a8f6	nnue-pytorch commit of 2026-12-26 (F.0's reading)
+5967bbac	viriformat 2.0.1's commit (F.0's card)
+59d190e	net_trainer commit of 2026-07-13 (F.0's card)

@@ -5,9 +5,8 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Date / owner:** registered 2026-12-27 by the agent, at the maintainer's direction of
   that day: write the tablebase prober in Rust inside Rarog and remove Fathom with
   everything that exists only for it. Zero games.
-- Disposition: open — every registered read is taken (2026-12-27) and awaits the maintainer's
-  decision: equality passes, both engine speed reads pass, the WDL probe rate against Fathom
-  is not resolved.
+- Disposition: accepted — the maintainer merged it on 2026-12-27 (`bacdccf`): equality passes,
+  both engine speed reads pass, the WDL probe rate against Fathom is not resolved.
 - **Kind:** implementation with deterministic qualification, then performance
   qualification. Evidence layers: equality of tablebase answers, probes a second, nodes a
   second. None of them is Elo.

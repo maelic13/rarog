@@ -393,15 +393,18 @@ measured after it; an engine whose setting changed is re-rated in the next
 round robin, and a row says which setting its rating was played at.
 
 **Equal nodes are not equal work against a foreign engine** (RAR-S129,
-2026-11-19). Under a node budget every search stops inside an iteration.
-Rarog's root driver then plays the last completed iteration's move, and
-its last report covers 75% to 85% of the budget in contested positions;
-Reckless and Stockfish play from the interrupted iteration. A fixed-node
-match of Rarog against such an engine is tilted toward it by that rule,
-not by the kernel, and a PGN's `n=` for Rarog is the last completed
-iteration's count, not the work done. Name the asymmetry in the
-registration, and for a question about the kernel prefer two Rarog arms,
-which share the driver. PLAN D.7.8.5 reads the rule itself.
+2026-11-19). Under a node budget every search stops inside an iteration,
+and what an engine then plays and reports is its own rule. Until the
+search was ported in Phase E, Rarog's root driver played the last
+completed iteration's move and its last report covered 75% to 85% of the
+budget, which tilted a fixed-node match toward an engine that plays from
+the interrupted iteration. The present driver plays and reports from the
+interrupted iteration itself, so its last score can be a window's bound:
+621 of 1,000 searches at 8,000 nodes ended on one
+(RAR-M107). Name both
+engines' stop rules in a fixed-node registration, and for a question
+about the kernel prefer two Rarog arms, which share the driver. PLAN
+D.7.8.5 read the old rule.
 
 ### Toolchain and harness notes
 
@@ -1083,7 +1086,11 @@ glibc's variants of its string and math functions for newer instruction sets
 (SVE `memcpy` on arm64, AVX `memmove`), which glibc picks at run time; the
 ISA check leaves out only those variants, named by their instruction set, and
 the aarch64 unwinder (GCC's, or LLVM's beside musl), which reads the SVE vector
-length only for an SVE frame, and holds the rest of the runtime to the contract. So the Linux x64 release
+length only for an SVE frame, and holds the rest of the runtime to the contract. On Windows the
+finished program has no symbols, so `verify-isa` refuses to judge a single-tier `base` or `sse42`
+build there: `pow`, `memcpy` and a few more of the C runtime's functions have AVX variants behind
+a CPU check. `build --universal` checks each tier's own code before the runtime is linked in,
+those two included. So the Linux x64 release
 builds on `ubuntu-24.04`: 26.04's `libc.a` runs AVX2 code outside its
 dispatch, and its binary failed on every CPU below AVX2 under SDE. The release benches every
 forced tier on its runner and checks the selection under Intel SDE
