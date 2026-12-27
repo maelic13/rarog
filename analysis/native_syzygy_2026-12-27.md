@@ -665,7 +665,7 @@ MacBook's sessions; its questions go to the maintainer.
 4. Check out the head. `cargo test`, `fmt`, `clippy`, `bench 13`,
    `cargo test -p xtask`, the tier builds, the universal binary and its
    ISA check, a package (PROCESS, *Release*, names the commands). The
-   universal build matters most: its link changed with the removal and
+   universal build comes first: its link changed with the removal and
    no arm64 host can run it.
 5. The golden sums extended to 6 men and the selected 7-man tables,
    committed as test data.
@@ -702,14 +702,15 @@ packet.
   toolchain links in: Rust's standard library, musl on Linux arm64 and
   glibc on Linux x64. The licence texts of the first ask for one (read in
   the toolchain's `share/doc/rust`); common practice leaves it out, as
-  the release workflows of ripgrep, bat and zoxide show, which link musl
-  and pack their own licences only.
+  the release workflows of ripgrep, bat and zoxide show, which build for
+  musl and pack their own licences only (their workflow files on GitHub,
+  read on 2026-12-27).
 - `KPvKP` in the committed fixture: 299,808 bytes for en passant in CI,
   or not.
 - The README's acknowledgement and licence paragraphs, drafted in the
   pull request.
-- `docs/rules/engine.md` names `vendor/` among its paths; after this
-  nothing is vendored.
+- Settled: `vendor/` left the paths in `AGENTS.md` and
+  `docs/rules/engine.md` (maintainer decision 2026-12-27).
 - A tablebase activation run with the new prober (RAR-S93's kind: clean
   wins converted, no time loss) is not owed by the gating rule. It is
   the one check of the prober under a clock, and the x64 session can
