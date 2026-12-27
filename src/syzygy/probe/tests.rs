@@ -115,6 +115,20 @@ fn distances_end_where_the_game_does() {
     }
 }
 
+/// A promotion that mates has its distance although the table of what it
+/// leads to is missing; one that does not mate has none.
+#[test]
+fn a_mating_promotion_needs_no_table() {
+    let tables = Tablebases::open(FIXTURE);
+    let mut before = board("k7/2P5/1K6/8/8/8/7p/8 w - - 0 1");
+    for (mv, distance) in [("c7c8q", Some(1)), ("c7c8r", Some(1)), ("c7c8n", None)] {
+        let mv = before.parse_move(mv).expect("a legal move");
+        before.make_move(mv);
+        assert_eq!(tables.probe_last_move(&mut before), distance, "{mv}");
+        before.unmake_move(mv);
+    }
+}
+
 /// The few positions of the kings' own numbering that are not drawn: two
 /// knights that mate in one, and the king they have mated.
 #[test]

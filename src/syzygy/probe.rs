@@ -230,7 +230,7 @@ impl Tablebases {
     /// one after it, for the side that made it. That move did not zero.
     #[inline]
     fn distance_after_quiet(&self, board: &mut Board, may_step: bool) -> Option<i32> {
-        if board.is_in_check() && !board.has_legal_move() {
+        if is_mate(board) {
             return Some(1);
         }
         let after = -self.distance(board, may_step)?;
@@ -245,7 +245,10 @@ impl Tablebases {
             return None;
         }
         if board.halfmove_clock() == 0 {
-            self.result(board).map(|reply| zeroing_distance(-reply))
+            // Mate needs no table, and a promotion's can be missing.
+            self.result(board)
+                .map(|reply| zeroing_distance(-reply))
+                .or_else(|| is_mate(board).then_some(1))
         } else {
             self.distance_after_quiet(board, true)
         }
@@ -276,6 +279,11 @@ fn add_captures(board: &Board, moves: &mut MoveList) {
     } else {
         board.generate_captures(moves);
     }
+}
+
+#[inline(always)]
+fn is_mate(board: &Board) -> bool {
+    board.is_in_check() && !board.has_legal_move()
 }
 
 /// Whether every legal move takes in passing.
