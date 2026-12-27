@@ -76,25 +76,8 @@ fn do_move(pos: &mut Position, m: Move) {
     pos.do_move(m, |_| ());
 }
 
-/// Every legal move with its distance to zeroing counted from the root, from
-/// the root side's view: positive a win, negative a loss, 0 a draw; a mating
-/// move 1. `None` when a probe fails. The game history is not read: a move into
-/// a repetition keeps its table distance.
-fn root_distances(tables: &Tablebases, pos: &mut Position) -> Option<Vec<(Move, i32)>> {
-    let mut list = MoveList::new();
-    pos.generate_all(&mut list);
-    let mut distances = Vec::with_capacity(list.len());
-    for &m in &list {
-        do_move(pos, m);
-        let distance = tables.probe_last_move(pos.board_mut());
-        pos.undo_move(m);
-        distances.push((m, distance?));
-    }
-    Some(distances)
-}
-
-/// Ranks the root moves by DTZ. False when a probe fails or `time_abort`
-/// says so.
+/// Ranks the root moves by DTZ. False when a probe fails or `time_abort`,
+/// asked after every move, says so.
 fn root_probe(
     tables: &Tablebases,
     pos: &mut Position,
@@ -103,10 +86,6 @@ fn root_probe(
     rank_dtz: bool,
     time_abort: &dyn Fn() -> bool,
 ) -> bool {
-    let Some(dtzs) = root_distances(tables, pos) else {
-        return false;
-    };
-
     let cnt50 = pos.rule50_count();
 
     let rep = pos.board().has_repetition_since_zeroing();
@@ -115,22 +94,22 @@ fn root_probe(
 
     for m in root_moves.iter_mut() {
         let mv = m.pv[0];
-        let Some(&(_, table_dtz)) = dtzs.iter().find(|(probed, _)| *probed == mv) else {
-            return false;
-        };
         do_move(pos, mv);
 
         // A move into a draw by repetition or the 50-move rule has dtz zero;
-        // a zeroing move's distance is the table's.
-        let dtz = if pos.rule50_count() != 0 && ((rule50 && pos.is_draw(1)) || pos.is_repetition(1))
-        {
-            0
+        // the tables know nothing of the game.
+        let drawn = pos.rule50_count() != 0 && ((rule50 && pos.is_draw(1)) || pos.is_repetition(1));
+        let dtz = if drawn {
+            Some(0)
         } else {
-            table_dtz
+            tables.probe_last_move(pos.board_mut())
         };
 
         pos.undo_move(mv);
 
+        let Some(dtz) = dtz else {
+            return false;
+        };
         if time_abort() {
             return false;
         }
