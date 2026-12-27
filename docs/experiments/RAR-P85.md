@@ -266,6 +266,64 @@ the same positions. The 3-man tables are still read on every legal position, and
 5-man tables were read at 100,000 on the MacBook. The 7-man table takes minutes and keeps
 100,000.
 
+### The head on the x64 host, before the long reads (2026-12-27)
+
+Windows 11, `master` already merged (`b5eb0a53`). The file mapping compiles and opens all
+511 WDL and 511 DTZ files of the two folders. The suites, `fmt`, `clippy` and the six
+document checks pass. The universal binary links without the C object, holds its instruction
+contract and gives `bench 13` 1,951,663 in each tier; so does the copy taken out of the
+package, and so do the four single-tier builds. Two of those, `base` and `sse42`, fail
+`verify-isa` on Windows for AVX code; `master`'s own `base` build, without a profile, fails
+it alike (460 AVX instructions, 456 here). So it is not this branch's. The code looked at is
+a mathematical function's, by its shape one of the C runtime's that is linked in statically.
+No download is a single-tier x64 build.
+
+### Read 2 on the x64 host: six men, seven men, and a second fix (2026-12-27)
+
+**Three to six men**, `D:\chess\tablebases\syzygy3456`, 510 tables of each kind, 10,000
+positions a table and every 3-man position: **no difference** from Fathom in 8,991,168
+positions and 116,154,937 distances of root moves; every position answered.
+
+**Seven men**, `D:\chess\tablebases\syzygy7`, one table, **KRPPvKRP**, 100,000 positions:
+the first run showed **14 differences** in 1,009,132 distances. All were promotions that
+mate at once, to a queen or a rook, seven positions with two each: Fathom gave them the
+distance 1 and the new prober no answer, because the table of the promoted piece is not
+there and it asked for that table before it looked for mate. A defect of the new code, of
+an incomplete set only, and never a wrong answer. It now looks for mate where the table is
+missing, and a test on the committed tables holds it
+([`rar_p85_mating_promotion.patch`](../../analysis/arm_patches/rar_p85_mating_promotion.patch),
+SHA-256 `790acdf19272aa78e6df29cbfec503f96d3c4daa15eb528274fe8a3cd9363169`, applied in the
+worktree after the first patch). Run again: **no difference**. Fathom has no list for
+29,890 of the 100,000 positions, where a promotion's table is missing, so their moves were
+not compared. The rest of the 7-man set is untested.
+
+The 6-man read was taken before that fix, which acts only where an answer is missing, and
+none was. The sums below were taken after it.
+
+### Read 3 on the x64 host (2026-12-27)
+
+The driver, built with GCC 16.2 (MSYS2), at `feb944e2`; its source is the file named above,
+whose hash in a checkout with CRLF is
+`ee0f0e4db3d4e2f73d865b202a0bbac960f0b110f434cd189f48ff966565dd72`.
+
+- Three to six men, the positions of read 2: 8,991,168, **no difference**.
+- Seven men, KRPPvKRP: 91,264 positions of the 100,000, **no difference**; the new prober
+  has no distance for the other 8,736. In 14,764 of the 91,264 Stockfish has none either,
+  so there only the result is compared.
+
+**The golden sums** for the 365 six-man tables cover the first 10,000 positions of the
+sampler's first stream, of which the reads above hold only 1,000 a table. So those
+3,650,000 positions were read against both keys as well (57,839,227 distances): no
+difference, and the 365 sums recomputed from the checked files. KRPPvKRP gets no line.
+
+### How read 4's arms are built here (2026-12-27, before the read)
+
+The bench is built with the flags of the `pext` tier (`--cfg rarog_pext`,
+`target-cpu=x86-64-v3`, `+bmi2`), without a profile. A plain `cargo bench` on x64 would
+build Rust for the oldest processors, without POPCNT, and the driver is built for AVX2 and
+BMI2. Fathom is compiled as Rarog's Windows builds had it: MSVC, with POPCNT. The worktree
+is that of read 2, both patches applied.
+
 ## Calibration
 
 To be appended after the reads, without rewriting the prediction.
