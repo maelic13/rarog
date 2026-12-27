@@ -45,6 +45,7 @@ impl Search<'_> {
             self.st[STACK_OFFSET + i].ply = crate::infra::to_i32(i);
         }
         self.st[STACK_OFFSET].pv_set = true;
+        self.w.evaluator.start_line(pos.board());
 
         if let Some(manager) = self.w.manager.as_mut() {
             let fill = if manager.best_previous_score == VALUE_INFINITE {

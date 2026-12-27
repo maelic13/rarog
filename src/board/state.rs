@@ -81,6 +81,12 @@ pub(super) struct State {
 const _: () = assert!(size_of::<State>() == 192 && std::mem::offset_of!(State, node) == 64);
 
 impl State {
+    /// The key over the men alone, which a null move leaves as it is.
+    #[cfg(debug_assertions)]
+    const fn placement_key(&self) -> u64 {
+        self.derived[PAWN_KEY] ^ self.derived[NON_PAWN_KEY] ^ self.derived[NON_PAWN_KEY + 1]
+    }
+
     /// The squares from which a man of type code `kind` checks, if known.
     #[inline(always)]
     pub(super) fn known_checks(&self, kind: usize) -> Bitboard {
@@ -336,6 +342,19 @@ impl Board {
     #[inline(always)]
     pub fn non_pawn_key(&self, color: Color) -> u64 {
         self.state().derived[NON_PAWN_KEY + color as usize]
+    }
+
+    /// The key over the men alone, by which a debug build tells placements
+    /// apart.
+    #[cfg(debug_assertions)]
+    pub(crate) fn placement_key(&self) -> u64 {
+        self.state().placement_key()
+    }
+
+    /// [`Self::placement_key`] of the position before the last move.
+    #[cfg(debug_assertions)]
+    pub(crate) fn placement_key_before(&self) -> u64 {
+        self.states[self.ply.wrapping_sub(1) & (STATES - 1)].placement_key()
     }
 
     /// The compiled-in weights' material and piece-square sum, from White.

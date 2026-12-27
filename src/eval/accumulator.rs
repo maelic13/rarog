@@ -1,0 +1,249 @@
+//! The hidden-layer sums of an evaluation network, kept from move to move.
+//!
+//! Each perspective's sum depends only on where the men stand, and a move
+//! changes a few of them. The search pushes what each move changed and pops
+//! it with the unmake; the sums themselves are brought up to date only when
+//! an evaluation asks.
+
+use crate::board::{Board, Color, Move, PlacementChange, Square};
+use crate::search::worker::STACK_SIZE;
+
+/// One side's view of the board.
+#[derive(Copy, Clone, Debug)]
+pub struct View {
+    pub perspective: Color,
+    /// Where the perspective's own king stands.
+    pub king: Square,
+}
+
+/// Computes one perspective's state, from nothing or from the state one move
+/// earlier.
+pub trait Transformer {
+    type State;
+
+    /// Writes the state of `board`, whatever `state` held.
+    fn rebuild(&self, state: &mut Self::State, board: &Board, perspective: Color);
+
+    /// Writes the state after `change` from the state before it. The change
+    /// is never one that [`Self::forces_rebuild`].
+    fn update(
+        &self,
+        state: &mut Self::State,
+        before: &Self::State,
+        change: PlacementChange,
+        view: View,
+    );
+
+    /// Whether `change` alters what the perspective's inputs mean, as its own
+    /// king's crossing to the board's other half does with mirrored inputs.
+    fn forces_rebuild(&self, change: PlacementChange, perspective: Color) -> bool;
+}
+
+/// The classical evaluation has no hidden layer: its states are empty.
+pub(super) struct NoLayer;
+
+impl Transformer for NoLayer {
+    type State = ();
+
+    fn rebuild(&self, (): &mut (), _: &Board, _: Color) {}
+    fn update(&self, (): &mut (), (): &(), _: PlacementChange, _: View) {}
+    fn forces_rebuild(&self, _: PlacementChange, _: Color) -> bool {
+        false
+    }
+}
+
+/// The perspectives whose state is computed, a bit each.
+#[derive(Copy, Clone)]
+struct Computed(u8);
+
+impl Computed {
+    const NEITHER: Self = Self(0);
+
+    #[inline(always)]
+    fn has(self, perspective: Color) -> bool {
+        self.0 & 1 << perspective as u8 != 0
+    }
+
+    #[inline(always)]
+    fn insert(&mut self, perspective: Color) {
+        self.0 |= 1 << perspective as u8;
+    }
+}
+
+/// What is known of one position of the line. Kept apart from the states, so
+/// a push writes these eight bytes and touches no state.
+#[derive(Copy, Clone)]
+#[repr(align(8))]
+struct Entry {
+    /// What the move that led here changed; `None` at the root.
+    change: Option<PlacementChange>,
+    computed: Computed,
+}
+
+const _: () = assert!(size_of::<Entry>() == 8);
+
+impl Entry {
+    const ROOT: Self = Self {
+        change: None,
+        computed: Computed::NEITHER,
+    };
+}
+
+/// The line from the search's root to its current node, with a state for each
+/// position and perspective.
+#[derive(Clone)]
+pub struct AccumulatorStack<S> {
+    entries: Box<[Entry; STACK_SIZE]>,
+    /// By entry, White's and Black's.
+    states: Box<[[S; 2]]>,
+    /// The current position's entry.
+    top: usize,
+    /// By entry, the placement it stands for, by which a debug build finds a
+    /// push or a pop left out.
+    #[cfg(debug_assertions)]
+    placements: Box<[Option<u64>; STACK_SIZE]>,
+}
+
+impl<S: Clone + Default> Default for AccumulatorStack<S> {
+    fn default() -> Self {
+        Self {
+            entries: Box::new([Entry::ROOT; STACK_SIZE]),
+            states: vec![<[S; 2]>::default(); STACK_SIZE].into_boxed_slice(),
+            top: 0,
+            #[cfg(debug_assertions)]
+            placements: Box::new([None; STACK_SIZE]),
+        }
+    }
+}
+
+impl<S> AccumulatorStack<S> {
+    /// Starts a line at `root`, whose states are computed at once: a root
+    /// often takes its evaluation from the table, and then the lines below it
+    /// would find nothing to start from.
+    pub fn reset<T: Transformer<State = S>>(&mut self, transformer: &T, root: &Board) {
+        self.top = 0;
+        self.entries[0] = Entry::ROOT;
+        #[cfg(debug_assertions)]
+        {
+            self.placements[0] = Some(root.placement_key());
+        }
+        for perspective in [Color::White, Color::Black] {
+            self.rebuild_top(transformer, root, perspective);
+        }
+    }
+
+    /// Follows the search into the position `mv` has just made on `board`.
+    #[inline(always)]
+    pub fn push(&mut self, board: &Board, mv: Move) {
+        #[cfg(debug_assertions)]
+        assert_eq!(
+            self.placements[self.top],
+            Some(board.placement_key_before()),
+            "{mv} was made from another position than the stack's top"
+        );
+        self.top += 1;
+        self.entries[self.top] = Entry {
+            change: Some(board.placement_change(mv)),
+            computed: Computed::NEITHER,
+        };
+        #[cfg(debug_assertions)]
+        {
+            self.placements[self.top] = Some(board.placement_key());
+        }
+    }
+
+    /// Goes back with the search to the position before the last pushed move.
+    #[inline(always)]
+    pub fn pop(&mut self) {
+        debug_assert!(self.top > 0, "no move to go back over");
+        self.top -= 1;
+    }
+
+    /// Moves from the root to the current position, null moves aside.
+    pub fn depth(&self) -> usize {
+        self.top
+    }
+
+    #[cfg(debug_assertions)]
+    pub fn assert_stands_at(&self, board: &Board) {
+        assert_eq!(
+            self.placements[self.top],
+            Some(board.placement_key()),
+            "the stack's top is not the position {}",
+            board.to_fen()
+        );
+    }
+
+    /// The states of `board`, the current position, White's and Black's.
+    /// Each is updated from the nearest computed one below, and every state
+    /// on the way is kept for the positions beside this one.
+    pub fn bring_up_to_date<T: Transformer<State = S>>(
+        &mut self,
+        transformer: &T,
+        board: &Board,
+    ) -> &[S; 2] {
+        #[cfg(debug_assertions)]
+        self.assert_stands_at(board);
+        for perspective in [Color::White, Color::Black] {
+            match self.nearest_computed(transformer, perspective) {
+                Some(base) => {
+                    let view = View {
+                        perspective,
+                        king: board.king_sq(perspective),
+                    };
+                    self.update_from(transformer, base, view);
+                }
+                None => self.rebuild_top(transformer, board, perspective),
+            }
+        }
+        &self.states[self.top]
+    }
+
+    /// The highest entry with this perspective's state, if every change above
+    /// it can be applied to that state.
+    #[inline]
+    fn nearest_computed<T: Transformer<State = S>>(
+        &self,
+        transformer: &T,
+        perspective: Color,
+    ) -> Option<usize> {
+        for (at, entry) in self.entries[..=self.top].iter().enumerate().rev() {
+            if entry.computed.has(perspective) {
+                return Some(at);
+            }
+            if transformer.forces_rebuild(entry.change?, perspective) {
+                return None;
+            }
+        }
+        None
+    }
+
+    #[inline]
+    fn update_from<T: Transformer<State = S>>(&mut self, transformer: &T, base: usize, view: View) {
+        let side = view.perspective as usize;
+        for at in base + 1..=self.top {
+            let entry = &mut self.entries[at];
+            let change = entry
+                .change
+                .expect("a move led to every entry but the root");
+            let (below, above) = self.states.split_at_mut(at);
+            transformer.update(&mut above[0][side], &below[at - 1][side], change, view);
+            entry.computed.insert(view.perspective);
+        }
+    }
+
+    #[inline]
+    fn rebuild_top<T: Transformer<State = S>>(
+        &mut self,
+        transformer: &T,
+        board: &Board,
+        perspective: Color,
+    ) {
+        let state = &mut self.states[self.top][perspective as usize];
+        transformer.rebuild(state, board, perspective);
+        self.entries[self.top].computed.insert(perspective);
+    }
+}
+
+#[cfg(test)]
+mod tests;

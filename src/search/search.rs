@@ -291,7 +291,7 @@ impl<'a> Search<'a> {
     /// The static evaluation: the evaluator's value scaled by `HceScale`, then
     /// by the material and the fifty-move counter ([`scale_evaluation`]).
     pub fn evaluate(&mut self, pos: &Position) -> Value {
-        let raw = self.w.evaluator.evaluate(pos.board());
+        let raw = self.w.evaluator.evaluate_line(pos.board());
         let scaled = i64::from(raw) * i64::from(self.w.hce_scale) / 1024;
         let raw = to_int(scaled.clamp(
             i64::from(VALUE_TB_LOSS_IN_MAX_PLY + 1),
@@ -314,6 +314,7 @@ impl<'a> Search<'a> {
         // The child's table entry loads while the move is made.
         let tt = self.tt;
         pos.do_move(m, |key| tt.prefetch(key));
+        self.w.evaluator.push_move(pos.board(), m);
 
         let in_check = usize::from(self.st[ss].in_check);
         let shared = self.shared;
@@ -336,8 +337,9 @@ impl<'a> Search<'a> {
     }
 
     #[inline(always)]
-    fn undo_move(pos: &mut Position, m: Move) {
+    fn undo_move(&mut self, pos: &mut Position, m: Move) {
         pos.undo_move(m);
+        self.w.evaluator.pop_move();
     }
 
     #[inline(always)]
@@ -1389,7 +1391,7 @@ impl<'a> Search<'a> {
                         );
                     }
 
-                    Self::undo_move(pos, m);
+                    self.undo_move(pos, m);
                     #[cfg(feature = "search-record")]
                     if priced && (unpriced_left || !probcut_gate) {
                         self.restore_counts(ss, before_capture);
@@ -2172,7 +2174,7 @@ impl<'a> Search<'a> {
                 )));
             }
 
-            Self::undo_move(pos, m);
+            self.undo_move(pos, m);
             // What the unpriced node's search did not beat alpha with, it would
             // not have searched in the full window either.
             #[cfg(feature = "search-record")]
@@ -2712,7 +2714,7 @@ impl<'a> Search<'a> {
 
             self.do_move(pos, m, capture, ss);
             let value = -self.qsearch::<PV_NODE>(pos, ss + 1, -beta, -alpha);
-            Self::undo_move(pos, m);
+            self.undo_move(pos, m);
             record!(self, rec => rec.quiet_search_end("-", Some(value)));
 
             debug_assert!(value > -VALUE_INFINITE && value < VALUE_INFINITE);

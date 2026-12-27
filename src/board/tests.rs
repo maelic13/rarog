@@ -271,6 +271,56 @@ fn print_lists() {
     println!("{} | {}", uci_list(&first), uci_list(&second));
 }
 
+// ---- What a move changed -----------------------------------------------------
+
+/// Every legal move's change, applied to the placement before it, gives the
+/// placement after it, for each kind of move there is.
+#[test]
+fn a_moves_change_turns_the_placement_before_into_the_one_after() {
+    fn placement(board: &Board) -> [Option<Man>; 64] {
+        std::array::from_fn(|index| {
+            let sq = Square(u8::try_from(index).expect("a square"));
+            let (color, piece) = board.piece_at(sq)?;
+            Some(Man::new(color, piece))
+        })
+    }
+    let mut kinds = BTreeMap::new();
+    for fen in FENS {
+        walk(&mut board(fen), 2, &mut |position| {
+            let mut position = position.clone();
+            let before = placement(&position);
+            for mv in position.generate_legal_moves() {
+                position.make_move(mv);
+                let change = position.placement_change(mv);
+                let mut placement_now = before;
+                for Placed { man, on } in change.left() {
+                    let left = placement_now[on.index()].take();
+                    assert_eq!(left, Some(man), "{mv} leaves {on} in {fen}");
+                }
+                for Placed { man, on } in change.appeared() {
+                    let there = placement_now[on.index()].replace(man);
+                    assert_eq!(there, None, "{mv} lands on {on} in {fen}");
+                }
+                assert_eq!(placement_now, placement(&position), "{mv} in {fen}");
+
+                let took = matches!(change, PlacementChange::Took { .. });
+                let wing = mv.is_castling().then(|| mv.to_sq() > mv.from_sq());
+                let kind = (
+                    format!("{:?} {:?}", mv.kind(), position.side_to_move()),
+                    mv.promotion().map(Piece::promotion_char),
+                    wing,
+                    took,
+                );
+                *kinds.entry(kind).or_insert(0) += 1;
+                position.unmake_move(mv);
+            }
+        });
+    }
+    // For each colour: quiet and capture, each of the four promotions with
+    // and without a capture, castling to both sides and en passant.
+    assert_eq!(kinds.len(), 2 * (2 + 8 + 2 + 1), "{kinds:?}");
+}
+
 // ---- Keys ----------------------------------------------------------------------------
 
 /// A position has one key however it is reached, and the key a make reports

@@ -1,16 +1,19 @@
 //! Static evaluation: the classical evaluation (`classical`) and the KPK
-//! bitbase its pawn endings read (`endgame`).
+//! bitbase its pawn endings read (`endgame`), and the stack that will keep a
+//! network's hidden layer from move to move (`accumulator`).
 //!
 //! `Evaluator` is what a searching thread holds: the evaluation's tables,
 //! its lazy threshold, and in a `foreign-eval` build the evaluation
 //! installed in its place.
 
+pub mod accumulator;
 pub mod classical;
 pub(crate) mod endgame;
 
 #[cfg(feature = "diag")]
 use crate::board::Piece;
-use crate::board::{Board, Color, GameResult};
+use crate::board::{Board, Color, GameResult, Move};
+use accumulator::{AccumulatorStack, NoLayer};
 use classical::ClassicalEvaluator;
 
 /// An evaluation called in place of this one, for diagnostics, from the side
@@ -35,6 +38,9 @@ pub fn install_foreign_eval(eval: ForeignEval) -> bool {
 pub struct Evaluator {
     /// The evaluation the engine plays, with its pawn and material tables.
     classical: ClassicalEvaluator,
+    /// Follows the search's line. The classical evaluation has no hidden
+    /// layer, so its states are empty.
+    accumulators: AccumulatorStack<()>,
     /// The installed evaluation, read once when the evaluator is
     /// made, so a node reads a field and no shared state.
     #[cfg(feature = "foreign-eval")]
@@ -47,6 +53,7 @@ impl Default for Evaluator {
     fn default() -> Self {
         Self {
             classical: ClassicalEvaluator::default(),
+            accumulators: AccumulatorStack::default(),
             #[cfg(feature = "foreign-eval")]
             foreign: FOREIGN.get().copied(),
         }
@@ -90,9 +97,41 @@ impl Evaluator {
         }
     }
 
-    /// The raw evaluation from the side to move, in search units. The
-    /// halfmove clock is not read: the search damps this value by the clock
-    /// itself, and stores it damped under a key that varies with the clock.
+    /// Starts a search's line at `root`.
+    pub fn start_line(&mut self, root: &Board) {
+        self.accumulators.reset(&NoLayer, root);
+    }
+
+    /// Follows the search into the position `mv` has just made on `board`. A
+    /// null move is not pushed: it moves no man.
+    #[inline(always)]
+    pub fn push_move(&mut self, board: &Board, mv: Move) {
+        self.accumulators.push(board, mv);
+    }
+
+    /// Follows the search back over the last pushed move.
+    #[inline(always)]
+    pub fn pop_move(&mut self) {
+        self.accumulators.pop();
+    }
+
+    /// The pushed moves not yet popped.
+    pub fn line_depth(&self) -> usize {
+        self.accumulators.depth()
+    }
+
+    /// [`Self::evaluate`] for the position the search's line stands at.
+    #[inline(always)]
+    pub fn evaluate_line(&mut self, board: &Board) -> i32 {
+        #[cfg(debug_assertions)]
+        self.accumulators.assert_stands_at(board);
+        self.evaluate(board)
+    }
+
+    /// The raw evaluation of any board, from the side to move, in search
+    /// units. The halfmove clock is not read: the search damps this value by
+    /// the clock itself, and stores it damped under a key that varies with
+    /// the clock.
     pub fn evaluate(&mut self, board: &Board) -> i32 {
         #[cfg(feature = "foreign-eval")]
         if let Some(foreign) = self.foreign {

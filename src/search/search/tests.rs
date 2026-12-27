@@ -1,4 +1,5 @@
 use super::*;
+use crate::board::Board;
 use crate::search::iterate::weighted_average;
 use crate::search::worker::reductions_table;
 
@@ -115,4 +116,104 @@ fn scaled_evaluation_truncates_and_clamps() {
     let pos = Position::new(board);
     // v -= v * 95 / 189: 1000 -> 1000 + 5 = 1005 -> 1005 - 505 = 500.
     assert_eq!(scale_evaluation(1000, &pos), 500);
+}
+
+/// Makes, null moves and unmakes at random through the search's own wrappers,
+/// evaluating on the way, then `after` at some depth of that line, and back.
+fn random_walk(after: impl FnOnce(&mut Search<'_>, &mut Position, usize)) {
+    let mut worker = Worker::new(0, 0, 1, true);
+    let mut tt = TranspositionTable::default();
+    tt.resize(1, 1).expect("a small table");
+    let shared = SharedHistories::new(1);
+    let (tablebases, signals) = (Tablebases::empty(), Signals::default());
+    let mut poll = || SearchEvent::None;
+    let mut search = Search::new(
+        &mut worker,
+        &tt,
+        &shared,
+        &tablebases,
+        &signals,
+        &mut poll,
+        None,
+    );
+    let fen = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
+    let mut pos = Position::new(Board::from_fen(fen).expect("a valid FEN"));
+    search.w.evaluator.start_line(pos.board());
+
+    let mut made: Vec<Move> = Vec::new();
+    let back = |search: &mut Search<'_>, pos: &mut Position, m: Move| {
+        if m == MOVE_NULL {
+            pos.undo_null_move();
+        } else {
+            search.undo_move(pos, m);
+        }
+    };
+    let mut state = 0x9E37_79B9_u32;
+    let mut random = |bound: usize| {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        state as usize % bound
+    };
+    let (mut nulls, mut evaluated) = (0, 0);
+    for _ in 0..20_000 {
+        let moves = pos.board().generate_legal_moves();
+        let ss = STACK_OFFSET + made.len();
+        search.st[ss].in_check = pos.checkers().any();
+        if moves.is_empty() || made.len() == 200 || random(5) < 2 {
+            if let Some(m) = made.pop() {
+                back(&mut search, &mut pos, m);
+            }
+        } else if !search.st[ss].in_check && made.last() != Some(&MOVE_NULL) && random(6) == 0 {
+            search.do_null_move(&mut pos, ss);
+            made.push(MOVE_NULL);
+            nulls += 1;
+        } else {
+            let m = moves[random(moves.len())];
+            let capture = pos.capture_stage(m);
+            search.do_move(&mut pos, m, capture, ss);
+            made.push(m);
+        }
+        let pushed = made.iter().filter(|&&m| m != MOVE_NULL).count();
+        assert_eq!(search.w.evaluator.line_depth(), pushed);
+        if !pos.checkers().any() && random(4) == 0 {
+            search.evaluate(&pos);
+            evaluated += 1;
+        }
+    }
+    assert!(nulls > 500 && evaluated > 1_000, "{nulls} {evaluated}");
+    after(&mut search, &mut pos, STACK_OFFSET + made.len());
+    while let Some(m) = made.pop() {
+        back(&mut search, &mut pos, m);
+    }
+    assert_eq!(search.w.evaluator.line_depth(), 0);
+    assert_eq!(pos.board().to_fen(), fen);
+    search.evaluate(&pos);
+}
+
+#[test]
+fn the_evaluators_line_follows_every_make_and_unmake_but_the_null_moves() {
+    random_walk(|_, _, _| ());
+}
+
+/// The next make finds the entry of the move whose pop was left out.
+#[test]
+#[should_panic(expected = "was made from another position than the stack's top")]
+fn a_pop_left_out_is_found_by_the_next_push() {
+    random_walk(|search, pos, ss| {
+        let m = pos.board().generate_legal_moves()[0];
+        search.do_move(pos, m, pos.capture_stage(m), ss);
+        pos.undo_move(m);
+        search.do_move(pos, m, pos.capture_stage(m), ss);
+    });
+}
+
+#[test]
+#[should_panic(expected = "the stack's top is not the position")]
+fn a_push_left_out_is_found_by_the_next_evaluation() {
+    random_walk(|search, pos, _| {
+        let m = pos.board().generate_legal_moves()[0];
+        pos.do_move(m, |_| ());
+        search.evaluate(pos);
+    });
 }

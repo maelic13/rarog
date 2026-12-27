@@ -378,7 +378,7 @@ impl Board {
 
 /// The square of the man a promotion or an en-passant capture takes.
 #[inline(always)]
-const fn taken_square(mv: Move) -> Square {
+pub(super) const fn taken_square(mv: Move) -> Square {
     if mv.is_en_passant() {
         passed_pawn_square(mv.to_sq())
     } else {
