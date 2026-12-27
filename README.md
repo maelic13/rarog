@@ -284,12 +284,10 @@ tools are Rarog's own.
 
 ## Acknowledgements
 
-- [Stockfish](https://github.com/official-stockfish/Stockfish): Rarog's search
-  and evaluation started as a Rust rewrite of it and are developed and tuned
+- [Stockfish](https://github.com/official-stockfish/Stockfish): Rarog's search,
+  evaluation and tablebase reading started from it and are developed and tuned
   further on their own
-- Ronald de Man, for the Syzygy tablebases and the probing code that opened
-  them to every engine; Rarog reads the files as Stockfish's prober does, with
-  code of its own around that
+- Ronald de Man, for the Syzygy tablebases and their probing code
 - The [Chess Programming Wiki](https://www.chessprogramming.org)
 
 ---
