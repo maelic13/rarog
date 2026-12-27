@@ -89,7 +89,7 @@ Beside them:
 
 | Tool | Purpose | Used by |
 |---|---|---|
-| `netref.py` | The network's inputs, integer arithmetic, file and bounds in plain Python, apart from the engine and the trainer: writes a network from a seed and the conformance vectors, prints values and input indices, checks a file | `tests/fixtures/network/`; F.0's card, 6.1 and 6.4 |
+| `netref.py` | The network's inputs, integer arithmetic, file and bounds in plain Python, apart from the engine and the trainer: writes a network from a seed, one that counts material for speed reads, and the conformance vectors, prints values and input indices, checks a file | `tests/fixtures/network/`; F.0's card, 6.1 and 6.4 |
 | `trainer/` | The Rust crate that builds the networks and writes their files, on the Bullet library pinned by revision; its own Cargo workspace, which CI does not build | `trainer/README.md` |
 | `diag/test_netref.py` | The reference against cases worked by hand, every refusal of a file, the tracked networks and vectors | CI |
 

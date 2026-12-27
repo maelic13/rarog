@@ -233,6 +233,80 @@ class File(unittest.TestCase):
                 nr.load(path)
 
 
+class Material(unittest.TestCase):
+    """The network that counts the men, at K = 400 but where it says."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.net = nr.material_network(64, 400)
+
+    @staticmethod
+    def stated(board: chess.Board) -> int:
+        """The value the network's description states, from the board alone."""
+        def balance(count):
+            total = 0
+            for square, piece in board.piece_map().items():
+                file, rank = square % 8, square // 8
+                if piece.color == chess.BLACK:
+                    rank = 7 - rank
+                total += count(piece.piece_type, file, rank) * (1 if piece.color == board.turn else -1)
+            return total
+
+        total = 0
+        for kind, limit, weight in ((chess.PAWN, 8, 15 * 137), (chess.KNIGHT, 4, 31 * 258), (chess.BISHOP, 4, 31 * 271),
+                                    (chess.ROOK, 4, 31 * 423), (chess.QUEEN, 4, 31 * 839)):
+            men = balance(lambda k, file, rank: k == kind)
+            assert abs(men) <= limit, board.fen()
+            total += weight * men
+        total += 3 * 20 * balance(lambda k, file, rank: rank - 1 if k == chess.PAWN else 0)
+        total += 4 * 20 * balance(lambda k, file, rank: min(file, 7 - file, rank, 7 - rank)
+                                  if k in (chess.KNIGHT, chess.BISHOP, chess.QUEEN) else 0)
+        value = abs(1016 * total) // 255 * 400 // 16_320
+        return -value if total < 0 else value
+
+    def test_the_value_is_the_stated_function_of_the_men(self):
+        for fen in nr.vector_positions():
+            board = chess.Board(fen)
+            value = self.net.evaluate(board)
+            self.assertEqual(value, self.stated(board), fen)
+            self.assertEqual(self.net.evaluate(board.mirror()), value, fen)
+            board.turn = not board.turn
+            self.assertEqual(self.net.evaluate(board), -value, fen)
+
+    def test_level_men_are_worth_nothing_and_a_pawn_200_at_every_output(self):
+        board = chess.Board()
+        self.assertEqual(self.net.evaluate(board), 0)
+        board.remove_piece_at(chess.A7)
+        outputs = set()
+        for square in (*range(chess.B2, chess.H2 + 1), *range(chess.A1, chess.D1 + 1), *range(chess.F1, chess.H1 + 1)):
+            outputs.add(nr.output_index(len(board.piece_map())))
+            self.assertLessEqual(abs(self.net.evaluate(board) - 200), 3, board.fen())
+            board.remove_piece_at(square)
+            board.remove_piece_at(square ^ 56)
+        outputs.add(nr.output_index(len(board.piece_map())))
+        self.assertLessEqual(abs(self.net.evaluate(board) - 200), 3, board.fen())
+        self.assertEqual(outputs, set(range(8)))
+
+    def test_a_term_stops_growing_past_its_limit(self):
+        # Five queens on the rim, x = 155: 2 * 65,025 * 839 / 255 * 400 / 16,320.
+        for queens in ("QQQQQ1K1", "QQQQQQK1"):
+            self.assertEqual(self.net.evaluate(chess.Board(f"k7/8/8/8/8/8/8/{queens} w - - 0 1")), 10_487)
+
+    def test_the_width_and_k_change_the_weights_and_not_the_men(self):
+        wide = nr.from_bytes(nr.to_bytes(nr.material_network(1024, 400)))
+        self.assertEqual(wide.bounds().bits, 32)
+        for fen in nr.vector_positions()[::25]:
+            self.assertEqual(wide.evaluate(chess.Board(fen)), self.net.evaluate(chess.Board(fen)))
+        # At K = 101 a term's weight is just past what its pairs hold at 127 each.
+        narrow = nr.material_network(512, 101)
+        for net in (self.net, wide, narrow):
+            self.assertLessEqual(max(abs(weight) for weight in net.output_weights), 127)
+        pawn_up = chess.Board("4k3/8/8/8/8/8/P7/4K3 w - - 0 1")
+        self.assertLessEqual(abs(narrow.evaluate(pawn_up) - 200), 3)
+        with self.assertRaises(nr.BadWidth):
+            nr.material_network(64, 100)
+
+
 class Tracked(unittest.TestCase):
     """The tracked networks and vectors, which the engine's tests read."""
 

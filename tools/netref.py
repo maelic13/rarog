@@ -2,6 +2,7 @@
 file and the vectors that hold the engine and the trainer to them.
 
     python tools/netref.py write-net --kind random --seed 1 --out-dir <folder>
+    python tools/netref.py write-net --kind material --width 1024 --out-dir <folder>
     python tools/netref.py eval <net> <positions.epd>
     python tools/netref.py indices <positions.epd>
     python tools/netref.py vectors <net> [<net> ...] --out <vectors.tsv>
@@ -84,7 +85,7 @@ import argparse
 import hashlib
 import struct
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -555,6 +556,119 @@ def edge_network(width: int, seed: int, bits: int) -> Network:
     return network
 
 
+MATERIAL_WIDTH_MIN = 64
+# The middle of the clamp's range, from which an accumulator can move by as
+# much either way.
+MIDDLE = 127
+OUTPUT_WEIGHT_MAX = 127
+
+
+@dataclass(frozen=True)
+class Term:
+    """One part of the material network's value: how often each man counts, by
+    its kind and its square seen from its own side."""
+
+    units: int  # what one count is worth
+    most: int  # the greatest balance of counts that keeps its weight
+    count: Callable[[chess.PieceType, chess.Square], int]
+
+    @property
+    def step(self) -> int:
+        """What one count adds to an accumulator."""
+        return MIDDLE // self.most
+
+    def output_weight(self, scale: int) -> int:
+        """The weight, over all the term's pairs, that makes a count worth its
+        units, to the nearest whole weight and at least 1."""
+        one = 8 * MIDDLE * self.step * scale
+        return max(1, (2 * self.units * QA * QA * QB + one) // (2 * one))
+
+
+def centre(square: chess.Square) -> int:
+    """Steps from the nearest edge: 0 on the rim, 3 on the four middle squares."""
+    file, rank = chess.square_file(square), chess.square_rank(square)
+    return min(file, 7 - file, rank, 7 - rank)
+
+
+MATERIAL_TERMS = (
+    Term(200, 8, lambda kind, _: int(kind == chess.PAWN)),
+    Term(780, 4, lambda kind, _: int(kind == chess.KNIGHT)),
+    Term(820, 4, lambda kind, _: int(kind == chess.BISHOP)),
+    Term(1280, 4, lambda kind, _: int(kind == chess.ROOK)),
+    Term(2540, 4, lambda kind, _: int(kind == chess.QUEEN)),
+    # The ranks a pawn has advanced, and how central a knight, bishop or queen is.
+    Term(6, 40, lambda kind, square: chess.square_rank(square) - 1 if kind == chess.PAWN else 0),
+    Term(8, 31, lambda kind, square: centre(square) if kind in (chess.KNIGHT, chess.BISHOP, chess.QUEEN) else 0),
+)
+
+
+def material_network(width: int, scale: int) -> Network:
+    """A network that counts the men, so that a search with it is a sensible one.
+
+    For each term below, D is the side to move's count less the other side's,
+    q the step and R the output weight, which K sets. While every |D| is within
+    its limit, the value is exactly, with `/` toward zero,
+
+        S     = the sum over the terms of R * q * D
+        value = ((1,016 * S) / 255) * K / 16,320
+
+    and does not depend on the width. With K = 400:
+
+        term                                      limit    q    R   a count's value
+        pawns                                         8   15  137     200.7
+        knights                                       4   31  258     781.0
+        bishops                                       4   31  271     820.4
+        rooks                                         4   31  423   1,280.5
+        queens                                        4   31  839   2,539.9
+        ranks advanced by pawns                      40    3   20       5.9
+        steps from the edge of knights,
+        bishops and queens                           31    4   20       7.8
+
+    A king counts for nothing. No position passes the limits of the pawns; the
+    others take promotions, as a balance of five queens. Past its limit a term
+    stops growing: it gives 130,050 * R to s, for a knight, bishop, rook or
+    queen just over four men's worth.
+
+    HOW. A term has pairs of neurons whose accumulators are 127 + x and
+    127 - x, with x = q * D for that perspective. Both are inside the clamp
+    while |x| is at most 127, and the difference of their squares is 508 * x.
+    The other side's accumulators hold -x, so its half of the output weights
+    has the opposite signs and adds as much again. A term's R is shared out
+    over pairs so that no weight is beyond 127. All eight outputs are the same,
+    the output biases are zero, and so is every neuron that is left over."""
+    if width < MATERIAL_WIDTH_MIN:
+        raise BadWidth(f"a material network needs a width of {MATERIAL_WIDTH_MIN} or more, not {width}")
+    if not 1 <= scale <= MAX_SCALE:
+        raise BadScale(f"K is {scale}, not 1 to {MAX_SCALE}")
+
+    pairs: list[tuple[Term, int]] = []
+    for term in MATERIAL_TERMS:
+        whole = term.output_weight(scale)
+        count = -(-whole // OUTPUT_WEIGHT_MAX)
+        pairs += [(term, whole // count + (place < whole % count)) for place in range(count)]
+    if 2 * len(pairs) > width:
+        raise BadWidth(f"K = {scale} needs a width of {2 * len(pairs)}, not {width}")
+
+    hidden = []
+    for index in range(INPUTS):
+        side, kind, square = index // 384, index // 64 % 6 + 1, index % 64
+        row = [0] * width
+        for place, (term, _) in enumerate(pairs):
+            # The other side's man is counted from its own end of the board.
+            x = -term.step * term.count(kind, square ^ 56) if side else term.step * term.count(kind, square)
+            row[2 * place : 2 * place + 2] = [x, -x]
+        hidden += row
+    us = [weight for _, whole in pairs for weight in (whole, -whole)] + [0] * (width - 2 * len(pairs))
+    return Network(
+        width=width,
+        scale=scale,
+        hidden_weights=hidden,
+        hidden_biases=[MIDDLE] * (2 * len(pairs)) + [0] * (width - 2 * len(pairs)),
+        output_weights=[*us, *(-weight for weight in us)] * OUTPUTS,
+        output_biases=[0] * OUTPUTS,
+    )
+
+
 # Positions and vectors
 
 # What a game's positions may lack: the kings on each pair of board halves with
@@ -641,6 +755,8 @@ def vectors_text(networks: Sequence[tuple[str, Network]], fens: Sequence[str]) -
 def write_net(args: argparse.Namespace) -> None:
     if args.kind == "random":
         network = random_network(args.width, args.scale, args.seed)
+    elif args.kind == "material":
+        network = material_network(args.width, args.scale)
     else:
         network = edge_network(args.width, args.seed, bits=int(args.kind.removeprefix("edge")))
     data = to_bytes(network)
@@ -683,11 +799,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="The integer reference of Rarog's network.")
     commands = parser.add_subparsers(required=True)
 
-    command = commands.add_parser("write-net", help="write a network from a seed, named by its content")
-    command.add_argument("--kind", choices=("random", "edge32", "edge64"), required=True)
+    command = commands.add_parser("write-net", help="write a network, named by its content")
+    command.add_argument("--kind", choices=("random", "edge32", "edge64", "material"), required=True)
     command.add_argument("--width", type=int, default=32)
-    command.add_argument("--scale", type=int, help="K of a random network (400); an edge network sets its own")
-    command.add_argument("--seed", type=int, required=True)
+    command.add_argument("--scale", type=int, help="K (400); an edge network sets its own")
+    command.add_argument("--seed", type=int, help="for every kind but material, which has none")
     command.add_argument("--out-dir", type=Path, required=True)
     command.set_defaults(run=write_net)
 
@@ -711,7 +827,9 @@ def main() -> int:
 
     args = parser.parse_args()
     if args.run is write_net:
-        if args.kind == "random":
+        if (args.seed is None) != (args.kind == "material"):
+            parser.error("a material network has no seed, and every other kind needs one")
+        if args.kind in ("random", "material"):
             args.scale = 400 if args.scale is None else args.scale
         elif args.scale is not None:
             parser.error("an edge network sets its own K")
