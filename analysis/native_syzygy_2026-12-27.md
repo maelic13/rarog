@@ -608,8 +608,8 @@ Everything in *What exists only for Fathom*, and:
   code, and Stockfish's reader, are what the draft credits.
 - `CHANGELOG.md`, `[Unreleased]`, in users' words: tablebase probing is
   Rarog's own code; downloads hold one licence file; a damaged table is
-  skipped and named instead of ending the engine; a path with non-ASCII
-  characters needs no special handling.
+  skipped and named instead of ending the engine; the load notice counts
+  the tables that can be used.
 - `docs/PROCESS.md`: the release's asset list and the musl note.
 - `tests/fixtures/syzygy/README.md`: the new files with their sizes and
   SHA-256, and what the golden file is.
@@ -620,6 +620,12 @@ Not touched: the rule files (`docs/rules/engine.md` still lists
 `vendor/` among its paths, which is the maintainer's to change), the
 analyses that describe Fathom as history, and the Python tools, which
 read tables through their own library.
+
+Found while removing it: `xtask/src/universal.rs` took the engine's
+archive from the base tier's link line and required it. rustc names that
+archive only for the C object it carried, so without Fathom the
+universal build would have stopped there. The archive is now refused if
+it turns up, and nothing is linked in its place.
 
 ### Invariants
 
@@ -658,7 +664,9 @@ MacBook's sessions; its questions go to the maintainer.
    as a diagnostic.
 4. Check out the head. `cargo test`, `fmt`, `clippy`, `bench 13`,
    `cargo test -p xtask`, the tier builds, the universal binary and its
-   ISA check, a package (PROCESS, *Release*, names the commands).
+   ISA check, a package (PROCESS, *Release*, names the commands). The
+   universal build matters most: its link changed with the removal and
+   no arm64 host can run it.
 5. The golden sums extended to 6 men and the selected 7-man tables,
    committed as test data.
 6. Two pools, `master` and the head (`python tools/nps_pool.py build`),

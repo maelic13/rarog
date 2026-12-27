@@ -13,7 +13,7 @@ run-name: ${{ github.ref_type == 'tag' && github.ref_name || format('release can
 # fingerprint across the matrix equal to the one PLAN's checkpoint declares,
 # and only then one job with write permission publishes the release with every
 # asset and its notes. Each asset is an archive (a .zip for Windows, a .tar.gz
-# for Linux and macOS) holding a folder with the binary, the licences, the
+# for Linux and macOS) holding a folder with the binary, the licence, the
 # README and the changelog; the notes are that CHANGELOG section's summary and
 # highlights with a link to the whole section. Nothing exists on GitHub until
 # every cell has passed, so a failed run is repaired by deleting the tag,
@@ -38,7 +38,6 @@ on:
     paths:
       - 'src/**'
       - 'universal/**'
-      - 'vendor/**'
       - 'xtask/**'
       - '.cargo/**'
       - 'build.rs'
@@ -172,13 +171,6 @@ jobs:
       - name: Install Rust target
         run: rustup target add ${{ matrix.target }}
 
-      # The C compiler for musl, which builds Fathom; Rust brings musl itself.
-      - name: Install the musl C compiler
-        if: endsWith(matrix.target, '-linux-musl')
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes musl-tools
-
       # `verify-isa` disassembles the finished asset and PGO merges profiles;
       # both need llvm-tools.
       - name: Install llvm-tools
@@ -189,7 +181,6 @@ jobs:
       # tier this runner runs, forced, benches one fingerprint.
       # macOS 11.0 is the first release for Apple silicon and rustc's default
       # for this target; set here so a runner's environment cannot move it.
-      # The `cc` crate builds Fathom for the same target.
       - name: Build the PGO asset
         shell: bash
         env:
@@ -210,8 +201,8 @@ jobs:
           echo "BINARY=$name" >> "$GITHUB_ENV"
 
       # The download is an archive: `xtask package` writes it (the folder
-      # named after the binary, holding the binary, LICENSE, Fathom's licence,
-      # README.md and CHANGELOG.md) and lists it. It is then taken out again
+      # named after the binary, holding the binary, LICENSE, README.md and
+      # CHANGELOG.md) and lists it. It is then taken out again
       # into a fresh folder, and every check below runs on that copy, so what
       # is verified is what a user extracts.
       - name: Package the archive and take the binary out of it
@@ -371,7 +362,7 @@ jobs:
           rm -f *.nodes
           # What each archive holds, listed again here (a zip with unzip, not
           # the tar xtask used): one folder named after the archive with
-          # exactly the binary, the two licences, the README and the changelog
+          # exactly the binary, the licence, the README and the changelog
           # (a directory entry aside), and a tar's binary executable.
           for f in "${expected[@]}"; do
             folder="${f%.zip}"; folder="${folder%.tar.gz}"
@@ -379,9 +370,9 @@ jobs:
             if [[ "$f" == *.zip ]]; then listing="$(unzip -Z1 "$f")"; else listing="$(tar -tzf "$f")"; fi
             listing="$(grep -v '/$' <<<"$listing")"
             echo "== $f"; echo "$listing"
-            want="$(printf '%s\n' "$folder/$bin" "$folder/LICENSE" "$folder/LICENSE-Fathom" "$folder/README.md" "$folder/CHANGELOG.md" | sort)"
+            want="$(printf '%s\n' "$folder/$bin" "$folder/LICENSE" "$folder/README.md" "$folder/CHANGELOG.md" | sort)"
             test "$(sort <<<"$listing")" = "$want" \
-              || { echo "::error::$f does not hold exactly $folder/ with its five files"; exit 1; }
+              || { echo "::error::$f does not hold exactly $folder/ with its four files"; exit 1; }
             if [[ "$f" == *.tar.gz ]]; then
               # Listed first: piped into grep -q, tar dies writing to the closed
               # pipe once grep matches, and pipefail reads that as no match.

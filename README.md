@@ -50,7 +50,7 @@ installation needed. Pick the one for your computer and extract it:
 | Mac with Apple silicon | `rarog-{version}-macos-arm64.tar.gz` |
 
 Each archive holds one folder with the engine, its licence (`LICENSE`),
-Fathom's licence (`LICENSE-Fathom`), this README and the changelog.
+this README and the changelog.
 
 **One download for every Intel or AMD processor.** It holds builds for
 several processor generations and, when it starts, runs the fastest one your
@@ -287,7 +287,9 @@ tools are Rarog's own.
 - [Stockfish](https://github.com/official-stockfish/Stockfish): Rarog's search
   and evaluation started as a Rust rewrite of it and are developed and tuned
   further on their own
-- [Fathom](https://github.com/jdart1/Fathom), for Syzygy tablebase probing
+- Ronald de Man, for the Syzygy tablebases and the probing code that opened
+  them to every engine; Rarog reads the files as Stockfish's prober does, with
+  code of its own around that
 - The [Chess Programming Wiki](https://www.chessprogramming.org)
 
 ---
@@ -295,7 +297,4 @@ tools are Rarog's own.
 ## License
 
 Rarog is free software under the GNU General Public License v3.0 or later
-([LICENSE](LICENSE)). It includes [Fathom](https://github.com/jdart1/Fathom)
-for Syzygy tablebase probing, under the MIT licence
-([vendor/fathom/LICENSE](https://github.com/maelic13/rarog/blob/master/vendor/fathom/LICENSE),
-`LICENSE-Fathom` in a download).
+([LICENSE](LICENSE)).

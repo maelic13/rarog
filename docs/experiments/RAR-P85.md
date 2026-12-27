@@ -205,6 +205,29 @@ and:
   arms. It is run before and after the bench and both are recorded; their gap is its
   noise.
 
+### The last commit with both probers, and the engine on the new one (2026-12-27)
+
+**`88ec22ec`** is the last commit that links both probers. Read 2 for six and seven men and
+read 4 are taken there. The equality reads above were taken at `1d8d18f2` and stand for it:
+after that commit the prober's sources changed in a header comment only.
+
+The new root ranking can answer where the old list failed, the difference the rules accept
+by construction, for three reasons and not the one they name: it does not read the root's
+own distance; it does not probe a move that is drawn by repetition or the fifty-move rule;
+and it probes only the moves it ranks, which matters under `go searchmoves`. With a
+complete, sound set none of the three changes an answer.
+
+A diagnostic that was not registered: the whole engine on Fathom (`55b8efe8`) against the
+engine on the new prober, one thread, the 5-man set. 1,170 searches of tablebase roots at
+depth 10, among them rule-50 counters from 1 to 98, MultiPV 4 and `Syzygy50MoveRule` off,
+and 24 of positions of 6 to 9 men at depth 15: 29,630 output lines, none different, times
+and speeds aside; the same again with Fathom removed. The reviewing session repeated it
+with positions of its own, 1,115 searches and 12,845 lines, none different.
+
+With Fathom gone the positions and answers for the second answer key are written by
+`tests/syzygy_golden.rs`: 18,391,168 positions, byte for byte the files of read 3, and
+again no difference from Stockfish's prober.
+
 ## Calibration
 
 To be appended after the reads, without rewriting the prediction.

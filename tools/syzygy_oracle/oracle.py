@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Stockfish's tablebase prober as a second answer key for Rarog's.
 
-Rarog's differential test writes the positions it sampled with Rarog's answers,
-one file a table (RAROG_SYZYGY_DUMP). This builds `driver.cpp` against one
+A test of `tests/syzygy_golden.rs` writes sampled positions with Rarog's answers
+(`cargo test --test syzygy_golden written_for -- --ignored`, with the tables'
+folders in RAROG_SYZYGY_PATH and the folder to write in RAROG_SYZYGY_DUMP). This builds `driver.cpp` against one
 Stockfish revision and has it read the same files: its WDL result and its
 distance to zeroing of every position must be Rarog's. `rate` times the same
 prober on the positions the probe bench wrote.
