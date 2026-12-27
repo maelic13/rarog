@@ -705,8 +705,8 @@ packet.
   the release workflows of ripgrep, bat and zoxide show, which build for
   musl and pack their own licences only (their workflow files on GitHub,
   read on 2026-12-27).
-- `KPvKP` in the committed fixture: 299,808 bytes for en passant in CI,
-  or not.
+- Settled: `KPvKP` stays in the committed fixture, 299,808 bytes for en
+  passant in CI (maintainer decision 2026-12-27).
 - The README's acknowledgement and licence paragraphs, drafted in the
   pull request.
 - Settled: `vendor/` left the paths in `AGENTS.md` and
