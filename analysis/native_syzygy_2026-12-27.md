@@ -94,8 +94,14 @@ They differ in three places that matter here.
 | Root | one call: the root's own DTZ first, then every move | move by move in the caller's loop, with the abort between moves; the root's own DTZ is never read |
 | Material key | recomputed from ten popcounts at every table probe | kept by the position |
 
-The two capture searches give the same value. The alpha-beta form reads
-fewer tables where captures are many, so it is the one to build.
+The two capture searches give the same value. The alpha-beta form
+should read fewer tables where captures are many; how many fewer is
+unmeasured. Stockfish had the window too until its rewrite of 2016-11-05
+(`c0bb0415`), which dropped it for simpler code and reported equal speed
+on a tablebase bench and in a 5,000-game match with 3- to 5-man tables.
+So the gain is expected to be small in a whole engine. The window is
+built here all the same: it costs a few lines, and RAR-P85's probe-rate
+read shows what it is worth at the prober.
 
 ### How Stockfish uses the tables, against Rarog
 
@@ -511,7 +517,7 @@ every engine commit is `bench 13` 1,951,663.
 
 | Stage | Where | What | Done when |
 |---|---|---|---|
-| 0 | MacBook | The version's bump to the next `-dev` version, if `master` does not carry it yet (PROCESS, *Release*, step 6): 2.9.0 is published, and the first branch to reach `master` after a release bumps before its first engine change | bench unchanged; `uci` answers with a development name |
+| 0 | MacBook | The version's bump, as the other development branch carries it: the four-file change of `e2-own-forms`'s first commit, *Start the next development version* (`Cargo.toml` and the three lock files to `2.10.0-dev`). If `master` has it, `master` is merged; if not, that one commit is cherry-picked. The other branch itself is never merged | bench unchanged; `uci` answers with a development name |
 | 1 | MacBook | The prober as new modules beside the FFI, unused by the engine; its unit tests; the new fixture files | `cargo test`, `fmt`, `clippy --all-features --all-targets` clean; bench unchanged |
 | 2 | MacBook | The differential, the sampler, the probe bench, the Stockfish driver | the differential runs on the committed tables; a planted index bug fails it |
 | 3 | MacBook | The 5-man differential and the second answer key; the golden sums for 3 to 5 men | no difference unexplained; the planted-bug list done |
@@ -529,6 +535,46 @@ when all is well. Nothing is merged before stage 7 passes, and the
 last commit with both probers is named in the record so that it can
 always be measured.
 
+### The other branch in flight
+
+`e2-own-forms` is open beside this branch, and either may reach `master`
+first. It adds a search record through `src/search/search.rs`,
+`driver.rs`, `iterate.rs`, `worker.rs`, `options.rs` and
+`src/uci/options.rs`, and it edits `docs/PLAN.md` and the end of
+`tools/diag/citation_foreign.tsv`. Trial merges of the two branches, both
+landing orders, on the real files (2026-12-27):
+
+| Case | Conflicts |
+|---|---|
+| This branch as planned, before any engine work | none, once it leaves `docs/PLAN.md` alone and adds its citation lines away from the file's end |
+| The bump lands on `master` alone and both branches merge it; then either lands first | none, the removal of `cc` included |
+| No bump of its own on `master`; the other branch lands first and this one merges `master` before stage 6 | none |
+| The same, but this one merges `master` after stage 6 | the three lock files |
+| This branch lands first, stage 6 included; the other then merges `master` | the three lock files |
+
+The lock files conflict because stage 6 removes the `cc` lines directly
+under the `rarog` entry's version line, which the bump changes. Whether
+this branch carries the bump, and how, does not change that.
+
+So:
+
+- This branch does not edit `docs/PLAN.md`. Its state is RAR-P85 and
+  its row in the ledger.
+- The tablebase probe's call site in `src/search/search.rs` stays as it
+  is, to the letter: the other branch adds a line inside it. The probe's
+  signature may change; the call's text does not have to.
+- Edits to the files both branches touch stay small and away from the
+  other branch's hunks.
+- After each stage: `git fetch origin`, then
+  `git merge-tree --write-tree --name-only --no-messages HEAD
+  origin/e2-own-forms`. Exit 0 is no conflict. A file it lists is
+  designed away, or named in the report with how it resolves.
+- If the lock files do conflict, the side that has the removal is kept
+  and `cargo metadata --locked` is run for each of the three manifests;
+  exit 0 proves the lock files fit.
+- If `master` moves before stage 7, the branch merges it first. The
+  fingerprint to reproduce is then that `master`'s.
+
 ### Removal list (stage 6)
 
 Everything in *What exists only for Fathom*, and:
@@ -538,6 +584,8 @@ Everything in *What exists only for Fathom*, and:
 - `build.rs` keeps the KPK bitbase and the build's name, and nothing
   else of the C build. `vendor/` is then empty and leaves the watched
   inputs.
+- `cc` leaves every lock file that lists `rarog`: the root's,
+  `tools/texel-tuner/Cargo.lock` and `tools/donor-eval/bridge/Cargo.lock`.
 - `README.md`: the feature line stays true; the download no longer holds
   a second licence; the acknowledgement and licence paragraphs are the
   maintainer's words, so the implementer drafts them and marks them for
@@ -621,6 +669,10 @@ packet.
 
 ## For the maintainer
 
+- Whether the version's bump lands on `master` alone, ahead of both
+  branches. It is the only order with no conflict in the lock files
+  whichever branch follows; PROCESS's rule has the bump ride in with the
+  first branch.
 - `KPvKP` in the committed fixture: 299,808 bytes for en passant in CI,
   or not.
 - The README's acknowledgement and licence paragraphs, drafted in the

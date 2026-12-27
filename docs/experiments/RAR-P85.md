@@ -132,6 +132,24 @@ capture search slower than Fathom's because of the board's make.
 - **Tables:** the standard Syzygy sets. The paths on each host are recorded with the
   runs.
 
+## Added after the freeze, before any code (2026-12-27)
+
+The prediction above stands as frozen. Three things are added.
+
+- **Evidence found later the same day.** Stockfish's capture search had a window until
+  its rewrite of 2016-11-05 (`c0bb0415`), which dropped it and reported equal speed on a
+  tablebase bench and in a 5,000-game match. That speaks for a small difference between
+  the two capture searches, so for the lower half of the interval of the Stockfish arm.
+- **A rule for the Stockfish arm's other side.** If Stockfish's WDL rate is more than
+  10% below the new prober's, a follow-up is proposed to the maintainer: the window
+  patched into Stockfish alone, the patch under `local/`, read in Stockfish against
+  itself. The three-arm read cannot say what the window is worth to Stockfish, since the
+  arms differ in compiler and in the board's make as well; only that follow-up could
+  support offering it upstream.
+- **A `master` that moves.** Another branch, `e2-own-forms`, may reach `master` first.
+  The branch then merges `master` before the reads, the fingerprint to reproduce is that
+  `master`'s, and the base pool of reads 5 and 6 is built from it.
+
 ## Result
 
 None yet.
