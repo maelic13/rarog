@@ -143,7 +143,7 @@ VALID_STATES = {
     "CLOSED",
 }
 VALID_CLASSES = {"R3", "R2", "I2", "I1", "M", "V"}
-ACTIVE_PREFIXES = ("E2.",)
+ACTIVE_PREFIXES = ("F.",)
 
 
 def parse_workflow_rows(lines):

@@ -1,7 +1,7 @@
 [package]
 name = "rarog"
 authors = ["Miloslav Macurek"]
-version = "2.9.0"
+version = "2.10.0-dev"
 edition = "2024"
 # MSRV = the pinned toolchain (rust-toolchain.toml). Kept in lockstep so a
 # stale local toolchain fails with a clear cargo message, not a confusing
@@ -48,6 +48,11 @@ foreign-eval = []
 # The search's line trace (`TraceFile`) and the `nodes_at_depth`
 # diagnostic's trace lines. Instrument-only.
 search-trace = []
+
+# The search recorder (`RecordFile`, `RecordStride`, `RecordAll`): text lines
+# on the search's decisions, for measuring them offline. It only reads the
+# search's state. Instrument-only.
+search-record = []
 
 # ─── Lint wall ───────────────────────────────────────────────────────────────
 # Clean, idiomatic Rust only — no new violations. This section makes that a

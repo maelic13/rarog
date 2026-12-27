@@ -8,8 +8,8 @@ space, line break and line ending stays, a value that does not change keeps
 its own text, and a changed one is written plainly (with `_` groups where the
 old one had them). So the seeds' own vector reproduces the file byte for
 byte, which `--check` asserts. A field written `[v; n]` stays so while its
-values are all equal, and is written out in full otherwise. A vector may leave
-out a coordinate only the `tune` build has: the file's value stays.
+values are all equal, and is written out in full otherwise, in lines of at
+most 100 columns. Every field is one flat array; a nested one is refused.
 
 Usage:
     python tools/texel/bake_params.py <vector.txt> [--params FILE] [--check]
@@ -22,10 +22,12 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import textwrap
 from pathlib import Path
 
 PARAMS_RS = Path(__file__).resolve().parents[2] / "src" / "eval" / "classical" / "params.rs"
 NUMBER = re.compile(r"-?\d[\d_]*")
+REPEAT = re.compile(r"\[\s*(-?\d[\d_]*)\s*;\s*(\d[\d_]*)\s*\]")
 
 
 def load_vector(path: Path) -> dict[str, list[int]]:
@@ -80,9 +82,24 @@ def number_text(value: int, old: str) -> str:
     return str(value)
 
 
-def bake_literal(name: str, literal: str, length: int, values: list[int]) -> str:
+def written_out(values: list[int], newline: str) -> str:
+    """`values` as a literal of the weight list's own layout."""
+    lines = textwrap.wrap(", ".join(map(str, values)) + ",", width=92)
+    return "[" + newline + "".join(" " * 8 + line + newline for line in lines) + " " * 4 + "]"
+
+
+def bake_literal(name: str, literal: str, length: int, values: list[int], newline: str) -> str:
     if len(values) != length:
         raise SystemExit(f"{name}: the vector has {len(values)} values, the field {length}")
+    if literal.count("[") != 1:
+        raise SystemExit(f"{name}: a nested default")
+    repeat = REPEAT.fullmatch(literal)
+    if repeat:
+        if int(repeat.group(2).replace("_", "")) != length:
+            raise SystemExit(f"{name}: the default repeats {repeat.group(2)} times, the field holds {length}")
+        if len(set(values)) > 1:
+            return written_out(values, newline)
+        return literal[:repeat.start(1)] + number_text(values[0], repeat.group(1)) + literal[repeat.end(1):]
     numbers = list(NUMBER.finditer(literal))
     if len(numbers) != length:
         raise SystemExit(f"{name}: the default holds {len(numbers)} numbers, the field {length}")
@@ -102,10 +119,11 @@ def bake(text: str, vector: dict[str, list[int]]) -> str:
     unknown = sorted(set(vector) - set(spans))
     if missing or unknown:
         raise SystemExit(f"the vector does not match the weight list: missing {missing}, unknown {unknown}")
+    newline = "\r\n" if "\r\n" in text else "\n"
     out, last = [], 0
     for name, (start, end, length) in sorted(spans.items(), key=lambda item: item[1][0]):
         out.append(text[last:start])
-        out.append(bake_literal(name, text[start:end], length, vector[name]))
+        out.append(bake_literal(name, text[start:end], length, vector[name], newline))
         last = end
     out.append(text[last:])
     return "".join(out)

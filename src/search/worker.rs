@@ -103,6 +103,14 @@ pub struct Stack<'a> {
     /// The trace's record of the node's best move so far.
     #[cfg(feature = "search-trace")]
     pub trace_best: Move,
+    /// For the recorder: the man `current_move` moved, whether it was a
+    /// capture and whether it was made in check.
+    #[cfg(feature = "search-record")]
+    pub record_move: (u8, bool, bool),
+    /// For the recorder: the frame's raw evaluation, which an exclusion
+    /// search on the same frame does not compute again.
+    #[cfg(feature = "search-record")]
+    pub record_raw: Value,
 }
 
 impl<'a> Stack<'a> {
@@ -128,6 +136,10 @@ impl<'a> Stack<'a> {
             prior_nmp_fail_high: 0,
             #[cfg(feature = "search-trace")]
             trace_best: Move::NULL,
+            #[cfg(feature = "search-record")]
+            record_move: (0, false, false),
+            #[cfg(feature = "search-record")]
+            record_raw: 0,
         }
     }
 }
@@ -291,6 +303,9 @@ pub struct Worker {
     /// The search trace's destination, on the main thread only.
     #[cfg(feature = "search-trace")]
     pub trace: Option<std::io::BufWriter<std::fs::File>>,
+    /// The search recorder, on the main thread only.
+    #[cfg(feature = "search-record")]
+    pub record: Option<Box<super::record::Recorder>>,
 }
 
 impl Worker {
@@ -327,6 +342,8 @@ impl Worker {
             pvs: pvs.into_boxed_slice(),
             #[cfg(feature = "search-trace")]
             trace: None,
+            #[cfg(feature = "search-record")]
+            record: None,
         }
     }
 

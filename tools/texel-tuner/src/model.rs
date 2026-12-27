@@ -398,6 +398,55 @@ impl Model<'_> {
         (total, grad, hess, second)
     }
 
+    /// The rows counted, and the diagonal of [`Self::curvature`]'s first part
+    /// summed over them, in memory that grows with the coordinates alone.
+    pub fn diagonal(&self, link: Link, delta: &[f64]) -> (usize, Vec<f64>) {
+        let set = self.set;
+        let n = delta.len();
+        let rows: Vec<usize> = (0..set.len()).collect();
+        let parts = par_chunks(&rows, |part| {
+            let mut counted = 0usize;
+            let mut diagonal = vec![0.0f64; n];
+            // One row's derivative by each coordinate: a coordinate can have
+            // several terms in a row, which add before they are squared.
+            let mut row = vec![0.0f64; n];
+            for &i in part {
+                if !self.counts(i) {
+                    continue;
+                }
+                counted += 1;
+                let (value, dv, last, path) = self.value(i, delta);
+                let scale = link.slope(f64::from(set.phase[i])) * UNITS / 400.0;
+                let p = sigmoid(scale * value);
+                let weight = p * (1.0 - p) * scale * scale;
+                if let Some(c) = self.constant
+                    && path != Path::Endgame
+                {
+                    diagonal[c] += weight;
+                }
+                let terms = set.offsets[i]..last;
+                for j in terms.clone() {
+                    row[usize::from(set.slot[j])] +=
+                        dv[usize::from(set.target[j])] * f64::from(set.coef[j]);
+                }
+                for j in terms {
+                    let d = std::mem::take(&mut row[usize::from(set.slot[j])]);
+                    diagonal[usize::from(set.slot[j])] += weight * d * d;
+                }
+            }
+            (counted, diagonal)
+        });
+        let mut counted = 0;
+        let mut diagonal = vec![0.0f64; n];
+        for (count, part) in parts {
+            counted += count;
+            for (a, b) in diagonal.iter_mut().zip(part) {
+                *a += b;
+            }
+        }
+        (counted, diagonal)
+    }
+
     /// Row `i`'s cross-entropy at `delta` under `link`.
     pub fn row_loss(&self, link: Link, i: usize, delta: &[f64]) -> f64 {
         let (value, _, _, _) = self.value(i, delta);

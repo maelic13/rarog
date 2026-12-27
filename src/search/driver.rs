@@ -47,6 +47,9 @@ pub struct Searcher {
     /// The trace file now open, so an unchanged option keeps it.
     #[cfg(feature = "search-trace")]
     trace_path: String,
+    /// The record file now open, so an unchanged option keeps it.
+    #[cfg(feature = "search-record")]
+    record_path: String,
     /// The evaluation's weights every thread reads, set by the tune build's
     /// options.
     #[cfg(feature = "tune")]
@@ -170,6 +173,8 @@ impl Searcher {
             last_syzygy_path: String::new(),
             #[cfg(feature = "search-trace")]
             trace_path: String::new(),
+            #[cfg(feature = "search-record")]
+            record_path: String::new(),
             #[cfg(feature = "tune")]
             eval: crate::eval::classical::ClassicalParams::load_from_env(),
         };
@@ -297,6 +302,28 @@ impl Searcher {
                 }
             }
         }
+
+        #[cfg(feature = "search-record")]
+        {
+            if options.record_file != self.record_path {
+                self.record_path.clone_from(&options.record_file);
+                self.main.record = None;
+                if !self.record_path.is_empty() {
+                    match super::record::Recorder::create(&self.record_path) {
+                        Ok(record) => self.main.record = Some(Box::new(record)),
+                        Err(err) => self.notice(format_args!("Cannot open RecordFile: {err}")),
+                    }
+                }
+            }
+            if let Some(record) = self.main.record.as_mut() {
+                record.stride = options.record_stride.max(1);
+                record.all = options.record_all;
+                record.corr = options.record_corr;
+                record.price = options.record_price;
+                record.fen = options.record_fen;
+                record.tag.clone_from(&options.record_tag);
+            }
+        }
     }
 
     /// `setoption name Threads`: every thread built again, the shared
@@ -320,10 +347,16 @@ impl Searcher {
 
         #[cfg(feature = "search-trace")]
         let trace = self.main.trace.take();
+        #[cfg(feature = "search-record")]
+        let record = self.main.record.take();
         self.main = Worker::new(0, 0, threads, true);
         #[cfg(feature = "search-trace")]
         {
             self.main.trace = trace;
+        }
+        #[cfg(feature = "search-record")]
+        {
+            self.main.record = record;
         }
 
         let hash_mb = self.hash_mb;
@@ -490,6 +523,11 @@ impl Searcher {
         drop(setup);
         self.pool.wait_for_search_finished();
 
+        #[cfg(feature = "search-record")]
+        if let Some(record) = self.main.record.as_mut() {
+            record.go(&pos.board().to_fen(), &self.main.limits);
+        }
+
         let mut exit = SearchExit::Stop;
         let mut ponderhit = false;
         let mut events = || {
@@ -566,6 +604,10 @@ impl Searcher {
             if let Some(out) = self.main.trace.as_mut() {
                 use std::io::Write;
                 let _ = writeln!(out, "P {index} {fen}");
+            }
+            #[cfg(feature = "search-record")]
+            if let Some(record) = self.main.record.as_mut() {
+                record.position = Some(index);
             }
             let mut options = SearchOptions {
                 board: board.clone(),

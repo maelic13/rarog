@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E2.0** (`R3`): What carries the agreement, and the phase's card.
+**Now: F.0** (`R3`): Investigation: board events, accumulator ownership, trainer choice, data format, first architecture.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -52,32 +52,35 @@ every control read, +55.0 ± 8.6 on four threads and +55.0 ± 10.8 at
 `40+0.4`, and ahead of Basilisk 1.13.0 by 10.0 ± 3.0 in 20,000 games
 (RAR-M103), at fingerprint 1,951,663 / EBF 2.216.
 
-## Phase E2 — The engine made its own: the search first, then the hand-crafted evaluation
+## Phase E2 — The engine made its own: improvements from 2.9.0, the hand-crafted evaluation first — CLOSED 2026-12-27
 
-- [ ] **E2.0** What carries the agreement, and the phase's card — **RESEARCH / R3**
-- [ ] **E2.1** The labelling network: what it is, and its scores of Rarog's games — **RESEARCH / R2**
-- [ ] **E2.2** The hand-crafted evaluation rewritten in forms of Rarog's own — **RESEARCH / R3**
-- [ ] **E2.3** The search's decisions rewritten together — **RESEARCH / R3**
-- [ ] **E2.4** The joint fit and the phase's gate — **RESEARCH / V**
-- [ ] **E2.5** The read again, and what may be said — **RESEARCH / V**
-- [ ] **E2.6** The phase's release — **RESEARCH / M**
+Set out to make the search and the evaluation Rarog's own, the phase turned
+on 2026-12-25 to improvements from 2.9.0, and none gained at a gate: weights
+fitted from a neutral start, a step along the static fits, a measured rule
+for quiet moves and a scale for endings with few pawns lost, a table of
+material pairs read level, and a combiner over the evaluation's own terms,
+worth +5.9 ± 2.9 Elo at equal nodes, lost at the clock in its first form and
+read level in a cheaper one (RAR-E92 to RAR-E107). The engine plays as 2.9.0
+at fingerprint 1,951,663 / EBF 2.216 and nothing was released; the phase
+leaves a search recorder that the normal build omits and the finding that no
+read made without games chose a candidate that gained.
 
 ## Phase F — NNUE (own data only)
 
-- [ ] **F.0** Investigation: board events, accumulator ownership, trainer choice, data format, first architecture — **R3**
-- [ ] **F.1** Board events and accumulator scaffolding, behaviour-neutral for HCE; cost ledger — **I2**
-- [ ] **F.2** Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback — **I2**
-- [ ] **F.3** Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes F.4 — **I2**
+- [ ] **F.0** Investigation: board events, accumulator ownership, trainer choice, data format, first architecture — **RESEARCH / R3**
+- [ ] **F.1** Board events and accumulator scaffolding, behaviour-neutral for HCE; cost ledger — **RESEARCH / I2**
+- [ ] **F.2** Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback — **RESEARCH / I2**
+- [ ] **F.3** Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes F.4 — **RESEARCH / I2**
 - [ ] **F.4** Data generation at scale: the corpus F.3's learning curve sizes, splits, manifests, hashes — **V**
-    - [ ] **F.4.1** Classical refit on search-visited data: the frozen HCE's whole surface refitted on F.4's dataset, gated as an evaluation change; the classical line's release if it wins — **V**
-- [ ] **F.5** Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — **I2**
-- [ ] **F.6** The first nets and the search re-fit: baseline nets judged against one fixed anchor, then the search refitted to the network — **V**
+    - [ ] **F.4.1** Classical refit on search-visited data: the frozen HCE's whole surface refitted on F.4's dataset, gated as an evaluation change; the classical line's release if it wins — **RESEARCH / V**
+- [ ] **F.5** Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — **RESEARCH / I2**
+- [ ] **F.6** The first nets and the search re-fit: baseline nets judged against one fixed anchor, then the search refitted to the network — **RESEARCH / V**
 - [ ] **F.7** Architecture ladder: output buckets, king buckets, relation/threat inputs; one axis at a time — **R3**
-    - [ ] **F.7.1** Two-timescale evaluator: a slow network sets the fast evaluator's later-layer weights; an optional rung beside the ladder — **R3**
-    - [ ] **F.7.2** A quiet/noisy head on the shared accumulator: a probe, a training target or a search signal; an optional rung beside the ladder — **R2**
-- [ ] **F.8** Data frontier: on-policy refresh, deduplication, hard-position mining — **V**
-- [ ] **F.9** NNUE release, 3.0.0: beat the classical release at STC, LTC and 4T; platform matrix — **M**
-- [ ] **F.10** CCRL top-100 gate — **V**
+    - [ ] **F.7.1** Two-timescale evaluator: a slow network sets the fast evaluator's later-layer weights; an optional rung beside the ladder — **RESEARCH / R3**
+    - [ ] **F.7.2** A quiet/noisy head on the shared accumulator: a probe, a training target or a search signal; an optional rung beside the ladder — **RESEARCH / R2**
+- [ ] **F.8** Data frontier: on-policy refresh, deduplication, hard-position mining — **RESEARCH / V**
+- [ ] **F.9** NNUE release, 3.0.0: beat the classical release at STC, LTC and 4T; platform matrix — **RESEARCH / M**
+- [ ] **F.10** CCRL top-100 gate — **RESEARCH / V**
 
 ## Phase G — Scaling, platforms and the top 50
 

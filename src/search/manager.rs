@@ -337,6 +337,10 @@ impl Search<'_> {
             use std::io::Write;
             let _ = out.flush();
         }
+        #[cfg(feature = "search-record")]
+        if let Some(record) = self.w.record.as_mut() {
+            record.flush();
+        }
 
         // The depth can run out before the GUI has ended a ponder or infinite
         // search.

@@ -51,6 +51,31 @@ class BakeTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             bake_params.bake(text, vector)
 
+    def test_a_repeated_default_is_kept_while_equal_and_written_out_otherwise(self):
+        anchor = "    known_win: 1 = "
+        text = read_params()
+        self.assertEqual(text.count(anchor), 1)
+        text = text.replace(anchor, "    cells: 5000 = [0; 5000];\r\n" + anchor)
+        vector = {**seeds(read_params()), "cells": [0] * 5000}
+        self.assertEqual(bake_params.bake(text, vector), text)
+        self.assertIn("cells: 5000 = [-3; 5000];", bake_params.bake(text, {**vector, "cells": [-3] * 5000}))
+        vector["cells"] = [(i * 37) % 2001 - 1000 for i in range(5000)]
+        baked = bake_params.bake(text, vector)
+        self.assertEqual(seeds(baked), vector)
+        # Its lines fit, the file stays CRLF, and what was written bakes again
+        # number by number.
+        self.assertEqual(baked.count("\r\n"), baked.count("\n"))
+        table = baked[baked.index("cells: 5000"):baked.index("known_win: 1 = ")]
+        self.assertLessEqual(max(map(len, table.splitlines())), 100)
+        self.assertEqual(bake_params.bake(baked, vector), baked)
+        vector["cells"][4999] += 1
+        self.assertEqual(seeds(bake_params.bake(baked, vector)), vector)
+
+    def test_a_default_of_another_shape_is_refused(self):
+        for literal in ("[0; 3]", "[[0; 2]; 2]", "[[0, 0], [0, 0]]"):
+            with self.assertRaises(SystemExit, msg=literal):
+                bake_params.bake(f"    cells: 4 = {literal};\n", {"cells": [1, 1, 1, 1]})
+
     def test_a_vector_file_round_trips(self):
         text = read_params()
         vector = seeds(text)
