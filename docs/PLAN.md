@@ -398,10 +398,10 @@ GUIDE's Now (`guide_board.py`).
 |---|---|---|---|
 | F.1 | READY_FOR_IMPLEMENTATION | I2 | Next. F.0's card, sections 3 and 7: the record of men, the evaluator's stack, the ledger's first stage |
 | F.2 | READY_FOR_IMPLEMENTATION | I2 | After F.1. F.0's card, sections 6 and 8: the trainer crate's export first, then the scalar network and its conformance |
-| F.3 | READY_FOR_IMPLEMENTATION | I2 | After F.2. F.0's card, sections 4.5 and 5: the soft node limit, the tools, then the pilot it registers |
-| F.4.1 | RESEARCH | V | On F.4's dataset; its text is rewritten when it is reached (*Holds*) |
-| F.5 | RESEARCH | I2 | After F.4 |
-| F.6 | RESEARCH | V | After F.5; its text is rewritten when it is reached (*Holds*) |
+| F.3 | RESEARCH | I2 | After F.2, numbered F.5 until 2026-12-27 (maintainer decision: inference at speed before any network is trained). It needs no trained network; its packet is written at F.2's close from F.0's card, sections 3.3, 6.1 and 7 |
+| F.4 | READY_FOR_IMPLEMENTATION | I2 | After F.2; its engine part, its tools and the pilot's generation do not wait for F.3. F.0's card, sections 4.5, 5 and 12: the soft node limit, the tools, then the pilot it registers |
+| F.5.1 | RESEARCH | V | On F.5's dataset; its text is rewritten when it is reached (*Holds*) |
+| F.6 | RESEARCH | V | After F.3 and F.5; its text is rewritten when it is reached (*Holds*) |
 | F.7.1 | RESEARCH | R3 | An optional rung beside F.7's ladder |
 | F.7.2 | RESEARCH | R2 | An optional rung beside F.7's ladder |
 | F.8 | RESEARCH | V | Not opened |
@@ -412,7 +412,7 @@ GUIDE's Now (`guide_board.py`).
 
 | Item | Value |
 |---|---|
-| Next release | **None before the network's work:** Phase E2 closed on 2026-12-27 with the engine playing as 2.9.0 and released nothing. F.4.1's gain releases under Phase F's rule, and 3.0.0 is reserved for the first NNUE release, F.9 (maintainer decision 2026-10-22) |
+| Next release | **None before the network's work:** Phase E2 closed on 2026-12-27 with the engine playing as 2.9.0 and released nothing. F.5.1's gain releases under Phase F's rule, and 3.0.0 is reserved for the first NNUE release, F.9 (maintainer decision 2026-10-22) |
 | Released baseline | **2.9.0** on `master`, released 2026-12-24 from the `v2.9.0` tag, Phase E's release; fingerprint **1,951,663 / EBF 2.216**. Over 2.8.0 +129.5 ± 17.4 Elo at `3+0.03`, at an SPRT's stop, which leans high (RAR-S151); the with-tables activation read passed (RAR-S152). HISTORY has the earlier releases |
 | Development head | *2026-12-27:* `master` at `bacdccf`, 2.9.0's engine under the next version, `2.10.0-dev`, playing as 2.9.0. Two additions since the release: the search recorder (`search-record`), a feature the normal build leaves out, with Phase E2 (`b5eb0a5`); and Rarog's own Syzygy prober in place of the Fathom library, with the same answers on every table read (RAR-P85); fingerprint **1,951,663 / EBF 2.216**; `rustc 1.100.1`, the latest stable (2026-11-25). A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md` |
 | Fingerprint | `bench 13` **1,951,663 / EBF 2.216** since 2026-12-16 (E.17.2, engine source `d47bfec`); the clock's fit, the bishop-and-knight repair, the speed passes and Phase E2 left it unchanged |
@@ -432,10 +432,10 @@ GUIDE's Now (`guide_board.py`).
 | The [cross-engine review](../analysis/cross_engine_review_2026-12-10.md): a short list of what is still relevant, with the cheapest check for each, brought to the maintainer. Read against the rebuild on 2026-12-12: the board, table and shared-history items are moot since E.15 and E.16, and its fitting checks since E.9 closed | The maintainer agrees which items, if any, are scheduled | Work from that review |
 | Constants not fitted on Rarog: of the 261 search parameters the port shares with its donor's, 110 still held the donor's value on 2026-12-18, plies, counts and the clock's long-control part among them; RAR-S149 fitted 159 and RAR-R51 fitted 23 of the clock's 50. Phase E2 closed without its joint fit (E2.4), and what that step carried waits here with them: the clock's slopes across controls and its two shares at a control longer than `3+0.03`, the five `movestogo` constants at a cyclic control, the root average's weights, the plies and counts fitted by a read a value, and as a lead a tune at two controls. The surfaces of the last two fits are `tools/spsa_configs/config_e17fit.json` and `tools/spsa_configs/config_e174clock.json`, their fixed options `tools/spsa_configs/fixed_e17fit.json` and `tools/spsa_configs/fixed_e174clock.json`, and the clock's part is `analysis/e174_clock_fit_2026-12-17.md`; the step's text is in Phase E2's archive | The search's fit to the network (F.6); the clock's part at H.3 | F.6's run |
 | The explosion check's clause (b), an iteration that jumps: the maintainer ruled on 2026-12-16 that E.17.2's two jumps were no explosion. Proposed the same day: drop the clause, keep (a) absolute, and add a tail count against the candidate's own baseline (a finding: over three more positions than the baseline costing over 10 million nodes to depth 20), frozen before its first use | The maintainer decides | The next explosion read |
-| Later phases' text written for the compact kernel (2026-12-12): F.4.1 (the margin block on the kernel's seeds), F.6 (the kernel's wrapper, its whole-unit seeds, the carry of D.9.3, D.19 and RAR-P75's tail), G.1 (the thread spreads), G.3 (the depth thresholds D.7.11 held), H.2 to H.5 (leads read on a Reckless-shaped search, the old clock's constants, the eager threat maps, sharing already Stockfish's form), and section 2's rules 8 (the ablation sweep) and 10 (the deficit meters) | Rewritten when each is reached, on the engine as it then stands; not now | Each step's opening |
+| Later phases' text written for the compact kernel (2026-12-12): F.5.1 (the margin block on the kernel's seeds), F.6 (the kernel's wrapper, its whole-unit seeds, the carry of D.9.3, D.19 and RAR-P75's tail), G.1 (the thread spreads), G.3 (the depth thresholds D.7.11 held), H.2 to H.5 (leads read on a Reckless-shaped search, the old clock's constants, the eager threat maps, sharing already Stockfish's form), and section 2's rules 8 (the ablation sweep) and 10 (the deficit meters) | Rewritten when each is reached, on the engine as it then stands; not now | Each step's opening |
 | The maintainer's own look at what the remote holds after D.18's sweeps and those at the closes of Phases E and E2 | A file that should stay is named in the document or code that needs it and moved back from `local/`; one that should go is named to the agent | No step waits on it |
 | The search recorder (`search-record`, E2.3.2) and its pricing stay in the engine though the phase that built them closed with no form from them; the tools that read its records leave the tree with the phase's closing sweep, for `local/tools/` | The maintainer decides whether the recorder is kept for the search's later work or removed | H.2's opening |
-| F.0's card, section 11, for the maintainer: the trainer's home, decided there as the investigation was asked to; labels and independence, since the first network learns 2.9.0's judgement to the degree λ weighs scores; the source of the second opening book, positions from games that are not Rarog's; the trainer crate outside CI; where published networks live | The maintainer answers, or lets the card's choice stand | The home before F.2's trainer crate; λ and the book's source before F.3's pilot; the networks' home at F.6 |
+| F.0's card, section 12, the maintainer's answers of 2026-12-27, leaves two things open: what a released network's record says of its labels; and where published networks live, proposed there as a separate public repository with release assets named by content hash, fetched and verified at build | The maintainer decides | The labels' wording before a network ships (F.9); the networks' home at F.6 |
 
 Follow the earliest unblocked leaf in the register's order, which the board's Now shows.
 
@@ -483,13 +483,13 @@ this phase meets them, each is now a requirement of the leaf named:
 
 1. conformance gates before any training run (F.2; TN-9);
 2. a recipe checked against a reference recipe before the first paid GPU
-   hour (F.3; TD-11);
+   hour (F.4; TD-11);
 3. one label scale per run, and labels deep enough, sized by a learning
-   curve (F.3 reads the curve, F.4 generates to it; TD-9);
+   curve (F.4 reads the curve, F.5 generates to it; TD-9);
 4. the training stream's shape measured against the positions the search
-   evaluates (F.4; TD-10);
+   evaluates (F.5; TD-10);
 5. runs watched on holdout loss at fixed λ=0 and λ=1, with λ fixed early
-   (F.3), and nets judged at `20+0.2` or longer against one fixed anchor
+   (F.4), and nets judged at `20+0.2` or longer against one fixed anchor
    (F.6; TD-1, TD-12);
 6. capacity or new inputs, not more epochs, once a net saturates (F.7;
    TD-13);
@@ -498,10 +498,19 @@ this phase meets them, each is now a requirement of the leaf named:
    (F.0, F.7; TD-16).
 
 The steps run in that order (reordered 2026-11-05 so that no step waits for
-a later one): the engine reads a network exactly before any is trained (F.1,
-F.2), the trainer is proved on a pilot slice and sizes the corpus (F.3)
-before the corpus is generated (F.4), and the first nets are judged in games
-only once inference runs at speed (F.5, F.6).
+a later one, and again 2026-12-27 by maintainer decision, so that the engine
+runs a network at speed before any is trained): the engine reads a network
+exactly, then at speed (F.1, F.2, F.3), the trainer is proved on a pilot
+slice and sizes the corpus (F.4) before the corpus is generated (F.5), and
+the first nets are judged in games in F.6. F.3 needs no trained network, so
+F.4's engine part, its tools and the pilot's generation run beside it.
+
+**The controls networks are judged at** (maintainer decision 2026-12-27).
+Lesson 5's `20+0.2` is one engine's experience and unmeasured here. Networks
+are judged at Rarog's own controls, `3+0.03` with `10+0.1` beside it, and
+the first network is also played once at `20+0.2` against the same anchor.
+If that read agrees with the one at `10+0.1`, the longer control leaves
+this phase; if it does not, lesson 5 stands as written.
 
 **Inputs from Trinity's network path** (added 2026-11-23, maintainer
 request; `analysis/trinity_read_2026-11-23.md`). Trinity holds CCRL 40/15
@@ -512,13 +521,13 @@ the leaves named, each to be confirmed here, and weigh below Stockfish:
 
 1. run-to-run spread: three runs of one recipe that differed only in the
    seed read 0, −9.7 ± 4.9 and −0.2 ± 5.0 (a sample SD of about 5.5), and
-   a pair read as one change had also changed the seed; F.3's two seeds per
+   a pair read as one change had also changed the seed; F.4's two seeds per
    configuration stand, and the arms of a comparison share the seed and
-   the data order (F.3, F.7);
+   the data order (F.4, F.7);
 2. held-out loss did not rank nets across recipes: 0.27% lower loss read
    −2.1 ± 2.9, 1.3% lower (L1 2048) −29.8 ± 4.2; whether holdout loss here
-   ranks anything beyond the checkpoints of one run is a question F.3
-   answers before loss chooses between recipes (F.3, F.6);
+   ranks anything beyond the checkpoints of one run is a question F.4
+   answers before loss chooses between recipes (F.4, F.6);
 3. capacity carried to rated engines (king buckets +17, 512 → 1024 +50 in
    its calibration), more epochs or data on a converged net did not (about
    0; a restart at a high rate −13.8; checkpoint averages about 0): item 6
@@ -533,11 +542,11 @@ the leaves named, each to be confirmed here, and weigh below Stockfish:
    result weight of 0.5 (+5.7 ± 2.7), 0.25 beat 0.5 (+5.5 ± 3.8; λ = 0.75
    in this document's sense, the value Triumviratus's fix used), and length
    then added nothing (−1.0 ± 3.9); Rarog's λ and length come from its own
-   curve (F.3);
+   curve (F.4);
 7. self-play overstated network gains against rated engines by about 1.1×
    for capacity and up to 10× for more epochs (F.6);
 8. a budget point: 600 superbatches of 16,384 × 6,104 positions took 5.0
-   GPU-hours on an RTX 3080 (F.3, F.4).
+   GPU-hours on an RTX 3080 (F.4, F.5).
 
 **Licence notes from Coda** (added 2026-11-23;
 `analysis/coda_read_2026-11-23.md`). An AGPL engine is a reference for
@@ -546,7 +555,7 @@ finding of copied expression was in this phase's area: a threat-feature
 index construction and SIMD kernels modelled on an AGPL engine's. It
 reimplemented both and kept the feature mapping, which its trained net
 depends on, so a mapping a net is trained on is an interface chosen once
-(F.5, F.7). The own-data rule keeps the data licence simple, where
+(F.3, F.7). The own-data rule keeps the data licence simple, where
 Coda's LC0-trained nets owe ODbL attribution. Coda names its network
 files by content hash with no architecture prefix, since the header
 carries the architecture (F.6).
@@ -590,7 +599,7 @@ to be confirmed here:
   (`D:/code/net_trainer` against Bullet) with feature ordering, quantisation
   and export contracts; data format, deduplication and split policy; the first
   architecture (768×N perspective network with output buckets); the cost
-  ledger inherited from the board audit. Frozen handoffs for F.1–F.4.
+  ledger inherited from the board audit. Frozen handoffs for F.1–F.5.
   The data contract keeps every position with its played move, and the
   skip rule (in check, a capture or promotion played) runs in the loader,
   never in the writer, so the noisy positions stay in the corpus for
@@ -604,7 +613,7 @@ to be confirmed here:
   is at least that; the ladder in F.7 starts above it. Gyatso's data
   pipeline (node-limited self-play with soft and hard caps, an opening book
   sampled by inverse use-count, viriformat output) is a compact reference
-  for the data-format contract F.0 fixes for F.4.
+  for the data-format contract F.0 fixes for F.5.
   Triumviratus inputs (2026-11-03; §12b, TN-1, TN-3, TN-6, TD-16): its network
   path, net by net, read before the first architecture and recipe are chosen;
   its cost-ledger points (L1 2048 −20% NPS, L1 1536 −11.2%, four input-layer
@@ -629,12 +638,14 @@ to be confirmed here:
   viriformat; the skip rule, the splits and a holdout built once live in
   Rarog's stream builder. The first architecture is 768 mirrored inputs,
   1,024 for each perspective and eight outputs, its output scale read from
-  the pilot's own data. One finding changes F.3: under a node limit the
+  the pilot's own data. One finding changes F.4: under a node limit the
   search reports from the interrupted iteration, and 621 of 1,000 searches
   of 2.9.0 at 8,000 nodes ended on a window's bound (RAR-M107), so labels need a soft
   node limit first. The card's prior for F.6's first read is +60 Elo over
   2.9.0 at `20+0.2`, eight chances in ten between −40 and +180. What the
-  maintainer decides is its section 11, held above.
+  maintainer decides is its section 11, held above. The maintainer
+  answered the same day (its section 12): the fast inference step moved
+  before the trainer's, so the steps after F.2 were renumbered.
 - **F.1 Board events and accumulator scaffolding, behaviour-neutral for HCE; cost ledger — `I2`.** Behaviour-neutral
   for the HCE: factual move deltas, evaluator-owned stacks, validity and
   refresh semantics, randomized unwind tests, exact fingerprint, pooled NPS
@@ -649,6 +660,9 @@ to be confirmed here:
   that evaluates any board from nothing; a debug build proves the balance
   of pushes and pops by a key of the placement. The pooled read is the
   ledger's first stage.
+  *Maintainer direction 2026-12-27:* speed from the start. If the pooled
+  read sees the bookkeeping's cost, the record built inside the make is
+  tried in this step and the faster form kept.
 - **F.2 Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback — `I2`.** `quantised.bin` contract, integer-exact
   conformance against the trainer's reference evaluation, clean HCE fallback.
   Proved on nets F.0's trainer exports untrained, random and with perturbed
@@ -670,14 +684,47 @@ to be confirmed here:
   thread. The vectors and small networks are tracked, from
   a Python reference and one export of the crate, so CI needs neither the
   trainer nor a GPU.
-- **F.3 Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes F.4 — `I2`, then `V`.** Deterministic
+  *Maintainer decisions 2026-12-27:* the trainer crate is tracked here,
+  pinned to the newest Bullet revision that builds and repeats its own
+  examples on this host (Bullet has no releases). A release carries its
+  network inside the executable, read in place, so one file is shipped;
+  an option still loads a file, and a build without a network file
+  builds and plays the classical evaluation.
+- **F.3 Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — `I2`, then `V`.** Same-net incremental parity
+  on every move type, SIMD tiers (AVX2, PEXT builds, ARM NEON), scalar
+  reference retained, pooled-PGO NPS attribution. Priors against (H36,
+  BAS-P26): slider tables compressed and expanded with `pdep` −0.98%
+  [−1.19, −0.78] (the flat tables' hot lines stay in cache), `-mtune=znver3`
+  −0.95%, FMA/F16C/MOVBE +0.02%.
+  Triumviratus inputs (2026-11-03; TN-5, TN-7, TN-8, TD-15, TB-14, TB-15):
+  incremental against refresh at every node (its `nnperft`); measured there: a
+  refresh cache per bucket, a pawn-block refresh cache keyed by the pawn
+  bitboards (+2.8%), the hybrid update on king moves (Stockfish `db98633b`,
+  +3.4%), both perspectives in one dirty-list pass (+1.5%), first-layer
+  neurons permuted at export over all input blocks so zero activations fall in
+  skipped blocks (+1.6% to +2.5%, bit-identical; permuting only some blocks
+  makes the net wrong, not slow), no feature opened and closed inside one
+  capture, the network on large pages (+6.7% at 250 MB), an AVX-VNNI tier (+6%
+  to +9%). Memory is the cost: 47% of last-level misses fell in the
+  incremental update and 11% in refreshes; a split accumulator cost +12%
+  cycles, and 8-bit weights quantised after training were slower. Whether the
+  evaluation cache still pays once the TT stores the network's evaluation (12
+  hits in 2.5M lookups there).
+  *Moved here 2026-12-27 (maintainer decision; F.5 until then):* fast
+  inference comes directly after the scalar network. Parity is proved on
+  the networks F.2's conformance uses, and the tiers are timed on them,
+  so the step needs no trained network and runs while F.4's pilot data
+  is generated. Its contract starts from F.0's card: the stack, the lazy
+  update and the refresh cache of section 3.3, the bounds of 6.1 that
+  let a file take the 32-bit path, and the ledger's stages 3 and 4.
+- **F.4 Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes F.5 — `I2`, then `V`.** Deterministic
   pipeline, two seeds per configuration, validation selects, frozen test
   reports once. It trains on a pilot slice generated to F.0's data contract
   (maintainer-run, hours), checks the recipe against a reference recipe
   there, and reads the learning curve (effective independent rows, label
-  depth) that sizes F.4's corpus (H33; Basilisk's C.2.2 is the form). Its
+  depth) that sizes F.5's corpus (H33; Basilisk's C.2.2 is the form). Its
   runs are judged by holdout loss; nets are first judged in games in F.6,
-  once F.2's conformance and F.5's speed stand, and the judging lessons
+  once F.2's conformance and F.3's speed stand, and the judging lessons
   below apply there.
   Triumviratus inputs (2026-11-03; TD-1–TD-4, TD-7, TD-11, TD-12, TD-15).
   Check every recipe against a reference before paying for a run: its first
@@ -703,7 +750,7 @@ to be confirmed here:
   positions at random with a keep probability that falls with the label's
   size, 1 − s·(1 − 1/(1 + (cp/360)²)). It is a recipe arm only if this
   step's holdout loss, read by label band, shows the lopsided rows costing
-  the central band; F.4 measures the stream's shape instead of assuming it.
+  the central band; F.5 measures the stream's shape instead of assuming it.
   *From F.0's card (2026-12-27), sections 4.5 and 5:* three parts. First
   an engine part: a soft node limit, a new option beside `go nodes`, which
   stays the hard cap, so that a label is the exact score of a finished
@@ -715,13 +762,23 @@ to be confirmed here:
   read is the output scale `K`. The reference recipe is Bullet's example
   for this shape. λ weighs the score throughout this document, and
   Bullet's result weight is 1 − λ.
-- **F.4 Data generation at scale: the corpus F.3's learning curve sizes, splits, manifests, hashes — `V`.** The corpus F.3's learning curve sizes, from the
+  *Maintainer decisions 2026-12-27 (the card's section 12):* the pilot's
+  first trainings use the classical head's labels, and what a released
+  network's record says of its labels is decided before one ships. The
+  620,000 self-play games of 2026-12-20 and 21 may shake the pipeline
+  down before the pilot of record, whose labels come under the soft
+  node limit. A start from weights trained on the classical
+  evaluation's static values is an optional pilot arm. Later
+  generations are F.8's: the best network plays and labels the next,
+  each position's target mixing its search's score and its game's
+  result.
+- **F.5 Data generation at scale: the corpus F.4's learning curve sizes, splits, manifests, hashes — `V`.** The corpus F.4's learning curve sizes, from the
   classical head under the adjudication-off profile, by-game splits,
   manifests, tablebase and hard-position cohorts; hashes frozen. Maintainer-run.
   The generator follows F.0's contract; node-limited play with soft and hard
   caps and inverse-use-count book sampling are the reference forms
   (`analysis/gyatso_read_2026-09-26.md`). 30–60M unique positions was the
-  first guess (H33); F.3's curve replaces it before the maintainer spends
+  first guess (H33); F.4's curve replaces it before the maintainer spends
   the hours.
   Triumviratus inputs (2026-11-03; TD-9, TD-10), read for self-play. One label
   scale per run: data from successive heads is re-scored by one search before
@@ -741,20 +798,30 @@ to be confirmed here:
   its own tool and proved against it, and the holdout is built
   once for the corpus. Openings come from both sources, Rarog's own random
   ones and positions sampled from human games, the shares in the manifest,
-  and no ceiling of machine time is set yet: F.3's curve brings an hours
+  and no ceiling of machine time is set yet: F.4's curve brings an hours
   figure (maintainer decisions 2026-12-27). The second book's source is
   the maintainer's to name. Lesson 4's instrument does not exist yet: a
   `diag` count of the evaluations the search asks for, by the number of
   men, is this step's to add.
-    - **F.4.1 Classical refit on search-visited data: the frozen HCE's whole surface refitted on F.4's dataset, gated as an evaluation change; the classical line's release if it wins — `V`.** The
+  *Maintainer decisions 2026-12-27 (the card's sections 5.4 and 12):*
+  the sampled openings come from the game collections behind the texel
+  corpus's position store, the maintainer's own games, ICCF
+  correspondence games and a large database of over-the-board games;
+  the openings tool samples the PGNs, which keeps each game's identity,
+  and books made from them stay untracked. Positions from Rarog's
+  earlier games, those against other engines included, may enter a
+  corpus as positions, as positions from human games do: each is
+  scored again by one Rarog search, and another engine's score is never
+  a label.
+    - **F.5.1 Classical refit on search-visited data: the frozen HCE's whole surface refitted on F.5's dataset, gated as an evaluation change; the classical line's release if it wins — `V`.** The
       lever Phase C's review left (`analysis/phase_c_review_2026-10-19.md`,
       question 3; added 2026-10-22 by maintainer decision): the same-search
       meter's remaining 99 Elo (RAR-O07) is not in the families, which read
       at static parity with the donor on played positions (RAR-E70), but in
-      how the evaluation scores the positions the search visits. F.4's data
+      how the evaluation scores the positions the search visits. F.5's data
       is those positions with deep labels, and `tools/texel` (C.2's
       protocol) reads it at no new instrument cost. The whole surface, E.4's
-      king unit included, is refitted on F.4's data, screened statically on
+      king unit included, is refitted on F.5's data, screened statically on
       `hce-v4-tb`'s held-out rows and the frozen test, then gated by
       PROCESS's *Evaluation change under a fitted search* against the
       strongest classical release, with RAR-O07's meter re-read at the
@@ -780,7 +847,7 @@ to be confirmed here:
       Also (2026-11-03, TE-1 in `analysis/triumviratus_review_2026-11-03.md`):
       Triumviratus's concept residual regression (a shallow score against a
       deep one, about thirty concepts regressed with score, material and piece
-      count held fixed, |t| > 3 a signal) as a static screen on F.4's
+      count held fixed, |t| > 3 a signal) as a static screen on F.5's
       positions before the fit.
       *From D.7.11 (2026-11-20):* as an evaluation change it runs
       PROCESS's margin block on the kernel's seeds, `LazyMargin` in it.
@@ -791,41 +858,21 @@ to be confirmed here:
       donor's (E.4.4.1). E.9 asks the fitting question first, on games
       the rebuilt evaluation played: this step starts from E.9.1's
       admitted objective and E.9.2's checks. E.9 closing `NO_CHANGE` is
-      a prior against this step and not its verdict, since F.4's labels
+      a prior against this step and not its verdict, since F.5's labels
       are deeper.
       *From the survey of 2026-12-16* (`analysis/hce_field_survey_2026-12-16.md`, F5): a
       candidate structure for this refit, piece-square tables priced
       by the bucket of each king (23 each, piece values bucketed too),
       the largest evaluation gain of the engine that has it (+38.7
       for the enemy king's buckets, from a base without them). It is
-      close to a linear network and needs F.4's volume of data, so it
+      close to a linear network and needs F.5's volume of data, so it
       is placed here and not in Phase E. E.9's joint fit (F1), if
       admitted there, is this step's method too.
-- **F.5 Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — `I2`, then `V`.** Same-net incremental parity
-  on every move type, SIMD tiers (AVX2, PEXT builds, ARM NEON), scalar
-  reference retained, pooled-PGO NPS attribution. Priors against (H36,
-  BAS-P26): slider tables compressed and expanded with `pdep` −0.98%
-  [−1.19, −0.78] (the flat tables' hot lines stay in cache), `-mtune=znver3`
-  −0.95%, FMA/F16C/MOVBE +0.02%.
-  Triumviratus inputs (2026-11-03; TN-5, TN-7, TN-8, TD-15, TB-14, TB-15):
-  incremental against refresh at every node (its `nnperft`); measured there: a
-  refresh cache per bucket, a pawn-block refresh cache keyed by the pawn
-  bitboards (+2.8%), the hybrid update on king moves (Stockfish `db98633b`,
-  +3.4%), both perspectives in one dirty-list pass (+1.5%), first-layer
-  neurons permuted at export over all input blocks so zero activations fall in
-  skipped blocks (+1.6% to +2.5%, bit-identical; permuting only some blocks
-  makes the net wrong, not slow), no feature opened and closed inside one
-  capture, the network on large pages (+6.7% at 250 MB), an AVX-VNNI tier (+6%
-  to +9%). Memory is the cost: 47% of last-level misses fell in the
-  incremental update and 11% in refreshes; a split accumulator cost +12%
-  cycles, and 8-bit weights quantised after training were slower. Whether the
-  evaluation cache still pays once the TT stores the network's evaluation (12
-  hits in 2.5M lookups there).
 - **F.6 The first nets and the search re-fit: baseline nets judged against one fixed anchor, then the search refitted to the network — `V`.** Baseline
-  nets first: two seeds per configuration on F.4's corpus, validation
-  selects, the frozen test reports once, and each net is judged at
-  `20+0.2` or longer against one fixed anchor in a sibling-free slot (F.3's
-  lessons). Then the search: score scale, correction
+  nets first: two seeds per configuration on F.5's corpus, validation
+  selects, the frozen test reports once, and each net is judged against
+  one fixed anchor in a sibling-free slot, at the controls this phase
+  names since 2026-12-27 (F.4's lessons). Then the search: score scale, correction
   histories, margins, qsearch and SEE thresholds re-fitted on the new
   evaluator (C.10's protocol). The printed score's scale is fitted here
   too, per network, so that a stated score reads as a stated chance to win
@@ -864,7 +911,7 @@ to be confirmed here:
     86.9% at 60, 10% more games an hour. Proven on a smoke before the
     registration.
   - `LazyMargin` has no successor on a network; with the HCE it is
-    refitted by PROCESS's margin block (E.4, F.4.1).
+    refitted by PROCESS's margin block (E.4, F.5.1).
   *From D.9.3 (2026-11-26; `analysis/d9_tablebase_policy_2026-11-25.md`,
   D.9.3's close verified):* the endgame and promotion search explosion,
   which both donors share in kind, has one tested lever: the correction's
@@ -956,10 +1003,10 @@ to be confirmed here:
       output buckets and material experts for the same signal and is judged
       against a net that already has them; the root form changes stored
       evaluations between moves and so touches every consumer of a table
-      score; a cache miss costs NPS, which F.5's pooled attribution prices.
+      score; a cache miss costs NPS, which F.3's pooled attribution prices.
       *Invariants.* Integer-exact conformance with the trainer (F.2); the
       cached form reproduces the uncached value on every position; own data
-      only. *Falsifier, zero games.* Once F.3 and F.4 give a trainer and a
+      only. *Falsifier, zero games.* Once F.4 and F.5 give a trainer and a
       corpus, train the F.7 net of the day and the same net with the cached
       conditioning on identical data and compare held-out loss. Stop rule:
       if the gain is not clearly larger than the output-bucket rung's own
@@ -1009,7 +1056,7 @@ to be confirmed here:
       never on a surface fitted without it. *Invariants.* Integer-exact
       conformance for the head as for the value (F.2); a position in
       check is never gated; own data only, labels from Rarog's own search
-      on F.4's positions (F.0 keeps the noisy ones). *Falsifiers, zero
+      on F.5's positions (F.0 keeps the noisy ones). *Falsifiers, zero
       games, in this order.* (a) On positions quiescence visits, taken
       from the engine and not from the training stream, the probe's
       confusion matrix at the gating threshold beside that of the verdict
@@ -1020,11 +1067,11 @@ to be confirmed here:
       if the head is no more accurate than the SEE verdict and that bound
       is small against the error its false quiets carry, close (c)
       `NO_CHANGE`. (b) Two seeds of the F.7 net of the day with and
-      without the target on identical data and order (F.3); a value
+      without the target on identical data and order (F.4); a value
       holdout no better than the seed spread closes (b). Loss refuses and
       only a registered SPRT accepts; thresholds and predictions are
       frozen at that registration. *Zugzwang*, which the proposal's post
-      asks about and the article does not claim: count first, on F.4's
+      asks about and the article does not claim: count first, on F.5's
       positions and `tests/zugzwang.rs`, the null-move cutoffs past the
       material floor (`nmp_gate`) that a search without the null move
       overturns. A head is considered only if that count is material, and
@@ -1266,7 +1313,7 @@ labels H1–H45.
     clock's lowest forfeit slack is 54 ms, and an arm that spends more
     lives there longer.
 - **H.4 Throughput at an identical tree on the network head — `R2`, then `I1`/`V`.**
-  C.12's speed pass is closed and F.5 covers the network's inference. On the
+  C.12's speed pass is closed and F.3 covers the network's inference. On the
   network head's profile, Triumviratus's board, SEE, picker, prefetch and
   build-layout leads (TB-4 to TB-8, TB-12, TB-14's layout flags; TB-16's
   negatives; its stack probes, TB-11, are D.8.19's) are read where the

@@ -58,6 +58,13 @@ A:\Chess\Beast\data\txt\positions.txt
 **7,121,976,716 bytes, ~124.8M positions**, one FEN per line. Never write to it,
 never move it, never "clean" it. Everything else is derived from it.
 
+Its sources, by the maintainer's statement of 2026-12-27 and the files as
+listed that day, are the game collections in `A:\Chess\Beast\data\pgn`:
+the maintainer's own games, ICCF correspondence games and a large database
+of over-the-board games, about 2.5 million games. The store is every
+position of every game with exact repeats removed, and keeps no game's
+identity.
+
 Measured profile (826,608 lines sampled from 12 sequential chunks):
 
 | phase bucket | share | absolute |

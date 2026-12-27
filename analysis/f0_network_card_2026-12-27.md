@@ -4,13 +4,20 @@ Written 2026-12-27 on the branch `f0-network-investigation`, at engine
 source `3354ad9e` (2.9.0's engine, fingerprint 1,951,663 / EBF 2.216). Zero
 games and no engine code changed. One count was made for it: how often a
 fixed-node search ends on a window's bound (section 5.5). It answers PLAN's
-step F.0 and hands F.1 to F.4 their contracts.
+step F.0 and hands F.1 to F.5 their contracts.
+
+**Renumbered the same day, after it was frozen** (section 12): the step
+that makes inference fast is F.3, the trainer's is F.4 and the corpus's
+is F.5; they were F.5, F.3 and F.4 when this was written. The text below
+carries the new numbers and is otherwise as frozen, but for 5.4 and one
+line of section 10, which the maintainer's statement on the position
+store replaced.
 
 **What it freezes:** how a move reaches the network's state and who owns
 that state (F.1); the network's inputs, integer arithmetic, file and
 conformance proof (F.2); the trainer, where it lives and what Rarog's own
-tools add to it (F.3); the data contract from a played game to a training
-row (F.3's pilot, F.4); the first architecture; the stages of the cost
+tools add to it (F.4); the data contract from a played game to a training
+row (F.4's pilot, F.5); the first architecture; the stages of the cost
 ledger; a prior for the first network's strength. A step's last details
 are fixed by its own implementation against the code, inside these
 contracts.
@@ -23,7 +30,7 @@ toolset could later serve an engine with policy and value networks too. A
 tool another project wants is copied, not shared. Openings for self-play
 come from both sources, random and sampled from human games, with the
 shares recorded. The first corpus has no ceiling of machine time yet:
-F.3's curve brings an hours figure to the maintainer.
+F.4's curve brings an hours figure to the maintainer.
 
 **Reviewed before it was frozen.** An independent reviewer attacked two
 drafts against the source, the rules and the fact sheets the same day
@@ -217,7 +224,7 @@ What this form takes and leaves of its inputs:
 - *Left out of the reference's design,* each with the read that would
   bring it in: the backward update after a refresh, which gives the
   siblings below a king's crossing a computed ancestor, and the combined
-  path for king moves. F.5 counts refreshes by reason on game positions;
+  path for king moves. F.3 counts refreshes by reason on game positions;
   either is built only if that count prices it.
 
 **Threat inputs (F.7).** A record of men cannot say which attacks a move
@@ -243,11 +250,11 @@ in the tests' transformer.
 
 ### 3.5 Not F.1's
 
-Any network arithmetic, any file, any SIMD (F.2, F.5); a record of threats
+Any network arithmetic, any file, any SIMD (F.2, F.3); a record of threats
 (F.7); a change to `make`, to the state's layout or to the search's
 rules.
 
-## 4. The trainer (F.2's export, F.3's contract)
+## 4. The trainer (F.2's export, F.4's contract)
 
 ### 4.1 How other projects organise it
 
@@ -325,7 +332,7 @@ Its inputs are Stockfish's (threats, pawn pairs, 32 king buckets in three
 blocks) and no plain set remains; it writes Stockfish's file; its loader
 is a C++ library built by a shell script that reads `/proc/cpuinfo`, and
 Windows is not mentioned. Its loader's skip rules and its loss are
-recorded in the fact sheet as ideas for F.3's recipe.
+recorded in the fact sheet as ideas for F.4's recipe.
 
 ### 4.4 Decision
 
@@ -378,15 +385,15 @@ In the trainer crate unless a file is named.
 
 | Need (PLAN's step) | Bullet | Rarog's tool |
 |---|---|---|
-| Holdout loss at fixed λ = 0 and λ = 1 (F.3) | none | `holdout`: a checkpoint and a holdout file in; the loss against results and against scores out, by output bucket and by label band. It evaluates the quantised file the engine would load and the float weights read by name, so the gap between the two is read too (PLAN, *Inputs from Trinity's network path*, item 5). It fails on a checkpoint without a quantised file, and its own arithmetic must reproduce the conformance vectors |
-| Arms that share the seed and the data order (F.3) | only with a file shuffled beforehand | `stream` (section 5.3) writes the training file with a seed in its manifest, and the crate's reader orders every pass from that seed |
-| A schedule that means the same on a small corpus (F.3) | superbatches of a fixed row count, and a loader that repeats one order for ever | the schedule is written in rows seen, with the batches of a superbatch set from the stream's row count, and its manifest states the passes over the data. A reader of the crate's own holds the stream in memory and gives each pass an order drawn from the seed and the pass's number, so one file serves a run of any length (Bullet's reader is a public trait). F.3's curve holds the rows seen fixed across its points and reports each point's passes |
-| The rows the trainer sees are the positions the engine sees (F.2's gate: the loader's indices against an independent reader) | none | `check-rows`: for some thousands of positions, the input indices Bullet's mapping yields for the 32-byte row equal the reference's for the position. F.2 runs it on rows made from the positions of `tools/game_cohort_v1.epd` with the constructor `stream` will use, so its gate needs no games; F.3 runs it again on a real stream file. CPU only |
+| Holdout loss at fixed λ = 0 and λ = 1 (F.4) | none | `holdout`: a checkpoint and a holdout file in; the loss against results and against scores out, by output bucket and by label band. It evaluates the quantised file the engine would load and the float weights read by name, so the gap between the two is read too (PLAN, *Inputs from Trinity's network path*, item 5). It fails on a checkpoint without a quantised file, and its own arithmetic must reproduce the conformance vectors |
+| Arms that share the seed and the data order (F.4) | only with a file shuffled beforehand | `stream` (section 5.3) writes the training file with a seed in its manifest, and the crate's reader orders every pass from that seed |
+| A schedule that means the same on a small corpus (F.4) | superbatches of a fixed row count, and a loader that repeats one order for ever | the schedule is written in rows seen, with the batches of a superbatch set from the stream's row count, and its manifest states the passes over the data. A reader of the crate's own holds the stream in memory and gives each pass an order drawn from the seed and the pass's number, so one file serves a run of any length (Bullet's reader is a public trait). F.4's curve holds the rows seen fixed across its points and reports each point's passes |
+| The rows the trainer sees are the positions the engine sees (F.2's gate: the loader's indices against an independent reader) | none | `check-rows`: for some thousands of positions, the input indices Bullet's mapping yields for the 32-byte row equal the reference's for the position. F.2 runs it on rows made from the positions of `tools/game_cohort_v1.epd` with the constructor `stream` will use, so its gate needs no games; F.4 runs it again on a real stream file. CPU only |
 | The architecture in the file (F.2, F.6) | a header of the trainer's own bytes | a header of Rarog's own (section 6.4) |
 | An integer reference that is not the engine (F.2) | a float evaluation of a position, on the GPU | `tools/netref.py`: section 6's arithmetic in Python, from `net_trainer`'s reference, with the vectors and the small test networks it writes from a seed |
-| Openings of Rarog's own (F.3's pilot) | none | `tools/openings.py`: section 5.4 |
+| Openings of Rarog's own (F.4's pilot) | none | `tools/openings.py`: section 5.4 |
 
-**The reference recipe** that F.3 checks its own against (PLAN's lesson
+**The reference recipe** that F.4 checks its own against (PLAN's lesson
 2) is Bullet's example for this shape,
 `examples/progression/2_output_buckets.rs` with the mirrored input:
 AdamW, a rate of 0.001 falling by cosine to 0.001 × 0.3⁵, batches of
@@ -394,7 +401,7 @@ AdamW, a rate of 0.001 falling by cosine to 0.001 × 0.3⁵, batches of
 of 400 and its 512 neurons are not taken (sections 6.1 and 6.3). Its
 length is not taken either: 320 superbatches are 32 billion rows, about
 1,600 passes over a pilot of 20 million rows (the reviewer's
-computation). F.3 registers one count of rows seen for the pilot and runs
+computation). F.4 registers one count of rows seen for the pilot and runs
 both recipes to it, two seeds each. The pass mark, on the frozen holdout
 at λ = 0 and at λ = 1: the mean of Rarog's two seeds is no worse than the
 reference's by more than the reference's own two seeds differ.
@@ -404,7 +411,7 @@ first part: `ba82af5b` if it builds here and repeats the losses its own
 test examples print, else `cebc78a0`, which is known to build here.
 Nothing was built for this card.
 
-## 5. The data contract (F.3's pilot, F.4)
+## 5. The data contract (F.4's pilot, F.5)
 
 ### 5.1 The corpus of record: games
 
@@ -425,7 +432,7 @@ positions stay for F.7.2's head and F.8's mining.
 2026-10-14: 238,354 scored plies in 112 seconds, 96,504 games an hour by
 the runner's report, about 7.7 million plies an hour, 10.4 MB of PGN (44
 bytes a ply). Today's engine on full games from an opening book is
-unmeasured; F.3's pilot reads it.
+unmeasured; F.4's pilot reads it.
 
 ### 5.2 The pack
 
@@ -498,13 +505,13 @@ parameters and how many rows each removed.
 3. **The holdout is built once for a corpus.** Validation and test are
    written with the skip rule alone and no recipe parameter, less every
    position that occurs anywhere in the training split, and their hashes
-   are frozen in the corpus's manifest. Every point of F.3's curve and
+   are frozen in the corpus's manifest. Every point of F.4's curve and
    every recipe is read on the same rows. A loss against scores compares
    runs only at one `K` and one scaling of the targets; the loss against
    results compares any two. The test file is opened once, behind a
    marker file.
 4. **A training file is a recipe's.** The recipe adds its own drops,
-   each a parameter: a first ply, a band of scores, and whatever F.3's
+   each a parameter: a first ply, a band of scores, and whatever F.4's
    reads justify.
 5. **Targets in the unit the network enters the search in.** The printed
    score is the search's value `x` as `100 · x · 1024 / (HceScale · a(m))`,
@@ -522,8 +529,8 @@ parameters and how many rows each removed.
 6. **Repeats.** A row's identity is what the network sees: the placement
    and the side to move. A position that recurs inside one game is kept
    once, at its first occurrence. Repeats across games are kept and counted by default, and
-   dropping them is a recipe parameter that F.3's pilot may read. The
-   count of unique positions goes to the manifest: it is what F.3's
+   dropping them is a recipe parameter that F.4's pilot may read. The
+   count of unique positions goes to the manifest: it is what F.4's
    learning curve is read against.
 7. **Order.** Rows are shuffled with a seed from the manifest and written
    as Bullet's 32-byte records, one file a stream; the trainer's reader
@@ -539,22 +546,25 @@ games drawn from each recorded in the corpus's manifest:
   engines read), each result kept once and only if a short search of
   Rarog's scores it inside a stated band. The tool writes the book and
   its manifest with the seed.
-- **Positions sampled from games that are not Rarog's.** Which source is
-  the maintainer's to name (section 11). The texel corpus's books were
-  drawn from a store of about 124.8 million bare positions
-  (`analysis/texel_fitting_handbook.md`, section 2), whose origin the
-  handbook does not record and which keeps no game's identity. With such
-  a store two starts from one game can fall into different splits; the
-  holdout's rule removes shared positions, not that kinship, and the
-  manifest says so. A source with whole games would give one position a
-  game.
+- **Positions sampled from games that are not Rarog's.** The source is
+  the game collections behind the texel corpus's position store
+  (`analysis/texel_fitting_handbook.md`, section 2), by the maintainer's
+  statement of 2026-12-27 and the files as listed that day: the
+  maintainer's own 202 games, two files of ICCF correspondence games
+  (1,450,005 and 99,999) and a database of 1,001,757 over-the-board
+  games. The store is every position of every game with exact repeats
+  removed, and keeps no game's identity. So `tools/openings.py` samples
+  the PGNs themselves: every start has its game, and a game's starts
+  share a split. Books made from them stay untracked. The gate's book,
+  2,632,036 openings chosen to be unbalanced, may be a further slice of
+  the pilot.
 
-F.3's pilot holds a slice of each, so that the two can be compared on one
+F.4's pilot holds a slice of each, so that the two can be compared on one
 holdout. Their streams' shapes are read against the positions the search
-evaluates in F.4 (PLAN's lesson 4). No instrument for that population
+evaluates in F.5 (PLAN's lesson 4). No instrument for that population
 exists: the `diag` build's count at each evaluation
 (`src/eval/mod.rs:101-115`) stops above five men beside the kings
-(`src/diag.rs:93-99`). F.4 adds a `diag` count of the evaluations the
+(`src/diag.rs:93-99`). F.5 adds a `diag` count of the evaluations the
 search asks for, by the number of men and by the material's sum, and
 reads it beside the stream's own counts.
 
@@ -600,7 +610,7 @@ files do not meet that.
 - *The proof.* The option changes nothing unless set: the fingerprint is
   unchanged. With it set, the count above repeated shows no bound among
   the searches that ended below the cap, and a cap low enough to fire
-  shows those plies found. It is F.3's first engine part.
+  shows those plies found. It is F.4's first engine part.
   `tools/datagen.py` passes the option and writes the soft count in its
   manifest; its node-budget guard keeps reading the cap.
 - *What the count does not show:* that the 379 exact last reports came
@@ -615,13 +625,13 @@ Further:
   corpus says what scored it.
 - Games are played without tablebases, so a label is the search's own.
   A result corrected by tablebase truth is a derived label that `stream`
-  could apply (the instrument of RAR-M18); whether it does is F.3's to
+  could apply (the instrument of RAR-M18); whether it does is F.4's to
   read.
 
-### 5.6 What the contract leaves to F.3 and F.4
+### 5.6 What the contract leaves to F.4 and F.5
 
 The pilot's size and its arms (label depth, opening source), the
-recipe's parameters, the corpus's size and its cohorts. F.3 registers the
+recipe's parameters, the corpus's size and its cohorts. F.4 registers the
 pilot, with its prediction, before the maintainer runs it.
 
 ## 6. The first architecture
@@ -667,7 +677,7 @@ was fitted on clocked games, the logistic that fits best has a scale of
 reviewer's computations). With 400, scores and results would pull every
 decided position's target apart, and a network trained with any weight on
 results would learn values about 1.4 times too large (computed for a
-result weight of 0.25). So F.3's first read fits one logistic to the
+result weight of 0.25). So F.4's first read fits one logistic to the
 pilot's own targets and results, overall and by output bucket; the
 overall value is `K`, set in the trainer and written in the file
 together. Separate outputs cannot absorb a spread, since inside one
@@ -692,14 +702,14 @@ type allows, and the loader checks each from the weights:
   The trainer's clip of ±1.98 keeps a trained network at about half of
   the range;
 - the sum `s` and the product with `K` each have a worst case by output.
-  Code that adds in 32 bits (F.5's) runs only for a file whose worst
+  Code that adds in 32 bits (F.3's) runs only for a file whose worst
   cases fit; any other file takes the 64-bit path. Whether trained
   networks fit is not known.
 
 **The width is a constant of the build.** The code is written over the
 width, so the tests run small networks and a release runs its own; two
 widths are compared as two builds, each with its fingerprint. 1,024 is
-the plan, not a finding: F.3's curve and F.5's speed decide between it
+the plan, not a finding: F.4's curve and F.3's speed decide between it
 and a narrower layer.
 
 ### 6.2 Why this shape, and whose it is
@@ -826,7 +836,7 @@ different clocks carry targets it cannot tell apart; the damping is 11%
 at 20 plies, 21% at 40 and 27% at 51 (the reviewer's computation).
 Dividing it out at the row's clock would overcorrect wherever the line
 ahead resets the clock. Until it is read the term stays in the target,
-and a recipe may drop rows above a stated clock; F.3's pilot reads which
+and a recipe may drop rows above a stated clock; F.4's pilot reads which
 target, divided or not, predicts results better by band of the clock.
 F.6 fits the wrapper's coordinates to the network first, as PLAN says.
 
@@ -842,10 +852,10 @@ it:
 | 0 | today | 2.9.0's engine: 3.05 M nodes a second on `bench 13` (RAR-P83); the reads below are on game positions |
 | 1 | F.1 | the record of men, the push and the pop, with the classical evaluation playing |
 | 2 | F.2 | the network evaluated from nothing at every evaluation: a system number, since the tree changes with the evaluation |
-| 3 | F.5 | accumulators brought up to date by the move, in scalar code |
-| 4 | F.5 | each SIMD tier |
+| 3 | F.3 | accumulators brought up to date by the move, in scalar code |
+| 4 | F.3 | each SIMD tier |
 
-Beside the speed, F.5 counts on game positions: evaluations a node, plies
+Beside the speed, F.3 counts on game positions: evaluations a node, plies
 applied an evaluation, refreshes by reason (a king's crossing; nothing
 computed below, which the root's refresh should hold at zero), and bytes
 a thread. It also prices one piece of work a network makes dead: `make`
@@ -861,7 +871,7 @@ network path*, item 4), and memory was the cost of the update
 **F.1** is behaviour-neutral by its own tests, so its contract is section
 3 and its focused checks are section 3.4.
 
-- *Mechanism:* none that changes play. It prepares the state F.2 and F.5
+- *Mechanism:* none that changes play. It prepares the state F.2 and F.3
   consume.
 - *Interactions:* the board's `State` and `make` are not touched; the
   search's make and unmake wrappers gain a push and a pop; the evaluator
@@ -883,13 +893,13 @@ networks the crate exports and `tools/netref.py` writes, `check-rows` on
 rows made from fixed positions, and a network loaded at one thread and at
 four with the pool built anew.
 
-**F.3** is ready for its tools (sections 4.5, 5.2 to 5.4) and for its
+**F.4** is ready for its tools (sections 4.5, 5.2 to 5.4) and for its
 engine part, the soft node limit (5.5). It registers its pilot, with the
 read of `K` first, before the maintainer runs it. The second book waits
 on its source (section 11); the pilot can open on Rarog's own openings.
 
-**F.4** keeps its state: its generator and its formats are fixed here, its
-size is F.3's curve.
+**F.5** keeps its state: its generator and its formats are fixed here, its
+size is F.4's curve.
 
 ## 9. A prior for the first network, frozen 2026-12-27
 
@@ -901,12 +911,12 @@ scored.
   and −1% of nodes a second, most likely under half a percent.
   Confidence low: no stage of this ledger has been read.
 - **The read F.6 makes first:** the better of two seeds of this
-  architecture, trained on F.4's corpus, against 2.9.0 at `20+0.2`, in the
+  architecture, trained on F.5's corpus, against 2.9.0 at `20+0.2`, in the
   search as fitted to the classical evaluation, before any refit.
   **Median +60 Elo; eight chances in ten between −40 and +180; positive
   with probability 0.75.** Assumed: at least 100 million rows after the
   skip rule, labels of finished iterations at 8,000 nodes or more. If
-  F.4's corpus is smaller, this prior lapses and F.6's registration
+  F.5's corpus is smaller, this prior lapses and F.6's registration
   states its own.
   - *How the band is built.* From whole engines at equal time, in
     Rarog's own field (RAR-M105): the first Stockfish with a network
@@ -939,7 +949,7 @@ scored.
 
 - Whether Bullet at `ba82af5b` builds and trains on this host, and
   whether two runs with one seed and one stream give the same weights.
-  F.2 reads the first, F.3 the second on a small network before any
+  F.2 reads the first, F.4 the second on a small network before any
   comparison of arms.
 - viriformat's layout was read through a fetch tool, and neither its
   source nor the 32-byte record's is on this machine; the reader's
@@ -949,12 +959,14 @@ scored.
   time of a large corpus.
 - The share of bound labels in games with a warm table, what a soft
   limit costs in nodes a move, and how often its cap would fire.
-- The origin of the store the texel books were drawn from.
+- Where the over-the-board database behind the position store came
+  from, beyond what its headers name, and whether the smaller ICCF file
+  is a part of the larger.
 - Whether one logistic fits Rarog's targets and results across the eight
   outputs, and the value of `K`.
 - How many nodes ask for an evaluation, how often a root does, how often
   a king crosses the centre in the tree, and what the push and the pop
-  cost: F.1's and F.5's counts.
+  cost: F.1's and F.3's counts.
 - The gain of mirroring alone, of output buckets, and of 1,024 against a
   narrower layer on Rarog's data; whether trained networks fit 32-bit
   sums.
@@ -965,6 +977,8 @@ scored.
 
 ## 11. What the maintainer decides
 
+*Answered the same day: section 12.*
+
 1. **The trainer's home** (section 4.4). Decided here as the
    investigation was asked to; F.2 builds on it, so a different wish is
    best said before F.2.
@@ -972,10 +986,63 @@ scored.
    2.9.0's judgement to the degree λ weighs scores. Whether that is
    acceptable for the first generation, with the agreement read reported
    beside its strength, or whether λ is to lean toward results from the
-   start at a cost in strength that F.3's pilot can price.
+   start at a cost in strength that F.4's pilot can price.
 3. **The second book's source** (section 5.4): which games that are not
    Rarog's the sampled openings come from, and whether the store the
    texel books used will do though it keeps no game's identity. The
    pilot can open on Rarog's own openings alone.
 4. **CI and the trainer** (section 4.4): not built there, by this card.
 5. **Where published networks live** (section 6.4): asked at F.6.
+
+## 12. The maintainer's answers, 2026-12-27
+
+Given the same day, after the card was frozen. Each names the section
+it bears on.
+
+1. **The trainer's home** (11.1, 4.4): as decided, tracked in this
+   repository. The Bullet revision is the newest that builds and
+   repeats its own examples on this host; Bullet has no releases or
+   tags, so the pin is a revision.
+2. **Speed from the start** (3, 7). The step that brings accumulators
+   up to date by the move and adds the SIMD tiers comes directly after
+   F.2 and is F.3 since this day. It needs no trained network, so it
+   runs while F.4's pilot data is generated. In F.1, if the pooled read
+   sees the bookkeeping's cost, the record built inside the make is
+   tried in the same step and the faster form kept; only then does
+   item 1 of 3.3 change.
+3. **One file to ship** (6.4). A release embeds its network, in Rust
+   `include_bytes!` behind an aligned wrapper, so the weights are read
+   in place; about 1.6 MB for the first network (computed). An option
+   still loads a file. A build without a network file builds and plays
+   the classical evaluation.
+4. **Labels** (11.2, 5.5). The soft node limit stands. The pilot's
+   first trainings use the classical head's labels. What a released
+   network's record says of its labels is decided before one ships.
+   Later generations: the best network plays and labels the next, each
+   position's target mixing its search's score and its game's result
+   (F.8).
+5. **The second book's source** (11.3): as 5.4 now says.
+6. **Earlier games.** Positions from Rarog's earlier games may enter a
+   corpus as positions, those from games against other engines
+   included, as positions from human games do. Each is scored again by
+   one Rarog search under the soft limit, and another engine's score
+   is never a label. Scoring a position costs what generating one
+   does, so such games add variety and results from deeper play, not
+   machine time. Whether the result of a game another engine played in
+   may be a label is not decided. The 620,000 self-play games of
+   2026-12-20 and 21 may shake the pipeline down before the pilot of
+   record.
+7. **The controls** (9; PLAN's lesson 5). Networks are judged at
+   `3+0.03` with `10+0.1` beside it. The first network is also played
+   once at `20+0.2`, which is section 9's read; if it agrees with the
+   read at `10+0.1`, the longer control leaves the phase.
+8. **Where networks live** (11.5): proposed, a separate public
+   repository with networks as release assets named by content hash,
+   fetched and verified at build. Stockfish's build has that form
+   (`scripts/net.sh` at `84eda064`: the name read from the source, two
+   places tried, the hash checked, the file embedded). Decided at F.6.
+9. **CI** (11.4) and **the first architecture** (6): stand. By the one
+   budget point on record (PLAN, *Inputs from Trinity's network path*,
+   item 8) a full training run is hours on this host's GPU, and the
+   corpus is the cost: one record of about 7.7 million scored plies an
+   hour (5.1).

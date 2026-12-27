@@ -52,11 +52,18 @@ node count averages 7,960.
   move to move, and a game file's share was not measured.
 - The 379 exact reports are not shown to come from finished iterations:
   an interrupted iteration can end on an exact score too.
+- Reads made on such scores before this count: RAR-E104 and RAR-E105
+  asked what an evaluation form adds on top of the searched score, and
+  took that score from 620,000 self-play games at 8,000 nodes played on
+  2026-12-20 and 21, after the port. A share of those scores are bounds,
+  so the control of those reads was blurred by an unmeasured amount,
+  which can only have flattered a form. No decision changes: no form
+  entered the engine, and each was judged by games.
 
 **Conditional lesson:** under a node limit, a score read from this engine's
 last report is not known to be exact. A training label needs a search that
 stops at an iteration's end.
 
-**Retry trigger or closed:** closed as an observation. PLAN's F.3 repeats
+**Retry trigger or closed:** closed as an observation. PLAN's F.4 repeats
 the count under its soft node limit, as that option's proof
 (`analysis/f0_network_card_2026-12-27.md`, section 5.5).
