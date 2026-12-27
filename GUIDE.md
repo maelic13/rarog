@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: F.0** (`R3`): Investigation: board events, accumulator ownership, trainer choice, data format, first architecture.
+**Now: F.1** (`I2`): Board events and accumulator scaffolding, behaviour-neutral for HCE; cost ledger.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -67,10 +67,10 @@ read made without games chose a candidate that gained.
 
 ## Phase F — NNUE (own data only)
 
-- [ ] **F.0** Investigation: board events, accumulator ownership, trainer choice, data format, first architecture — **RESEARCH / R3**
-- [ ] **F.1** Board events and accumulator scaffolding, behaviour-neutral for HCE; cost ledger — **RESEARCH / I2**
-- [ ] **F.2** Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback — **RESEARCH / I2**
-- [ ] **F.3** Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes F.4 — **RESEARCH / I2**
+- [x] **F.0** Investigation: board events, accumulator ownership, trainer choice, data format, first architecture — DONE 2026-12-27
+- [ ] **F.1** Board events and accumulator scaffolding, behaviour-neutral for HCE; cost ledger — **READY_FOR_IMPLEMENTATION / I2**
+- [ ] **F.2** Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback — **READY_FOR_IMPLEMENTATION / I2**
+- [ ] **F.3** Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes F.4 — **READY_FOR_IMPLEMENTATION / I2**
 - [ ] **F.4** Data generation at scale: the corpus F.3's learning curve sizes, splits, manifests, hashes — **V**
     - [ ] **F.4.1** Classical refit on search-visited data: the frozen HCE's whole surface refitted on F.4's dataset, gated as an evaluation change; the classical line's release if it wins — **RESEARCH / V**
 - [ ] **F.5** Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — **RESEARCH / I2**
