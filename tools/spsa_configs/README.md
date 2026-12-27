@@ -12,7 +12,8 @@ files generated for them under `colosseum/`, are in
 fits, `e17fit` and `e174clock`, stay here. **No group is live:** both
 are records of tunes that were accepted, `e174clock` (RAR-R51) and `e17fit`
 (RAR-S149, baked at E.17.2). A third, `e92margins`, was registered by RAR-E93
-and withdrawn unrun on 2026-12-25; its files stay as that record. The other surfaces' sections of this file went with
+and withdrawn unrun on 2026-12-25; its files are in `local/tools/spsa_configs/`
+since 2026-12-27. The other surfaces' sections of this file went with
 them; they are in it at `5f2b105`. A tune build of the current head is
 `python tools/build_test.py <name> --tune`.
 
