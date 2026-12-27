@@ -502,7 +502,7 @@ x86-64 one its `--tier`.
 `verify-isa` disassembles a finished artifact and holds it to its tier's
 contract: no instruction the tier's `target-cpu` does not enable, and every
 instruction class the tier exists to emit. Needs `rustup component add llvm-tools`.
-On Windows a finished `base` or `sse42` program cannot be judged, for the C runtime
+On x86-64 Windows a finished `base` or `sse42` program cannot be judged, for the C runtime
 linked into it; `build --universal` checks the code of every tier.
 `version` prints the version a build of this tree reports.
 `release-check` refuses a tag that does not name Cargo.toml's version, a HEAD
@@ -1165,9 +1165,11 @@ fn static_runtime_functions(exe: &Path, target: &str) -> Result<HashSet<String>>
 
 /// Would a static C runtime break the contract of this Windows program without
 /// any fault of the engine? `pow`, `memcpy` and a few others have AVX variants
-/// behind a CPU check, which matter where the tier has no AVX.
+/// behind a CPU check, which matter where the tier has no AVX. Only the
+/// x86-64 runtime has them: an ARM program is judged as before.
 fn can_hide_runtime_variants(exe: &Path, target: &str, features: &[String]) -> bool {
-    target.ends_with("-windows-msvc")
+    target.starts_with("x86_64-")
+        && target.ends_with("-windows-msvc")
         && exe.extension().is_some_and(|ext| ext == "exe")
         && !features.iter().any(|feature| feature == "avx")
 }
@@ -3100,6 +3102,7 @@ Instrumentation level: IR
         assert!(!hides("rarog.exe", WINDOWS, Arch::Pext));
         assert!(!hides("rarog.o", WINDOWS, Arch::Base));
         assert!(!hides("rarog", LINUX, Arch::Base));
+        assert!(!hides("rarog.exe", "aarch64-pc-windows-msvc", Arch::Arm64));
     }
 
     /// A static Linux binary carries glibc's run-time-picked variants: they
