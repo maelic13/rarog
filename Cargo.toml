@@ -126,6 +126,9 @@ opt-level = 3
 lto = "fat"
 codegen-units = 1
 panic = "abort"
+# No folder of the machine that builds is written into the engine. With rustup's
+# `rust-src` component installed, the standard library's would be.
+trim-paths = "object"
 
 [[bench]]
 name = "board"
