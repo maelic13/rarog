@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: E2.2.3** (`I2`): The tiers and the fit.
+**Now: F.0** (`R3`): Investigation: board events, accumulator ownership, trainer choice, data format, first architecture.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -55,19 +55,19 @@ every control read, +55.0 ± 8.6 on four threads and +55.0 ± 10.8 at
 ## Phase E2 — The engine made its own: improvements from 2.9.0, the hand-crafted evaluation first
 
 - [x] **E2.0** What carries the agreement, and the phase's card — DONE 2026-12-24
-- [ ] **E2.2** The hand-crafted evaluation rewritten in forms of Rarog's own — **R3**
+- [x] **E2.2** The hand-crafted evaluation rewritten in forms of Rarog's own — NO_CHANGE 2026-12-27
     - [x] **E2.2.1** The independent-fit read — DONE 2026-12-25
     - [x] **E2.2.2** The evaluation's card — DONE 2026-12-25
-    - [ ] **E2.2.3** The tiers and the fit — **RESEARCH / I2**
-    - [ ] **E2.2.4** The evaluation's gate — **RESEARCH / V**
-- [ ] **E2.3** The search's decisions rewritten together — **R3**
+    - [x] **E2.2.3** The tiers and the fit — NO_CHANGE 2026-12-27
+    - [x] **E2.2.4** The evaluation's gate — CLOSED 2026-12-27
+- [x] **E2.3** The search's decisions rewritten together — NO_CHANGE 2026-12-27
     - [x] **E2.3.1** The search's card — DONE 2026-12-25
-    - [ ] **E2.3.2** The instrument — **LOCAL_QUALIFIED / I1**
-    - [ ] **E2.3.3** The forms, one at a time — **RESEARCH / I2**
-    - [ ] **E2.3.4** The tune and the gate — **RESEARCH / V**
-- [ ] **E2.4** The joint fit and the phase's gate — **RESEARCH / V**
-- [ ] **E2.5** The read again, and what may be said — **RESEARCH / V**
-- [ ] **E2.6** The phase's release — **RESEARCH / M**
+    - [x] **E2.3.2** The instrument — CLOSED 2026-12-27
+    - [x] **E2.3.3** The forms, one at a time — NO_CHANGE 2026-12-27
+    - [x] **E2.3.4** The tune and the gate — CLOSED 2026-12-27
+- [x] **E2.4** The joint fit and the phase's gate — CLOSED 2026-12-27
+- [x] **E2.5** The read again, and what may be said — CLOSED 2026-12-27
+- [x] **E2.6** The phase's release — CLOSED 2026-12-27
 
 ## Phase F — NNUE (own data only)
 

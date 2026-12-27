@@ -372,14 +372,6 @@ GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| E2.2.3 | RESEARCH | I2 | Held, nothing of it at a gate. RAR-E107 is inconclusive: a cheaper form of the combiner in whole numbers, twelve inputs an evaluation and the material's share of its sums added up once a material, read 1.82% slower in a build that adds nothing and stood at +0.0 ± 4.3 Elo after 7,850 games of its SPRT `[0,3]` when the maintainer stopped it; it stays out. The combiner over the evaluation's own term groups was the leaf's last test on the maintainer's word of 2026-12-26: read without games (RAR-E105) it gains +0.232 ± 0.009% of loss over the table of material pairs on 356,173 games held out and +0.110 ± 0.012% at `3+0.03`, so both of its rules hold; 8 wide at 0.48 (RAR-E106) it lost its SPRT `[0,3]` at game 6,664, −9.1 ± 4.6 Elo at 7.7% fewer nodes a second, and read +5.9 ± 2.9 over 20,000 games at equal nodes: what it knows is worth strength, and in this form its cost a node outweighs it. RAR-E104 is inconclusive: a table of material pairs, the one family of seven whose cells fire the leaf's retry trigger on top of the searched score, stood at −0.2 ± 1.9 Elo after 39,322 games of its SPRT `[0,3]` when the maintainer stopped it, read −1.0 ± 7.9 over 2,000 games at `10+0.1`, and stays out. By rule 10 the tiers and weights from zero are stopped, with retry triggers in the leaf; the work was the present form improved from 2.9.0, and its candidates are spent. RAR-E98, the step away from the static fit, read −34.2 ± 5.2 where the step toward it read −10.8: the release's weights stand at a top along that direction, closed both ways (RAR-E101 not played, RAR-E99 deferred; prior 8). RAR-E102, a scale for endings with few pawns chosen by the slope of the result on the searched score, lost its SPRT `[0,3]` at game 13,250, −4.0 ± 3.1 Elo. No read made without games has chosen a candidate that gained, and of three held against the known candidates (RAR-E103) the static loss the fits minimise calls five of the six clear losers among the vectors better than the release, the loss after the search follows a change's size, and a build's own searched score orders the four builds, as a veto no faster than their matches. Unblock: a candidate from a source other than a fit on positions, its build read by that veto before any game, or the phase closed on the release's evaluation, the first hold below |
-| E2.2.4 | RESEARCH | V | The evaluation's gate, after E2.2.3 |
-| E2.3.2 | LOCAL_QUALIFIED | I1 | The recorder, pricing with its repairs, the records and the models' first reads are in (the card's section 10.2): each port rule reads back from the record, and the quiet-move and capture rules hold up best at equal work. Left: the clock's and the threads' part, which opens with their forms |
-| E2.3.3 | RESEARCH | I2 | Held. The first form from the record's models, one measured rule for quiet moves, read a seventh of the four rules' misses at the base's tree size and lost its SPRT in 756 games, −148.1 ± 15.6 Elo (RAR-E100; the card's section 10.3). The miss measure does not screen for strength, so no further form is built from those models. Unblock: the cause found; a further form's build is then read by its own searched score before any game, the read that put this rule's build 5.7 errors behind the release (RAR-E103), a veto and no faster than a match. The count limit, history pruning, quiet futility and the quiet exchange test are kept and named beside the reductions, histories, the picker, the table and the singular search |
-| E2.3.4 | RESEARCH | V | The search's tune and gate, on the evaluation E2.2.4 accepts, or on the port if that is not ready. On the maintainer's word of 2026-12-26 the tune runs in host hours that would otherwise stand idle, on the evaluation that stands then; its gate waits for the maintainer's word |
-| E2.4 | RESEARCH | V | Opens on E2.2 and E2.3 |
-| E2.5 | RESEARCH | V | After E2.4, before the release |
-| E2.6 | RESEARCH | M | The phase's release; its version is set at the cut |
 
 ### Current checkpoint
 
@@ -402,7 +394,7 @@ GUIDE's Now (`guide_board.py`).
 
 | Open hold / obligation | Resume or resolve when | Must be resolved before |
 |---|---|---|
-| Whether Phase E2 closes on the release's evaluation and search (2026-12-26). Rule 10 settled the hold of 2026-12-25 on the budget, the line and the search's bracket: a change enters by gaining at a registered gate. Every candidate since has lost: RAR-E98 −34.2 ± 5.2, RAR-E100 −148.1 ± 15.6, RAR-E102 −4.0 ± 3.1; RAR-E104's table read level, −0.2 ± 1.9 over 39,322 games, and stays out; RAR-E106's combiner lost at the clock, −9.1 ± 4.6, and read +5.9 ± 2.9 at equal nodes; RAR-E107's cheaper one read level, +0.0 ± 4.3 over 7,850 games, and stays out. E2.2.3 and E2.3.3 are held: of three reads made without games only a build's own searched score orders the known candidates, as a veto no faster than games, and the loss the fits minimise calls losers better (RAR-E103). *Decided 2026-12-26 (maintainer):* RAR-E105, a combiner read without games, is the last test of the evaluation, and a combiner that passes its read is built and gated. RAR-E104's gate was stopped that evening on their word, unresolved: a form with its constants is kept only on a gain. Then the phase closes on what stands and Phase F opens. *Open 2026-12-27:* RAR-E106's read at equal nodes lies above zero, so by its frozen use the maintainer decides whether a cheaper form of the combiner is built and gated before the close; by 2 Elo a percent it breaks even near 3% of speed, and the form played cost 7.5%. Read without games the same day: all of that is the combiner's own work a node (8.7% on the release's tree), gathering its inputs alone is 2.5%, and the same values in shorter chains still cost 7.8%, so a form that gains is another function with a fit of its own; the agent recommends against building one now. *Decided 2026-12-27 (maintainer):* the cheaper form is designed, reviewed, built and gated first (RAR-E107) and accepted only on a gain; if it is accepted, a tune of the constants it touches and of those still at the donor's values is considered. Its gate was stopped that day on their word at 7,850 games, +0.0 ± 4.3 Elo, unresolved, and the combiner stays out: the evaluation's tests are done. The search's tune (E2.3.4) runs in host hours that would otherwise stand idle, its gate on the maintainer's word. What of E2.4 to E2.6 the close still needs is settled at the close | The maintainer's word: the search's tune (E2.3.4) first, or the close as it stands | The phase's close |
+| Whether Phase E2 closes on the release's evaluation and search (2026-12-26). Rule 10 settled the hold of 2026-12-25 on the budget, the line and the search's bracket: a change enters by gaining at a registered gate. Every candidate since has lost: RAR-E98 −34.2 ± 5.2, RAR-E100 −148.1 ± 15.6, RAR-E102 −4.0 ± 3.1; RAR-E104's table read level, −0.2 ± 1.9 over 39,322 games, and stays out; RAR-E106's combiner lost at the clock, −9.1 ± 4.6, and read +5.9 ± 2.9 at equal nodes; RAR-E107's cheaper one read level, +0.0 ± 4.3 over 7,850 games, and stays out. E2.2.3 and E2.3.3 are held: of three reads made without games only a build's own searched score orders the known candidates, as a veto no faster than games, and the loss the fits minimise calls losers better (RAR-E103). *Decided 2026-12-26 (maintainer):* RAR-E105, a combiner read without games, is the last test of the evaluation, and a combiner that passes its read is built and gated. RAR-E104's gate was stopped that evening on their word, unresolved: a form with its constants is kept only on a gain. Then the phase closes on what stands and Phase F opens. *Open 2026-12-27:* RAR-E106's read at equal nodes lies above zero, so by its frozen use the maintainer decides whether a cheaper form of the combiner is built and gated before the close; by 2 Elo a percent it breaks even near 3% of speed, and the form played cost 7.5%. Read without games the same day: all of that is the combiner's own work a node (8.7% on the release's tree), gathering its inputs alone is 2.5%, and the same values in shorter chains still cost 7.8%, so a form that gains is another function with a fit of its own; the agent recommends against building one now. *Decided 2026-12-27 (maintainer):* the cheaper form is designed, reviewed, built and gated first (RAR-E107) and accepted only on a gain; if it is accepted, a tune of the constants it touches and of those still at the donor's values is considered. Its gate was stopped that day on their word at 7,850 games, +0.0 ± 4.3 Elo, unresolved, and the combiner stays out: the evaluation's tests are done. The search's tune (E2.3.4) was to run in host hours that would otherwise stand idle, its gate on the maintainer's word. *Decided 2026-12-27 (maintainer), later that day:* with nothing changed in play the tune is not necessary; the phase closes on the release's evaluation and search, with no release, and Phase F starts on a new branch | Resolved 2026-12-27 | The phase's close |
 | The [cross-engine review](../analysis/cross_engine_review_2026-12-10.md): a short list of what is still relevant, with the cheapest check for each, brought to the maintainer. Read against the rebuild on 2026-12-12: the board, table and shared-history items are moot since E.15 and E.16, and its fitting checks since E.9 closed | The maintainer agrees which items, if any, are scheduled | Work from that review |
 | Constants not fitted on Rarog: of the 261 search parameters the port shares with its donor's, 110 still held the donor's value on 2026-12-18, plies, counts and the clock's long-control part among them; RAR-S149 fitted 159 and RAR-R51 fitted 23 of the clock's 50 | E2.4 fits what E2.3's forms leave | E2.4's run |
 | The explosion check's clause (b), an iteration that jumps: the maintainer ruled on 2026-12-16 that E.17.2's two jumps were no explosion. Proposed the same day: drop the clause, keep (a) absolute, and add a tail count against the candidate's own baseline (a finding: over three more positions than the baseline costing over 10 million nodes to depth 20), frozen before its first use | The maintainer decides | The next explosion read, E2.4's |
@@ -578,7 +570,7 @@ is read.
   evaluation's forms and gate; the search's tune; the joint fit. *The
   meter's line* is the card's section 7; its source half was the agent's
   proposal and is replaced by rule 8 (2026-12-25).
-- **E2.2 The hand-crafted evaluation rewritten in forms of Rarog's own — `R3` card, then `I2`/`V`.**
+- **E2.2 The hand-crafted evaluation rewritten in forms of Rarog's own — `R3` card, then `I2`/`V`, NO_CHANGE 2026-12-27.**
   The ideas of the families stay (material, mobility, king safety, pawns,
   passed pawns, threats, space, endgame knowledge), and the terms, their
   forms and their order are chosen anew; a form of the donor's stays where
@@ -647,7 +639,7 @@ is read.
       maintainer rules on; and the card plans no target but the
       results (the step that held the target until 2026-12-25, E2.1,
       stays withdrawn).
-    - **E2.2.3 The tiers and the fit — `I2`.**
+    - **E2.2.3 The tiers and the fit — `I2`, NO_CHANGE 2026-12-27.**
       By the card's sections 4 and 5. *First the tools:* the baker, the
       fit's driver, the tuner's first-order path proved against its
       Newton step on RAR-E92's known rows, the flags through the fit,
@@ -731,12 +723,22 @@ is read.
       maintainer stopped it; it stays out. What is left of its
       worth after its cost is less than a gate here resolves in
       hours worth spending.
-    - **E2.2.4 The evaluation's gate — `V`.**
+      *Closed 2026-12-27 (maintainer), no change:* no tier was
+      built and nothing of the leaf entered the engine. Of the
+      present form's improvements RAR-E98 and RAR-E102 lost, the
+      table of RAR-E104 and the cheaper combiner of RAR-E107
+      read level, and RAR-E106's combiner lost at the clock. The
+      evaluation stays the release's; the triggers above pass to
+      the ledger's open retry map at the phase's close.
+    - **E2.2.4 The evaluation's gate — `V`, CLOSED 2026-12-27.**
       PROCESS's *Evaluation change under a fitted search* against the
       port in one search, with its margin block.
       `tests/classical_parity.rs` pins the port's values and leaves with
       it, in a commit of its own.
-- **E2.3 The search's decisions rewritten together — `R3` card, then `I2`/`V`.**
+      *Closed 2026-12-27, not run:* no evaluation was accepted, so
+      nothing was gated; `tests/classical_parity.rs` stays and pins
+      the release's values.
+- **E2.3 The search's decisions rewritten together — `R3` card, then `I2`/`V`, NO_CHANGE 2026-12-27.**
   One cluster of the forms E2.3.1's card defines, each written once as
   a function in the engine, read beside the port's rule before it may
   act, built behind a switch, fitted by one tune that is the
@@ -760,7 +762,7 @@ is read.
       seventeen parts built first; the table (decision 7) is kept and
       named. The card corrects E2.0's table in nine rows and lists
       what it found in passing.
-    - **E2.3.2 The instrument — `I1`.**
+    - **E2.3.2 The instrument — `I1`, CLOSED 2026-12-27.**
       The card's section 3: a `search-record` feature (sampled nodes,
       forms read beside the port's rules, pricing), not the present
       trace, which records no decision; the tables' tool and the
@@ -779,7 +781,13 @@ is read.
       repaired and the records made again before a figure is used.
       The clock's and the
       threads' part opens when the first seventeen parts are in.
-    - **E2.3.3 The forms, one at a time — `I2`.**
+      *Closed 2026-12-27:* the recorder, pricing with its repairs,
+      the records and the models' first reads are in (the card's
+      section 10.2). The clock's and the threads' part was not
+      opened, the parts it waited for not being built. The
+      `search-record` feature stays in the engine; the normal
+      build leaves it out.
+    - **E2.3.3 The forms, one at a time — `I2`, NO_CHANGE 2026-12-27.**
       A part a commit with its form note: its function first, read by
       the record build while nothing acts on it, its seed by the
       card's section 6 and its figure by section 7 entered in the
@@ -801,14 +809,25 @@ is read.
       the table, the singular search and hindsight are kept and
       named; and a neutral reorganisation of the search's source goes
       beside them.
-    - **E2.3.4 The tune and the gate — `V`.**
+      *Closed 2026-12-27, no change:* one form was built, a
+      measured rule for quiet moves; it read a seventh of the four
+      rules' misses at the base's tree size and lost its SPRT in
+      756 games, −148.1 ± 15.6 Elo (RAR-E100). The record's miss
+      measure does not screen for strength, so no further form
+      was built and the search stays the release's.
+    - **E2.3.4 The tune and the gate — `V`, CLOSED 2026-12-27.**
       Rule 8's paired run against the release (more than 25 Elo down goes
       to leave-one-out reads before any tune), one rule-7c run on the
       evaluation E2.2.4 accepts (on the port if that is not ready, E2.4
       refitting it), the explosion read, and a `[-5, 0]` gate against the
       release, the forms' claim being no loss. After it the donor's
       branches are deleted, not kept dormant.
-- **E2.4 The joint fit and the phase's gate — `V`.** The search fitted on
+      *Closed 2026-12-27 (maintainer), not run:* no form reached
+      it, and with nothing changed in play a further tune of the
+      release's search was ruled not necessary. RAR-S149's
+      forecast for its next 2,000 iterations, at most +4.8 ± 3.4
+      Elo, stays unplayed.
+- **E2.4 The joint fit and the phase's gate — `V`, CLOSED 2026-12-27.** The search fitted on
   the rewritten evaluation, then the gate by `docs/rules/gating.md`
   against Phase E's release: all of the phase's changes together inside
   the budget of 5 to 10 Elo, read at `3+0.03`, at `10+0.1` and at four
@@ -858,13 +877,25 @@ is read.
   and `tools/spsa_configs/fixed_e174clock.json`. A finer sweep than rule 8's is
   proposed in `analysis/e171_margin_fit_2026-12-14.md`, at a higher cost
   and not proved.
-- **E2.5 The read again, and what may be said — `V`.** RAR-M104's panel and
+  *Closed 2026-12-27, not run:* nothing of the phase changed play, so
+  there was nothing to fit together or to gate. What the step carried
+  goes on in *Holds*: the constants still at the donor's values, the
+  clock's slopes and shares, the `movestogo` constants, the root
+  average's weights, and the lead of a tune at two controls.
+- **E2.5 The read again, and what may be said — `V`, CLOSED 2026-12-27.** RAR-M104's panel and
   arms and the source comparison on the final head, beside the release's
   figures and against the line frozen in E2.0's card, section 7, its
   second part as rule 8 replaces it; then the
   README's wording, which the maintainer decides on those figures.
-- **E2.6 The phase's release — `M`.** Its version set at the cut. The
+  *Closed 2026-12-27, not run:* the engine plays as the release does,
+  so its figures are those of RAR-M102 and RAR-M104 as they stand and
+  the README's wording is unchanged.
+- **E2.6 The phase's release — `M`, CLOSED 2026-12-27.** Its version set at the cut. The
   network's data (Phase F) is generated by this head.
+  *Closed 2026-12-27 (maintainer), no release:* the phase changed
+  nothing in play, so nothing is released. The head is 2.9.0's engine
+  under the version `2.10.0-dev`, with the search recorder as a
+  feature the normal build leaves out.
 
 ## Phase F — NNUE (own data only)
 
