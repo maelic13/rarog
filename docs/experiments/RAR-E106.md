@@ -303,3 +303,45 @@ The gate, the read at equal nodes and the predictions stand.
   additions and the curve's seven steps, each waiting on the last; the
   games' 7.3% to 7.7%.
 - Evidence: `local/analysis/artifacts/e2-combiner-2026-12-26/cost-read/`.
+
+### The read — 2026-12-27
+
+Pools of four PGO builds, each one image and each benching 1,951,663,
+against a pool of the release's revision; two cycles of
+`tools/nps.py read --no-regression`, the runner's Welch 95%.
+
+| Build, adding zero | Against the release | Prediction |
+|---|---|---|
+| *whole*, the candidate as played | **−8.70% [−8.89, −8.51]** | −6.0% [−7.5, −4.0], outside |
+| *gather*, the inputs alone | **−2.53% [−2.92, −2.15]** | −2.0% [−3.5, −0.8] |
+| *quick*, the same values in shorter chains | **−7.83% [−7.89, −7.77]** | −3.5% [−5.0, −2.0], outside |
+| *quick* is under 3% | no | 0.3 |
+
+- *whole* is the repeat. Its first read, −8.79% [−9.12, −8.46], had a
+  cycle over 1% off in both arms; the runner asked for one repeat, which
+  decides.
+- The recipes: `apply_combiner.py` at a multiple of 0, then
+  `cost_variants.py gather` or `quick`; the quick form agrees with the one
+  played to 4.2e-7 on the curve and 5.2e-6 on the sums
+  (`build-logs/quick-test.log`).
+- **All of the games' 7.5% is the combiner's own work a node.** On the
+  release's tree it is 8.7%; nothing is left over for the candidate's
+  tree.
+- **The layer is 6.2 points of it and gathering the inputs 2.5.**
+- **The same values in shorter chains save 0.9 of a point.** By the
+  frozen forecast such a form reads −9.1 + 2 × 0.87, about **−7.4 Elo**
+  at the clock.
+- **The form breaks even near 3% and gathering alone takes 2.5%.** A form
+  that gains has to gather for less and run its layer in under about a
+  percent. That is another function: weights in integers, a cheaper curve
+  or fewer inputs, fitted again, its worth read again at equal nodes.
+- **Calibration.** Two of four forecasts missed, both by taking the layer
+  timed alone, 36 ns of mostly waiting chains, for the layer in the
+  engine. It costs more there, and shortening the chains recovers little.
+- **The agent recommends against building a cheaper form now.** What the
+  combiner knows read +5.9 ± 2.9 Elo at one depth; a form of the same
+  values costs 7.8% and a new one would have to cost a third of that to
+  break even, with its worth expected smaller at longer controls. The
+  condition that would change this: a line of the hand-written evaluation
+  kept beside Phase F's, where an integer form with its own fit is the
+  one candidate of the phase with a measured worth.
