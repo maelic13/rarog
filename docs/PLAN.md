@@ -395,7 +395,7 @@ GUIDE's Now (`guide_board.py`).
 | Speed | *2026-12-20:* 3.05 M nodes a second on `bench 13`, pooled PGO `pext` (RAR-P83); a node costs about 1.07 to 1.08 times Stockfish 16 HCE's, inferred from RAR-P82 |
 | Conversion | *2026-12-24,* endings a piece up that were not won, by chance: 4.9% to 7.1% against the two Stockfish builds, which fail 10.0% to 13.3%; **8.5% of 6,196 against Basilisk 1.13.0, which fails 4.8% of 5,114** (RAR-M103); whether those endings were winning is unread (E2.2) |
 | Harness | **Colosseum CLI 0.7.0** (`v0.7.0`, `cab6d10`; Windows x64 executable SHA-256 EA16D94D…5957DA), pinned 2026-12-22 with one set of Python tools shared with Basilisk (`analysis/colosseum_cli_070_adoption_2026-12-22.md`): `tools/colosseum.py`, `nps.py`, `nps_pool.py`, `datagen.py`, `spsa_read.py`. Speed is read on game positions, no longer on `bench 13`; gates play 15 games at once, a removal's bracket is `[-5, 0]`. A clock figure read on CLI 0.5.0 is not compared with a later one |
-| Active experiment | None is open. The last was **RAR-E91**, 2026-12-24: the display's constants stay |
+| Active experiment | **RAR-P85**, registered 2026-12-27 and open: Rarog's own Syzygy prober in place of Fathom, a between-units change on `syzygy-native` that must not change a move, proved by equality with Fathom and read for speed; its plan is [`analysis/native_syzygy_2026-12-27.md`](../analysis/native_syzygy_2026-12-27.md). The last before it was **RAR-E91**, 2026-12-24: the display's constants stay |
 
 ### Holds and obligations
 

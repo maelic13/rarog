@@ -1,0 +1,141 @@
+# RAR-P85 — Rarog's own Syzygy prober in place of Fathom: the same answers, and its speed — REGISTERED 2026-12-27, before any of its code
+
+Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
+
+- **Date / owner:** registered 2026-12-27 by the agent, at the maintainer's direction of
+  that day: write the tablebase prober in Rust inside Rarog and remove Fathom with
+  everything that exists only for it. Zero games.
+- Disposition: open — registered 2026-12-27; no code, build or read yet.
+- **Kind:** implementation with deterministic qualification, then performance
+  qualification. Evidence layers: equality of tablebase answers, probes a second, nodes a
+  second. None of them is Elo.
+- **Use:** the maintainer decides from it whether the new prober replaces Fathom and
+  Fathom leaves the tree.
+- **Plan:** [`analysis/native_syzygy_2026-12-27.md`](../../analysis/native_syzygy_2026-12-27.md)
+  holds the research, the design, the stages and the tests. This record holds what is
+  measured, the rules and the predictions.
+- **Baseline / candidate:** `master` at `e79a0aca`, `bench 13` 1,951,663. The candidate is
+  the branch `syzygy-native`. The last commit that links both probers is named here when
+  it exists; the equality reads and the probe-rate read are taken at it, the speed reads
+  at the head.
+- **Hypothesis / proposed mechanism:** a prober on Rarog's own board gives Fathom's
+  answers on every table and is not slower. The decoding is the same work; the rest is
+  less: no copy of the board across the FFI, no second move generator, no recount of the
+  men at every table probe.
+- **Competing hypotheses:** it is slower, because the board's make and unmake cost more
+  in the capture search than Fathom's small copied position, or because bounds checks sit
+  in the decoder's loops. It is wrong in a corner only larger tables hold: wide DTZ
+  values, three or more leading pawns, five men of one kind, an index past 32 bits.
+- **Interacting mechanisms / consumers:** the root ranking, the in-search WDL probe and
+  the transposition table entries it writes, the variation's walk, the clock check after
+  a probe, `tbhits`, the loader's notice.
+- **An earlier decision this follows:** D.9 closed the port `NO_CHANGE` on 2026-11-25,
+  for a crate with its own move generator and a board conversion at every probe, and
+  named a maintainer decision among its triggers. That trigger fired; the crate's three
+  costs do not apply to code written on Rarog's board. D.9's "cheapest test then" is the
+  equality read below.
+
+## The gate
+
+A replacement that must not change a move: gating.md's first repair class, no games.
+Its proofs are the unchanged `bench 13`, which loads no tables and so cannot reach the
+prober, and the equality read, which covers what the bench cannot. CCRL plays with 4- to
+6-man tables and Rarog's pools with none, so no gate Rarog plays would see this code.
+
+## The reads
+
+1. **The fingerprint.** `bench 13` after every engine commit on the branch.
+2. **Equality with Fathom**, both probers in one test binary, `RAROG_SYZYGY_PATH` at a
+   real set. For every table under the path, at least 100,000 sampled legal positions
+   with both sides to move, and every legal position of the 3-man tables; for tables with
+   pawns on both sides at least one sample in twenty carries an en-passant square the
+   board keeps. Compared: the position's WDL, and every legal move's distance from the
+   root, the list Fathom's root probe returns. On the MacBook the 3-, 4- and 5-man set
+   (290 files); on the x64 host the 6-man set and the 7-man tables the maintainer selects.
+3. **A second answer key.** Stockfish's prober at `feb944e2`, through a driver of ours
+   (`tools/syzygy_oracle/`), on the same positions: its WDL and its single-position DTZ
+   against the new prober's.
+4. **Probe rate**, `benches/syzygy.rs`, one thread, warm tables, the host idle: WDL probes
+   a second and root move lists a second, Fathom and the new prober in one binary on the
+   same positions, with their sums required to agree. Stockfish's prober through the
+   driver as a third arm, built without PGO as the bench is. First the instrument: each
+   prober against itself.
+5. **The ordinary speed read, without tables** (PROCESS, *Speed reads*): a pool of
+   `master` against a pool of the head, `python tools/nps.py read --no-regression`.
+6. **The same read with tables:** `SyzygyPath` at the 6-man set given to both arms by
+   `--base-option` and `--cand-option`. Of the read's 200 positions, 19 have six men or
+   fewer and 12 more have seven or eight.
+7. **A diagnostic, where the oracle can be built:** node parity against it on tablebase
+   roots with the same `SyzygyPath`. It answers whether Rarog uses the tables as
+   Stockfish does, which so far is code reading only. It accepts nothing.
+
+## Rules, fixed before any code
+
+- **Equality.** Accepted with no difference unexplained on every table read. A
+  difference that is not a defect of the new code stops the work: the second answer key
+  says whether Fathom is wrong, and a deviation from Fathom gets its own commit and the
+  maintainer's decision. One difference is by construction and is not counted: with an
+  incomplete set the new root ranking can answer where Fathom's root probe failed,
+  because it does not read the root's own DTZ value.
+- **The fingerprint.** Any other count than 1,951,663 stops the work.
+- **Probe rate, the instrument.** Good when each prober against itself is within ±1.5%.
+  If not, repeated once; failing again, the read is recorded as unable to resolve the
+  question.
+- **Probe rate, WDL, the new prober against Fathom.** No loss at −3% or better. A loss at
+  −8% or worse: the prober is profiled and repaired before Fathom is removed, and read
+  again. Between: reported, and read 6 decides.
+- **Probe rate, the root list and the Stockfish arm.** Reported, with no verdict. If
+  Stockfish's WDL rate is more than 10% above the new prober's, a follow-up to find the
+  cause is proposed to the maintainer.
+- **Reads 5 and 6.** PROCESS's `--no-regression` verdict, unchanged: `PASS` is required
+  of both. `FAIL` stops the work. A read the rule does not judge is repeated once as
+  PROCESS says and then goes to the maintainer.
+- **Seven men.** Only the selected tables are read. The record names them, and says that
+  the rest of the 7-man set is untested.
+
+## Prediction
+
+Frozen 2026-12-27, before any of the prober's code exists.
+
+| Quantity | Predicted | 90% interval | Probability |
+|---|---|---|---|
+| `bench 13` after every engine commit | 1,951,663 | | unchanged 0.98 |
+| A difference found at 6 or 7 men after the 5-man set is clean | | | 0.20 |
+| A real defect found in Fathom | | | 0.03 |
+| Stockfish's prober and Fathom disagree somewhere | | | 0.03 |
+| WDL probes a second, new against Fathom | **+10%** | −15% to +40% | no loss 0.75, a loss 0.10 |
+| Root lists a second, new against Fathom | **+20%** | −20% to +80% | |
+| WDL probes a second, new against Stockfish's | **+15%** | −15% to +60% | new at least equal 0.70 |
+| Read 5, without tables | **0.0%** | −0.6% to +0.6% | `PASS` 0.90 |
+| Read 6, with tables | **+0.1%** | −0.8% to +1.0% | `PASS` 0.85 |
+
+Basis. The new prober skips the board's conversion, Fathom's own move generation and the
+ten popcounts Fathom spends on the material key at every table probe, and pays for the
+board's full make and unmake in the capture search; which of the two weighs more is not
+known, hence the wide interval. Stockfish's capture search has no window and its make is
+heavier, but it is built by another compiler, so confidence there is low. Read 5 changes
+no code the bench or a search without tables runs; what can move it is code placement
+(Basilisk's BAS-P20 read −0.58% on identical hot code). Read 6 sees the prober only in
+the positions that reach the tables.
+
+Most likely failure: a defect in a path that only 6- or 7-man tables hold. Second: the
+capture search slower than Fathom's because of the board's make.
+
+## Conditions
+
+- **Hosts:** the MacBook (Apple M4) for the implementation and the 3- to 5-man equality
+  read; the x64 host for the 6- and 7-man equality reads and every timed read. No number
+  timed on the MacBook is a result of this record.
+- **Toolchain:** Rust 1.100.1, the pinned one. The runner is the pinned Colosseum CLI.
+- **Stockfish** at `feb944e2`, read and built from a clone under `local/`, never tracked.
+  The driver is Rarog's own file; the record names its SHA-256 when it exists.
+- **Tables:** the standard Syzygy sets. The paths on each host are recorded with the
+  runs.
+
+## Result
+
+None yet.
+
+## Calibration
+
+To be appended after the reads, without rewriting the prediction.
