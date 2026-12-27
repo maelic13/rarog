@@ -85,9 +85,11 @@ fn the_folders_of_a_path_are_searched_in_order() {
         "a missing file is no damage"
     );
 
-    let none = Tablebases::open("");
-    assert_eq!((none.file_counts(), none.max_men()), ((0, 0), 0));
-    assert!(table(&none, "KQvK", Kind::Wdl).is_none());
+    for nothing in ["", "bad\0path", "/no/such/folder"] {
+        let none = Tablebases::open(nothing);
+        assert_eq!((none.file_counts(), none.max_men()), ((0, 0), 0));
+        assert!(table(&none, "KQvK", Kind::Wdl).is_none());
+    }
 }
 
 /// A damaged file is found out when it is opened, named once and never used.

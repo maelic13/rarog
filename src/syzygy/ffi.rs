@@ -1,5 +1,4 @@
 use std::ffi::CString;
-use std::fs;
 use std::os::raw::{c_char, c_uint};
 use std::sync::{
     LazyLock, Mutex,
@@ -192,41 +191,9 @@ pub fn initialize(path: &str) -> usize {
     largest
 }
 
-pub(crate) fn current_path() -> String {
-    SYZYGY_PATH
-        .lock()
-        .expect("syzygy path mutex poisoned")
-        .clone()
-}
-
 #[inline(always)]
 pub fn largest() -> usize {
     LARGEST.load(Ordering::Relaxed)
-}
-
-pub(crate) fn tablebase_file_counts(path: &str) -> (usize, usize) {
-    let mut wdl = 0usize;
-    let mut dtz = 0usize;
-    for part in std::env::split_paths(path) {
-        if part.as_os_str().is_empty() {
-            continue;
-        }
-        let Ok(entries) = fs::read_dir(part) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            let Some(extension) = path.extension().and_then(|ext| ext.to_str()) else {
-                continue;
-            };
-            match extension.to_ascii_lowercase().as_str() {
-                "rtbw" => wdl += 1,
-                "rtbz" => dtz += 1,
-                _ => {}
-            }
-        }
-    }
-    (wdl, dtz)
 }
 
 pub fn probe_wdl(board: &Board, use_rule50: bool) -> Option<Wdl> {

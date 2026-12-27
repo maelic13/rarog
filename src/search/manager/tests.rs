@@ -5,6 +5,7 @@ use crate::search::threads::ThreadCounters;
 use crate::search::timeman::{LimitsType, now};
 use crate::search::tt::TranspositionTable;
 use crate::search::worker::{RootMove, Signals, Worker};
+use crate::syzygy::Tablebases;
 
 /// A main thread with its counters registered, a table and signals: what a
 /// search's management reads.
@@ -12,6 +13,7 @@ struct Rig {
     worker: Worker,
     tt: TranspositionTable,
     shared: SharedHistories,
+    tablebases: Tablebases,
     signals: Signals,
 }
 
@@ -32,6 +34,7 @@ impl Rig {
             worker,
             tt,
             shared: SharedHistories::new(1),
+            tablebases: Tablebases::empty(),
             signals: Signals::default(),
         }
     }
@@ -69,6 +72,7 @@ impl Rig {
             &mut self.worker,
             &self.tt,
             &self.shared,
+            &self.tablebases,
             &self.signals,
             &mut poll,
             None,

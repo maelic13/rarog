@@ -97,7 +97,17 @@ impl Search<'_> {
             {
                 let limits = &self.w.limits;
                 let rm = &mut self.w.root_moves[i];
-                if syzygy_extend_pv(&output.tb, move_overhead, limits, pos, rm, &mut v, multi_pv) {
+                let tables = self.tablebases;
+                if syzygy_extend_pv(
+                    &output.tb,
+                    tables,
+                    move_overhead,
+                    limits,
+                    pos,
+                    rm,
+                    &mut v,
+                    multi_pv,
+                ) {
                     sink.line(
                         "info string Not enough time to show the full tablebase line; a higher \
                          Move Overhead allows more.",

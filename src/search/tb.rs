@@ -7,7 +7,7 @@ use std::sync::atomic::Ordering;
 
 use crate::board::{Color, Move, MoveList};
 use crate::search::options::SyzygyOptions;
-use crate::syzygy::{self, Wdl};
+use crate::syzygy::{Tablebases, Wdl};
 
 use super::position::Position;
 use super::search::{NON_PV, Search};
@@ -76,16 +76,34 @@ fn do_move(pos: &mut Position, m: Move) {
     pos.do_move(m, |_| ());
 }
 
+/// Every legal move with its distance to zeroing counted from the root, from
+/// the root side's view: positive a win, negative a loss, 0 a draw; a mating
+/// move 1. `None` when a probe fails. The game history is not read: a move into
+/// a repetition keeps its table distance.
+fn root_distances(tables: &Tablebases, pos: &mut Position) -> Option<Vec<(Move, i32)>> {
+    let mut list = MoveList::new();
+    pos.generate_all(&mut list);
+    let mut distances = Vec::with_capacity(list.len());
+    for &m in &list {
+        do_move(pos, m);
+        let distance = tables.probe_last_move(pos.board_mut());
+        pos.undo_move(m);
+        distances.push((m, distance?));
+    }
+    Some(distances)
+}
+
 /// Ranks the root moves by DTZ. False when a probe fails or `time_abort`
 /// says so.
 fn root_probe(
+    tables: &Tablebases,
     pos: &mut Position,
     root_moves: &mut [RootMove],
     rule50: bool,
     rank_dtz: bool,
     time_abort: &dyn Fn() -> bool,
 ) -> bool {
-    let Some(dtzs) = syzygy::root_move_dtz(pos.board()) else {
+    let Some(dtzs) = root_distances(tables, pos) else {
         return false;
     };
 
@@ -156,7 +174,12 @@ fn root_probe(
 }
 
 /// Ranks the root moves by WDL, when DTZ tables are missing.
-fn root_probe_wdl(pos: &mut Position, root_moves: &mut [RootMove], rule50: bool) -> bool {
+fn root_probe_wdl(
+    tables: &Tablebases,
+    pos: &mut Position,
+    root_moves: &mut [RootMove],
+    rule50: bool,
+) -> bool {
     const WDL_TO_RANK: [i32; 5] = [-MAX_DTZ, -MAX_DTZ + 101, 0, MAX_DTZ - 101, MAX_DTZ];
 
     for m in root_moves.iter_mut() {
@@ -165,7 +188,7 @@ fn root_probe_wdl(pos: &mut Position, root_moves: &mut [RootMove], rule50: bool)
         let wdl = if pos.is_draw(1) {
             Some(0)
         } else {
-            syzygy::probe_wdl(pos.board(), false).map(|w| -wdl_score(w))
+            tables.probe_wdl(pos.board_mut()).map(|w| -wdl_score(w))
         };
         pos.undo_move(mv);
 
@@ -190,6 +213,7 @@ fn root_probe_wdl(pos: &mut Position, root_moves: &mut [RootMove], rule50: bool)
 /// won.
 pub fn rank_root_moves(
     options: &TbOptions,
+    tables: &Tablebases,
     pos: &mut Position,
     root_moves: &mut [RootMove],
     rank_dtz: bool,
@@ -210,7 +234,7 @@ pub fn rank_root_moves(
 
     // With a limit above the largest table loaded, every table is probed at any
     // depth.
-    let max_cardinality = i32::try_from(syzygy::largest()).unwrap_or(0);
+    let max_cardinality = i32::try_from(tables.max_men()).unwrap_or(0);
     if config.cardinality > max_cardinality {
         config.cardinality = max_cardinality;
         config.probe_depth = 0;
@@ -220,12 +244,19 @@ pub fn rank_root_moves(
         // Where DTZ is the distance to mate, it ranks the wins as well.
         let rank_dtz = rank_dtz || pos.board().dtz_is_dtm();
 
-        config.root_in_tb = root_probe(pos, root_moves, options.use_rule50, rank_dtz, time_abort);
+        config.root_in_tb = root_probe(
+            tables,
+            pos,
+            root_moves,
+            options.use_rule50,
+            rank_dtz,
+            time_abort,
+        );
 
         if !config.root_in_tb && !time_abort() {
             // No DTZ: WDL still tells the wins from the draws.
             dtz_available = false;
-            config.root_in_tb = root_probe_wdl(pos, root_moves, options.use_rule50);
+            config.root_in_tb = root_probe_wdl(tables, pos, root_moves, options.use_rule50);
         }
     }
 
@@ -302,7 +333,7 @@ impl Search<'_> {
     )]
     pub(super) fn probe_tb<const NT: u8>(
         &mut self,
-        pos: &Position,
+        pos: &mut Position,
         ss: usize,
         depth: Depth,
         alpha: &mut Value,
@@ -323,7 +354,7 @@ impl Search<'_> {
             return TbProbe::Continue;
         }
 
-        let wdl = syzygy::probe_wdl(pos.board(), false);
+        let wdl = self.tablebases.probe_wdl(pos.board_mut());
 
         // The probe may have read the disk, so the clock is looked at next.
         if let Some(manager) = self.w.manager.as_mut() {
@@ -416,6 +447,7 @@ fn clock_allows_walk(
 /// when that clock is nearly spent. Returns whether the walk ran out of time.
 pub fn syzygy_extend_pv(
     options: &TbOptions,
+    tables: &Tablebases,
     move_overhead: i64,
     limits: &LimitsType,
     root: &Position,
@@ -464,7 +496,14 @@ pub fn syzygy_extend_pv(
         let pv_move = root_move.pv[ply];
 
         let mut legal_moves = legal_root_moves(&pos);
-        let config = rank_root_moves(options, &mut pos, &mut legal_moves, false, &time_abort);
+        let config = rank_root_moves(
+            options,
+            tables,
+            &mut pos,
+            &mut legal_moves,
+            false,
+            &time_abort,
+        );
         let Some(rm) = legal_moves.iter().find(|m| m.pv[0] == pv_move) else {
             break;
         };
@@ -522,7 +561,14 @@ pub fn syzygy_extend_pv(
         // The ranking by DTZ sorts stably, so this order decides its ties.
         legal_moves.sort_by_key(|m| std::cmp::Reverse(m.tb_rank));
 
-        let config = rank_root_moves(options, &mut pos, &mut legal_moves, true, &time_abort);
+        let config = rank_root_moves(
+            options,
+            tables,
+            &mut pos,
+            &mut legal_moves,
+            true,
+            &time_abort,
+        );
 
         // WDL alone does not lead to the mate.
         if !config.root_in_tb || config.cardinality > 0 {

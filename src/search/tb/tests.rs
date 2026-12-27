@@ -1,6 +1,6 @@
-//! The ranking's arithmetic without tables. The tables' own answers are
-//! tested by `tests/syzygy_fixture.rs` and `tests/multipv_syzygy.rs`, which
-//! load the fixture in their own processes: the loaded tables are global.
+//! The ranking's arithmetic without tables. What the search makes of the
+//! tables' answers is tested by `tests/syzygy_fixture.rs` and
+//! `tests/multipv_syzygy.rs`.
 
 use super::*;
 use crate::board::Board;
@@ -15,16 +15,20 @@ fn root(fen: &str) -> (Position, Vec<RootMove>) {
 
 #[test]
 fn without_tables_the_root_is_not_ranked_and_nothing_is_probed() {
-    if syzygy::largest() != 0 {
-        return;
-    }
     let (mut pos, mut moves) = root("8/8/8/4k3/8/8/8/4KQ2 w - - 0 1");
     let options = TbOptions {
         use_rule50: true,
         probe_depth: 1,
         probe_limit: 7,
     };
-    let config = rank_root_moves(&options, &mut pos, &mut moves, false, &|| false);
+    let config = rank_root_moves(
+        &options,
+        &Tablebases::empty(),
+        &mut pos,
+        &mut moves,
+        false,
+        &|| false,
+    );
     assert!(!config.root_in_tb);
     assert_eq!(
         config.cardinality, 0,
@@ -43,7 +47,14 @@ fn no_root_moves_give_the_default_config() {
         probe_depth: 1,
         probe_limit: 7,
     };
-    let config = rank_root_moves(&options, &mut pos, &mut [], false, &|| false);
+    let config = rank_root_moves(
+        &options,
+        &Tablebases::empty(),
+        &mut pos,
+        &mut [],
+        false,
+        &|| false,
+    );
     assert_eq!(config.cardinality, 0);
     assert!(!config.root_in_tb);
     assert!(

@@ -2,9 +2,6 @@ use super::*;
 
 use crate::board::Square;
 use std::fs;
-use std::sync::{LazyLock, Mutex};
-
-static TEST_SYZYGY_LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
 
 fn encoded_root_result(from: Square, to: Square, promotes: u32) -> u32 {
     (TB_WIN << TB_RESULT_WDL_SHIFT)
@@ -124,28 +121,6 @@ fn root_move_from_result_rejects_no_move_and_unknown_promotion() {
 }
 
 #[test]
-fn tablebase_file_counts_scan_platform_separated_paths() {
-    let base =
-        std::env::temp_dir().join(format!("rarog-syzygy-counts-{}-{}", std::process::id(), 1));
-    let first = base.join("a");
-    let second = base.join("b");
-    fs::create_dir_all(&first).expect("create first temp tablebase directory");
-    fs::create_dir_all(&second).expect("create second temp tablebase directory");
-    fs::write(first.join("KQvK.rtbw"), []).expect("write WDL file");
-    fs::write(first.join("KQvK.rtbz"), []).expect("write DTZ file");
-    fs::write(second.join("KRvK.RTBW"), []).expect("write upper-case WDL file");
-    fs::write(second.join("README.txt"), []).expect("write ignored file");
-
-    let path = std::env::join_paths([&first, &second])
-        .expect("join temp tablebase paths")
-        .into_string()
-        .expect("UTF-8 temp paths");
-    assert_eq!(tablebase_file_counts(&path), (2, 1));
-
-    let _ = fs::remove_dir_all(base);
-}
-
-#[test]
 fn tb_position_exports_bitboards_side_ep_and_rule50_state() {
     let board = Board::from_fen("4k3/8/8/8/4Pp2/8/8/4K3 b - e3 7 42").expect("valid FEN");
 
@@ -196,7 +171,6 @@ fn legal_move_from_root_probe_requires_exact_promotion_match() {
 
 #[test]
 fn initialize_rejects_path_with_nul_without_calling_fathom() {
-    let _guard = TEST_SYZYGY_LOCK.lock().expect("syzygy test lock poisoned");
     assert_eq!(initialize("bad\0path"), 0);
     assert_eq!(largest(), 0);
 }

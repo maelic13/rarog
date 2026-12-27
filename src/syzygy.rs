@@ -20,7 +20,6 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 use crate::board::Color;
 use crate::infra;
 
-pub(crate) use ffi::{current_path, tablebase_file_counts};
 pub use ffi::{initialize, largest, probe_wdl, root_move_dtz};
 use index::Men;
 use map::Mapping;

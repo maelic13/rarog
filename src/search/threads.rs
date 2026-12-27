@@ -10,6 +10,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 
 use crate::board::Move;
+use crate::syzygy::Tablebases;
 
 use super::history::SharedHistories;
 use super::position::Position;
@@ -95,10 +96,12 @@ impl PoolCounters {
 }
 
 /// What every thread of the engine shares: the transposition table, the
-/// shared histories, and the signals of the search now running.
+/// shared histories, the tablebases, and the signals of the search now
+/// running.
 pub struct SharedState {
     pub tt: TranspositionTable,
     pub histories: SharedHistories,
+    pub tablebases: Tablebases,
     pub signals: Signals,
 }
 

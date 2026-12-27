@@ -60,6 +60,13 @@ impl Position {
         &self.board
     }
 
+    /// The board for a tablebase probe, which plays on it and takes every move
+    /// back.
+    #[inline(always)]
+    pub(super) fn board_mut(&mut self) -> &mut Board {
+        &mut self.board
+    }
+
     #[inline(always)]
     pub fn side_to_move(&self) -> Color {
         self.board.side_to_move()

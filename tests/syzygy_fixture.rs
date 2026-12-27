@@ -1,7 +1,5 @@
 //! The tablebase root, in-search probes, display and PV extension against the
 //! committed KQvK and KRvK tables (`tests/fixtures/syzygy`), so they run in CI.
-//! Tablebase state is global to the process, so these tests live in their own
-//! binary and share one path.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -10,7 +8,7 @@ use rarog::Searcher;
 use rarog::board::{Board, Move};
 use rarog::search::options::SearchOptions;
 use rarog::search::{InfoReport, InfoSink, SearchEvent};
-use rarog::syzygy::{self, Wdl};
+use rarog::syzygy::{Tablebases, Wdl};
 
 fn fixture_path() -> String {
     format!("{}/tests/fixtures/syzygy", env!("CARGO_MANIFEST_DIR"))
@@ -40,7 +38,11 @@ fn search(fen: &str, configure: impl FnOnce(&mut SearchOptions)) -> (Vec<String>
     options.engine.syzygy.path = fixture_path();
     configure(&mut options);
     searcher.configure(&options.engine, rarog::search::options::HashRequest::Sent);
-    assert_eq!(syzygy::largest(), 4, "the fixture holds up to 4-man tables");
+    assert_eq!(
+        searcher.tablebases().max_men(),
+        4,
+        "the fixture holds up to 4-man tables"
+    );
     let result = searcher.search(board, &options, true, || SearchEvent::None);
     let raw = output.lock().expect("recorder lock").clone();
     (raw, result.bestmove, result.pondermove)
@@ -75,6 +77,7 @@ fn play_pv(fen: &str, line: &str) -> (Board, usize) {
 }
 
 fn winning_moves(fen: &str) -> Vec<Move> {
+    let tables = Tablebases::open(&fixture_path());
     let board = Board::from_fen(fen).expect("valid FEN");
     board
         .generate_legal_moves()
@@ -83,12 +86,13 @@ fn winning_moves(fen: &str) -> Vec<Move> {
         .filter(|&mv| {
             let mut after = board.clone();
             after.make_move(mv);
-            syzygy::probe_wdl(&after, false) == Some(Wdl::Loss)
+            tables.probe_wdl(&mut after) == Some(Wdl::Loss)
         })
         .collect()
 }
 
-// One test function so the global tables are loaded once, from one thread.
+// One test function, so that the searches that watch the clock do not run
+// beside others.
 #[test]
 fn fixture_tablebase_root_probes_display_and_extension() {
     kqvk_win_reports_the_tablebase_score_and_a_mate_line();
@@ -103,6 +107,52 @@ fn fixture_tablebase_root_probes_display_and_extension() {
     syzygy_probe_depth_gates_only_the_largest_usable_size();
     threaded_no_clock_search_extends_pv_beside_helper_wdl_probes();
     an_in_search_probe_polls_at_the_next_node();
+}
+
+/// A damaged table is left out and named, once, at the start of the first
+/// search after it was found out; the search goes on without it.
+#[test]
+fn a_damaged_table_is_named_and_left_out() {
+    let folder = std::env::temp_dir().join(format!("rarog-damaged-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("create a folder");
+    let mut table = std::fs::read(format!("{}/KQvK.rtbw", fixture_path())).expect("a table");
+    table[0] ^= 1;
+    std::fs::write(folder.join("KQvK.rtbw"), &table).expect("write a damaged table");
+    std::fs::write(folder.join("KRvK.rtbw"), &table[..100]).expect("write a cut table");
+
+    let output = Arc::new(Mutex::new(Vec::new()));
+    let mut searcher = Searcher::with_sink(Box::new(Recorder(Arc::clone(&output))));
+    let board = Board::from_fen("8/8/8/4k3/8/8/8/3QK3 w - - 0 1").expect("valid FEN");
+    let mut options = SearchOptions {
+        board: board.clone(),
+        ..SearchOptions::default()
+    };
+    options.engine.syzygy.path = folder.to_str().expect("a Unicode path").to_string();
+    options.limits.depth = Some(3);
+    searcher.configure(&options.engine, rarog::search::options::HashRequest::Sent);
+    let mut named = Vec::new();
+    for _ in 0..2 {
+        output.lock().expect("recorder lock").clear();
+        let result = searcher.search(board.clone(), &options, true, || SearchEvent::None);
+        assert_ne!(result.bestmove, Move::NULL);
+        assert_eq!(result.tb_hits, 0);
+        let lines = output.lock().expect("recorder lock").clone();
+        named.push(
+            lines
+                .into_iter()
+                .filter(|line| line.starts_with("info string Tablebase file "))
+                .collect::<Vec<_>>(),
+        );
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+    assert_eq!(named[0].len(), 2, "{named:#?}");
+    for name in ["KQvK.rtbw", "KRvK.rtbw"] {
+        assert!(
+            named[0].iter().any(|line| line.contains(name)),
+            "{named:#?}"
+        );
+    }
+    assert!(named[1].is_empty(), "{named:#?}");
 }
 
 /// A cold table read can take tens of milliseconds, and the ordinary poll
