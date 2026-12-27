@@ -30,30 +30,27 @@ struct Line {
 }
 
 fn token_after<'a>(tokens: &'a [&'a str], name: &str) -> Option<&'a str> {
-    tokens
-        .iter()
-        .position(|token| *token == name)
-        .and_then(|at| tokens.get(at + 1).copied())
+    let (_, after) = tokens.split_once(|token| *token == name)?;
+    after.first().copied()
 }
 
 fn parse(line: &str) -> Option<Line> {
     let tokens: Vec<&str> = line.split_whitespace().collect();
     let index = token_after(&tokens, "multipv")?.parse().ok()?;
     let depth = token_after(&tokens, "depth")?.parse().ok()?;
-    let score_at = tokens.iter().position(|token| *token == "score")?;
-    let value: i64 = tokens.get(score_at + 2)?.parse().ok()?;
+    let (_, [kind, value, ..]) = tokens.split_once(|token| *token == "score")? else {
+        return None;
+    };
+    let value: i64 = value.parse().ok()?;
     // Mates rank beyond every centipawn score, a nearer mate higher.
-    let score = match *tokens.get(score_at + 1)? {
+    let score = match *kind {
         "mate" if value > 0 => 1_000_000 - value,
         "mate" => -1_000_000 - value,
         _ => value,
     };
     let bounded = tokens.contains(&"lowerbound") || tokens.contains(&"upperbound");
-    let pv_at = tokens.iter().position(|token| *token == "pv")?;
-    let pv = tokens[pv_at + 1..]
-        .iter()
-        .map(|token| (*token).to_string())
-        .collect();
+    let (_, pv) = tokens.split_once(|token| *token == "pv")?;
+    let pv = pv.iter().map(|token| (*token).to_string()).collect();
     Some(Line {
         depth,
         index,

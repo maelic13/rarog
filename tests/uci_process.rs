@@ -1074,12 +1074,12 @@ fn assert_uci_pv_lines_are_legal(root_fen: &str, lines: &[String]) {
     let mut saw_pv = false;
     for line in lines {
         let parts = line.split_whitespace().collect::<Vec<_>>();
-        let Some(pv_index) = parts.iter().position(|part| *part == "pv") else {
+        let Some((_, pv)) = parts.split_once(|part| *part == "pv") else {
             continue;
         };
         saw_pv = true;
         let mut board = Board::from_fen(root_fen).unwrap_or_else(|err| panic!("{root_fen}: {err}"));
-        for mv_text in &parts[pv_index + 1..] {
+        for mv_text in pv {
             let mv = board.parse_move(mv_text).unwrap_or_else(|| {
                 panic!(
                     "illegal PV move `{mv_text}` in `{}` from line `{line}`",

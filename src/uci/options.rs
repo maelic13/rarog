@@ -275,28 +275,14 @@ fn string_option_value(raw: &str) -> String {
 /// Apply one `setoption` to `engine`. An invalid value keeps the previous
 /// setting and says so; names compare without regard to case.
 pub fn apply(engine: &mut EngineOptions, args: &[String]) -> OptionUpdate {
-    let mut index = 0;
-    if index < args.len() {
-        index += 1; // Consume the leading "name" token unconditionally.
-    }
+    // The first word should be "name"; it is dropped whatever it is.
+    let words = args.get(1..).unwrap_or_default();
+    let (name, value) = words
+        .split_once(|word| word == "value")
+        .unwrap_or((words, &[]));
 
-    let mut name_parts = Vec::new();
-    while index < args.len() && args[index] != "value" {
-        name_parts.push(args[index].as_str());
-        index += 1;
-    }
-
-    let mut value_parts = Vec::new();
-    if index < args.len() && args[index] == "value" {
-        index += 1;
-        while index < args.len() {
-            value_parts.push(args[index].as_str());
-            index += 1;
-        }
-    }
-
-    let name = name_parts.join(" ");
-    let value_raw = string_option_value(&value_parts.join(" "));
+    let name = name.join(" ");
+    let value_raw = string_option_value(&value.join(" "));
     let value = value_raw.to_lowercase();
 
     let options = table();
