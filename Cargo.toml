@@ -109,14 +109,6 @@ unused_dependencies = "deny"
 
 [dependencies]
 
-[build-dependencies]
-# The floor tracks what has actually been verified against `vendor/fathom`,
-# not merely what resolves. `cc` compiles `tbprobe.c`, and `build.rs` hands it a
-# tier-dependent `TB_NO_HW_POP_COUNT`; a `cc` that mis-handles that is how the
-# 2.3.0/2.3.1 baseline assets shipped 15 illegal `popcntq`. Raise this line only
-# together with a `verify-isa` pass on every tier.
-cc = "1.4"
-
 # The tests' build: optimised, since they search, with the debug assertions and
 # overflow checks a release leaves out. Unoptimised it runs ten times slower and
 # checks nothing more.

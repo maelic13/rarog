@@ -6,7 +6,6 @@
 //! that needs it. One that is damaged is left out and named
 //! ([`Tablebases::take_damaged`]), and its positions have no answer.
 
-mod ffi;
 mod index;
 mod map;
 mod probe;
@@ -20,7 +19,6 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 use crate::board::Color;
 use crate::infra;
 
-pub use ffi::{initialize, largest, probe_wdl, root_move_dtz};
 use index::Men;
 use map::Mapping;
 use table::{Kind, Table};

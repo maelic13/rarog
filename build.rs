@@ -10,73 +10,9 @@ fn main() {
     println!("cargo:rustc-check-cfg=cfg(rarog_pext)");
     write_kpk_bitbase();
 
-    let target_env = std::env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
-
-    // Fathom's C is compiled without PGO on every platform. `cc` inherits
-    // rustc's codegen flags and, for clang, turns `-C profile-generate` and
-    // `-C profile-use` into `-fprofile-*`. Apple clang accepts the generate
-    // flag and instruments `tbprobe.c` in its own LLVM's raw-profile format,
-    // which the Rust profiling runtime refuses once the two LLVMs differ
-    // (rustc 1.99, LLVM 23: "Runtime and instrumentation version mismatch:
-    // expected 11, but get 10"), so training writes no profile and the macOS
-    // PGO build fails. MSVC and GCC never inherit the PGO flags, so their C
-    // object is unchanged. Inheritance is off only under PGO; `cc` never
-    // inherits `-C target-cpu`/`target-feature`, so this cannot move the
-    // file's instruction set, which the ISA tier sets below.
     let rustflags = std::env::var("CARGO_ENCODED_RUSTFLAGS").unwrap_or_default();
     let pgo = rustflags.contains("profile-generate") || rustflags.contains("profile-use");
     name_the_build(&rustflags, pgo);
-    let mut build = cc::Build::new();
-    build
-        .file("vendor/fathom/src/tbprobe.c")
-        .include("vendor/fathom/src")
-        .define("TB_NO_HELPER_API", None)
-        .warnings(false)
-        .inherit_rustflags(!pgo);
-
-    if !target_has_feature("popcnt") {
-        // Fathom must not use an instruction the build does not promise.
-        //
-        // `-C target-cpu` reaches rustc only. Fathom chooses its popcount by
-        // compiler, so on MSVC x64 it would use POPCNT even in the `base` build
-        // and crash on a CPU without it. Where the target does not include
-        // POPCNT, it gets its own software version; the v3 builds keep the
-        // instruction.
-        build.define("TB_NO_HW_POP_COUNT", None);
-    }
-
-    // The C compiler's default instruction set is the toolchain's, not the
-    // tier's, and it moves with the toolchain: built on the `ubuntu-26.04`
-    // runner, the baseline asset carried 39 POPCNT, 101 BMI1, 281 BMI2 and
-    // 295 AVX instructions, which rustc's baseline target cannot emit, where
-    // the `ubuntu-24.04` build had none. So GNU and Clang get the tier's
-    // level by name, read from the same target features as the Rust. MSVC's
-    // x64 default is SSE2, the baseline itself.
-    let target_arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
-    if target_arch == "x86_64" && target_env != "msvc" {
-        if target_has_feature("avx2") && target_has_feature("bmi2") {
-            build.flag_if_supported("-march=x86-64-v3");
-        } else if target_has_feature("popcnt") && target_has_feature("sse4.2") {
-            build.flag_if_supported("-march=x86-64-v2");
-        } else {
-            build.flag("-march=x86-64");
-        }
-    }
-
-    if target_env == "msvc" {
-        build
-            .cpp(true)
-            .flag_if_supported("/TP")
-            .flag_if_supported("/std:c++17");
-    } else {
-        build.flag_if_supported("-std=c11");
-    }
-
-    build.compile("fathom");
-
-    if std::env::var("CARGO_CFG_UNIX").is_ok() {
-        println!("cargo:rustc-link-lib=pthread");
-    }
 }
 
 /// The KPK bitbase, for `kpk.rs` to include: generated here, the engine
@@ -144,7 +80,7 @@ fn build_tier(rustflags: &str) -> Option<&'static str> {
 /// engine is built from. Naming any path replaces cargo's default of
 /// rerunning on every file in the package, so the inputs are all named.
 fn watch_development_inputs() {
-    for input in ["src", "build.rs", "Cargo.toml", "Cargo.lock", "vendor"] {
+    for input in ["src", "build.rs", "Cargo.toml", "Cargo.lock"] {
         println!("cargo:rerun-if-changed={input}");
     }
     for git_file in ["HEAD", "logs/HEAD"] {
@@ -165,8 +101,7 @@ fn watch_development_inputs() {
 ///
 /// Cargo computes `CARGO_CFG_TARGET_FEATURE` from the fully resolved codegen
 /// flags, so it reflects `-C target-cpu=x86-64-v3` and `-C target-feature=+bmi2`
-/// exactly as the Rust side sees them. Reading it is what keeps the C and Rust
-/// halves of one artifact on the same ISA contract instead of on two.
+/// exactly as the engine's own code sees them.
 fn target_has_feature(feature: &str) -> bool {
     std::env::var("CARGO_CFG_TARGET_FEATURE")
         .unwrap_or_default()

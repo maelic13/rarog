@@ -1,6 +1,6 @@
 //! Tablebase probe rate, one thread, on the tables `RAROG_SYZYGY_PATH` names.
 //!
-//! The same root positions for every arm, at least one for each table, from
+//! The same root positions for every workload, at least one for each table, from
 //! the tests' generator. One workload asks for the result after each legal move
 //! of a root, making and unmaking it as a search does; the other for the list
 //! of a root's moves with their distances. There are tens of thousands of
@@ -8,22 +8,21 @@
 //! the processor learns them, and the rates then say little about a search.
 //!
 //! A pass that makes and unmakes the same moves and asks nothing is timed among
-//! the arms. The net rate of results leaves its time out, so that it is the
-//! probers' and not the board's; it is the one to compare.
+//! the others. The net rate of results leaves its time out, so that it is the
+//! prober's and not the board's; it is the one to compare between builds.
 //!
-//! The sum of the answers has to be the same in every pass and every arm. Each
-//! prober runs twice, as two arms that take turns with the others: the two
-//! halves of one prober differ by the noise, which says how small a difference
-//! between probers can be believed.
+//! The sum of the answers has to be the same in every pass. Each workload runs
+//! twice, the two taking turns: they differ by the noise, which says how small a
+//! difference between builds can be believed.
 //!
 //! The estimator is the board benchmark's: a warm-up, then eleven samples of
 //! 150 ms an arm, the median and the median absolute deviation. The warm-up
 //! reads every table, so no sample waits for the disk.
 //!
 //! `--roots <n>` takes another number of roots; a few show the rates on
-//! positions the processor has learnt. `--write <file>` writes the roots with their answers, one a line as
-//! `<fen>;<wdl>;<dtz>`, then the workloads' sums as `sums;<results>;<lists>`,
-//! and measures nothing.
+//! positions the processor has learnt. `--write <file>` writes the roots with
+//! their answers, one a line as `<fen>;<wdl>;<dtz>`, then the workloads' sums as
+//! `sums;<results>;<lists>`, and measures nothing.
 
 #[path = "../tests/common/tablebase_positions.rs"]
 #[expect(dead_code, reason = "the bench needs only the sampled positions")]
@@ -34,7 +33,7 @@ use std::hint::black_box;
 use std::time::{Duration, Instant};
 
 use rarog::board::{Board, Move};
-use rarog::syzygy::{self, Tablebases, Wdl};
+use rarog::syzygy::{Tablebases, Wdl};
 use tablebase_positions::{Sampler, table_names};
 
 const WARMUP: Duration = Duration::from_millis(300);
@@ -95,10 +94,10 @@ fn main() {
     let mut roots = roots(&path, wanted);
     let moves = roots.iter().map(|(_, moves)| moves.len()).sum();
 
-    let native_results = |roots: &mut [Root]| {
+    let results = |roots: &mut [Root]| {
         after_each_move(roots, |board| i64::from(number(tables.probe_wdl(board))))
     };
-    let native_lists = |roots: &mut [Root]| {
+    let lists = |roots: &mut [Root]| {
         after_each_move(roots, |board| {
             i64::from(tables.probe_last_move(board).expect("a distance"))
         })
@@ -110,31 +109,21 @@ fn main() {
             let dtz = tables.probe_dtz(board).expect("a distance");
             writeln!(text, "{};{wdl};{dtz}", board.to_fen()).expect("write to a string");
         }
-        let (results, lists) = (native_results(&mut roots), native_lists(&mut roots));
-        writeln!(text, "sums;{results};{lists}").expect("write to a string");
+        let sums = (results(&mut roots), lists(&mut roots));
+        writeln!(text, "sums;{};{}", sums.0, sums.1).expect("write to a string");
         std::fs::write(&file, text).unwrap_or_else(|e| panic!("{file}: {e}"));
         println!("{} roots written to {file}", roots.len());
         return;
     }
 
-    let largest = syzygy::initialize(&path);
-    assert_eq!(
-        largest,
-        tables.max_men(),
-        "both probers see the same tables"
-    );
     println!("Rarog tablebase probe benchmark");
     println!(
-        "tables: {:?} files, up to {largest} men",
-        tables.file_counts()
+        "tables: {:?} files, up to {} men",
+        tables.file_counts(),
+        tables.max_men()
     );
     println!("roots: {}, moves: {moves}", roots.len());
 
-    let library_results = |roots: &mut [Root]| {
-        after_each_move(roots, |board| {
-            i64::from(number(syzygy::probe_wdl(board, false)))
-        })
-    };
     compare(
         "results a second",
         moves,
@@ -142,34 +131,15 @@ fn main() {
         Some(Box::new(|roots| {
             after_each_move(roots, |board| i64::from(board.is_in_check()))
         })),
-        vec![
-            Arm::new("library", library_results),
-            Arm::new("native", native_results),
-            Arm::new("library again", library_results),
-            Arm::new("native again", native_results),
-        ],
+        vec![Arm::new("results", results), Arm::new("again", results)],
     );
-    let library_lists = |roots: &mut [Root]| -> i64 {
-        let lists = roots
-            .iter()
-            .map(|(board, _)| syzygy::root_move_dtz(board).expect("a list"));
-        lists
-            .flatten()
-            .map(|(_, distance)| i64::from(distance))
-            .sum()
-    };
     let count = roots.len();
     compare(
         "lists of root moves a second",
         count,
         &mut roots,
         None,
-        vec![
-            Arm::new("library", library_lists),
-            Arm::new("native", native_lists),
-            Arm::new("library again", library_lists),
-            Arm::new("native again", native_lists),
-        ],
+        vec![Arm::new("lists", lists), Arm::new("again", lists)],
     );
 }
 
