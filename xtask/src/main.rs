@@ -502,6 +502,8 @@ x86-64 one its `--tier`.
 `verify-isa` disassembles a finished artifact and holds it to its tier's
 contract: no instruction the tier's `target-cpu` does not enable, and every
 instruction class the tier exists to emit. Needs `rustup component add llvm-tools`.
+On Windows a finished `base` or `sse42` program cannot be judged, for the C runtime
+linked into it; `build --universal` checks the code of every tier.
 `version` prints the version a build of this tree reports.
 `release-check` refuses a tag that does not name Cargo.toml's version, a HEAD
 not reachable from `--base` (default origin/master) unless it is a patch
@@ -1043,6 +1045,17 @@ fn check_isa(exe: &Path, arch: Arch, target: &str, default_cpu: bool) -> Result<
         },
         features.join(" ")
     ));
+    if can_hide_runtime_variants(exe, target, &features)
+        && imported_windows_runtimes(exe)?.is_empty()
+    {
+        return Err(format!(
+            "`{}` cannot be judged: the Windows C runtime linked into it carries AVX \
+             code that runs only on a CPU with AVX, and the program has no symbols to \
+             tell that code from the engine's. `cargo xtask build --universal` holds \
+             each tier's own code to this contract before the runtime is linked in.",
+            exe.display()
+        ));
+    }
     let disassembly = command_output(
         objdump.to_str().ok_or("llvm-objdump path is not UTF-8")?,
         &[
@@ -1103,7 +1116,8 @@ fn check_isa(exe: &Path, arch: Arch, target: &str, default_cpu: bool) -> Result<
 /// runtime is checked like the engine, because a runtime built for a newer
 /// CPU (Ubuntu 26.04's `libc.a` runs AVX in `init_cpu_features`) breaks the
 /// tier's promise. Only an executable is affected: objects and archives are
-/// checked whole, and every other target links no C runtime in.
+/// checked whole. A Windows one has no symbols to go by, see
+/// [`can_hide_runtime_variants`].
 fn static_runtime_functions(exe: &Path, target: &str) -> Result<HashSet<String>> {
     let is_object = exe
         .extension()
@@ -1147,6 +1161,15 @@ fn static_runtime_functions(exe: &Path, target: &str) -> Result<HashSet<String>>
         }
     }
     Ok(functions)
+}
+
+/// Would a static C runtime break the contract of this Windows program without
+/// any fault of the engine? `pow`, `memcpy` and a few others have AVX variants
+/// behind a CPU check, which matter where the tier has no AVX.
+fn can_hide_runtime_variants(exe: &Path, target: &str, features: &[String]) -> bool {
+    target.ends_with("-windows-msvc")
+        && exe.extension().is_some_and(|ext| ext == "exe")
+        && !features.iter().any(|feature| feature == "avx")
 }
 
 /// The archives a static Linux build of `target` may link functions from that
@@ -1493,17 +1516,12 @@ fn check_static_runtime(binary: &Path, target: &str) -> Result<()> {
         ));
         return Ok(());
     }
-    let readobj = find_llvm_tool("llvm-readobj").ok_or_else(|| {
-        "llvm-readobj not found. Install it with `rustup component add llvm-tools`.".to_string()
-    })?;
-    let path = binary.to_str().ok_or("binary path is not UTF-8")?;
-    let readobj = readobj.to_str().ok_or("llvm-readobj path is not UTF-8")?;
     let problems = if target.ends_with("-windows-msvc") {
-        runtime_imports(&command_output(readobj, &["--coff-imports", path])?)
+        imported_windows_runtimes(binary)?
     } else {
-        elf_runtime_dependencies(&command_output(
-            readobj,
-            &["--program-headers", "--dynamic-table", path],
+        elf_runtime_dependencies(&read_object(
+            binary,
+            &["--program-headers", "--dynamic-table"],
         )?)
     };
     if problems.is_empty() {
@@ -1516,6 +1534,24 @@ fn check_static_runtime(binary: &Path, target: &str) -> Result<()> {
             problems.join(", ")
         ))
     }
+}
+
+/// What `llvm-readobj` prints about `binary`.
+fn read_object(binary: &Path, options: &[&str]) -> Result<String> {
+    let readobj = find_llvm_tool("llvm-readobj").ok_or_else(|| {
+        "llvm-readobj not found. Install it with `rustup component add llvm-tools`.".to_string()
+    })?;
+    let mut args = options.to_vec();
+    args.push(binary.to_str().ok_or("binary path is not UTF-8")?);
+    command_output(
+        readobj.to_str().ok_or("llvm-readobj path is not UTF-8")?,
+        &args,
+    )
+}
+
+/// The C runtime DLLs a Windows program needs; none where it is linked in.
+fn imported_windows_runtimes(binary: &Path) -> Result<Vec<String>> {
+    Ok(runtime_imports(&read_object(binary, &["--coff-imports"])?))
 }
 
 /// The C runtime DLLs among a PE file's imports (`llvm-readobj --coff-imports`).
@@ -3048,6 +3084,22 @@ Instrumentation level: IR
                 "arm64 with {class}: {failures:?}"
             );
         }
+    }
+
+    /// Only a finished Windows program of a tier without AVX can fail for the
+    /// C runtime's sake; its objects and every other build are still judged.
+    #[test]
+    fn the_windows_runtime_can_hide_only_in_a_program_without_avx() {
+        let hides = |exe: &str, target: &str, arch: Arch| {
+            let features = tier_features(arch, target, false).unwrap();
+            can_hide_runtime_variants(Path::new(exe), target, &features)
+        };
+        assert!(hides("rarog.exe", WINDOWS, Arch::Base));
+        assert!(hides("rarog.exe", WINDOWS, Arch::Sse42));
+        assert!(!hides("rarog.exe", WINDOWS, Arch::Avx2));
+        assert!(!hides("rarog.exe", WINDOWS, Arch::Pext));
+        assert!(!hides("rarog.o", WINDOWS, Arch::Base));
+        assert!(!hides("rarog", LINUX, Arch::Base));
     }
 
     /// A static Linux binary carries glibc's run-time-picked variants: they

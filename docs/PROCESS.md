@@ -1083,7 +1083,11 @@ glibc's variants of its string and math functions for newer instruction sets
 (SVE `memcpy` on arm64, AVX `memmove`), which glibc picks at run time; the
 ISA check leaves out only those variants, named by their instruction set, and
 the aarch64 unwinder (GCC's, or LLVM's beside musl), which reads the SVE vector
-length only for an SVE frame, and holds the rest of the runtime to the contract. So the Linux x64 release
+length only for an SVE frame, and holds the rest of the runtime to the contract. On Windows the
+finished program has no symbols, so `verify-isa` refuses to judge a single-tier `base` or `sse42`
+build there: `pow`, `memcpy` and a few more of the C runtime's functions have AVX variants behind
+a CPU check. `build --universal` checks each tier's own code before the runtime is linked in,
+those two included. So the Linux x64 release
 builds on `ubuntu-24.04`: 26.04's `libc.a` runs AVX2 code outside its
 dispatch, and its binary failed on every CPU below AVX2 under SDE. The release benches every
 forced tier on its runner and checks the selection under Intel SDE
