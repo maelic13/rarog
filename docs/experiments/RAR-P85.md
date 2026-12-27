@@ -5,7 +5,9 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
 - **Date / owner:** registered 2026-12-27 by the agent, at the maintainer's direction of
   that day: write the tablebase prober in Rust inside Rarog and remove Fathom with
   everything that exists only for it. Zero games.
-- Disposition: open — registered 2026-12-27; no code, build or read yet.
+- Disposition: open — every registered read is taken (2026-12-27) and awaits the maintainer's
+  decision: equality passes, both engine speed reads pass, the WDL probe rate against Fathom
+  is not resolved.
 - **Kind:** implementation with deterministic qualification, then performance
   qualification. Evidence layers: equality of tablebase answers, probes a second, nodes a
   second. None of them is Elo.
@@ -324,6 +326,85 @@ build Rust for the oldest processors, without POPCNT, and the driver is built fo
 BMI2. Fathom is compiled as Rarog's Windows builds had it: MSVC, with POPCNT. The worktree
 is that of read 2, both patches applied.
 
+### Read 4: the probe rate (2026-12-27)
+
+AMD Ryzen 9 5950X 16-Core Processor, idle (under 1% load before and after), one thread, the 3- to 6-man set warm in memory,
+2,048 roots with 31,562 moves, all sums equal. Results a second are net of the moves.
+
+| | First run | Repeat |
+|---|---|---|
+| Results, Fathom / again | 1,994,436 / 2,088,275 (+4.7%) | 2,161,828 / 2,111,138 (−2.3%) |
+| Results, new / again | 2,153,072 / 2,133,756 (−0.9%) | 2,211,071 / 2,206,943 (−0.2%) |
+| Results, new against Fathom, means | +5.0% | +3.4% |
+| Results, Stockfish before / after | 1,256,262 / 1,269,433 | 1,275,267 / 1,284,578 |
+| Root lists, Fathom / again | 10,924 / 10,920 | 10,965 / 10,945 |
+| Root lists, new / again | 15,854 / 15,860 | 15,907 / 15,881 |
+| Root lists, Stockfish before / after | 10,784 / 10,766 | 10,803 / 10,787 |
+
+- **Results against Fathom: not judged.** The instrument asks for each prober within ±1.5% of
+  itself; Fathom missed it in the first run and in the one repeat. By the rule the read is
+  **unable to resolve the question**. The new prober's mean was the higher one both times;
+  that is an observation, not a pass.
+- **Root lists:** +45% over Fathom and +47% over Stockfish, reported without a verdict.
+- **Results against Stockfish:** its rate is 41% to 42% below the new prober's (the new one
+  +70% and +73%). That is past the 10% of the rule added after the freeze, so the follow-up it
+  names, the window patched into Stockfish alone, is proposed to the maintainer. The arms differ
+  in compiler (GCC against LLVM) and in the board's make, so this read does not say why.
+- **The repeated set, 40 roots, a diagnostic:** results +11%, root lists +59% to +60% against Fathom.
+
+### Reads 5 and 6: the engine's speed (2026-12-27)
+
+Pools of four `pext` PGO builds, one image each, `b5eb0a53` (with Fathom) against
+`fc0ce7e9` (the head's engine), `python tools/nps.py read --no-regression`, two cycles, no
+disturbed cycle.
+
+| Read | Head over `master` | Verdict |
+|---|---|---|
+| 5, without tables | **+0.12%** [−0.14, +0.38] | **PASS** |
+| 6, `SyzygyPath` at the 3- to 6-man set | **−0.10%** [−0.43, +0.23] | **PASS**, at the line of −0.1% |
+
+In both the two arms searched the same trees on all 200 positions, with the tables too.
+
+### Read 7: not run (2026-12-27)
+
+The diagnostic against the oracle accepts nothing and feeds no decision here. The maintainer
+asked that day for only the measurements the verification needs, so it was left out. That
+Rarog uses the tables as Stockfish does remains code reading.
+
+### Where the rules stand (2026-12-27)
+
+| Rule | Result |
+|---|---|
+| The fingerprint | pass: 1,951,663 after the one engine commit made here |
+| Equality with Fathom and Stockfish, 3 to 6 men | pass, at 10,000 positions a table for six men |
+| Equality, seven men | pass after a fix, KRPPvKRP only |
+| Probe rate, results against Fathom | not judged: the instrument failed twice |
+| Reads 5 and 6 | pass |
+
+Not covered: every 7-man table but KRPPvKRP; pawnless 7-man tables and five men of one kind
+are among them. Large tables were read on Windows x64 only, and 3 to 5 men on macOS ARM64; Linux
+and Windows on ARM have the committed tables in CI.
+
 ## Calibration
 
-To be appended after the reads, without rewriting the prediction.
+Written 2026-12-27, after the reads.
+
+| Quantity | Predicted | Read | |
+|---|---|---|---|
+| `bench 13` after every engine commit | unchanged, 0.98 | unchanged | as predicted |
+| A difference at 6 or 7 men after a clean 5-man set | 0.20 | yes, at 7 men, with tables missing | the less likely outcome |
+| A real defect in Fathom | 0.03 | none seen | as predicted |
+| Stockfish and Fathom disagree somewhere | 0.03 | nowhere seen: each agrees with the new prober | as predicted |
+| Results a second against Fathom | +10% [−15%, +40%] | +5.0% and +3.4%, not resolved | not scored; the figures lie inside |
+| Root lists a second against Fathom | +20% [−20%, +80%] | +45% | inside |
+| Results a second against Stockfish's | +15% [−15%, +60%] | +70% and +73% | **outside**, too low |
+| Read 5 | 0.0% [−0.6%, +0.6%], `PASS` 0.90 | +0.12%, `PASS` | inside |
+| Read 6 | +0.1% [−0.8%, +1.0%], `PASS` 0.85 | −0.10%, `PASS` | inside |
+
+- The most likely failure named was a path only 6- or 7-man tables hold. The one that came was
+  another: not the format, which was right at six and seven men at once, but what the prober
+  does beside a table that is missing. Both defects found after the 5-man read were of that kind.
+- The Stockfish arm was the poor guess. The note added after the freeze, that its window had
+  shown equal speed in 2016, argued for a smaller gap and was wrong in direction.
+- The instrument was trusted too much: on this host Fathom's rate moved by 2% to 5% between
+  its two turns in one run. A later read of results a second needs longer or more samples.
