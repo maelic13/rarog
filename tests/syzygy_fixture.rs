@@ -109,31 +109,37 @@ fn fixture_tablebase_root_probes_display_and_extension() {
     an_in_search_probe_polls_at_the_next_node();
 }
 
-/// A damaged table is left out and named, once, at the start of the first
-/// search after it was found out; the search goes on without it.
+/// A damaged table is left out and named, once, by the search that finds it
+/// out; the search goes on without it. The ranking opens the queen's table;
+/// the pawn's comes up only inside the second position's search, after the
+/// pawn has taken the knight.
 #[test]
 fn a_damaged_table_is_named_and_left_out() {
     let folder = std::env::temp_dir().join(format!("rarog-damaged-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("create a folder");
-    let mut table = std::fs::read(format!("{}/KQvK.rtbw", fixture_path())).expect("a table");
-    table[0] ^= 1;
-    std::fs::write(folder.join("KQvK.rtbw"), &table).expect("write a damaged table");
-    std::fs::write(folder.join("KRvK.rtbw"), &table[..100]).expect("write a cut table");
+    for name in ["KQvK.rtbw", "KPvK.rtbw"] {
+        let mut table = std::fs::read(format!("{}/{name}", fixture_path())).expect("a table");
+        table[0] ^= 1;
+        std::fs::write(folder.join(name), &table).expect("write a damaged table");
+    }
+    std::fs::write(folder.join("KRvK.rtbw"), [0; 100]).expect("write a cut table");
 
     let output = Arc::new(Mutex::new(Vec::new()));
     let mut searcher = Searcher::with_sink(Box::new(Recorder(Arc::clone(&output))));
-    let board = Board::from_fen("8/8/8/4k3/8/8/8/3QK3 w - - 0 1").expect("valid FEN");
-    let mut options = SearchOptions {
-        board: board.clone(),
-        ..SearchOptions::default()
-    };
+    let mut options = SearchOptions::default();
     options.engine.syzygy.path = folder.to_str().expect("a Unicode path").to_string();
     options.limits.depth = Some(3);
     searcher.configure(&options.engine, rarog::search::options::HashRequest::Sent);
     let mut named = Vec::new();
-    for _ in 0..2 {
+    for fen in [
+        "8/8/8/4k3/8/8/8/3QK3 w - - 0 1",
+        "8/8/8/4k3/8/8/8/3QK3 w - - 0 1",
+        "4k3/8/8/1n6/P7/8/8/4K3 w - - 0 1",
+        "4k3/8/8/1n6/P7/8/8/4K3 w - - 0 1",
+    ] {
         output.lock().expect("recorder lock").clear();
-        let result = searcher.search(board.clone(), &options, true, || SearchEvent::None);
+        let board = Board::from_fen(fen).expect("valid FEN");
+        let result = searcher.search(board, &options, true, || SearchEvent::None);
         assert_ne!(result.bestmove, Move::NULL);
         assert_eq!(result.tb_hits, 0);
         let lines = output.lock().expect("recorder lock").clone();
@@ -145,14 +151,13 @@ fn a_damaged_table_is_named_and_left_out() {
         );
     }
     let _ = std::fs::remove_dir_all(&folder);
-    assert_eq!(named[0].len(), 2, "{named:#?}");
-    for name in ["KQvK.rtbw", "KRvK.rtbw"] {
-        assert!(
-            named[0].iter().any(|line| line.contains(name)),
-            "{named:#?}"
-        );
+    let expected: [&[&str]; 4] = [&["KQvK.rtbw", "KRvK.rtbw"], &[], &["KPvK.rtbw"], &[]];
+    for (named, expected) in named.iter().zip(expected) {
+        assert_eq!(named.len(), expected.len(), "{named:#?}");
+        for name in expected {
+            assert!(named.iter().any(|line| line.contains(name)), "{named:#?}");
+        }
     }
-    assert!(named[1].is_empty(), "{named:#?}");
 }
 
 /// A cold table read can take tens of milliseconds, and the ordinary poll

@@ -296,7 +296,9 @@ impl Searcher {
     }
 
     /// Opens the tables of `path` in place of the ones in use, and says what was
-    /// found. The path in use is not read again, unless it held no tables.
+    /// found. The path in use is not read again, unless it held no tables. If
+    /// the shared state cannot be had, the old tables stay until `SyzygyPath`
+    /// is sent again.
     fn load_tablebases(&mut self, path: &str) {
         if path == self.syzygy_path {
             return;
@@ -323,6 +325,13 @@ impl Searcher {
             self.notice(format_args!(
                 "Syzygy tables loaded: {wdl} WDL and {dtz} DTZ files, up to {men} men."
             ));
+        }
+    }
+
+    /// Names each table file found damaged since the last time.
+    fn name_damaged_tables(&self) {
+        for damaged in self.shared.tablebases.take_damaged() {
+            self.notice(format_args!("Tablebase file {damaged}"));
         }
     }
 
@@ -491,9 +500,7 @@ impl Searcher {
             &|| false,
         );
         if emit_info {
-            for damaged in shared.tablebases.take_damaged() {
-                self.notice(format_args!("Tablebase file {damaged}"));
-            }
+            self.name_damaged_tables();
         }
 
         let setup = Arc::new(Setup {
@@ -557,6 +564,9 @@ impl Searcher {
         );
         let outcome = search.start_searching(&mut pos, &self.pool, &shared);
         drop(shared);
+        if emit_info {
+            self.name_damaged_tables();
+        }
 
         let (nodes, tb_hits) = self.main.manager.as_ref().map_or((0, 0), |manager| {
             (manager.threads.nodes_searched(), manager.threads.tb_hits())
