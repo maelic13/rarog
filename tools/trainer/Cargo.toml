@@ -1,0 +1,31 @@
+[package]
+name = "rarog-trainer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-or-later"
+description = "Builds, saves and checks Rarog's networks, on the Bullet library"
+
+# Its own workspace, as the tuner's: the engine's build never sees the trainer
+# or its dependencies.
+#   cargo build --release --features cuda --manifest-path tools/trainer/Cargo.toml
+[workspace]
+
+[features]
+default = []
+# Evaluating and training need a GPU: the CUDA toolkit, with CUDA_PATH set.
+# Without it Bullet holds and saves weights but computes nothing.
+cuda = ["bullet/cuda"]
+
+# One revision of Bullet, for both of its crates. README.md says how it was
+# chosen and what to repeat before moving it.
+[dependencies]
+bullet = { git = "https://github.com/jw1912/bullet", rev = "ba82af5be80205abb930a9f94a7024d7ecd3ea6a", package = "bullet_lib" }
+bullet-compiler = { git = "https://github.com/jw1912/bullet", rev = "ba82af5be80205abb930a9f94a7024d7ecd3ea6a" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+uninlined_format_args = "warn"
+semicolon_if_nothing_returned = "warn"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
