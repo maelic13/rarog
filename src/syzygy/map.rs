@@ -1,12 +1,13 @@
-//! A read-only memory mapping of a file, through the system's own calls. The
-//! only unsafe code of the tablebases.
+//! A read-only memory mapping of a file, through the system's own calls
+//! (`unix.rs`, `win32.rs`). The only unsafe blocks of the tablebases.
 
 use std::io;
 use std::ops::Deref;
 use std::path::Path;
 use std::ptr::NonNull;
 
-// The declarations below are written for such a system.
+// The system calls are declared for such a system, and the tables' numbers are
+// read for it.
 const _: () = assert!(cfg!(all(
     target_pointer_width = "64",
     target_endian = "little"
@@ -61,31 +62,13 @@ impl Drop for Mapping {
 
 #[cfg(unix)]
 mod system {
-    use std::ffi::{c_int, c_void};
     use std::fs::File;
     use std::io;
     use std::os::fd::AsRawFd;
     use std::path::Path;
     use std::ptr::{NonNull, null_mut};
 
-    // SAFETY: the signatures are POSIX's, with the 64-bit file offset that
-    // every 64-bit system has.
-    unsafe extern "C" {
-        fn mmap(
-            addr: *mut c_void,
-            length: usize,
-            protection: c_int,
-            flags: c_int,
-            fd: c_int,
-            offset: i64,
-        ) -> *mut c_void;
-        fn munmap(addr: *mut c_void, length: usize) -> c_int;
-        fn madvise(addr: *mut c_void, length: usize, advice: c_int) -> c_int;
-    }
-
-    const PROT_READ: c_int = 1;
-    const MAP_SHARED: c_int = 1;
-    const MADV_RANDOM: c_int = 1;
+    use crate::unix::{MADV_RANDOM, MAP_SHARED, PROT_READ, madvise, mmap, munmap};
 
     pub(super) fn open(path: &Path) -> io::Result<File> {
         File::open(path)
@@ -116,7 +99,6 @@ mod system {
 
 #[cfg(windows)]
 mod system {
-    use std::ffi::c_void;
     use std::fs::{File, OpenOptions};
     use std::io;
     use std::os::windows::fs::OpenOptionsExt;
@@ -124,32 +106,10 @@ mod system {
     use std::path::Path;
     use std::ptr::{NonNull, null};
 
-    use crate::win32::{CloseHandle, Handle};
-
-    #[link(name = "kernel32")]
-    // SAFETY: the signatures are the Windows API's.
-    unsafe extern "system" {
-        fn CreateFileMappingW(
-            file: Handle,
-            attributes: *const c_void,
-            protect: u32,
-            size_high: u32,
-            size_low: u32,
-            name: *const u16,
-        ) -> Handle;
-        fn MapViewOfFile(
-            mapping: Handle,
-            access: u32,
-            offset_high: u32,
-            offset_low: u32,
-            length: usize,
-        ) -> *mut c_void;
-        fn UnmapViewOfFile(start: *const c_void) -> i32;
-    }
-
-    const FILE_FLAG_RANDOM_ACCESS: u32 = 0x1000_0000;
-    const PAGE_READONLY: u32 = 0x02;
-    const FILE_MAP_READ: u32 = 0x04;
+    use crate::win32::{
+        CloseHandle, CreateFileMappingW, FILE_FLAG_RANDOM_ACCESS, FILE_MAP_READ, MapViewOfFile,
+        PAGE_READONLY, UnmapViewOfFile,
+    };
 
     pub(super) fn open(path: &Path) -> io::Result<File> {
         OpenOptions::new()

@@ -242,7 +242,7 @@ impl Men {
     }
 
     /// The men's codes in ascending order.
-    fn codes(&self) -> Vec<u8> {
+    pub(super) fn codes(&self) -> Vec<u8> {
         let mut codes = Vec::new();
         for (side, color) in self.sides.iter().zip([Color::White, Color::Black]) {
             codes.extend(side.iter().map(|piece| piece.code(color)));

@@ -221,10 +221,6 @@ impl Board {
     }
 
     /// The men with the code `code` (see [`Piece`]).
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the tables that ask for it are not probed yet")
-    )]
     #[inline(always)]
     pub(crate) fn men_of_code(&self, code: u8) -> Bitboard {
         self.by_type[(code & 7) as usize] & self.by_color[(code >> 3 & 1) as usize]

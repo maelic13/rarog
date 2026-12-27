@@ -1,10 +1,14 @@
-# Syzygy fixture: six small tables
+# Syzygy fixture: eight small tables
 
 The smallest Syzygy files Rarog's tablebase tests need, committed so CI
 can run them (`tests/syzygy_fixture.rs` and the prober's own tests).
 
 | File | Bytes | SHA-256 |
 |---|---|---|
+| `KNvK.rtbw` | 80 | `9d3518b12df3d2006441df758bce31e961346e70a11920aaad75c647003bb6e7` |
+| `KNvK.rtbz` | 80 | `0e49a0f2810a131c32fc14872e83044aa9810ce2c86df071851512077291fc25` |
+| `KBvK.rtbw` | 80 | `bc0d8ab3560de9038460f0e8f61e3b7efd3e3d0327d19ae0387c0da7ddeb244d` |
+| `KBvK.rtbz` | 80 | `6246c8a5c643eec9d4758d55ed843e31cc28a9b82a6f630c1c950d8b7755975b` |
 | `KQvK.rtbw` | 272 | `45c453e5113a714bd4ece1cb5ba78cf5d21dd8b06f89708675d164fbe9bd3b53` |
 | `KQvK.rtbz` | 5328 | `ad20819e947f38bf06865a888dbde488ee4a34d2aa64b5727e1882313b1273a3` |
 | `KRvK.rtbw` | 208 | `37f8601644113dc83be9822913d6ecf75e5c8b7eeb11b7689c38a3ff986d2a48` |
@@ -27,8 +31,9 @@ KQvK and KRvK are pawnless three-man tables, where distance to zeroing is
 distance to mate, so a line extended through them must end in mate in exactly
 the tables' distance. `tests/kpk_syzygy.rs` reads every legal KPK position's
 static evaluation against `KPvK.rtbw`; `KPvK.rtbz` is a distance table with
-pawns, one part for each file of the pawn. KNNvK has no man that is alone in
-its kind, so its kings lead the numbering, and its distance table holds one
-value. The four-man `KRvKR` tables let a test set `SyzygyProbeLimit` below the
-largest table loaded. KPvKP has pawns on both sides and en passant. The six-man
-checks need `RAROG_SYZYGY_PATH` (`tests/multipv_syzygy.rs`).
+pawns, one part for each file of the pawn. KNvK and KBvK are what its pawn can
+also promote to and what a capture leaves of KNNvK. KNNvK has no man that is
+alone in its kind, so its kings lead the numbering, and its distance table
+holds one value. The four-man `KRvKR` tables let a test set `SyzygyProbeLimit`
+below the largest table loaded. KPvKP has pawns on both sides and en passant.
+The six-man checks need `RAROG_SYZYGY_PATH` (`tests/multipv_syzygy.rs`).

@@ -131,3 +131,21 @@ fn a_stored_value_is_the_side_to_moves() {
         assert_eq!(stored, Some(expected), "{fen}");
     }
 }
+
+/// No sound file is refused: every file under the path opens. The checks at
+/// opening are strict, and only real tables can show one to be too strict.
+#[test]
+#[ignore = "needs RAROG_SYZYGY_PATH"]
+fn every_table_of_a_real_set_opens() {
+    let path = std::env::var("RAROG_SYZYGY_PATH").expect("RAROG_SYZYGY_PATH");
+    let tables = Tablebases::open(&path);
+    let mut opened = (0, 0);
+    for entry in &tables.entries {
+        opened.0 += usize::from(tables.table(entry, Kind::Wdl).is_some());
+        opened.1 += usize::from(tables.table(entry, Kind::Dtz).is_some());
+    }
+    assert_eq!(tables.take_damaged(), Vec::<String>::new());
+    assert_eq!(opened, tables.file_counts());
+    assert!(opened.0 > 0, "no tables at {path}");
+    println!("{} WDL and {} DTZ files opened", opened.0, opened.1);
+}

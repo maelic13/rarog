@@ -531,6 +531,9 @@ impl Part {
                 return None;
             }
         }
+        if block >= self.blocks {
+            return None;
+        }
         let place = u32::try_from(place).ok()?;
 
         let start = self.data + (block << self.block_shift);

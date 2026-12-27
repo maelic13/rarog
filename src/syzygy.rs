@@ -6,17 +6,10 @@
 //! that needs it. One that is damaged is left out and named
 //! ([`Tablebases::take_damaged`]), and its positions have no answer.
 
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the probes that read the tables are not written yet"
-    )
-)]
-
 mod ffi;
 mod index;
 mod map;
+mod probe;
 mod table;
 
 use std::collections::BTreeMap;
@@ -27,11 +20,36 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 use crate::board::Color;
 use crate::infra;
 
-pub use ffi::{Wdl, initialize, largest, probe_wdl};
-pub(crate) use ffi::{current_path, root_move_dtz, tablebase_file_counts};
+pub(crate) use ffi::{current_path, tablebase_file_counts};
+pub use ffi::{initialize, largest, probe_wdl, root_move_dtz};
 use index::Men;
 use map::Mapping;
 use table::{Kind, Table};
+
+/// A position's result for the side to move, best play assumed.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum Wdl {
+    Loss,
+    /// Lost, but the fifty-move rule makes it a draw.
+    BlessedLoss,
+    Draw,
+    /// Won, but the fifty-move rule makes it a draw.
+    CursedWin,
+    Win,
+}
+
+impl Wdl {
+    const fn from_number(number: i32) -> Option<Self> {
+        Some(match number {
+            -2 => Self::Loss,
+            -1 => Self::BlessedLoss,
+            0 => Self::Draw,
+            1 => Self::CursedWin,
+            2 => Self::Win,
+            _ => return None,
+        })
+    }
+}
 
 /// The tables of one `SyzygyPath`.
 pub struct Tablebases {

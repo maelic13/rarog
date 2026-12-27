@@ -8,6 +8,8 @@ use std::sync::{
 
 use crate::board::{Board, Color, Move, Piece};
 
+use super::Wdl;
+
 const TB_LOSS: u32 = 0;
 const TB_BLESSED_LOSS: u32 = 1;
 const TB_DRAW: u32 = 2;
@@ -59,15 +61,6 @@ unsafe extern "C" {
         turn: bool,
         results: *mut c_uint,
     ) -> c_uint;
-}
-
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum Wdl {
-    Loss,
-    BlessedLoss,
-    Draw,
-    CursedWin,
-    Win,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -249,7 +242,7 @@ pub fn probe_wdl(board: &Board, use_rule50: bool) -> Option<Wdl> {
 /// draw; a mating move 1. `None` when the root is not in the tables or a
 /// probe fails. The game history is not read: a move into a repetition
 /// keeps its table distance.
-pub(crate) fn root_move_dtz(board: &Board) -> Option<Vec<(Move, i32)>> {
+pub fn root_move_dtz(board: &Board) -> Option<Vec<(Move, i32)>> {
     let mut results = [TB_RESULT_FAILED; TB_MAX_MOVES + 1];
     let root = TbPosition::of(board).probe_root(&mut results);
     if root == TB_RESULT_FAILED {
