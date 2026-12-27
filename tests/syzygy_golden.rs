@@ -64,12 +64,27 @@ fn checksum(tables: &Tablebases, name: &str, count: usize) -> u64 {
     hash
 }
 
-/// Compares every table under `path` with its line of `set`. A table without
-/// one fails with the line to add.
-fn compare(set: &str, path: &str, count: usize) {
+/// The men of the tables `RAROG_SYZYGY_MEN` chooses. They may be a few of
+/// their size, beside a complete set of the smaller ones: what their pawns
+/// promote to can then be missing, and some positions have no answer.
+fn chosen_men() -> Option<usize> {
+    let men = std::env::var("RAROG_SYZYGY_MEN").ok()?;
+    Some(men.parse().expect("a number of men"))
+}
+
+/// The tables under `path`, or the chosen ones among them.
+fn real_tables(path: &str, men: Option<usize>) -> Vec<String> {
+    let mut names = table_names(path);
+    names.retain(|name| men.is_none_or(|men| men_of(name).len() == men));
+    assert!(!names.is_empty(), "no such tables at {path}");
+    names
+}
+
+/// Compares each table's sum with its line of `set`. A table without one fails
+/// with the line to add.
+fn compare(set: &str, path: &str, names: &[String], count: usize) {
     let tables = Tablebases::open(path);
-    let names = table_names(path);
-    let lines = on_all_threads(&names, |name| {
+    let lines = on_all_threads(names, |name| {
         let sum = checksum(&tables, name, count);
         format!("{set}\t{name}\t{count}\t{sum:016x}")
     });
@@ -88,14 +103,34 @@ fn compare(set: &str, path: &str, count: usize) {
 
 #[test]
 fn the_committed_tables_give_the_recorded_answers() {
-    compare("committed", fixture_path(), 2_000);
+    let path = fixture_path();
+    compare("committed", path, &table_names(path), 2_000);
 }
 
 #[test]
 #[ignore = "needs RAROG_SYZYGY_PATH; every table there"]
 fn a_real_set_gives_the_recorded_answers() {
     let path = std::env::var("RAROG_SYZYGY_PATH").expect("RAROG_SYZYGY_PATH");
-    compare("real", &path, 10_000);
+    let men = chosen_men();
+    let (mut names, count) = (real_tables(&path, men), 10_000);
+    if men.is_some() {
+        // A sum with missing answers in it would change with the folder.
+        let tables = Tablebases::open(&path);
+        let whole = on_all_threads(&names, |name| {
+            let mut sampler = Sampler::new(name, 0);
+            let mut boards = std::iter::repeat_with(|| sampler.position()).take(count);
+            let whole = boards.all(|mut board| tables.probe_dtz(&mut board).is_some());
+            (name.clone(), whole)
+        });
+        names.retain(|name| {
+            let kept = whole.contains(&(name.clone(), true));
+            if !kept {
+                println!("{name}: no sum, some of its positions have no answer here");
+            }
+            kept
+        });
+    }
+    compare("real", &path, &names, count);
 }
 
 /// A part of a table's positions, small enough to share out evenly.
@@ -109,7 +144,9 @@ enum Part {
 
 /// Writes the sampled positions of every table, and every position of three
 /// men, with the prober's answers: files of `<fen>;<wdl>;<dtz>` lines.
-/// `RAROG_SYZYGY_SAMPLES` changes the 100,000 positions a table.
+/// `RAROG_SYZYGY_SAMPLES` changes the 100,000 positions a table. A position
+/// without an answer is left out if `RAROG_SYZYGY_MEN` chose the tables, and
+/// fails otherwise.
 #[test]
 #[ignore = "needs RAROG_SYZYGY_PATH, and RAROG_SYZYGY_DUMP for the folder to write"]
 fn a_real_sets_answers_are_written_for_another_prober() {
@@ -121,7 +158,8 @@ fn a_real_sets_answers_are_written_for_another_prober() {
         samples.parse::<usize>().expect("a number of samples")
     });
     let tables = Tablebases::open(&path);
-    let names = table_names(&path);
+    let men = chosen_men();
+    let names = real_tables(&path, men);
     let mut parts = Vec::new();
     for name in &names {
         let share = samples.div_ceil(STREAMS.into());
@@ -132,16 +170,19 @@ fn a_real_sets_answers_are_written_for_another_prober() {
     }
     let written = on_all_threads(&parts, |&(name, part)| {
         let (mut text, mut positions, mut in_passing) = (String::new(), 0, 0);
+        let mut unanswered = 0;
         let mut add = |mut board: Board| {
             let wdl = tables.probe_wdl(&mut board).map(number);
             let dtz = tables.probe_dtz(&mut board);
             let fen = board.to_fen();
+            in_passing += usize::from(board.ep_square().is_some());
             let (Some(wdl), Some(dtz)) = (wdl, dtz) else {
-                panic!("{fen}: no answer");
+                assert!(men.is_some() && wdl.is_some(), "{fen}: no answer");
+                unanswered += 1;
+                return;
             };
             writeln!(text, "{fen};{wdl};{dtz}").expect("write to a string");
             positions += 1;
-            in_passing += usize::from(board.ep_square().is_some());
         };
         let file = match part {
             Part::Sample(stream, count) => {
@@ -161,9 +202,13 @@ fn a_real_sets_answers_are_written_for_another_prober() {
         };
         let file = folder.join(file);
         std::fs::write(&file, text).unwrap_or_else(|e| panic!("{file:?}: {e}"));
-        positions
+        (positions, unanswered)
     });
     assert_eq!(tables.take_damaged(), Vec::<String>::new());
-    let positions: usize = written.iter().sum();
-    println!("{} files, {positions} positions", written.len());
+    let positions: usize = written.iter().map(|part| part.0).sum();
+    let unanswered: usize = written.iter().map(|part| part.1).sum();
+    println!(
+        "{} files, {positions} positions, {unanswered} without an answer",
+        written.len()
+    );
 }
