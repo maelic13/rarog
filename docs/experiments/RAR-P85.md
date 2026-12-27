@@ -385,6 +385,18 @@ Not covered: every 7-man table but KRPPvKRP; pawnless 7-man tables and five men 
 are among them. Large tables were read on Windows x64 only, and 3 to 5 men on macOS ARM64; Linux
 and Windows on ARM have the committed tables in CI.
 
+### What the missing promotion tables cost (2026-12-27)
+
+A count made after the reads, at the maintainer's question, on the 100,000 KRPPvKRP positions
+of read 2. The new prober gives every legal move a distance in 71,994 of them, Fathom in
+70,059. In 27,955 at least one move has none; 51 have no legal move. The position's own result
+is known in all of them. In 16,093 of the 17,990 won ones, a move with a known distance already
+keeps the win. The root is then not ranked and is searched with the probes inside the search.
+
+A ranking from the known moves alone was considered and left: it would change what the engine
+does at the root, needs a gate of its own, and acts only beside an incomplete set, while CCRL's
+sets of up to six men are complete. The user's remedy is the promoted pieces' WDL tables.
+
 ## Calibration
 
 Written 2026-12-27, after the reads.
