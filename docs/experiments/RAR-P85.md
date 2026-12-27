@@ -250,6 +250,22 @@ The size of read 2 at six and seven men, 100,000 positions a table, was set with
 its cost. The x64 host times a run of 1,000 a table first; if the full size would take more
 than a few hours the maintainer chooses another, which is written here before the run.
 
+### The size of reads 2 and 3 on the x64 host (2026-12-27)
+
+Timed first, as asked above, on the 3- to 6-man set (510 tables of each kind, 161 GB, on an
+NVMe disk that gave about 740 MB/s): 312 s at 1,000 positions a table, 240 s at 2,000 with
+the first half cached, 806 s at 10,000. The disk sets the pace until a table is in memory.
+From the last two points 100,000 a table would take about 1.9 hours a pass, and reads 2 and
+3 need about three passes.
+
+**The maintainer chose 10,000 positions a table for three to six men**, in place of 100,000,
+and that the timed run at 10,000 counts as read 2: the sampler is fixed, so a second run
+would ask the same questions. The size was therefore chosen after that run had been seen,
+without a difference; no table and no position was left out for what it showed. Read 3 takes
+the same positions. The 3-man tables are still read on every legal position, and the 3- to
+5-man tables were read at 100,000 on the MacBook. The 7-man table takes minutes and keeps
+100,000.
+
 ## Calibration
 
 To be appended after the reads, without rewriting the prediction.
