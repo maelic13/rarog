@@ -37,3 +37,10 @@ alone in its kind, so its kings lead the numbering, and its distance table
 holds one value. The four-man `KRvKR` tables let a test set `SyzygyProbeLimit`
 below the largest table loaded. KPvKP has pawns on both sides and en passant.
 The six-man checks need `RAROG_SYZYGY_PATH` (`tests/multipv_syzygy.rs`).
+
+`golden.tsv` records the prober's answers: for each table a checksum over the
+results and distances of its first sampled positions (`tests/syzygy_golden.rs`).
+The `committed` lines are made from this folder alone, where a few positions of
+KPvKP have no answer; the `real` lines from a complete set, which the test
+reads through `RAROG_SYZYGY_PATH`. Two other probers gave the same answers when
+the sums were made. A change to the prober leaves every line as it is.

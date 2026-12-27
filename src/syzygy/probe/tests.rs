@@ -239,3 +239,67 @@ fn threads_share_a_tables_first_opening() {
         assert!(tables.take_damaged().is_empty());
     }
 }
+
+/// What the committed tables do not show: results that the fifty-move rule
+/// changes, a symmetric table marked for the other side, and a stored distance
+/// that says nothing because a capture wins.
+#[test]
+fn distances_of_flat_tables() {
+    let folder = FlatTables::new(
+        "tables-distances",
+        &[
+            ("KQvKR", Kind::Wdl, [3, 1]),
+            ("KQvKR", Kind::Dtz, [4, 0]),
+            ("KRvKR", Kind::Wdl, [2, 2]),
+            ("KRvKR", Kind::Dtz, [6, 0]),
+            ("KRvKB", Kind::Wdl, [4, 0]),
+            ("KRvKB", Kind::Dtz, [6, 0]),
+            ("KBvKN", Kind::Wdl, [2, 2]),
+            ("KBvKN", Kind::Dtz, [4, 0]),
+            ("KBvK", Kind::Wdl, [3, 1]),
+            ("KNvKN", Kind::Wdl, [4, 4]),
+            ("KNvKN", Kind::Dtz, [6, 0]),
+            ("KQvK", Kind::Wdl, [4, 0]),
+            ("KRvK", Kind::Wdl, [4, 0]),
+        ],
+    );
+    // The side to move marked in the symmetric table's one part.
+    let marked = folder.0.join("KNvKN.rtbz");
+    let mut file = std::fs::read(&marked).expect("the table just written");
+    let part = file
+        .iter()
+        .rposition(|&byte| byte == 0x80)
+        .expect("its flags");
+    file[part] |= 1;
+    std::fs::write(&marked, file).expect("write the table again");
+
+    let tables = folder.open();
+    for (what, fen, distance) in [
+        (
+            "a cursed win, in moves",
+            "8/8/8/8/3k3r/8/8/KQ6 w - - 0 1",
+            109,
+        ),
+        (
+            "a step to a cursed win",
+            "8/8/8/8/3k3r/8/8/KQ6 b - - 0 1",
+            -110,
+        ),
+        ("a win", "8/8/8/8/3k3b/8/8/KR6 w - - 0 1", 13),
+        ("a capture that wins", "8/8/8/8/1b5k/8/8/KR6 w - - 0 1", 1),
+        (
+            "a capture that wins too late",
+            "8/8/8/8/3n4/7k/1B6/K7 w - - 0 1",
+            101,
+        ),
+        (
+            "the mark of a symmetric table",
+            "8/8/8/8/3k3n/8/8/KN6 w - - 0 1",
+            13,
+        ),
+        ("from Black's side", "8/8/8/8/3k3n/8/8/KN6 b - - 0 1", 13),
+    ] {
+        assert_eq!(tables.probe_dtz(&mut board(fen)), Some(distance), "{what}");
+    }
+    assert!(tables.take_damaged().is_empty());
+}

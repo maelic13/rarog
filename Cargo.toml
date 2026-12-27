@@ -133,3 +133,7 @@ panic = "abort"
 [[bench]]
 name = "board"
 harness = false
+
+[[bench]]
+name = "syzygy"
+harness = false

@@ -90,3 +90,75 @@ fn a_cycle_among_the_symbols_is_refused() {
     words.push(pair(8, 0));
     assert!(count(&words).is_err(), "257 values");
 }
+
+/// The distance file of KPvK in which every position of a part holds one
+/// value: by the leading pawn's file, the part's flags, value and maps.
+fn flat_distances(parts: [(u8, u8, &[u8]); 4]) -> Vec<u8> {
+    let mut file = Kind::Dtz.magic().to_vec();
+    // White's pawn leads: the header of an unsymmetric table with pawns.
+    file.push(3);
+    for _ in 0..4 {
+        file.extend([0x00, 1, 6, 14]);
+    }
+    file.resize(file.len().next_multiple_of(2), 0);
+    for (flags, value, _) in parts {
+        file.extend([flag::ONE_VALUE | flags, value]);
+    }
+    for (flags, _, maps) in parts {
+        if flags & flag::WIDE != 0 {
+            file.resize(file.len().next_multiple_of(2), 0);
+        }
+        file.extend(maps);
+    }
+    file.resize(file.len().next_multiple_of(64) + 16, 0);
+    file
+}
+
+/// Each result has a map of its own, of one or two bytes a value, and only the
+/// flagged wins and losses are in plies. Narrow and wide maps can be mixed, a
+/// wide one then starting at an even place.
+#[test]
+fn distances_are_read_through_the_map_of_their_result() {
+    // The length, then the values: of wins, losses, cursed wins, blessed losses.
+    let narrow = [2, 0, 10, 2, 0, 20, 2, 0, 30, 2, 0, 40];
+    let odd = [2, 0, 11, 2, 0, 21, 2, 0, 31, 3, 0, 41, 0];
+    let wide = [
+        2, 0, 0, 0, 0x2C, 1, 2, 0, 0, 0, 0x90, 1, 2, 0, 0, 0, 0xF4, 1, 2, 0, 0, 0, 0x58, 2,
+    ];
+    let mapped = flag::MAPPED;
+    let in_plies = flag::WINS_IN_PLIES | flag::LOSSES_IN_PLIES;
+    let file = flat_distances([
+        (mapped, 1, &narrow),
+        (mapped | in_plies, 1, &odd),
+        (mapped | flag::WIDE, 1, &wide),
+        (0, 7, &[]),
+    ]);
+    let men = Men::parse("KPvK").expect("a table's name");
+    let table = Table::parse(&file, &men, Kind::Dtz).expect("a sound file");
+    let read = |file_name: char, wdl: i32| {
+        let rank = "PPPPPPPP".replace('P', "1");
+        let at = usize::from(u8::try_from(file_name).expect("a file") - b'a');
+        let rank = format!("{}P{}", &rank[..at], &rank[at + 1..]);
+        let fen = format!("4k3/8/8/8/{rank}/8/8/4K3 w - - 0 1");
+        let board = Board::from_fen(&fen).expect("valid FEN");
+        table.distance(&file, &board, false, wdl)
+    };
+    for (file_name, plies) in [
+        ('a', [21, 41, 61, 81]),
+        ('b', [12, 22, 63, 83]),
+        ('c', [601, 801, 1001, 1201]),
+        ('d', [15, 15, 15, 15]),
+        ('h', [21, 41, 61, 81]),
+    ] {
+        for (wdl, plies) in [2, -2, 1, -1].into_iter().zip(plies) {
+            let expected = Some(Distance::Plies(plies));
+            assert_eq!(read(file_name, wdl), expected, "{file_name} {wdl}");
+        }
+    }
+
+    // A value past the end of its map contradicts the file.
+    let past = flat_distances([(mapped, 2, &narrow), (0, 0, &[]), (0, 0, &[]), (0, 0, &[])]);
+    let table = Table::parse(&past, &men, Kind::Dtz).expect("a sound header");
+    let board = Board::from_fen("4k3/8/8/8/P7/8/8/4K3 w - - 0 1").expect("valid FEN");
+    assert_eq!(table.distance(&past, &board, false, 2), None);
+}
