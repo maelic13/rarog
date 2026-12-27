@@ -20,6 +20,8 @@ pub mod options;
 pub(crate) mod output;
 pub(crate) mod params;
 pub(crate) mod position;
+#[cfg(feature = "search-record")]
+pub(crate) mod record;
 #[expect(
     clippy::module_inception,
     reason = "the module of the alpha-beta search itself"

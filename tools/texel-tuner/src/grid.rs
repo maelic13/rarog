@@ -146,7 +146,7 @@ pub fn run(
 }
 
 /// The link fitted with `seeds` on `train`, as a fit fits it.
-fn link_at_seeds(train: &[RawRow], seeds: &ClassicalParams, with_endgame: bool) -> Link {
+pub fn link_at_seeds(train: &[RawRow], seeds: &ClassicalParams, with_endgame: bool) -> Link {
     let set = trace_rows(train, seeds, &[], false);
     let model = Model {
         set: &set,

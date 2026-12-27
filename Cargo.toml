@@ -49,6 +49,11 @@ foreign-eval = []
 # diagnostic's trace lines. Instrument-only.
 search-trace = []
 
+# The search recorder (`RecordFile`, `RecordStride`, `RecordAll`): text lines
+# on the search's decisions, for measuring them offline. It only reads the
+# search's state. Instrument-only.
+search-record = []
+
 # ─── Lint wall ───────────────────────────────────────────────────────────────
 # Clean, idiomatic Rust only — no new violations. This section makes that a
 # BUILD property rather than a habit; CI runs clippy with `-D warnings` so a

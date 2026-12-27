@@ -92,6 +92,11 @@ impl Search<'_> {
                 search_again_counter += 1;
             }
 
+            // For the recorder, of the first line: fails low and high, and the
+            // first and last half-width.
+            #[cfg(feature = "search-record")]
+            let (mut fails, mut widths) = ((0, 0), (0, 0));
+
             // One root search for each line, over the moves the earlier lines
             // left.
             self.w.pv_idx = 0;
@@ -121,6 +126,10 @@ impl Search<'_> {
                 let mut delta = P.asp_delta()
                     + crate::infra::to_i32(self.w.thread_idx % 8)
                     + self.w.root_moves[pv_idx].mean_squared_score.abs() / P.asp_delta_mss_div();
+                #[cfg(feature = "search-record")]
+                if pv_idx == 0 {
+                    widths.0 = delta;
+                }
                 let avg = self.w.root_moves[pv_idx].average_score;
                 let mut alpha = (avg - delta).max(-VALUE_INFINITE);
                 let mut beta = (avg + delta).min(VALUE_INFINITE);
@@ -155,6 +164,13 @@ impl Search<'_> {
                         && self.w.nodes() > NODES_LIMIT_OUTPUT
                     {
                         self.output_pv(pos, root_depth);
+                    }
+
+                    #[cfg(feature = "search-record")]
+                    if pv_idx == 0 {
+                        fails.0 += i32::from(best_value <= alpha);
+                        fails.1 += i32::from(best_value > alpha && best_value >= beta);
+                        widths.1 = delta;
                     }
 
                     if best_value <= alpha {
@@ -263,6 +279,31 @@ impl Search<'_> {
 
             if !main {
                 continue;
+            }
+
+            #[cfg(feature = "search-record")]
+            {
+                let stopped = self.signals.stop.load(Ordering::Relaxed);
+                let nodes = self.w.nodes();
+                let ms = super::timeman::now() - self.w.limits.start_time;
+                let rm = &self.w.root_moves[0];
+                let (score, best, effort) = (rm.score, rm.pv[0], rm.effort);
+                if let Some(record) = self.w.record.as_deref_mut() {
+                    record.iteration(
+                        format_args!(
+                            "depth={root_depth} score={score} best={best} share={} \
+                             effort={effort} nodes={nodes} fail_low={} fail_high={} \
+                             width={} width_last={} stopped={}",
+                            effort * 1000 / nodes.max(1),
+                            fails.0,
+                            fails.1,
+                            widths.0,
+                            widths.1,
+                            u8::from(stopped),
+                        ),
+                        ms,
+                    );
+                }
             }
 
             self.check_iteration_time(

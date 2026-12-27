@@ -193,6 +193,28 @@ fn table() -> Vec<UciOption> {
             apply: |engine, path| engine.trace_file = path,
         },
     });
+    #[cfg(feature = "search-record")]
+    options.extend([
+        UciOption {
+            name: "RecordFile",
+            kind: Kind::Text {
+                apply: |engine, path| engine.record_file = path,
+            },
+        },
+        spin("RecordStride", 64, 1..=i32::MAX, |engine, value, range| {
+            store(&mut engine.record_stride, clamped(value, range))
+        }),
+        check("RecordAll", false, |engine, on| engine.record_all = on),
+        check("RecordCorr", false, |engine, on| engine.record_corr = on),
+        check("RecordPrice", false, |engine, on| engine.record_price = on),
+        check("RecordFen", false, |engine, on| engine.record_fen = on),
+        UciOption {
+            name: "RecordTag",
+            kind: Kind::Text {
+                apply: |engine, tag| engine.record_tag = tag,
+            },
+        },
+    ]);
     options
 }
 

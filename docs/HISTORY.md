@@ -80,8 +80,100 @@ leaf continues here, this is the mapping; everything else is history.
 | E.19 and E.19.1 to E.19.3 (the engine made its own), numbered so for some hours of 2026-12-22 | Phase F: F.0, then F.2 and F.3, then F.5 | moved out of Phase E the same day by the maintainer's second direction: Phase E finishes on the engine as it is, an open reimplementation of Stockfish's search and hand-crafted evaluation |
 | E.10 (the closing fit of the search's constant table), numbered so until 2026-12-22 | F.4, the joint fit of Phase F | absorbed 2026-12-22 (maintainer direction): Phase F rewrites the forms the fit would have tuned, so the fit follows them. E.10 is since that day the won ending's long think, a line of the old step carried from E.16.2. A dated statement of Phase E's order keeps the number it was written with |
 | Phase F (the engine made its own), G (the network), H (scaling, platforms) and I (refinements), as lettered from 2026-12-22 to 2026-12-24 | Phases E2, F, G and H, each leaf keeping its number (F.2 is E2.2, G.7.2 is F.7.2, H.3 is G.3, I.1 is H.1) | relettered 2026-12-24 (maintainer direction): the phase before the network takes the name Basilisk's plan gives its own, E2, so the network is Phase F again, scaling G and refinements H, as they were until 2026-12-22. **So a record from before 2026-12-22 reads right as it stands, and one written from 2026-12-22 to 2026-12-24 is one letter ahead.** PLAN, GUIDE, PROCESS, the open retry map and the records of 2026-12-24 were rewritten; the rows above, the dated entries below and the older records were not |
+| E2.1, an open step of Phase E2 from 2026-12-22 to 2026-12-25 | E2.2.2 | withdrawn 2026-12-25 on the maintainer's direction: what the rewritten evaluation's constants are fitted to is the evaluation's card's to choose, from Rarog's own games alone |
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
+
+- **2026-12-27 — Phase E2 closed with the engine unchanged; its text left
+  PLAN.** The maintainer closed the phase after its last candidate, the
+  cheaper combiner of RAR-E107, was stopped level. No change gained at a
+  registered gate, so the evaluation and the search are the release's and
+  nothing was released; the search's tune, the joint fit, the read of the
+  agreement and the release were not run. The engine's one addition is the
+  search recorder, a feature the normal build leaves out; the head is
+  2.9.0's engine as `2.10.0-dev` at fingerprint 1,951,663. What the phase
+  found: no read made without games chose a candidate that gained
+  (RAR-E103), and what a combiner over the evaluation's terms knows is
+  worth strength that its cost a node takes back (RAR-E106, RAR-E107).
+  Phase E2's steps, the register, the checkpoint, the holds and the order
+  of work as they stood are verbatim in
+  `docs/archive/PLAN-phase-E2-2026-12-27.md` under `local/` and in
+  `docs/PLAN.md` at `cd332a2`. Phase F opens on a new branch.
+  The closing sweep untracked and moved to `local/` 28 of 583 files (1.6 MB)
+  that nothing kept names any more: 10 ledger records, 5 analyses and an arm
+  patch, the surface of a tune withdrawn unrun, the four tools that read the
+  search recorder's records and the move-agreement test with its positions,
+  with their tests. Every one is in the sweep's parent commit, `ef4ca63`
+  (`git show ef4ca63:<path>`), and EXPERIMENTS keeps every row.
+  Phase E2's steps and how each closed:
+  - **E2.0** What carries the agreement, and the phase's card: DONE 2026-12-24; the evaluation carries the agreement in play and the search none (RAR-M104).
+  - **E2.2** The hand-crafted evaluation rewritten in forms of Rarog's own: NO_CHANGE 2026-12-27. Weights from a neutral start read −24.9 ± 7.9 (RAR-E92, E2.2.1); the card froze table families in tiers (E2.2.2) and rule 10 stopped them before one was built (E2.2.3); of the present form's improvements a step against the static fits read −34.2 ± 5.2 (RAR-E98), a scale for endings with few pawns −4.0 ± 3.1 (RAR-E102), a table of material pairs −0.2 ± 1.9 when stopped (RAR-E104), a combiner over the terms −9.1 ± 4.6 at the clock and +5.9 ± 2.9 at equal nodes (RAR-E106) and its cheaper form +0.0 ± 4.3 when stopped (RAR-E107); the gate (E2.2.4) was not run.
+  - **E2.3** The search's decisions rewritten together: NO_CHANGE 2026-12-27. The card (E2.3.1) and the recorder with its pricing and records (E2.3.2) are in; the one form built from them, a measured rule for quiet moves, read −148.1 ± 15.6 (RAR-E100, E2.3.3); the tune and its gate (E2.3.4) were not run.
+  - **E2.4** The joint fit and the phase's gate: CLOSED 2026-12-27, not run; what it carried is in PLAN's holds.
+  - **E2.5** The read again, and what may be said: CLOSED 2026-12-27, not run; the figures are the release's (RAR-M102, RAR-M104).
+  - **E2.6** The phase's release: CLOSED 2026-12-27; no release.
+
+- **2026-12-25 — E2.2.2 closed: the evaluation's card.**
+  `analysis/e222_evaluation_card_2026-12-25.md`, zero games. Three reads
+  came first (RAR-E94, RAR-M106): where the present evaluation's
+  prediction misses its own games' results; a ladder of table forms
+  fitted from zero, which reaches the present evaluation's loss; and
+  the endings a piece up that were not won, whose lead dissolved. The
+  card makes a family's own form a table of states fitted from zero,
+  defines the families of the first two tiers, leaves the rest as
+  candidates each on a note and a test, reads every tier against
+  RAR-E92's candidate, and stops the rewrite at the first tier that
+  plays inside the unrelated range, where rule 8 is the maintainer's
+  to apply. Two reviews changed it: the drafts' tables for pawns, the
+  king, threats and pieces could not say what the port's families say.
+
+- **2026-12-25 — E2.3.1 closed: the search's card.**
+  `analysis/e231_search_card_2026-12-25.md`, zero games: the port's
+  margins are to become widths of the evaluation's error measured on
+  Rarog's own searches, with a level on each left to the fit;
+  thirteen of the fourteen decisions get a form, ten of them in the
+  seventeen parts built first, and the table is kept and named. The
+  read found that nothing in the
+  engine records a search decision, so the instrument (E2.3.2) comes
+  before any figure, and a part's last detail is fixed in a note when
+  it is built (E2.3.3). Two reviews against the source changed the
+  draft: 71 findings in the first, 16 new false statements and gaps
+  in the second.
+
+- **2026-12-25 — E2.2.1 closed: independent weights in the port's form
+  cost about 25 Elo; the phase's order and its line for the source set.**
+  RAR-E92 fitted the port's evaluation form from a neutral start on the
+  results of its own games and read −24.9 ± 7.9 Elo against 2.9.0 over
+  3,000 games, on a held-out loss 1.37% lower; by RAR-M104's rule the
+  engine is then inside the unrelated range at depth 1 and outside it by
+  under a point at 200,000 nodes. RAR-E93, the margin block on those
+  weights, was registered and withdrawn unrun. The maintainer's directions
+  of the day: the evaluation's forms are built whatever the choice of
+  target reads, and the source is judged as original enough not to be
+  called a clone or a copy, not counted (Phase E2's rules 7 and 8). The
+  agent, asked to decide the order, set the evaluation and the search to
+  be built side by side and joined by E2.4's fit, on the record's four
+  margin blocks after an evaluation change (+6.3 ± 2.9 Elo pooled).
+
+- **2026-12-24 — E2.0 closed: the evaluation carries the agreement with
+  Stockfish, the search none of it; the phase's card frozen.** The branch
+  `e2-own-forms` opened with the version's bump to `2.10.0-dev` (`411dc14`,
+  bench unmoved). RAR-M104 read the release, the pre-rebuild head (the old
+  search on the ported evaluation) and 2.8.0 on RAR-M102's panel at depth 1,
+  at 200,000 nodes and at 100 ms, zero games, registered with its
+  prediction before any search (`aed83b8`). The old search on the ported
+  evaluation agrees with Stockfish 10, 11 and 16 hand-crafted as the
+  release does at fixed nodes (65.78% against 65.94%; 2.8.0 59.46%) and on
+  80.81% with Stockfish 11 at depth 1, where the release reads 60.17%. The
+  prediction had the search carrying the timed agreement and was refuted.
+  The card, `analysis/e20_card_2026-12-24.md`, answers the maintainer's
+  question of that day: the search is built a form at a time and fitted
+  and judged as one cluster; the evaluation is replaced whole, after the
+  fit's method is tested on the port's own form (E2.2.1). It splits E2.2
+  and E2.3 into their steps, freezes the line E2.5 reads against, and
+  corrects PLAN's prior 3: 2.8.0's evaluation was largely in the donor's
+  design on weights of Rarog's own, not in a form of its own. The
+  similarity tool's report gained `--beside`.
 
 - **2026-12-24 — Phase E closed; its text left PLAN; the later phases
   relettered.** The maintainer closed the phase with its release: E.12.3 with

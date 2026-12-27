@@ -220,6 +220,12 @@ impl TTWriter<'_> {
         }
     }
 
+    /// The entry's age in searches, for the recorder.
+    #[cfg(feature = "search-record")]
+    pub fn age(&self, generation8: u8) -> u8 {
+        self.cluster.entry[self.index].relative_age(generation8)
+    }
+
     /// Lowers the stored depth by `penalty`; at zero the entry reads as
     /// empty.
     #[inline(always)]

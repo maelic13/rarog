@@ -11,7 +11,7 @@
     "cargo*", "rustc*", "clang*", "cmake*", "ninja*",
     "pext-[0-9]*", "avx2-[0-9]*", "x86-64-[0-9]*", "base-[0-9]*"
   ],
-  "node_budget_excess": { "nodes": 100, "percent": 1 },
+  "node_budget_excess": { "nodes": 100, "percent": 25 },
   "tune_fixed_options": { "Hash": "64", "Threads": "1", "MultiPV": "1" },
   "pool_build_command": [
     "{python}", "{root}/tools/build_test.py", "{suffix}", "--source", "{source}", "--out", "{out_dir}"

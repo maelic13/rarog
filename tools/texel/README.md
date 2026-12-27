@@ -143,7 +143,8 @@ rarog-texel --manifest manifest.tsv [--arm linear|joint|king] [--freeze walked.t
 # by iteration; the loss again from the reloaded vector with the real
 # evaluator.
 rarog-texel --fit fit.csv validation.csv --out DIR [--arm linear|joint|king] `
-    [--with-endgame] [--freeze walked.txt] [--null SEED] [--l2 LAMBDA]
+    [--with-endgame] [--freeze walked.txt] [--null SEED] [--l2 LAMBDA] `
+    [--optimiser newton|lbfgs] [--cell-floor FIELD,...]
 # The prior's grid: one fit for each lambda, then a table of each integer
 # vector's validation loss with its difference to the best one's (paired by
 # row, clustered by start), the moves and the rows on another path.
@@ -162,6 +163,13 @@ Rows in a specialised ending carry no weight the fit moves: they stay out of
 the link and the loss unless `--with-endgame`. `--null` draws the results
 from the seeds' own probabilities; the coordinates its refit moves 8 or more
 (`--walk-threshold`) are written to `walked.txt`, which `--freeze` then holds.
+
+`--optimiser lbfgs` minimises the same objective from gradients alone, for
+more weights than Newton's dense Hessian can hold: its memory grows with the
+weights and not with their square. `--cell-floor` names the fields whose
+weights stay at zero where fewer than 2,000 fit rows or 1,000 games reach them,
+counted on every fit row before `--start-share` thins them; without it no weight
+is held.
 
 `--l2` adds `lambda x sum((w - seed)^2)` to the mean loss, in the weights'
 own units, over the free linear weights, and `--l2-king` over king danger's
@@ -182,14 +190,24 @@ With `--held` the cluster has no control: every present weight stays at the
 surface, each family's prior is chosen again by its read alone, and the cells
 go to `cluster-held/cells.tsv`; `--families` names them without a screen.
 
+The `whole` arm fits the evaluation from a start that holds none of its
+present weights (RAR-E92): `--neutral` writes the start, `--fit --arm whole
+--seeds START --link-from PORT` moves 764 weights under the scale the port's
+vector fits, and `--coordinates` tries the 32 that multiply, divide or cap other
+terms one at a time on the real evaluator's loss. `port_fit_manifest_whole.tsv`
+lists every number with its start. `fit_port.py --plan neutral` alternates the
+two and ends with the prior's grid; its vector is `vector.txt`.
+
 `fit_port.py` runs it all in one command (build, the seeds' vector against
 `bake_params.py --check`, verify, the null walk, each arm's fit or grid) and
-records hashes and exit statuses in `run.json`. `--corpus DIR` reads
+records hashes and exit statuses in `run.json`. `--tuner-arg` hands an option
+to the tuner's fits and grids and to no other step. `--corpus DIR` reads
 `train.csv` and `validation.csv` and never opens `test.csv`. `--plan e84` runs
 RAR-E84's cells (the walk at lambda 1e-8, then L7, L8, Lb, K, J7, J8, Jb), each
 integer vector at `<cell>/vector.txt`, the summary in `cells.txt`. `bake_params.py <vector.txt>` writes a
 vector into `src/eval/classical/params.rs` number by number; the seeds' vector
-reproduces the file byte for byte.
+reproduces the file byte for byte, and a table declared `[v; n]` is written out
+when its values differ.
 
 The scripts above that drive the old evaluation's fit (`fit_complete.ps1`,
 `confirm_hce_fit.ps1`) and its fitting manifests stay as the recipes of the

@@ -43,6 +43,28 @@ pub struct EngineOptions {
     /// Where the search writes its trace (`TraceFile`); empty for none.
     #[cfg(feature = "search-trace")]
     pub trace_file: String,
+    /// Where the search writes its record (`RecordFile`); empty for none.
+    #[cfg(feature = "search-record")]
+    pub record_file: String,
+    /// A node is sampled when its key is divisible by this (`RecordStride`).
+    #[cfg(feature = "search-record")]
+    pub record_stride: u64,
+    /// Every node's history line, not only a sampled one's (`RecordAll`).
+    #[cfg(feature = "search-record")]
+    pub record_all: bool,
+    /// Correction updates write their lines (`RecordCorr`).
+    #[cfg(feature = "search-record")]
+    pub record_corr: bool,
+    /// Sampled nodes are priced (`RecordPrice`).
+    #[cfg(feature = "search-record")]
+    pub record_price: bool,
+    /// Sampled nodes not in check write their position (`RecordFen`): every
+    /// main-search node, and a quiescence node that stands pat.
+    #[cfg(feature = "search-record")]
+    pub record_fen: bool,
+    /// The caller's mark on the `G` lines (`RecordTag`).
+    #[cfg(feature = "search-record")]
+    pub record_tag: String,
     /// Nodes per millisecond the clock counts in place of time
     /// (`nodestime`); 0 plays on the clock.
     pub nodestime: u64,
@@ -65,6 +87,20 @@ impl Default for EngineOptions {
             syzygy: SyzygyOptions::default(),
             #[cfg(feature = "search-trace")]
             trace_file: String::new(),
+            #[cfg(feature = "search-record")]
+            record_file: String::new(),
+            #[cfg(feature = "search-record")]
+            record_stride: 64,
+            #[cfg(feature = "search-record")]
+            record_all: false,
+            #[cfg(feature = "search-record")]
+            record_corr: false,
+            #[cfg(feature = "search-record")]
+            record_price: false,
+            #[cfg(feature = "search-record")]
+            record_fen: false,
+            #[cfg(feature = "search-record")]
+            record_tag: String::new(),
             nodestime: 0,
             #[cfg(feature = "tune")]
             eval: crate::eval::classical::ClassicalParams::load_from_env(),
