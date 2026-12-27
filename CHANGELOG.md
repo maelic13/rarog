@@ -20,6 +20,8 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
   that can be used.
 - **Downloads no longer hold Fathom's licence**, since Rarog no longer uses
   Fathom. Rarog's own licence is there as before.
+- **Building from source needs Rust 1.101.0**, which rustup installs on the
+  first build. The engine plays exactly as before.
 
 ## [2.9.0] - 2026-12-24
 

@@ -414,8 +414,8 @@ GUIDE's Now (`guide_board.py`).
 |---|---|
 | Next release | **None before the network's work:** Phase E2 closed on 2026-12-27 with the engine playing as 2.9.0 and released nothing. F.5.1's gain releases under Phase F's rule, and 3.0.0 is reserved for the first NNUE release, F.9 (maintainer decision 2026-10-22) |
 | Released baseline | **2.9.0** on `master`, released 2026-12-24 from the `v2.9.0` tag, Phase E's release; fingerprint **1,951,663 / EBF 2.216**. Over 2.8.0 +129.5 ± 17.4 Elo at `3+0.03`, at an SPRT's stop, which leans high (RAR-S151); the with-tables activation read passed (RAR-S152). HISTORY has the earlier releases |
-| Development head | *2026-12-27:* `master` at `bacdccf`, 2.9.0's engine under the next version, `2.10.0-dev`, playing as 2.9.0. Two additions since the release: the search recorder (`search-record`), a feature the normal build leaves out, with Phase E2 (`b5eb0a5`); and Rarog's own Syzygy prober in place of the Fathom library, with the same answers on every table read (RAR-P85); fingerprint **1,951,663 / EBF 2.216**; `rustc 1.100.1`, the latest stable (2026-11-25). A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md` |
-| Fingerprint | `bench 13` **1,951,663 / EBF 2.216** since 2026-12-16 (E.17.2, engine source `d47bfec`); the clock's fit, the bishop-and-knight repair, the speed passes and Phase E2 left it unchanged |
+| Development head | *2026-12-27:* `master` at `bacdccf`, 2.9.0's engine under the next version, `2.10.0-dev`, playing as 2.9.0. Two additions since the release: the search recorder (`search-record`), a feature the normal build leaves out, with Phase E2 (`b5eb0a5`); and Rarog's own Syzygy prober in place of the Fathom library, with the same answers on every table read (RAR-P85); fingerprint **1,951,663 / EBF 2.216**; `rustc 1.101.0`, the latest stable (2026-12-22), since RAR-P86. A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md` |
+| Fingerprint | `bench 13` **1,951,663 / EBF 2.216** since 2026-12-16 (E.17.2, engine source `d47bfec`); the clock's fit, the bishop-and-knight repair, the speed passes, Phase E2 and `rustc 1.101.0` left it unchanged |
 | Hand-crafted meter | *2026-12-24:* over Stockfish 16 with `Use NNUE=false` +28.6 ± 6.4 at `3+0.03` and +37.3 ± 11.2 at `10+0.1` (RAR-M99, before 5% of speed), +55.0 ± 10.8 at `40+0.4` and +55.0 ± 8.6 on four threads; over the last classical Stockfish master +74.8 ± 9.5 and over Basilisk 1.13.0 +10.0 ± 3.0, both at `3+0.03` (RAR-M103). In the field, *2026-12-25,* 3,635.2 [3,630.9, 3,639.9] on RAR-M89's scale, first of ten hand-crafted engines and +10.5 [+3.4, +16.6] over Basilisk 1.13.0; Dragon 1 is 29.4 above it and Stockfish 12, the first with a network, 90.0 (RAR-M105) |
 | Pool position | The C head, 2026-10-21: 3,428.8 ± 19.2 at `3+0.03` 1T (RAR-M73) and 3,433.7 ± 19.3 at 4T (RAR-M74), all four classical targets beaten; 3,478.9 ± 15.1 in the wider field, about 3,475 ± 82 on CCRL's Blitz scale (RAR-M75). No later head was rated there |
 | Four threads | 1.40 doublings [1.26, 1.55] of time (RAR-M97) |
@@ -723,6 +723,12 @@ to be confirmed here:
   is generated. Its contract starts from F.0's card: the stack, the lazy
   update and the refresh cache of section 3.3, the bounds of 6.1 that
   let a file take the 32-bit path, and the ledger's stages 3 and 4.
+  *Rust 1.101 (2026-12-27, `analysis/rust_1.101_features_2026-12-27.md`):*
+  `#[inline(always)]` is now allowed beside `#[target_feature]`, so small
+  helpers can be forced inline into a kernel compiled for instructions above
+  its tier's. It is of use only if such a kernel is picked at run time (the
+  AVX-VNNI tier above is the candidate); a tier compiled whole for its CPU
+  needs neither attribute.
 - **F.4 Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes F.5 — `I2`, then `V`.** Deterministic
   pipeline, two seeds per configuration, validation selects, frozen test
   reports once. It trains on a pilot slice generated to F.0's data contract

@@ -6,7 +6,7 @@ edition = "2024"
 # MSRV = the pinned toolchain (rust-toolchain.toml). Kept in lockstep so a
 # stale local toolchain fails with a clear cargo message, not a confusing
 # mid-compile error about an unstable feature.
-rust-version = "1.100"
+rust-version = "1.101"
 description = "A UCI-compatible chess engine written in Rust"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/maelic13/rarog"
@@ -126,6 +126,9 @@ opt-level = 3
 lto = "fat"
 codegen-units = 1
 panic = "abort"
+# No folder of the machine that builds is written into the engine. With rustup's
+# `rust-src` component installed, the standard library's would be.
+trim-paths = "object"
 
 [[bench]]
 name = "board"

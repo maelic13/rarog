@@ -484,7 +484,9 @@ What bumps have cost: 1.98.1 to 1.99.1 (LLVM 22 to 23) 1.6% at the same
 fingerprint (RAR-P37), all of it code generation (plain builds −3.6%,
 RAR-P38); 1.99.1 to 1.100.0, an LLVM patch step, 0.24% with a profile and
 about the same without (RAR-P58); 1.100.0 to 1.100.1, a point release on the
-same LLVM, the same instructions at shifted addresses, not read (RAR-P74). A
+same LLVM, the same instructions at shifted addresses, not read (RAR-P74);
+1.100.1 to 1.101.0, an LLVM patch step, different instructions and no judged
+figure, the last void read at −0.27% (RAR-P86). A
 bump across an LLVM major is a speed change to expect, not a formality.
 
 If a PGO build dies with "target must match host", the rustup default host has
