@@ -266,3 +266,40 @@ The gate, the read at equal nodes and the predictions stand.
   at the clock, where the table paid 0.6% to 0.8% of speed, and one
   form's rate between loss and games was taken for another's. No rate
   between loss after the search and Elo is established by either.
+
+## AMENDMENT 2 — 2026-12-27, after the result: where the cost goes, zero games, registered before its builds
+
+- **What it is for.** The maintainer decides whether a cheaper form of the
+  combiner is built. That needs two figures the games do not give: how
+  much of the 7.5% is the combiner's own arithmetic, and how much of that
+  a form computing the same values can save. The rest of the 7.5% is the
+  candidate's tree, whose nodes need not cost what the release's do, and
+  no cheaper form recovers it.
+- **Three builds, each adding zero,** so each searches the release's tree
+  (`bench 13` 1,951,663, checked on every file) and differs from the
+  release only in its work a node:
+  - *whole:* the candidate as played with its multiple at zero;
+  - *gather:* the same with the layer left out, the inputs gathered and
+    kept;
+  - *quick:* the same values to rounding, the sums in four chains instead
+    of one and the curve's polynomials in halves, at zero.
+- **The read:** `tools/nps.py read --no-regression` of each against the
+  release's revision, pools of four PGO builds by `tools/nps_pool.py`, on
+  an idle host. The runner's estimate and interval are quoted; its
+  verdict decides nothing here.
+- **Use, frozen:** it accepts nothing and builds no candidate. The
+  maintainer is told the three figures beside the two reads in games. A
+  cheaper form's forecast at the clock is the gate's −9.1 Elo plus 2 Elo
+  for each percent *quick* saves against *whole*.
+
+| Reading | Prediction, 80% band |
+|---|---|
+| *whole* against the release | −6.0% [−7.5, −4.0] |
+| *gather* against the release | −2.0% [−3.5, −0.8] |
+| *quick* against the release | −3.5% [−5.0, −2.0] |
+| *quick* is under 3%, where the form breaks even by the two reads | 0.3 |
+
+- *Basis:* the layer timed alone at 36 ns, most of it one chain of 39
+  additions and the curve's seven steps, each waiting on the last; the
+  games' 7.3% to 7.7%.
+- Evidence: `local/analysis/artifacts/e2-combiner-2026-12-26/cost-read/`.
