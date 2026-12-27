@@ -27,7 +27,7 @@ A module is skipped only because no trigger fired, never to save time.
 ### `docs/rules/engine.md`
 - Scope: implementing and qualifying a change to the engine's code or build.
 - Kind: implementation or deterministic qualification.
-- Paths: `src/`, `tests/`, `benches/`, `xtask/`, `vendor/`, `.cargo/`, `build.rs`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`.
+- Paths: `src/`, `tests/`, `benches/`, `xtask/`, `.cargo/`, `build.rs`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`.
 - Before: suppressing a lint; calling a change behaviour-neutral; updating the Rust toolchain.
 
 ### `docs/rules/measurement.md`
