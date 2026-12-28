@@ -85,6 +85,14 @@ leaf continues here, this is the mapping; everything else is history.
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-28 — F.1 closed: the make hands back the men it moved and took,
+  and each thread's evaluator keeps them.** The network's accumulators will
+  be brought up to date from that record; until there is a network the
+  classical evaluation plays, at the unchanged fingerprint 1,951,663. The
+  first form read the board after the make and lost 0.83% of speed, a
+  compact one 0.69%; the kept form reads −0.18% [−0.52, +0.15] against the
+  engine before it (RAR-P87). Zero games.
+
 - **2026-12-27 — Phase E2 closed with the engine unchanged; its text left
   PLAN.** The maintainer closed the phase after its last candidate, the
   cheaper combiner of RAR-E107, was stopped level. No change gained at a

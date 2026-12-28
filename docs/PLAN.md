@@ -391,12 +391,11 @@ checker requires the state and class here to match GUIDE's suffix, and
 a class until they open. The rows are in ascending order, which is the order
 of work (maintainer decision 2026-11-03): a leaf added later takes the next
 free number of the step it belongs to, and one that must run earlier is
-placed by renumbering, never by moving its row. The first open row is
-GUIDE's Now (`guide_board.py`).
+placed by renumbering, never by moving its row. The first open row whose
+decision does not start with "Held" is GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| F.1 | READY_FOR_IMPLEMENTATION | I2 | Next. F.0's card, sections 3 and 7: the record of men, the evaluator's stack, the ledger's first stage |
 | F.2 | READY_FOR_IMPLEMENTATION | I2 | After F.1. F.0's card, sections 6 and 8: the trainer crate's export first, then the scalar network and its conformance |
 | F.3.1 | RESEARCH | I2 | After F.2; F.3's work but for NEON. F.3 was numbered F.5 until 2026-12-27 (maintainer decision: inference at speed before any network is trained). It needs no trained network; its packet is written at F.2's close from F.0's card, sections 3.3, 6.1 and 7 |
 | F.3.2 | RESEARCH | I2 | Held 2026-12-27 (maintainer decision): waits for F.3.1 and for a session on the maintainer's two ARM machines. F.4 to F.8 do not wait for it; it closes before F.9 (*Holds*) |
@@ -415,7 +414,7 @@ GUIDE's Now (`guide_board.py`).
 |---|---|
 | Next release | **None before the network's work:** Phase E2 closed on 2026-12-27 with the engine playing as 2.9.0 and released nothing. F.5.1's gain releases under Phase F's rule, and 3.0.0 is reserved for the first NNUE release, F.9 (maintainer decision 2026-10-22) |
 | Released baseline | **2.9.0** on `master`, released 2026-12-24 from the `v2.9.0` tag, Phase E's release; fingerprint **1,951,663 / EBF 2.216**. Over 2.8.0 +129.5 ± 17.4 Elo at `3+0.03`, at an SPRT's stop, which leans high (RAR-S151); the with-tables activation read passed (RAR-S152). HISTORY has the earlier releases |
-| Development head | *2026-12-27:* `master` at `1828175`, 2.9.0's engine under the next version, `2.10.0-dev`, playing as 2.9.0. Two additions since the release: the search recorder (`search-record`), a feature the normal build leaves out, with Phase E2 (`b5eb0a5`); and Rarog's own Syzygy prober in place of the Fathom library, with the same answers on every table read (`bacdccf`, RAR-P85); fingerprint **1,951,663 / EBF 2.216**; `rustc 1.101.0`, the latest stable (2026-12-22), since RAR-P86. A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md` |
+| Development head | *2026-12-27:* `master` at `1828175`, 2.9.0's engine under the next version, `2.10.0-dev`, playing as 2.9.0. Two additions since the release: the search recorder (`search-record`), a feature the normal build leaves out, with Phase E2 (`b5eb0a5`); and Rarog's own Syzygy prober in place of the Fathom library, with the same answers on every table read (`bacdccf`, RAR-P85); fingerprint **1,951,663 / EBF 2.216**; `rustc 1.101.0`, the latest stable (2026-12-22), since RAR-P86. *2026-12-28:* the head of Phase F's branch also carries F.1, the record of the men each move changes, and plays the same at 1,951,663 (RAR-P87). A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md` |
 | Fingerprint | `bench 13` **1,951,663 / EBF 2.216** since 2026-12-16 (E.17.2, engine source `d47bfec`); the clock's fit, the bishop-and-knight repair, the speed passes, Phase E2 and `rustc 1.101.0` left it unchanged |
 | Hand-crafted meter | *2026-12-24:* over Stockfish 16 with `Use NNUE=false` +28.6 ± 6.4 at `3+0.03` and +37.3 ± 11.2 at `10+0.1` (RAR-M99, before 5% of speed), +55.0 ± 10.8 at `40+0.4` and +55.0 ± 8.6 on four threads; over the last classical Stockfish master +74.8 ± 9.5 and over Basilisk 1.13.0 +10.0 ± 3.0, both at `3+0.03` (RAR-M103). In the field, *2026-12-25,* 3,635.2 [3,630.9, 3,639.9] on RAR-M89's scale, first of ten hand-crafted engines and +10.5 [+3.4, +16.6] over Basilisk 1.13.0; Dragon 1 is 29.4 above it and Stockfish 12, the first with a network, 90.0 (RAR-M105) |
 | Pool position | The C head, 2026-10-21: 3,428.8 ± 19.2 at `3+0.03` 1T (RAR-M73) and 3,433.7 ± 19.3 at 4T (RAR-M74), all four classical targets beaten; 3,478.9 ± 15.1 in the wider field, about 3,475 ± 82 on CCRL's Blitz scale (RAR-M75). No later head was rated there |
@@ -654,7 +653,7 @@ to be confirmed here:
   maintainer decides is its section 11, held above. The maintainer
   answered the same day (its section 12): the fast inference step moved
   before the trainer's, so the steps after F.2 were renumbered.
-- **F.1 Board events and accumulator scaffolding, behaviour-neutral for HCE; cost ledger — `I2`.** Behaviour-neutral
+- **F.1 Board events and accumulator scaffolding, behaviour-neutral for HCE; cost ledger — `I2`, DONE 2026-12-28.** Behaviour-neutral
   for the HCE: factual move deltas, evaluator-owned stacks, validity and
   refresh semantics, randomized unwind tests, exact fingerprint, pooled NPS
   cost recorded.
@@ -671,6 +670,25 @@ to be confirmed here:
   *Maintainer direction 2026-12-27:* speed from the start. If the pooled
   read sees the bookkeeping's cost, the record built inside the make is
   tried in this step and the faster form kept.
+  *Result (2026-12-28; RAR-P87; zero games).* The make hands back the move
+  with the man it moved and the man it took. Each thread's evaluator owns a
+  stack that the search pushes and pops with its own moves; an entry is
+  eight bytes, kept apart from the accumulators, and the men a move took off
+  and put on are worked out from it only when an evaluation needs them. The
+  stack brings a layer up to date by the move and rebuilds it when the
+  perspective's king crossed; the classical evaluation plays, and its
+  layer is empty. A debug build finds a push or a pop left out by a key of
+  the placement. Seven tests hold every kind of move's change against the
+  placement before and after, kept states against states built from nothing
+  on random lines, the work an evaluation does, and the balance with the
+  search's own makes, unmakes and null moves. The fingerprint is unchanged,
+  1,951,663. The cost, the ledger's first stage: −0.18% [−0.52, +0.15] nodes
+  a second, a pass. The first form, which read the board after the make,
+  lost 0.83%, so the maintainer's direction applied and the form built in
+  the make was kept, on a narrow read that may be code layout. That is the
+  one departure from F.0's card, whose section 3.3 left `make` unchanged:
+  `make` now returns the men; what it writes and the board's `State` are as
+  they were.
 - **F.2 Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback — `I2`.** `quantised.bin` contract, integer-exact
   conformance against the trainer's reference evaluation, clean HCE fallback.
   Proved on nets F.0's trainer exports untrained, random and with perturbed
