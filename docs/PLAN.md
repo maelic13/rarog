@@ -398,7 +398,7 @@ decision does not start with "Held" is GUIDE's Now (`guide_board.py`).
 |---|---|---|---|
 | F.3.1 | IMPLEMENTED | I2 | Its contract is the packet `analysis/f31_fast_inference_packet_2026-12-28.md`. The code is on the branch. Reads C (as A2), D, E, G and H and the counts on game positions are taken; F and I are open (RAR-P88). The kernels' standing check and their bench landed with `e5624c63`; still open are the engine's own check on the PGO binary and the `sse42` tier, the plain `avx2` and `pext` builds having passed, and the bench's figures on an idle host (the packet, sections 2.5 and 4). The rebuild rate, 74.4 a thousand evaluations against the packet's line of 40, prices a path for king moves for a step of its own |
 | F.3.2 | RESEARCH | I2 | Held 2026-12-27 (maintainer decision): waits for F.3.1 and for a session on the maintainer's two ARM machines. F.4 to F.8 do not wait for it; it closes before F.9 (*Holds*) |
-| F.4 | READY_FOR_IMPLEMENTATION | I2 | After F.2; its engine part, its tools and the pilot's generation do not wait for F.3. F.0's card, sections 4.5, 5 and 12: the soft node limit, the tools, then the pilot it registers |
+| F.4 | IMPLEMENTED | I2 | The soft node limit, the pack and openings tools and the trainer's pipeline are on the branch and shaken down; the pilot is running (RAR-M108). Open, all on its corpus: `K`'s read of record, the check against the reference recipe, the learning curve and its hours for F.5, and the per-output scale as a recipe arm. F.0's card, sections 4.5, 5 and 12 |
 | F.5.1 | RESEARCH | V | On F.5's dataset; its text is rewritten when it is reached (*Holds*) |
 | F.6 | RESEARCH | V | After F.3.1 and F.5; its text is rewritten when it is reached (*Holds*) |
 | F.7.1 | RESEARCH | R3 | An optional rung beside F.7's ladder |
@@ -858,6 +858,26 @@ to be confirmed here:
   made to shake the pipeline down, read −114.8 ± 14.4 Elo against the
   classical engine at equal nodes: the chain works from end to end, and
   that network is weak (RAR-M109).
+  *State (2026-12-28).* On the branch: the option `SoftNodeLimit`
+  (`1387281f`), under which none of 1,000 searches ended on a window's
+  bound where 621 did at a fixed 8,000 nodes (the table is in RAR-M108);
+  `tools/datagen.py`'s soft limit (`df3ded7b`, `db974934`);
+  `tools/pack_games.py` (`aa86373c`, `2c63f1d9`) and `tools/openings.py`
+  (`7b505a83`); and in the trainer crate `stream`, `fit-scale`, a reader
+  whose every pass is ordered from a seed, `train` and `holdout`, with
+  `check_stream.py`, which works a corpus out again from its packs
+  (`d5fc45ad`). The shake-down ran them on the 640,000 old games, 98.7% of
+  whose plies ended at the node cap, so their labels cannot be exact. Its
+  finding: loss against results on validation rows was lowest at the
+  shortest training tried, 0.0645 after one pass, 0.0684 after 14 and
+  0.0695 after 42, so the pilot's runs take few passes and frequent checkpoints, and
+  validation chooses. Two runs of one seed do not give the same weights on
+  the GPU, so "deterministic" holds for the data and its order. *Running:*
+  the pilot. *Left for the step:* the pilot's end; the corpus of record,
+  its holdout built once; `K`'s read of record; the check against the
+  reference recipe; the learning curve and its hours figure for F.5; and a
+  target scaled by output as a recipe arm, since outputs fit scales more
+  than 15% from `K` on the old games and in the pilot's interim read.
 - **F.5 Data generation at scale: the corpus F.4's learning curve sizes, splits, manifests, hashes — `V`.** The corpus F.4's learning curve sizes, from the
   classical head under the adjudication-off profile, by-game splits,
   manifests, tablebase and hard-position cohorts; hashes frozen. Maintainer-run.
