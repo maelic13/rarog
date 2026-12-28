@@ -6,8 +6,6 @@ Run it after cloning and whenever tools/colosseum/colosseum.pin.json changes. Th
 release archive is checked against the pin's digest before it is opened, and the
 program inside it against its own. The book is not in Git: it is copied from
 --book-source when it is not staged yet.
-
-Shared by the engine projects that measure with Colosseum CLI (tools/harness.py).
 """
 
 from __future__ import annotations

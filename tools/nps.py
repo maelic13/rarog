@@ -25,8 +25,6 @@ The interval is Welch's on the builds' medians. REPEAT comes before any of these
 read whose cycles or builds disagree is not judged. Its repeat, into another
 directory, names it with --repeat-of, so that a build that is slow twice is told
 from one that was unlucky.
-
-Shared by the engine projects that measure with Colosseum CLI (tools/harness.py).
 """
 
 from __future__ import annotations

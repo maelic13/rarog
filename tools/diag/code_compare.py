@@ -30,8 +30,6 @@ differs; the report counts the chunks whose start moved.
 
 Exit 0 when the instructions are the same, 1 when they differ, 2 on a program that
 cannot be read or a pool that is not one image.
-
-Shared by the engine projects that measure with Colosseum CLI (tools/harness.py).
 """
 
 from __future__ import annotations

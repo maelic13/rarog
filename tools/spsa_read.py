@@ -29,8 +29,6 @@ does --write-theta where the maintainer stops a live tune.
 the same read again changes nothing. --accept-faults writes RUN/faults-accepted.json
 with the faults of the last read, a FAULT. That checkpoint then gets its real
 verdict, and any further fault reads FAULT again.
-
-Shared by the engine projects that measure with Colosseum CLI (tools/harness.py).
 """
 
 from __future__ import annotations

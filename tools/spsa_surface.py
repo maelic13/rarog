@@ -18,8 +18,6 @@ Two files beside it are optional: `fixed_<name>.json`, options both arms play
 over the project's `tune_fixed_options`, and `clock_<name>.json` ({"base_ms", "increment_ms"}), another control
 than the usual one. tools/colosseum.py makes the tune file from these for each
 run, so no generated file is kept.
-
-Shared by the engine projects that measure with Colosseum CLI (tools/harness.py).
 """
 
 from __future__ import annotations

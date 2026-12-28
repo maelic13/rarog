@@ -15,8 +15,6 @@ wanted value. The lists never change theta; a finding is registered on its own.
 
 The unit is the surface's `step`, or --unit-from's where a run's steps were scaled.
 The centres are the runner's (`spsa history`).
-
-Shared by the engine projects that measure with Colosseum CLI (tools/harness.py).
 """
 
 from __future__ import annotations

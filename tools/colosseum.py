@@ -29,8 +29,6 @@ match only. A gauntlet's field is a TOML file:
     rating = 3443                # held fixed; leave it out to have it rated
     threads_option = "Max CPUs"  # default "Threads"; "" for an engine with none
     options = ["Move Overhead=10"]
-
-Shared by the engine projects that measure with Colosseum CLI (tools/harness.py).
 """
 
 from __future__ import annotations

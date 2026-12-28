@@ -17,8 +17,6 @@ Games end by the rules alone: ending them by score leaves a corpus short of the
 endings a fit needs. Fixed nodes make a game the same however busy the host is, so
 the runner pins nothing and fills the logical CPUs. The same command resumes an
 interrupted run.
-
-Shared by the engine projects that measure with Colosseum CLI (tools/harness.py).
 """
 
 from __future__ import annotations
