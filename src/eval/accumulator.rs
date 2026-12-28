@@ -12,8 +12,21 @@ use crate::search::worker::STACK_SIZE;
 #[derive(Copy, Clone, Debug)]
 pub struct View {
     pub perspective: Color,
-    /// Where the perspective's own king stands.
+    /// Where the perspective's own king stands in the position evaluated, also
+    /// for a change made some moves before it. Only the half of the board it
+    /// lies on may be read: that half was the same then, as a crossing forces
+    /// a rebuild, and the square may not have been.
     pub king: Square,
+}
+
+impl View {
+    #[inline]
+    pub fn of(board: &Board, perspective: Color) -> Self {
+        Self {
+            perspective,
+            king: board.king_sq(perspective),
+        }
+    }
 }
 
 /// Computes one perspective's state, from nothing or from the state one move
@@ -22,7 +35,7 @@ pub trait Transformer {
     type State;
 
     /// Writes the state of `board`, whatever `state` held.
-    fn rebuild(&self, state: &mut Self::State, board: &Board, perspective: Color);
+    fn rebuild(&mut self, state: &mut Self::State, board: &Board, perspective: Color);
 
     /// Writes the state after `change` from the state before it. The change
     /// is never one that [`Self::forces_rebuild`].
@@ -37,19 +50,6 @@ pub trait Transformer {
     /// Whether `change` alters what the perspective's inputs mean, as its own
     /// king's crossing to the board's other half does with mirrored inputs.
     fn forces_rebuild(&self, change: PlacementChange, perspective: Color) -> bool;
-}
-
-/// Keeps nothing from move to move: its states are empty.
-pub(super) struct NoLayer;
-
-impl Transformer for NoLayer {
-    type State = ();
-
-    fn rebuild(&self, (): &mut (), _: &Board, _: Color) {}
-    fn update(&self, (): &mut (), (): &(), _: PlacementChange, _: View) {}
-    fn forces_rebuild(&self, _: PlacementChange, _: Color) -> bool {
-        false
-    }
 }
 
 /// The perspectives whose state is computed, a bit each.
@@ -120,18 +120,34 @@ impl<S: Clone + Default> Default for AccumulatorStack<S> {
 }
 
 impl<S> AccumulatorStack<S> {
-    /// Starts a line at `root`, whose states are computed at once: a root
-    /// often takes its evaluation from the table, and then the lines below it
-    /// would find nothing to start from.
-    pub fn reset<T: Transformer<State = S>>(&mut self, transformer: &T, root: &Board) {
+    /// Starts a line at `root`, with no state computed.
+    pub fn reset(&mut self, root: &Board) {
         self.top = 0;
         self.entries[0] = Entry::ROOT;
         #[cfg(debug_assertions)]
         {
             self.placements[0] = Some(root.placement_key());
         }
+        #[cfg(not(debug_assertions))]
+        let _ = root;
+    }
+
+    /// Computes the states of `board`, the current position, anew. A search
+    /// does it at its root, which often takes its evaluation from the table:
+    /// the lines below it would then find nothing to start from.
+    pub fn rebuild<T: Transformer<State = S>>(&mut self, transformer: &mut T, board: &Board) {
+        #[cfg(debug_assertions)]
+        self.assert_stands_at(board);
         for perspective in [Color::White, Color::Black] {
-            self.rebuild_top(transformer, root, perspective);
+            self.rebuild_top(transformer, board, perspective);
+        }
+    }
+
+    /// Forgets every state, as a change of what computes them asks. The line
+    /// stays.
+    pub fn forget_states(&mut self) {
+        for entry in self.entries.iter_mut() {
+            entry.computed = Computed::NEITHER;
         }
     }
 
@@ -185,7 +201,7 @@ impl<S> AccumulatorStack<S> {
     /// on the way is kept for the positions beside this one.
     pub fn bring_up_to_date<T: Transformer<State = S>>(
         &mut self,
-        transformer: &T,
+        transformer: &mut T,
         board: &Board,
     ) -> &[S; 2] {
         #[cfg(debug_assertions)]
@@ -193,11 +209,7 @@ impl<S> AccumulatorStack<S> {
         for perspective in [Color::White, Color::Black] {
             match self.nearest_computed(transformer, perspective) {
                 Some(base) => {
-                    let view = View {
-                        perspective,
-                        king: board.king_sq(perspective),
-                    };
-                    self.update_from(transformer, base, view);
+                    self.update_from(transformer, base, View::of(board, perspective));
                 }
                 None => self.rebuild_top(transformer, board, perspective),
             }
@@ -242,7 +254,7 @@ impl<S> AccumulatorStack<S> {
     #[inline]
     fn rebuild_top<T: Transformer<State = S>>(
         &mut self,
-        transformer: &T,
+        transformer: &mut T,
         board: &Board,
         perspective: Color,
     ) {

@@ -6,16 +6,19 @@
 //! sums, clamped and squared, the side to move's first.
 
 pub mod file;
+pub mod layer;
+pub mod thread;
 
 use std::fmt;
 use std::sync::{Arc, LazyLock};
 
-use crate::board::{Board, Color, Man, Placed};
+use crate::board::{Board, Color, Man, Placed, Square};
 use crate::infra;
 use crate::search::types::VALUE_TB_WIN_IN_MAX_PLY;
 
 use super::accumulator::View;
 use file::{HIDDEN_ONE, Header, INPUTS, NetworkError, OUTPUT_ONE, OUTPUTS};
+use layer::Layer;
 
 // `WIDTH`, the neurons of this build's networks, and `EMBEDDED_FILE`, the
 // network file inside this build, if it has one.
@@ -57,11 +60,6 @@ pub fn load(path: &str) -> Result<SharedNetwork, LoadError> {
     let file = std::fs::read(path).map_err(LoadError::Unreadable)?;
     Network::read(&file).map_err(LoadError::Refused)
 }
-
-/// A value for each neuron.
-#[derive(Clone)]
-#[repr(align(64))]
-struct Layer<const W: usize>([i16; W]);
 
 impl<const W: usize> Layer<W> {
     fn read(weights: &mut impl Iterator<Item = i16>) -> Self {
@@ -190,29 +188,63 @@ impl<const W: usize> Network<W> {
     /// The value of `board` for the side to move, held outside the tablebase
     /// range as every evaluation is.
     pub fn evaluate(&self, board: &Board) -> i32 {
-        let limit = i64::from(VALUE_TB_WIN_IN_MAX_PLY - 1);
-        infra::to_i32(self.value(board).clamp(-limit, limit))
+        hold(self.value(board))
     }
 
     /// The arithmetic's own value of `board`, which 32 bits may not hold.
     pub fn value(&self, board: &Board) -> i64 {
-        let us = board.side_to_move();
-        let views = [us, !us].map(|perspective| View {
-            perspective,
-            king: board.king_sq(perspective),
-        });
-        let mut ours = self.hidden_biases.clone();
-        let mut theirs = self.hidden_biases.clone();
-        for placed in men(board) {
-            ours.add(&self.hidden_weights[input_index(views[0], placed)]);
-            theirs.add(&self.hidden_weights[input_index(views[1], placed)]);
-        }
+        self.output(by_mover(&self.sums(board), board), board)
+    }
 
+    /// The hidden layer's sums of `board`, White's and Black's, from nothing.
+    pub fn sums(&self, board: &Board) -> [Layer<W>; 2] {
+        [Color::White, Color::Black].map(|perspective| {
+            let view = View::of(board, perspective);
+            let mut sums = self.hidden_biases.clone();
+            for placed in men(board) {
+                sums.add(self.weights(view, placed));
+            }
+            sums
+        })
+    }
+
+    /// The weights of the input a man switches on.
+    #[inline]
+    fn weights(&self, view: View, placed: Placed) -> &Layer<W> {
+        &self.hidden_weights[input_index(view, placed)]
+    }
+
+    /// [`Self::evaluate`] from the hidden layer's sums, White's and Black's.
+    fn evaluate_sums(&self, sums: &[Layer<W>; 2], board: &Board) -> i32 {
+        hold(self.value_of_sums(sums, board))
+    }
+
+    /// [`Self::value`] from the hidden layer's sums, White's and Black's.
+    pub fn value_of_sums(&self, sums: &[Layer<W>; 2], board: &Board) -> i64 {
+        self.output(by_mover(sums, board), board)
+    }
+
+    /// The value from the hidden layer's sums, the side to move's first.
+    fn output(&self, [ours, theirs]: [&Layer<W>; 2], board: &Board) -> i64 {
         let output = output_index(board);
         let [our_weights, their_weights] = &self.output_weights[output];
         let sum = ours.weighted_squares(our_weights) + theirs.weighted_squares(their_weights);
         let value = sum / i64::from(HIDDEN_ONE) + i64::from(self.output_biases[output]);
         value * i64::from(self.scale) / (i64::from(HIDDEN_ONE) * i64::from(OUTPUT_ONE))
+    }
+}
+
+/// A value held outside the tablebase range.
+fn hold(value: i64) -> i32 {
+    let limit = i64::from(VALUE_TB_WIN_IN_MAX_PLY - 1);
+    infra::to_i32(value.clamp(-limit, limit))
+}
+
+/// White's and Black's as the side to move's and the other side's.
+fn by_mover<'a, T>([white, black]: &'a [T; 2], board: &Board) -> [&'a T; 2] {
+    match board.side_to_move() {
+        Color::White => [white, black],
+        Color::Black => [black, white],
     }
 }
 
@@ -237,8 +269,14 @@ pub fn input_index(view: View, placed: Placed) -> usize {
         Color::White => 0,
         Color::Black => 56,
     };
-    let files = if view.king.index() % 8 >= 4 { 7 } else { 0 };
+    let files = if on_files_e_to_h(view.king) { 7 } else { 0 };
     384 * side + 64 * kind + (placed.on.index() ^ ranks ^ files)
+}
+
+/// The half of the board on which a king has it mirrored.
+#[inline]
+fn on_files_e_to_h(king: Square) -> bool {
+    king.index() % 8 >= 4
 }
 
 /// The output a position uses: one for each four men, kings included.

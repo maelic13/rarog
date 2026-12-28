@@ -1,6 +1,8 @@
 use super::*;
+use crate::eval::Comparison;
 use crate::eval::network::{WIDTH, fixtures::fixtures, fixtures::widened};
 use std::path::PathBuf;
+use std::sync::atomic::AtomicU64;
 
 const MIDDLEGAME: &str = "r1bq1rk1/pppn1pbp/3p1np1/8/3BP3/2N2N2/PPPQ1PPP/2KR1B1R w - - 1 2";
 const ENDGAME: &str = "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1";
@@ -134,6 +136,37 @@ fn a_change_of_network_is_a_new_game() {
         used.configure(engine, HashRequest::NotSent);
         assert_eq!(used.hashfull(), 0);
         assert_eq!(&search(&mut used, engine, MIDDLEGAME), expected);
+    }
+}
+
+/// In whole searches every thread's evaluations, made from the sums it keeps,
+/// are the network's own from nothing.
+#[test]
+fn every_evaluation_of_a_search_is_the_one_from_nothing() {
+    let file = network_file("searches");
+    for threads in [1, 4] {
+        let engine = EngineOptions {
+            eval_file: file.path(),
+            threads,
+            ..options()
+        };
+        let mut searcher = searcher(&engine);
+        let mut comparisons = vec![Arc::new(Comparison::default())];
+        searcher.main.evaluator.comparison = Some(Arc::clone(&comparisons[0]));
+        searcher.pool.for_each_state(|state| {
+            let comparison = Arc::new(Comparison::default());
+            state.worker.evaluator.comparison = Some(Arc::clone(&comparison));
+            comparisons.push(comparison);
+        });
+        for fen in [MIDDLEGAME, ENDGAME] {
+            search(&mut searcher, &engine, fen);
+        }
+        assert_eq!(comparisons.len(), threads);
+        for (thread, comparison) in comparisons.iter().enumerate() {
+            let read = |count: &AtomicU64| count.load(Ordering::Relaxed);
+            assert!(read(&comparison.compared) > 100, "thread {thread}");
+            assert_eq!(read(&comparison.differed), 0, "thread {thread}");
+        }
     }
 }
 

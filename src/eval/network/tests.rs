@@ -63,6 +63,29 @@ fn inputs_outputs_and_values_are_the_vectors() {
     }
 }
 
+/// A network's file with every weight random: sums on both sides of the
+/// clamp and inside it, and output weights from -127 to 127.
+pub(super) fn dense(width: usize) -> Vec<u8> {
+    let mut file = widened(&fixtures()[0].file, width);
+    let mut state = 0x2545_F491_4F6C_DD1D_u64;
+    let mut up_to = |size: i64| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        let below = i64::try_from(state >> 1).unwrap() % (2 * size + 1);
+        i16::try_from(below - size).unwrap()
+    };
+    let (values, _) = file[128..].as_chunks_mut::<2>();
+    let rows = [(INPUTS, 60), (1, 200), (2 * OUTPUTS, 127)];
+    let sizes = rows
+        .iter()
+        .flat_map(|&(rows, size)| std::iter::repeat_n(size, rows * width));
+    for (value, size) in values.iter_mut().zip(sizes) {
+        *value = up_to(size).to_le_bytes();
+    }
+    file
+}
+
 /// The largest network the format allows, `W` wide: every neuron at its
 /// clamp and every output weight `weight`.
 fn extreme<const W: usize>(weight: i16) -> Arc<Network<W>> {
@@ -324,6 +347,39 @@ fn an_evaluator_follows_a_line_with_its_network() {
         evaluator.set_network(None);
         assert_eq!(evaluator.evaluate(&board), classical.evaluate(&board));
     }
+}
+
+/// A line goes on after a change of network, with nothing of the old one: not
+/// the sums of its positions, nor the refreshes a king's return starts from.
+#[test]
+fn a_change_of_network_leaves_no_sums_behind() {
+    let networks: Vec<SharedNetwork> = fixtures()[..2]
+        .iter()
+        .map(|fixture| Network::read(&widened(&fixture.file, WIDTH)).unwrap())
+        .collect();
+    let mut board = Board::from_fen("4k3/pppppppp/8/8/8/8/PPPPPPPP/3K4 w - - 0 1").unwrap();
+    let mut evaluator = Evaluator::default();
+    evaluator.set_network(Some(networks[0].clone()));
+    evaluator.start_line(&board);
+    assert_eq!(
+        evaluator.evaluate_line(&board),
+        networks[0].evaluate(&board)
+    );
+    evaluator.set_network(Some(networks[1].clone()));
+    for text in ["d1e1", "e8d8", "e1d1"] {
+        assert_eq!(
+            evaluator.evaluate_line(&board),
+            networks[1].evaluate(&board),
+            "before {text}"
+        );
+        let mv = board.parse_move(text).unwrap();
+        let made = board.make_move_with(mv, |_| ());
+        evaluator.push_move(&board, made);
+    }
+    assert_eq!(
+        evaluator.evaluate_line(&board),
+        networks[1].evaluate(&board)
+    );
 }
 
 /// The build holds the file its variable names, or no network without one. In

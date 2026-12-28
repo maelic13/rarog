@@ -114,7 +114,7 @@ impl TestLayer {
 impl Transformer for TestLayer {
     type State = Sums;
 
-    fn rebuild(&self, state: &mut Sums, board: &Board, perspective: Color) {
+    fn rebuild(&mut self, state: &mut Sums, board: &Board, perspective: Color) {
         self.rebuilds.set(self.rebuilds.get() + 1);
         *state = self.built(board, perspective);
     }
@@ -147,10 +147,11 @@ struct Line {
 }
 
 impl Line {
-    fn new(layer: &TestLayer, fen: &str) -> Self {
+    fn new(layer: &mut TestLayer, fen: &str) -> Self {
         let board = board(fen);
         let mut stack = AccumulatorStack::default();
-        stack.reset(layer, &board);
+        stack.reset(&board);
+        stack.rebuild(layer, &board);
         layer.work();
         Self { board, stack }
     }
@@ -177,7 +178,7 @@ impl Line {
         self.stack.pop();
     }
 
-    fn check(&mut self, layer: &TestLayer) {
+    fn check(&mut self, layer: &mut TestLayer) {
         let kept = *self.stack.bring_up_to_date(layer, &self.board);
         assert_eq!(
             kept,
@@ -215,7 +216,7 @@ impl Seen {
 /// below the root.
 fn visit(
     line: &mut Line,
-    layer: &TestLayer,
+    layer: &mut TestLayer,
     depth: u32,
     one_in: usize,
     random: &mut Random,
@@ -245,13 +246,13 @@ const KING_WALKS: [&str; 3] = [
 /// is the one built from nothing.
 #[test]
 fn a_state_kept_by_the_move_is_the_one_built_from_nothing() {
-    let layer = TestLayer::new();
+    let mut layer = TestLayer::new();
     for one_in in [1, 5] {
         let mut seen = Seen::default();
         let mut random = Random(2);
         for (fen, depth) in KING_WALKS.into_iter().zip([3, 4, 2]) {
-            let mut line = Line::new(&layer, fen);
-            visit(&mut line, &layer, depth, one_in, &mut random, &mut seen);
+            let mut line = Line::new(&mut layer, fen);
+            visit(&mut line, &mut layer, depth, one_in, &mut random, &mut seen);
             assert_eq!(line.stack.depth(), 0);
         }
         assert!(seen.crossings.iter().all(|&n| n > 100), "crossings");
@@ -266,32 +267,32 @@ fn a_state_kept_by_the_move_is_the_one_built_from_nothing() {
 /// the next one, and a rebuild of the top alone for the king that crossed.
 #[test]
 fn an_evaluation_computes_each_ply_once_and_rebuilds_only_after_a_crossing() {
-    let layer = TestLayer::new();
-    let mut line = Line::new(&layer, KING_WALKS[1]);
+    let mut layer = TestLayer::new();
+    let mut line = Line::new(&mut layer, KING_WALKS[1]);
     let moves = line.play(&["e2f2", "d7c7", "f2f3", "c7c6"]);
-    line.check(&layer);
+    line.check(&mut layer);
     assert_eq!(layer.work(), (0, 8), "four plies from the root's states");
     line.unmake(moves[3]);
-    line.check(&layer);
+    line.check(&mut layer);
     assert_eq!(layer.work(), (0, 0), "the ply below is already computed");
 
     line.play(&["c5c4", "f3e3", "c4c3", "e3d3", "c3c2"]);
-    line.check(&layer);
+    line.check(&mut layer);
     assert_eq!(
         layer.work(),
         (1, 5),
         "White's king crossed, Black's did not"
     );
     line.play(&["d3c2"]);
-    line.check(&layer);
+    line.check(&mut layer);
     assert_eq!(layer.work(), (0, 2), "one ply from the rebuilt state");
 }
 
 /// Two threads' stacks, cloned from one, go on without disturbing each other.
 #[test]
 fn cloned_stacks_do_not_disturb_each_other() {
-    let layer = TestLayer::new();
-    let mut first = Line::new(&layer, KING_WALKS[0]);
+    let mut layer = TestLayer::new();
+    let mut first = Line::new(&mut layer, KING_WALKS[0]);
     first.play(&["e1c1", "e8g8"]);
     let mut second = Line {
         board: first.board.clone(),
@@ -299,8 +300,8 @@ fn cloned_stacks_do_not_disturb_each_other() {
     };
     first.play(&["c1b1", "a8a1"]);
     second.play(&["d3e5", "d6b5", "e5f7"]);
-    second.check(&layer);
-    first.check(&layer);
-    second.check(&layer);
+    second.check(&mut layer);
+    first.check(&mut layer);
+    second.check(&mut layer);
     assert_eq!((first.stack.depth(), second.stack.depth()), (4, 5));
 }

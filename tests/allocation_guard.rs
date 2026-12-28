@@ -13,8 +13,7 @@
 
 use rarog::Searcher;
 use rarog::board::Board;
-use rarog::eval::Evaluator;
-use rarog::eval::network::{Network, WIDTH};
+use rarog::eval::network::WIDTH;
 use rarog::search::SearchEvent;
 use rarog::search::options::SearchOptions;
 use rarog::tools::bench::BENCH_FENS;
@@ -29,12 +28,24 @@ use counting::{CountingAllocator, allocations};
 #[global_allocator]
 static GLOBAL: CountingAllocator = CountingAllocator;
 
-/// Plies between the two searches; each extra ply is one more iteration.
-const SHALLOW_DEPTH: u32 = 5;
+/// The two searches' depths; each ply between them is one more iteration.
+struct Depths {
+    shallow: u32,
+    deep: u32,
+}
+
 /// The search's trees are small: bench position 0 grows from 4,811 nodes at
 /// depth 5 only 8.7-fold by depth 13 and 18.8-fold by 14, so it searches to
 /// 15 in both builds, where it grows 28.6-fold.
-const DEEP_DEPTH: u32 = 15;
+const CLASSICAL: Depths = Depths {
+    shallow: 5,
+    deep: 15,
+};
+/// A network of random weights orders nothing, and its trees grow fast.
+const NETWORK: Depths = Depths {
+    shallow: 3,
+    deep: 9,
+};
 
 /// Allocations one iteration may add, per searching thread: the line it
 /// reports. Bench position 0 at one thread adds one allocation over eight
@@ -90,23 +101,17 @@ fn allocations_grow_per_iteration_never_per_node() {
         assert_eq!(allocations, 0, "the rule-50 draw test allocated at {fen}");
     }
 
-    // The searches below play the classical evaluation; a network takes its
-    // place at one call, which must allocate nothing either.
     let fixture = network::fixtures().swap_remove(0);
-    let file = network::widened(&fixture.file, WIDTH);
-    let mut evaluator = Evaluator::default();
-    evaluator.set_network(Some(Network::read(&file).expect(&fixture.name)));
-    let boards = BENCH_FENS.map(|fen| Board::from_fen(fen).expect("bench FEN parses"));
-    let before = allocations();
-    let sum: i64 = boards
-        .iter()
-        .map(|board| i64::from(evaluator.evaluate(board)))
-        .sum();
-    let allocated = allocations() - before;
-    assert!(sum != 0, "the evaluations ran");
-    assert_eq!(allocated, 0, "the network's evaluation allocated");
+    let name = format!("rarog-allocation-guard-{}.net", std::process::id());
+    let path = std::env::temp_dir().join(name);
+    std::fs::write(&path, network::widened(&fixture.file, WIDTH)).expect(&fixture.name);
+    let with_network = path.to_str().expect("a UTF-8 path");
+    let classical = POSITIONS.map(|index| (index, "", CLASSICAL));
+    let searches = classical
+        .into_iter()
+        .chain([(POSITIONS[1], with_network, NETWORK)]);
 
-    for index in POSITIONS {
+    for (index, eval_file, depths) in searches {
         // The single-thread shallow tree is the honest size of a depth-5
         // search of this position. The threaded searches are sized against it
         // below, because a threaded node count is the scheduler's as much as
@@ -121,23 +126,23 @@ fn allocations_grow_per_iteration_never_per_node() {
                 ..SearchOptions::default()
             };
             options.engine.threads = threads;
+            options.engine.eval_file = eval_file.to_string();
 
             let mut searcher = Searcher::default();
             searcher.configure(&options.engine, rarog::search::options::HashRequest::Sent);
             // The first search pays one-time set-up (lazy tables, the helper
             // pool's first jobs); it is not what this test is about.
-            measured_search(&mut searcher, &options, SHALLOW_DEPTH);
+            measured_search(&mut searcher, &options, depths.shallow);
 
+            let Depths { shallow, deep } = depths;
             let (shallow_allocations, shallow_nodes) =
-                measured_search(&mut searcher, &options, SHALLOW_DEPTH);
-            let deep_depth = DEEP_DEPTH;
-            let (deep_allocations, deep_nodes) =
-                measured_search(&mut searcher, &options, deep_depth);
+                measured_search(&mut searcher, &options, shallow);
+            let (deep_allocations, deep_nodes) = measured_search(&mut searcher, &options, deep);
             let context = format!(
-                "Threads {threads}, bench position {index}: depth \
-                 {SHALLOW_DEPTH} made \
+                "Threads {threads}, bench position {index}, network {eval_file:?}: depth \
+                 {shallow} made \
                  {shallow_allocations} allocations in {shallow_nodes} nodes, depth \
-                 {deep_depth} made {deep_allocations} in {deep_nodes}"
+                 {deep} made {deep_allocations} in {deep_nodes}"
             );
             if threads == 1 {
                 single_thread_shallow_nodes = shallow_nodes;
@@ -146,7 +151,7 @@ fn allocations_grow_per_iteration_never_per_node() {
                 deep_nodes >= MIN_NODE_GROWTH * single_thread_shallow_nodes,
                 "the deep search is too small to expose a per-node allocation; {context}"
             );
-            let extra_iterations = u64::from(deep_depth - SHALLOW_DEPTH);
+            let extra_iterations = u64::from(deep - shallow);
             let budget = ALLOCATIONS_PER_ITERATION_PER_THREAD
                 * extra_iterations
                 * u64::try_from(threads).expect("a thread count fits in u64");
@@ -157,4 +162,5 @@ fn allocations_grow_per_iteration_never_per_node() {
             );
         }
     }
+    let _ = std::fs::remove_file(&path);
 }
