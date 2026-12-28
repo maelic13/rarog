@@ -31,7 +31,7 @@ PLAN = "\n".join([
     "| Leaf | Workflow state | Class | Current decision |",
     "|---|---|---|---|",
     "| B.3.1 | RESEARCH | V | Runs first, by decision |",       # 21
-    "| B.2 | RESEARCH | R3 | Held on B.3.1 |",                  # 22
+    "| B.2 | RESEARCH | R3 | After B.3.1 |",                    # 22
     "",
     "## Phase B — New work",                                    # 24
     "",
@@ -83,7 +83,7 @@ class Register(unittest.TestCase):
         rows = pl.register_rows(PLAN.split("\n"))
         self.assertEqual([(r[0], r[1], r[2], r[4]) for r in rows],
                          [("B.3.1", "RESEARCH", "V", 21), ("B.2", "RESEARCH", "R3", 22)])
-        self.assertEqual(rows[1][3], "Held on B.3.1")
+        self.assertEqual(rows[1][3], "After B.3.1")
 
     def test_the_current_leaf_is_the_boards_now(self):
         report = pl.overview(PLAN)
