@@ -168,14 +168,14 @@ A2 differed between its arms.
 
 | Read | Base, candidate | Taken | Levels, nodes a second | Figure | The tool's verdict |
 |---|---|---|---|---|---|
-| A | `v2`, `x-default` | 03:14 to 03:24 | | **−1.14%** [−1.51, −0.76] | FAIL, two cycles |
+| A | `v2`, `x-default` | 03:14 to 03:24 | 2,868,477 and 2,835,915 | **−1.14%** [−1.51, −0.76] | FAIL, two cycles |
 | B, stage 2 | `v2`, `x-net` | 03:26 to 03:40 | 2,869,906 and 1,165,141 | **−59.40%** [−59.85, −58.95] | none: the arms search different trees (its printed NO_CHANGE is not a verdict here) |
-| A2 | `v2`, `f31-default` | 04:04 to 04:32 | | −0.19% [−1.02, +0.64], then **−0.41%** [−0.83, +0.02] | EXTEND at two cycles, PASS at six |
+| A2 | `v2`, `f31-default` | 04:04 to 04:32 | 2,833,111 and 2,821,559 | −0.19% [−1.02, +0.64], then **−0.41%** [−0.83, +0.02] | EXTEND at two cycles, PASS at six |
 | D, stage 3 | `x-net`, `s3-net` | 04:34 to 04:49 | 1,152,328 and 2,034,196 | **+76.53%** [+76.10, +76.96] | ACCEPT, two cycles |
 | E, stage 4 | `s3-net`, `s4-net` | 04:50 to 05:02 | 2,035,480 and 2,525,984 | **+24.10%** [+23.51, +24.69] | ACCEPT, two cycles |
 
 Levels are compared inside a read only: `v2` stood at 2.87 M in B's window
-and at 2.82 M in A2's first two cycles.
+and at 2.83 M in A2's.
 
 **Read A's loss, and its cause.** In the default `pext` PGO build of
 `ecd1ffa7` the compiler had put the network's evaluation and the classical
