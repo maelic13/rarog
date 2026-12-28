@@ -1,4 +1,4 @@
-# RAR-P88 — The network's cost ledger on x64: what its presence costs the classical build, and nodes a second as its evaluation is made fast — REGISTERED 2026-12-28 in F.3.1's packet, before any pool of that code was built; this entry filed with reads A and B already taken
+# RAR-P88 — The network's cost ledger on x64: what its presence costs the classical build, and nodes a second as its evaluation is made fast — REGISTERED 2026-12-28 in F.3.1's packet, before any pool of that code was built; this entry filed with reads A and B already taken; READ IN PART 2026-12-28: A, B, A2, D and E
 
 Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -12,7 +12,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   the two additions named below, reads A2 and H.
 - **Kind:** performance qualification. Zero games. Evidence layer: nodes a
   second on game positions, and counts. None is Elo.
-- Disposition: open — registered in the packet at 01:35 on 2026-12-28; no figure is entered here yet
+- Disposition: open — reads A, B, A2, D and E taken 2026-12-28; reads F, G, H and I and the counts on game positions still to be taken
 - **Question:** what does a network the build does not use cost the classical
   engine, and at what speed does the engine run with one, stage by stage,
   from an evaluation made from nothing to the fast form?
@@ -160,4 +160,95 @@ The two added reads:
   mean of men that differ above 12, price the king-move path and the
   backward update of 2.6 for a step of their own; neither is built here.
 
-**Retry trigger:** set with the result.
+## RESULTS, 2026-12-28: reads A, B, A2, D and E
+
+The tool's own figures: nodes a second of the candidate over the base, Welch
+95%. No cycle of any read was marked disturbed, and no search of D, E, A or
+A2 differed between its arms.
+
+| Read | Base, candidate | Taken | Levels, nodes a second | Figure | The tool's verdict |
+|---|---|---|---|---|---|
+| A | `v2`, `x-default` | 03:14 to 03:24 | | **−1.14%** [−1.51, −0.76] | FAIL, two cycles |
+| B, stage 2 | `v2`, `x-net` | 03:26 to 03:40 | 2,869,906 and 1,165,141 | **−59.40%** [−59.85, −58.95] | none: the arms search different trees (its printed NO_CHANGE is not a verdict here) |
+| A2 | `v2`, `f31-default` | 04:04 to 04:32 | | −0.19% [−1.02, +0.64], then **−0.41%** [−0.83, +0.02] | EXTEND at two cycles, PASS at six |
+| D, stage 3 | `x-net`, `s3-net` | 04:34 to 04:49 | 1,152,328 and 2,034,196 | **+76.53%** [+76.10, +76.96] | ACCEPT, two cycles |
+| E, stage 4 | `s3-net`, `s4-net` | 04:50 to 05:02 | 2,035,480 and 2,525,984 | **+24.10%** [+23.51, +24.69] | ACCEPT, two cycles |
+
+Levels are compared inside a read only: `v2` stood at 2.87 M in B's window
+and at 2.82 M in A2's first two cycles.
+
+**Read A's loss, and its cause.** In the default `pext` PGO build of
+`ecd1ffa7` the compiler had put the network's evaluation and the classical
+one both inside `Search::evaluate`: about 7,400 instructions with a stack
+frame of 4,792 bytes, past a page, so every classical evaluation called the
+stack probe Windows needs. Before the network that function was 69
+instructions with a frame of 40 bytes, and the classical evaluation, about
+7,100 instructions, stood on its own. At `db974934`, after F.3.1's two
+commits `ef8e7cee` and `6dca28d8`, it is 78 instructions with a frame of 40
+bytes and no probe; `53311322` then keeps the evaluation from nothing out of
+line as well and says why in the code. The listings show the frame and the
+probe; that they were the whole of the 1.14% was not tested alone.
+
+**Read A2 closes F.2 and stands for read C.** It passes by the registered
+rule. That is not proof of no cost: the estimate is a loss of 0.41% and the
+interval's upper end is +0.02%. The candidate holds F.2, F.3.1 and the soft
+node limit together, so a cost, if there is one, cannot be given to one of
+them. Load from other agents at the window's opening ended at 04:03:00,
+before the read's start at 04:04:27; light documentation work went on beside
+its first cycles.
+
+**Read B** is the network evaluated from nothing at every evaluation. Its
+candidate is built from the source of read A's, so it is taken to carry the
+same frame and probe; its own listing was not made. **Read D** therefore
+holds their removal as well as the update by the move. **Read E** holds the
+fast output and what else lies between `ef8e7cee` and `53311322`: the soft
+node limit, unset here, and the fallback kept out of line.
+
+The timing network searched one tree throughout: `bench 13` is 2,355,669 at
+`ecd1ffa7`, `ef8e7cee` and `53311322`.
+
+**Derived, not read:** stage 4 against F.1's kept form, B × D × E, is
+**−11.1%** nodes a second. It holds on the timing network's tree, which is a
+material evaluation's and neither the classical engine's nor a trained
+network's; reads G and H are for those.
+
+## PREDICTION CALIBRATION, the reads so far
+
+| Prediction | Read | |
+|---|---|---|
+| A: no change, −0.3% to +0.2% | −1.14% | missed: a defect of the step, as the stop rule has it |
+| B: −65%, −78% to −50% | −59.40% | inside |
+| A2: no change, −0.4% to +0.3% | −0.41% | just outside |
+| D: +105%, +60% to +170% | +76.53% | inside, below the centre |
+| E: +8%, +3% to +18% | +24.10% | missed, above |
+| Stage 4 against F.1: −26%, −40% to −12% | −11.1%, derived | missed, just above |
+
+Section 7 asks which of the derivation's inputs failed. Stages 2 and 3
+together landed where the packet's centres put them, at 0.717 of the base's
+speed against 0.718, so the miss of stage 4 is read E's: the fast output was
+worth about three times its forecast. Either F.2's output cost more than the
+170 ns assumed for it, or the fast one costs less than the kernel timings and
+their memory allowance said, or both. **The cause is not established.** The
+packet's −26% was also not the product of its own three centres, which is
+−22.5%.
+
+C is not read on its own. F, G, H, I and the counts on game positions are
+still to be taken, and the entry stays open for them.
+
+## Artifacts
+
+SHA-256 of each `run/result.json` in the evidence folder:
+
+| Read | SHA-256 |
+|---|---|
+| `read-A` | 36E1EA01E1DEB8E293F8E7DDA41CC748DDFFCCB428E5E48CF53A92BC1F3DE319 |
+| `read-B` | 19BCD69ED7F8263BA92ECB7CB1841827294A2792EC7B064A2CD70152B47D6FF4 |
+| `read-A2` | CBD486E2957AA90BB6DF0F4F8196D8C427F66E2173FA11960EE358171A96D8B7 |
+| `read-D` | A704FBDF576C49DC51AB1A4E61F4EE1E8A77F9BF53351398D902913170E3EADE |
+| `read-E` | 134F77AA71AFA8443D13AE9070DCC154E21090DBD1779CCDB77EBD42F98998A4 |
+
+`read-A-cause/` there holds the disassembly, link map and program of three
+default `pext` PGO builds: `f1cmp` (6a113a3b), `f2cmp` (`ecd1ffa7`) and
+`head1` (`db974934`).
+
+**Retry trigger:** set when the entry closes.
