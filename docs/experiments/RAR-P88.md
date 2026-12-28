@@ -229,8 +229,8 @@ speed against 0.718, so the miss of stage 4 is read E's: the fast output was
 worth about three times its forecast. Either F.2's output cost more than the
 170 ns assumed for it, or the fast one costs less than the kernel timings and
 their memory allowance said, or both. **The cause is not established.** The
-packet's −26% was also not the product of its own three centres, which is
-−22.5%.
+packet's −26% is an arithmetic slip of the agent who wrote it: the product of
+its own three centres is −22.5%. The prediction is scored as it was frozen.
 
 C is not read on its own. F, G, H, I and the counts on game positions are
 still to be taken, and the entry stays open for them.

@@ -1,4 +1,4 @@
-# RAR-M109 — The shake-down network against the classical engine at equal nodes: a sanity check of the whole pipe — REGISTERED 2026-12-28, before its first game
+# RAR-M109 — The shake-down network against the classical engine at equal nodes: a sanity check of the whole pipe — REGISTERED 2026-12-28, before its first game; PLAYED 2026-12-28: −114.8 ± 14.4 Elo
 
 Indexed under *2. Measurement, harness and tuning* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -13,7 +13,7 @@ Indexed under *2. Measurement, harness and tuning* in [`docs/EXPERIMENTS.md`](..
   It accepts and rejects nothing.
 - **It is not a strength claim:** equal nodes and not equal time, labels as
   printed, most of them window bounds, and one seed.
-- Disposition: open — registered 2026-12-28, before its first game
+- Disposition: observation — played 2026-12-28: −114.8 ± 14.4 Elo for the network at equal nodes over 2,000 games, above the fault line of −250, so the pipe is not treated as faulty; no strength claim
 - **Engines,** both clean PGO `pext` builds by `rustc 1.101.0`:
 
 | Arm | What it is | SHA-256 |
@@ -38,7 +38,6 @@ Indexed under *2. Measurement, harness and tuning* in [`docs/EXPERIMENTS.md`](..
   the host's load changes no game.
 - **Instrument:** Colosseum CLI through the project's tools; its own figure
   and interval are quoted.
-
 - **Evidence:** `local/analysis/artifacts/m109-sanity-2026-12-28/`: the two
   engines, the cut book with its check, the check build and the trial.
 
@@ -86,3 +85,58 @@ Confidence is low: no network of Rarog has played.
   found before any training on the pilot's games.
 - Anything above that changes nothing on this night and is reported with its
   interval.
+
+## RESULT, 2026-12-28
+
+Played from 05:15:29 to 05:21:13, after `947c1276`, beside the pilot. All
+2,000 games completed; no fault, no abnormal game. The runner's figures, its
+engine A being the network:
+
+| | |
+|---|---|
+| Network | 543 won, 1,181 lost, 276 drawn |
+| Elo | **−114.8 ± 14.4** |
+| nElo | −130.9 ± 15.2 |
+| Ptnml | [341, 157, 360, 83, 59] |
+| Nodes a move, mean | network 15,547, classical 15,474 |
+| Moves at the cap | network 1.69%, classical 1.78% |
+| Depth without mate scores, mean | network 11.20, classical 11.60 |
+
+The nodes were equal, as the match asks. The 20 games seen in the trial came
+out identical, by result, move, score, depth and nodes.
+
+**By the registered rule** the line of −250 is not reached: the pipe is not
+treated as faulty, and nothing changes on this night.
+
+**What it says.** The chain works from end to end, and this first network is
+weak: 115 Elo below the classical evaluation at equal nodes. It was trained
+for one pass on 35.3 million rows of the 640,000 old games with their labels
+as printed. 98.7% of those games' plies ended at the hard node cap, where by
+RAR-M107's count most last scores are window bounds. It used one scale `K`
+though four of the eight outputs fit scales more than 15% from it, one seed,
+and the first recipe tried. Which of these costs what is not known.
+
+**What it does not say.** It does not measure the architecture, the pilot's
+labels, or strength at equal time, where the network engine also searches
+fewer nodes a second (RAR-P88).
+
+**For F.4:** the next network is trained on the pilot's exact labels. A clear
+gain over this figure under the same conditions is the first thing to look
+for. That comparison is not registered here.
+
+## PREDICTION CALIBRATION
+
+| Predicted | Read | |
+|---|---|---|
+| +20 Elo, −120 to +150 | −114.8 ± 14.4 | inside the band at its lower edge, 135 below the centre; the sign was wrong |
+
+The read's interval reaches past the band's lower end.
+
+SHA-256, in the evidence folder: `run/result.json`
+B03448672A4DBF57CA1AAAD855C354DA478F6E9ED9D2A835AEC19E0C3F5C693B,
+`run/games.pgn`
+8EB7858F9139634656978F610CB61ADAAC696667EDD8F2D58A8351F028ABE541, the run's
+manifest in `run-manifest/`
+C646C968739C148B02ABDB9D58E53578EA9D24393C93BA776775E24BF918D045.
+
+**Closed** as an observation; it opens no retry.

@@ -422,7 +422,7 @@ decision does not start with "Held" is GUIDE's Now (`guide_board.py`).
 | Speed | *2026-12-20:* 3.05 M nodes a second on `bench 13`, pooled PGO `pext` (RAR-P83); a node costs about 1.07 to 1.08 times Stockfish 16 HCE's, inferred from RAR-P82 |
 | Conversion | *2026-12-24,* endings a piece up that were not won, by chance: 4.9% to 7.1% against the two Stockfish builds, which fail 10.0% to 13.3%; **8.5% of 6,196 against Basilisk 1.13.0, which fails 4.8% of 5,114** (RAR-M103). *2026-12-25,* over the ten opponents both met: Rarog 4.2% ± 0.7 of 2,935, Basilisk 2.6% ± 0.6 of 2,840 (RAR-M105); against the tables, 27 of Rarog's 526 failures were won endings thrown and 10 of Basilisk's 248, about half an Elo if every one were won, and two thirds of both engines' failures were drawn at first table sight (RAR-M106) |
 | Harness | **Colosseum CLI 0.7.0** (`v0.7.0`, `cab6d10`; Windows x64 executable SHA-256 EA16D94D…5957DA), pinned 2026-12-22 with one set of Python tools shared with Basilisk (`analysis/colosseum_cli_070_adoption_2026-12-22.md`): `tools/colosseum.py`, `nps.py`, `nps_pool.py`, `datagen.py`, `spsa_read.py`. Speed is read on game positions, no longer on `bench 13`; gates play 15 games at once, a removal's bracket is `[-5, 0]`. A clock figure read on CLI 0.5.0 is not compared with a later one |
-| Active experiment | *2026-12-28:* RAR-M108, F.4's pilot corpus, RAR-M109, a sanity match of the shake-down network at equal nodes, and RAR-P88, the network's cost ledger for F.2 and F.3.1, are registered and open; no other experiment is. Phase E2's are RAR-E92 to RAR-E107 and RAR-M104 to RAR-M106 in the ledger; its last, RAR-E107, was stopped level on 2026-12-27 |
+| Active experiment | *2026-12-28:* RAR-M108, F.4's pilot corpus, and RAR-P88, the network's cost ledger for F.2 and F.3.1, are registered and open; no other experiment is. RAR-M109, a sanity match of the shake-down network at equal nodes, is read: −114.8 ± 14.4 Elo, no fault in the pipe by its rule. Phase E2's are RAR-E92 to RAR-E107 and RAR-M104 to RAR-M106 in the ledger; its last, RAR-E107, was stopped level on 2026-12-27 |
 
 ### Holds and obligations
 
@@ -854,6 +854,10 @@ to be confirmed here:
   *2026-12-28:* the pilot is registered as RAR-M108 (soft 8,000, cap
   64,000, two books, chunks of 5,000 alternating) and starts that
   night, run by the agent under the maintainer's instruction.
+  *2026-12-28:* a network of one pass on the old games' inexact labels,
+  made to shake the pipeline down, read −114.8 ± 14.4 Elo against the
+  classical engine at equal nodes: the chain works from end to end, and
+  that network is weak (RAR-M109).
 - **F.5 Data generation at scale: the corpus F.4's learning curve sizes, splits, manifests, hashes — `V`.** The corpus F.4's learning curve sizes, from the
   classical head under the adjudication-off profile, by-game splits,
   manifests, tablebase and hard-position cohorts; hashes frozen. Maintainer-run.
