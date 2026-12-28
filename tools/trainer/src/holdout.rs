@@ -201,8 +201,34 @@ impl Sums {
 }
 
 /// How validation chooses, in words, for the manifest.
-const CRITERION: &str = "the engine file's lowest loss against results (lambda 0) on the validation rows, each \
-     output at the corpus's own scale for it; the earlier checkpoint where two are equal";
+const CRITERION: &str = "the engine file's lowest loss against results (lambda 0) on the validation rows, in \
+     the unit the run was trained in; the earlier checkpoint where two are equal";
+
+/// The scales a run was trained at. Its values are chances at those, and a loss
+/// at the others charges it for the difference.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TrainedAt {
+    K,
+    OwnScales,
+}
+
+impl TrainedAt {
+    fn of(output_scales: &[f64; OUTPUTS]) -> Self {
+        if output_scales.iter().all(|scale| scale == &output_scales[0]) {
+            Self::K
+        } else {
+            Self::OwnScales
+        }
+    }
+
+    fn loss(self, losses: &Losses) -> Loss {
+        match self {
+            Self::K => losses.at_k,
+            Self::OwnScales => losses.at_own_scales,
+        }
+    }
+}
 
 /// One checkpoint's line in a run's table.
 #[derive(Clone, Serialize)]
@@ -210,6 +236,7 @@ pub struct ValidationLine {
     #[serde(flatten)]
     pub progress: Progress,
     pub net: String,
+    pub trained_at: TrainedAt,
     #[serde(flatten)]
     pub losses: Losses,
 }
@@ -247,6 +274,7 @@ pub fn validate_run(run: &Path, corpus_folder: &Path) -> Result<Validation, Stri
         let losses = losses(&checkpoint, &rows, &measure)?.overall().engine;
         Ok(ValidationLine {
             progress: *progress,
+            trained_at: TrainedAt::of(&checkpoint.manifest.output_scales),
             net: checkpoint.manifest.net,
             losses,
         })
@@ -274,13 +302,9 @@ pub fn validate_run(run: &Path, corpus_folder: &Path) -> Result<Validation, Stri
 }
 
 fn chosen(lines: &[ValidationLine]) -> Option<&ValidationLine> {
+    let loss = |line: &ValidationLine| line.trained_at.loss(&line.losses).results;
     // `min_by` keeps the first of equals.
-    lines.iter().min_by(|a, b| {
-        a.losses
-            .at_own_scales
-            .results
-            .total_cmp(&b.losses.at_own_scales.results)
-    })
+    lines.iter().min_by(|a, b| loss(a).total_cmp(&loss(b)))
 }
 
 fn band_of(row: &ChessBoard) -> usize {
@@ -368,29 +392,40 @@ mod tests {
     }
 
     #[test]
-    fn validation_chooses_the_lowest_loss_against_results() {
-        let line = |superbatch: usize, at_k: f64, results: f64, scores: f64| ValidationLine {
-            progress: Progress {
-                superbatch,
-                rows_seen: 0,
-                passes: 0.0,
-            },
-            net: superbatch.to_string(),
-            losses: Losses {
-                at_k: Loss {
-                    results: at_k,
-                    scores: at_k,
+    fn validation_chooses_the_lowest_loss_against_results_in_the_run_s_unit() {
+        let lines = |trained_at: TrainedAt| {
+            let line = |superbatch: usize, at_k: f64, at_own: f64, scores: f64| ValidationLine {
+                progress: Progress {
+                    superbatch,
+                    rows_seen: 0,
+                    passes: 0.0,
                 },
-                at_own_scales: Loss { results, scores },
-            },
+                net: superbatch.to_string(),
+                trained_at,
+                losses: Losses {
+                    at_k: Loss {
+                        results: at_k,
+                        scores,
+                    },
+                    at_own_scales: Loss {
+                        results: at_own,
+                        scores,
+                    },
+                },
+            };
+            [
+                line(1, 0.1, 0.5, 0.4),
+                line(2, 0.4, 0.2, 0.3),
+                line(3, 0.1, 0.2, 0.1),
+                line(4, 0.2, 0.3, 0.0),
+            ]
         };
-        let lines = [
-            line(1, 0.1, 0.5, 0.4),
-            line(2, 0.4, 0.2, 0.3),
-            line(3, 0.3, 0.2, 0.1),
-            line(4, 0.2, 0.3, 0.0),
-        ];
-        assert_eq!(chosen(&lines).unwrap().net, "2");
+        assert_eq!(chosen(&lines(TrainedAt::K)).unwrap().net, "1");
+        assert_eq!(chosen(&lines(TrainedAt::OwnScales)).unwrap().net, "2");
         assert!(chosen(&[]).is_none());
+        assert_eq!(TrainedAt::of(&[153.0; OUTPUTS]), TrainedAt::K);
+        let mut scales = [153.0; OUTPUTS];
+        scales[7] = 183.0;
+        assert_eq!(TrainedAt::of(&scales), TrainedAt::OwnScales);
     }
 }

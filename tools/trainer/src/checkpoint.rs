@@ -34,7 +34,7 @@ pub struct CheckpointManifest {
     pub sha256: String,
     width: usize,
     /// What each output's 1.0 is worth in the evaluator's unit.
-    output_scales: [f64; OUTPUTS],
+    pub output_scales: [f64; OUTPUTS],
     /// The `K` in the file's header.
     pub file_scale: u16,
     /// The largest output weight at the run's own `K`. Over 127 the file's `K`

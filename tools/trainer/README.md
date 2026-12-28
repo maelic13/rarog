@@ -119,7 +119,8 @@ rarog-trainer holdout --corpus CORPUS --run RUN
   `run.manifest.json` holds the rest.
 - **`holdout --run`** reads all checkpoints of a run on the validation rows of
   the corpus it was trained from, prints one table, and writes the table and
-  the choice into the run's manifest: the lowest loss against results.
+  the choice into the run's manifest: the lowest loss against results, in the
+  unit the run was trained in (`trained_at`).
 - **`holdout --checkpoint`** prints single checkpoints in full, by output and by
   the size of the target, with the distance between the engine's file and the
   float weights. `--test` reads the test rows once: a marker file refuses the
@@ -127,7 +128,9 @@ rarog-trainer holdout --corpus CORPUS --run RUN
 - A loss is the mean squared error of the chance of winning, against results
   (lambda 0) and against scores (lambda 1). It is printed with every output at
   the corpus's `K` and with each at its own scale. Both scales are the corpus's
-  and not the network's, so any two networks compare.
+  and not the network's, so any two networks trained in one unit compare. A run
+  trained at `K` reads better at `K`, and one with `--own-output-scales` at the
+  own scales: across those two the losses alone do not decide.
 
 `check_stream.py` works a corpus and its training files out again from the
 packs, in Python, and compares every count and every row.
