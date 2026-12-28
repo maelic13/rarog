@@ -257,6 +257,27 @@ class CommentScoreTests(unittest.TestCase):
             self.assertEqual(records[0]["book_end"], 1)
             self.assertEqual(contract["book_seed"], 42)
 
+    def test_a_soft_node_limit_is_part_of_the_label_contract(self):
+        with tempfile.TemporaryDirectory() as directory:
+            paths = []
+            # An old manifest, one of a run without a soft limit, and one with.
+            for number, soft in enumerate(({}, {"soft_nodes_per_move": None}, {"soft_nodes_per_move": 5000}), 1):
+                path = Path(directory) / f"games{number}.pgn"
+                path.write_text("test pgn\n", encoding="utf-8")
+                path.with_suffix(".manifest.json").write_text(json.dumps({
+                    "schema": "colosseum-datagen-v1",
+                    "output": {"path": str(path.resolve()), "bytes": path.stat().st_size,
+                               "sha256": extract.sha256_file(path)},
+                    "engine": {"sha256": "engine", "git_sha": "commit", "git_dirty": False},
+                    "book": {"sha256": "book", "seed": 42, "start": number, "end": number},
+                    "games": 1, "nodes_per_move": 8000, "adjudication": "none", **soft}), encoding="utf-8")
+                paths.append(path)
+            records, contract = extract_parallel.load_datagen_provenance(paths[:2])
+            self.assertEqual((len(records), contract["soft_nodes_per_move"]), (2, None))
+            self.assertEqual(extract_parallel.load_datagen_provenance(paths[2:])[1]["soft_nodes_per_move"], 5000)
+            with self.assertRaisesRegex(SystemExit, "label contract differs"):
+                extract_parallel.load_datagen_provenance(paths[1:])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -89,6 +89,8 @@ def load_datagen_provenance(paths: list[Path]) -> tuple[list[dict], dict]:
         }
         if any(contract[key] is None for key in contract):
             raise SystemExit(f"incomplete label contract in {manifest_path}")
+        # None where the run had no soft limit, or is older than the option.
+        contract["soft_nodes_per_move"] = manifest.get("soft_nodes_per_move")
         if shared is None:
             shared = contract
         elif contract != shared:
