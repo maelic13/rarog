@@ -9,7 +9,7 @@
 use super::file::HIDDEN_ONE;
 
 /// The most neurons whose products [`Layer::sum_in_blocks`] adds in 32 bits.
-const BLOCK: usize = 256;
+pub(super) const BLOCK: usize = 256;
 /// The largest output weight, either side of zero, that it takes.
 pub const MAX_BLOCK_WEIGHT: u16 = 127;
 
@@ -84,6 +84,14 @@ impl<const W: usize> Layer<W> {
     /// compiler finds its vector instructions in this plain form and loses
     /// them in most others.
     #[inline(never)]
+    #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
+    pub fn sum_in_blocks(&self, weights: &Self) -> i64 {
+        super::avx2::sum_in_blocks(&self.0, &weights.0)
+    }
+
+    /// The same sum, where the CPU may have no 256-bit instructions.
+    #[inline(never)]
+    #[cfg(not(all(target_arch = "x86_64", target_feature = "avx2")))]
     pub fn sum_in_blocks(&self, weights: &Self) -> i64 {
         const ONE: i16 = HIDDEN_ONE.cast_signed();
         let blocks = self.0.chunks(BLOCK).zip(weights.0.chunks(BLOCK));

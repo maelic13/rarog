@@ -5,6 +5,8 @@
 //! the hidden layer sums the weights of those inputs. The output reads both
 //! sums, clamped and squared, the side to move's first.
 
+#[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
+mod avx2;
 pub mod check;
 pub mod file;
 pub mod layer;
