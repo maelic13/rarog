@@ -1,4 +1,4 @@
-# RAR-P88 — The network's cost ledger on x64: what its presence costs the classical build, and nodes a second as its evaluation is made fast — REGISTERED 2026-12-28 in F.3.1's packet, before any pool of that code was built; this entry filed with reads A and B already taken; READ IN PART 2026-12-28: all but F
+# RAR-P88 — The network's cost ledger on x64: what its presence costs the classical build, and nodes a second as its evaluation is made fast — REGISTERED 2026-12-28 in F.3.1's packet, before any pool of that code was built; this entry filed with reads A and B already taken; READ 2026-12-28
 
 Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -12,7 +12,19 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   the two additions named below, reads A2 and H.
 - **Kind:** performance qualification. Zero games. Evidence layer: nodes a
   second on game positions, and counts. None is Elo.
-- Disposition: open — reads A, B, A2, D, E, G, H and I and the counts taken 2026-12-28; read F still to be taken
+- Disposition: observation — read 2026-12-28, every registered read taken: the network engine runs about 11% fewer nodes a second than the classical one, and the classical build with the network's code passes at −0.41% [−0.83, +0.02]
+- **What the ledger says,** in nodes a second on game positions:
+  - *Without a network,* the build with all of this code reads −0.41%
+    [−0.83, +0.02] against the engine before it: a pass by the rule, and no
+    proof of no cost.
+  - *With one,* evaluated from nothing it runs at −59.40% against the classical
+    engine; the update by the move gives +76.53% over that, the fast output
+    +24.10% over that. The network engine ends about 11% below the classical
+    one: −11.1% by product on the timing network's tree, −11.37%
+    [−11.56, −11.18] by a read on a trained but weak network's.
+  - *Beside the classical evaluation* the network's work costs 30.80%.
+  - *The tiers:* `avx2` −0.64% and `sse42` −23.34% against `pext`. *One
+    `unsafe` block,* on a branch not merged, is worth +5.19%.
 - **Question:** what does a network the build does not use cost the classical
   engine, and at what speed does the engine run with one, stage by stage,
   from an evaluation made from nothing to the fast form?
@@ -357,7 +369,38 @@ from nothing."
   and 3,334 from the biases, each with the fast output.
 - The logs are `local/night/f31-impl/ship/check-*.txt`.
 
-## PREDICTION CALIBRATION, the reads so far
+## RESULTS, 2026-12-28: read F, the tiers
+
+The base is `s4-net`, `pext`. The candidates are the same `53311322` with the
+timing network, built for the other tiers, four PGO builds and one image each,
+every one at `bench 13` 2,355,669. No search differs in any of the three runs.
+Both are figures without a verdict; the tool prints NO_CHANGE under them,
+which means nothing here.
+
+| Read | Candidate | Taken | Levels, nodes a second | Figure |
+|---|---|---|---|---|
+| F, void | `avx2-net` | 06:46 to 06:58 | 2,522,947 and 2,501,973 | −0.83% [−1.27, −0.39] |
+| F, `avx2` | `avx2-net` | 07:00 to 07:11 | 2,557,769 and 2,541,342 | **−0.64%** [−1.03, −0.26] |
+| F, `sse42` | `sse42-net` | 07:12 to 07:24 | 2,561,990 and 1,963,988 | **−23.34%** [−23.74, −22.94] |
+
+- **The first `avx2` read is void.** The tool asked for a repeat because its
+  two cycles stood 1.7% and 2.2% apart in the two arms, the first the slower.
+  The cause is not known. The reader's own sampling of the host overlapped its
+  last searches, in the faster cycle. By PROCESS's rule it was repeated once,
+  and the repeat decides. It had been settled before the read that a call for
+  more cycles would not be followed.
+- **The `sse42` figure is the whole tier's,** the board and the search
+  included. No read of the tiers without a network exists, so the share of the
+  network's loops is not measured.
+- **The files are what they are named.** `cargo xtask verify-isa` passes the
+  first `avx2` build. It cannot judge a finished `sse42` program on Windows,
+  whose C runtime carries AVX code of its own. By disassembly that file holds
+  456 AVX instructions in three short stretches, two of which stand with the
+  same counts in the `avx2` file; they fit the runtime's code and were not
+  named. It holds no `pext` or `pdep`.
+- One CPU, which supports every tier.
+
+## PREDICTION CALIBRATION
 
 | Prediction | Read | |
 |---|---|---|
@@ -399,10 +442,13 @@ both and so does not depend on that price, came out as predicted.
 **Read I, scored:** +3.5%, band +1.5% to +6%, predicted for the amended form;
 +5.19% read; inside.
 
-**What remains open here:** read F, the `avx2` and `sse42` tiers against
-`pext`, not taken on this night by the orchestrator's decision, so that the
-pilot kept the machine. It is owed. C is not read on its own (A2 stands for
-it).
+**Read F, scored:** `avx2` −1%, band −3% to +1%, predicted, −0.64% read;
+`sse42` −12%, band −25% to −4%, predicted, −23.34% read. Both inside, the
+second near its slow edge.
+
+**The entry closes here.** A, B, D, E, F, G and H are taken as registered, I as
+amended, and A2 stands for C. It accepts nothing but the two no-regression
+reads' verdicts: A's failure, a defect since removed, and A2's pass.
 
 ## Artifacts
 
@@ -417,6 +463,9 @@ SHA-256 of each `run/result.json` in the evidence folder:
 | `read-E` | 134F77AA71AFA8443D13AE9070DCC154E21090DBD1779CCDB77EBD42F98998A4 |
 | `read-G` | 3462631682D2CA1EF58728BE106A52B6093AAC64B0142940ACD1B6D9655951A0 |
 | `read-H` | C62AEC446B75AA599C227253B57725ED688C953787ED894DFBC3ACE4C341700A |
+| `read-F-avx2`, void | 8E5DB8B77AD3F437C6D8F84D0A9832D24B1A72904A71A04123E267FA3CF87C79 |
+| `read-F-avx2-repeat` | 6B6284C19B0016286EAC14B456A418AE5CDC8220BCABD8B73885AAB0169AEA1F |
+| `read-F-sse42` | 4EEAC0BCBFA4B08CEA9BD8625A23BCAA4A25FE9E911BB9FB7C6B76512C4089B2 |
 | `read-I` | D885AAC59DFAC0093FB782B1DF231D7FD8EDC9CC984EC0DCF7DA444FBF07B049 |
 | `kernel-bench`, its program | FC263B18B1605F3EA0EB53F89A57C6724D3AF439EF625C300EF6D4C216483544 |
 
@@ -427,4 +476,5 @@ The counts, their script, builds and `SHA256SUMS` are in
 default `pext` PGO builds: `f1cmp` (6a113a3b), `f2cmp` (`ecd1ffa7`) and
 `head1` (`db974934`).
 
-**Retry trigger:** set when the entry closes.
+**Retry trigger:** a change to the network's shape or to its loops, or a new tier.
+Read I is repeated on a strong network's tree if the `unsafe` floor is to move.
