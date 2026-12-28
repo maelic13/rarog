@@ -158,13 +158,25 @@ fn every_evaluation_of_a_search_is_the_one_from_nothing() {
             state.worker.evaluator.comparison = Some(Arc::clone(&comparison));
             comparisons.push(comparison);
         });
-        for fen in [MIDDLEGAME, ENDGAME] {
-            search(&mut searcher, &engine, fen);
-        }
         assert_eq!(comparisons.len(), threads);
+        let read = |count: &AtomicU64| count.load(Ordering::Relaxed);
+        // On a busy machine a helper may hardly start before a search ends.
+        let every_thread_searched = || {
+            comparisons
+                .iter()
+                .all(|comparison| read(&comparison.compared) > 100)
+        };
+        for search_again in 1.. {
+            for fen in [MIDDLEGAME, ENDGAME] {
+                search(&mut searcher, &engine, fen);
+            }
+            searcher.new_game();
+            if every_thread_searched() {
+                break;
+            }
+            assert!(search_again < 100, "a helper never searched");
+        }
         for (thread, comparison) in comparisons.iter().enumerate() {
-            let read = |count: &AtomicU64| count.load(Ordering::Relaxed);
-            assert!(read(&comparison.compared) > 100, "thread {thread}");
             assert_eq!(read(&comparison.differed), 0, "thread {thread}");
         }
     }
