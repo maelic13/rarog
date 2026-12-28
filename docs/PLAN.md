@@ -397,7 +397,7 @@ decision does not start with "Held" is GUIDE's Now (`guide_board.py`).
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
 | F.3.2 | RESEARCH | I2 | Held 2026-12-27 (maintainer decision): waits for a session on the maintainer's two ARM machines; F.3.1 closed on 2026-12-28. F.4 to F.8 do not wait for it; it closes before F.9 (*Holds*) |
-| F.4 | IMPLEMENTED | I2 | The soft node limit, the pack and openings tools and the trainer's pipeline are on the branch and shaken down; the pilot is running (RAR-M108). Open, all on its corpus: `K`'s read of record, the check against the reference recipe, the learning curve and its hours for F.5, and the per-output scale as a recipe arm. F.0's card, sections 4.5, 5 and 12 |
+| F.4 | IMPLEMENTED | I2 | The soft node limit, the pack and openings tools and the trainer's pipeline are on the branch and shaken down; the pilot is running (RAR-M108). Open, all on its corpus: `K`'s read of record, the check against the reference recipe, the learning curve and its hours for F.5, and the arm with a target scaled by output, which is built, needs no change to the engine or the file, and can be judged only in games. A run's checkpoints are chosen on validation rows. F.0's card, sections 4.5, 5 and 12 |
 | F.5.1 | RESEARCH | V | On F.5's dataset; its text is rewritten when it is reached (*Holds*) |
 | F.6 | RESEARCH | V | After F.3.1 and F.5; its text is rewritten when it is reached (*Holds*) |
 | F.7.1 | RESEARCH | R3 | An optional rung beside F.7's ladder |
@@ -911,9 +911,20 @@ to be confirmed here:
   the GPU, so "deterministic" holds for the data and its order. *Running:*
   the pilot. *Left for the step:* the pilot's end; the corpus of record,
   its holdout built once; `K`'s read of record; the check against the
-  reference recipe; the learning curve and its hours figure for F.5; and a
-  target scaled by output as a recipe arm, since outputs fit scales more
-  than 15% from `K` on the old games and in the pilot's interim read.
+  reference recipe; the learning curve and its hours figure for F.5; and
+  the arm with a target scaled by output, since outputs fit scales more
+  than 15% from `K` on the old games and in the pilot's interim reads.
+  *Later the same day* (`e7ea03b3`, `ff4e3bc0`): that arm exists,
+  `--own-output-scales`, and needs no change to the engine or to the
+  network's file; and a run's checkpoints are chosen on validation rows.
+  Two runs on interim data, a proof of the wiring and not a result (17 of
+  the pilot's chunks, 6.5 million rows;
+  `local/analysis/artifacts/f4-pilot-interim-2026-12-28/interim-wiring-not-a-result/`),
+  had their lowest held-out loss after half a pass and at one pass nearly
+  the same, and rose from there. They also showed that held-out loss cannot
+  decide between the two scalings, since each run reads better in the unit
+  it was trained in. So those arms are compared in games, F.6's kind of
+  read, which is not registered yet.
 - **F.5 Data generation at scale: the corpus F.4's learning curve sizes, splits, manifests, hashes — `V`.** The corpus F.4's learning curve sizes, from the
   classical head under the adjudication-off profile, by-game splits,
   manifests, tablebase and hard-position cohorts; hashes frozen. Maintainer-run.

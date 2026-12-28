@@ -892,21 +892,20 @@ python tools/pack_games.py pack <run>/games.pgn --out <packs>/<name>.vf
 python tools/pack_games.py verify <packs>/<name>.vf --all
 # 4. The trainer, tools/trainer/target/release/rarog-trainer; `cuda` is for training
 cargo build --release --features cuda --manifest-path tools/trainer/Cargo.toml
-# ONCE for a corpus, all its packs named, into a folder made beforehand:
-# corpus.manifest.json, validation.rows, test.rows
-rarog-trainer stream corpus --pack <packs>/<a>.vf --pack <packs>/<b>.vf --out-dir <corpus>
+# ONCE for a corpus, from the packs' folder: corpus.manifest.json, validation.rows,
+# test.rows; it prints K and each output's own scale, fitted on the training rows
+rarog-trainer stream corpus --pack <packs> --out-dir <corpus>
 # For each recipe: the shuffled rows and <recipe>.manifest.json, which counts every drop
 rarog-trainer stream train --corpus <corpus> --out <recipe>.rows --seed <n>
 # The same files worked out again from the packs in Python; exit 0 when all agree
 python tools/trainer/check_stream.py <corpus> <recipe>.rows
-# 5. The output scale: K is the least-squared-error column of the line `all`, rounded
-rarog-trainer fit-scale --rows <recipe>.rows
-# 6. A run: <run>/net-<superbatch>/ with the engine's file in each, and run.manifest.json
-rarog-trainer train --rows <recipe>.rows --out-dir <run> --width 1024 --scale <K> `
-  --result-weight <w> --rows-seen <n> --seed <n> --save-every <superbatches>
-# 7. Its loss on held-out rows, against results and scores; repeat --checkpoint to compare
-rarog-trainer holdout --corpus <corpus> --validation --checkpoint <run>/net-<superbatch>
-# 8. The file's header, name and bounds; a build that carries it; the build's own check
+# 5. A run: <run>/net-<checkpoint>/ with the engine's file in each, and run.manifest.json
+rarog-trainer train --rows <recipe>.rows --out-dir <run> --width 1024 `
+  --result-weight <w> --rows-seen <n> --checkpoint-rows <n> --seed <n>
+# 6. Every checkpoint on the validation rows, in one table; the choice goes into the
+# run's manifest
+rarog-trainer holdout --corpus <corpus> --run <run>
+# 7. The file's header, name and bounds; a build that carries it; the build's own check
 python tools/netref.py check <network>.net
 $env:RAROG_EVALFILE = "<absolute path>/<network>.net"
 python tools/build_test.py <suffix>            # or: cargo xtask build
@@ -920,15 +919,33 @@ Remove-Item Env:RAROG_EVALFILE                 # or the next build carries it to
   script looks for a STOP file, as RAR-M108's does, ends after the chunk under way.
 - **Labels.** A search that reaches the cap has no exact label. The pack marks its ply
   and `stream` drops it.
-- **`K`** is a parameter of the run and is written into the network's file. The
-  greatest-likelihood scale printed beside it is not used.
+- **The packs' folder.** Where it holds `<name>.verified.json` markers, as RAR-M108's
+  script leaves them, only the marked packs are taken and the others are named. `--pack`
+  also takes a single pack and may be repeated.
+- **`K`** is the corpus's, by least squared error, and is written into the network's
+  file. `train` takes it by itself, and `--scale` gives another. The greatest-likelihood
+  scale printed beside it is not used. `fit-scale --rows <recipe>.rows` prints the same
+  scales for one training file and is optional.
+- **Checkpoints.** `--checkpoint-rows` is the distance between two in rows seen; without
+  it a run leaves one a pass. `holdout --run` never opens the test rows. It chooses the
+  lowest loss against results, in the unit the run was trained in. `holdout --validation
+  --checkpoint <run>/net-<checkpoint>` prints one checkpoint in full, by output and by
+  the size of the target.
 - **A recipe** is the drops of `stream train` (`--first-ply`, `--max-cp`, `--max-clock`,
-  `--drop-repeats`, `--games`) and the parameters of `train`. `--result-weight` weighs
-  the game's result; lambda, the score's weight, is one less that. Two runs of one seed
+  `--drop-repeats`, `--games`), its `--own-output-scales`, and the parameters of `train`.
+  `--result-weight` weighs the game's result; lambda, the score's weight, is one less
+  that. Two runs of one seed
   share their start and their order of rows, not their weights: the GPU's sums differ
   in the last bits, so a comparison of recipes takes two seeds each.
-- **The test rows are opened once:** `holdout --test` leaves a marker that refuses a
-  second time. Name every checkpoint that matters in that one command.
+- **`--own-output-scales`** puts each output's targets at that output's own scale. At
+  export the scales fold into the output weights and biases, so the engine reads an
+  ordinary file; if a folded weight would pass 127, the file's `K` is raised just enough.
+  Losses do not decide between a recipe with it and one without: each reads better in the
+  unit it was trained in.
+- **The test rows are opened once:** `holdout --test --checkpoint ...` leaves a marker
+  that refuses a second time. Name every checkpoint that matters in that one command.
+- **Older files.** Corpora, training files and runs made before `e7ea03b3` (2026-12-28)
+  cannot be read by this version of the trainer.
 - `tools/trainer/README.md` describes each subcommand and the pinned library.
 
 ### Branches and pull requests

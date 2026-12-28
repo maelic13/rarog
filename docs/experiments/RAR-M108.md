@@ -140,7 +140,7 @@ whose last scores are often bounds (RAR-M107).
 ## Interim looks, 2026-12-28
 
 The run was looked at while it played. **Nothing of it was changed:** not the
-engine, the limits, the books, the order, the size or a prediction. Neither
+engine, the limits, the books, the order, the size or a prediction. No
 look is a read of record.
 
 **The runner.** `run_pilot.py`, untracked, in the evidence folder, SHA-256
@@ -183,6 +183,29 @@ RAR-P88. The games an hour are of the games alone, without packing.
 - `tools/trainer/check_stream.py`, which works the rows out again from the
   packs, agrees on one chunk of each book.
 
-**It is not the read of record.** The corpus of record and its holdout, which
-is built once, wait for the run's end. The interim corpus's test rows were
-counted and not read.
+**A second look,** at about 07:26, by the same tools on the 13 chunks then
+proved, 35,000 games of the random book and 30,000 of the sampled one
+(`interim-b/interim-read.log` beside the first):
+
+| Quantity | All | Random | Sampled | Predicted |
+|---|---|---|---|---|
+| Plies a game | 128.5 | 132.0 | 124.3 | 130, 115 to 145 |
+| Plies at the cap | 1.66% | 1.69% | 1.63% | 1.6%, 1.0% to 2.5% |
+| Draws | 34.9% | 30.7% | 39.7% | 31%, 26% to 36% |
+| Rows a ply | 0.665 | 0.661 | 0.669 | 0.65, 0.55 to 0.75 |
+| `K`, squared error | 152.6 | 153.7 | 151.1 | 160, 130 to 195 |
+
+- It gives 4,988,119 training rows. The outputs more than 15% from `K` are
+  again output 0, 333, and output 7, 182.
+- Over those 13 chunks the log gives about 64,700 games an hour of play, just
+  above the predicted band of 36,000 to 64,000, `random-002`'s shared time
+  included.
+- The run waited twice more for timed reads, with nothing of it running:
+  06:11:24 to 06:23:24 and 06:46:01 to 07:25:01.
+
+**Its data were also used to prove the trainer's wiring,** two short runs on
+the first 17 chunks; PLAN's F.4 says what they showed. They are no result.
+
+**None of this is a read of record.** The corpus of record and its holdout,
+which is built once, wait for the run's end. The interim corpora's test rows
+were counted and not read.
