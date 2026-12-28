@@ -396,7 +396,7 @@ decision does not start with "Held" is GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| F.3.1 | RESEARCH | I2 | After F.2; F.3's work but for NEON. F.3 was numbered F.5 until 2026-12-27 (maintainer decision: inference at speed before any network is trained). It needs no trained network; its packet is written at F.2's close from F.0's card, sections 3.3, 6.1 and 7 |
+| F.3.1 | IMPLEMENTED | I2 | Its contract is the packet `analysis/f31_fast_inference_packet_2026-12-28.md`. The code is on the branch. Read C (as A2) and reads D and E are taken; G, H, F and I and the counts on game positions are not (RAR-P88). The kernels' standing check and their bench landed with `e5624c63`; local qualification still owes the record of the engine's own check on each tier's build and of the bench's figures (the packet, sections 2.5 and 4) |
 | F.3.2 | RESEARCH | I2 | Held 2026-12-27 (maintainer decision): waits for F.3.1 and for a session on the maintainer's two ARM machines. F.4 to F.8 do not wait for it; it closes before F.9 (*Holds*) |
 | F.4 | READY_FOR_IMPLEMENTATION | I2 | After F.2; its engine part, its tools and the pilot's generation do not wait for F.3. F.0's card, sections 4.5, 5 and 12: the soft node limit, the tools, then the pilot it registers |
 | F.5.1 | RESEARCH | V | On F.5's dataset; its text is rewritten when it is reached (*Holds*) |
@@ -785,7 +785,8 @@ to be confirmed here:
   AVX-VNNI tier above is the candidate); a tier compiled whole for its CPU
   needs neither attribute.
     - **F.3.1 The first pass, on x64: all of F.3 but the NEON tier — `I2`, then `V`.** F.3's
-      text above is its contract.
+      text above is its contract, and from 2026-12-28 its packet,
+      `analysis/f31_fast_inference_packet_2026-12-28.md` (reads: RAR-P88).
     - **F.3.2 The ARM NEON tier: the network's kernels on ARM64, tested on the ARM machines — `I2`.** The
       first layer's update and the output's sum in NEON, proved by the same
       parity tests as the x64 tiers against the scalar reference, which
