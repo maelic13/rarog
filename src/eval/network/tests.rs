@@ -46,6 +46,16 @@ fn inputs_outputs_and_values_are_the_vectors() {
     let networks: Vec<_> = fixtures().iter().map(network).collect();
     let vectors = vectors();
     assert!(networks.len() >= 3 && vectors.len() > 200);
+    let ways: Vec<OutputSum> = networks.iter().map(|n| n.output_sum()).collect();
+    assert_eq!(
+        ways,
+        [
+            OutputSum::Blocks,
+            OutputSum::Bits64,
+            OutputSum::Bits64,
+            OutputSum::Blocks
+        ]
+    );
     for vector in &vectors {
         let board = &vector.board;
         let fen = board.to_fen();
@@ -59,6 +69,9 @@ fn inputs_outputs_and_values_are_the_vectors() {
         }
         assert_eq!(output_index(board), vector.output, "{fen}");
         let values: Vec<i64> = networks.iter().map(|n| n.value(board)).collect();
+        assert_eq!(values, vector.values, "{fen}");
+        let from_sums = |n: &Arc<Network<NARROW>>| n.value_of_sums(&n.sums(board), board);
+        let values: Vec<i64> = networks.iter().map(from_sums).collect();
         assert_eq!(values, vector.values, "{fen}");
     }
 }
@@ -110,6 +123,35 @@ fn a_value_is_held_to_the_range_before_it_is_narrowed() {
     let least = extreme::<1024>(i16::MIN);
     assert_eq!(least.value(&board), -(1 << 32));
     assert_eq!(i64::from(least.evaluate(&board)), -LIMIT);
+}
+
+/// The blocks at the most they can reach: every value at its clamp, every
+/// weight the largest. One larger weight anywhere is summed in 64 bits.
+#[test]
+fn blocks_are_exact_to_their_largest_weight_and_not_used_past_it() {
+    let board = Board::starting_position();
+    for weight in [127, -127] {
+        let network = extreme::<1024>(weight);
+        assert_eq!(network.output_sum(), OutputSum::Blocks);
+        let sums = network.sums(&board);
+        assert_eq!(sums[0].0, [255; 1024]);
+        let block = 256 * 255 * 255 * i64::from(weight);
+        let weights = Layer([weight; 1024]);
+        assert_eq!(sums[0].sum_in_blocks(&weights), 4 * block);
+        assert_eq!(network.value_of_sums(&sums, &board), network.value(&board));
+        // Past the clamp on both sides, and in a block that is not whole.
+        let mut ends = Layer([i16::MAX; 300]);
+        ends.0[290..].fill(i16::MIN);
+        let expected = 290 * 255 * 255 * i64::from(weight);
+        assert_eq!(ends.sum_in_blocks(&Layer([weight; 300])), expected);
+    }
+    for (row, weight) in [(0, 128), (2 * OUTPUTS - 1, -128)] {
+        let mut file = fixtures()[0].file.clone();
+        let neuron = (INPUTS + 1 + row) * NARROW + 31;
+        file[128 + 2 * neuron..][..2].copy_from_slice(&i16::to_le_bytes(weight));
+        let network = Network::<NARROW>::read(&file).unwrap();
+        assert_eq!(network.output_sum(), OutputSum::Bits64, "{weight}");
+    }
 }
 
 fn refusal(file: &[u8]) -> Option<NetworkError> {

@@ -6,6 +6,22 @@
 //! The adds wrap: a pass that adds before it takes away can leave 16 bits for
 //! a moment, and comes back exact since no board's sum does.
 
+use super::file::HIDDEN_ONE;
+
+/// The most neurons whose products [`Layer::sum_in_blocks`] adds in 32 bits.
+const BLOCK: usize = 256;
+/// The largest output weight, either side of zero, that it takes.
+pub const MAX_BLOCK_WEIGHT: u16 = 127;
+
+/// A clamped value times a weight fits 16 bits, and a block's sum, whatever
+/// the order of its adds, 32.
+const _: () = {
+    let one = HIDDEN_ONE as u64;
+    let product = one * MAX_BLOCK_WEIGHT as u64;
+    assert!(product <= i16::MAX.unsigned_abs() as u64);
+    assert!(product * one * BLOCK as u64 <= i32::MAX.unsigned_abs() as u64);
+};
+
 /// A value for each neuron.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[repr(align(64))]
@@ -61,6 +77,29 @@ impl<const W: usize> Layer<W> {
         for (sum, &weight) in self.0.iter_mut().zip(&weights.0) {
             *sum = sum.wrapping_add(weight);
         }
+    }
+
+    /// The sum over the neurons of the clamped value, squared, times its
+    /// weight, where no weight is larger than [`MAX_BLOCK_WEIGHT`]. The
+    /// compiler finds its vector instructions in this plain form and loses
+    /// them in most others.
+    #[inline(never)]
+    pub fn sum_in_blocks(&self, weights: &Self) -> i64 {
+        const ONE: i16 = HIDDEN_ONE.cast_signed();
+        let blocks = self.0.chunks(BLOCK).zip(weights.0.chunks(BLOCK));
+        let mut sum = 0;
+        for (values, weights) in blocks {
+            let block: i32 = values
+                .iter()
+                .zip(weights)
+                .map(|(&value, &weight)| {
+                    let clamped = value.clamp(0, ONE);
+                    i32::from(clamped * weight) * i32::from(clamped)
+                })
+                .sum();
+            sum += i64::from(block);
+        }
+        sum
     }
 
     /// Takes one man's weights away.

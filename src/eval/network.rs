@@ -18,7 +18,7 @@ use crate::search::types::VALUE_TB_WIN_IN_MAX_PLY;
 
 use super::accumulator::View;
 use file::{HIDDEN_ONE, Header, INPUTS, NetworkError, OUTPUT_ONE, OUTPUTS};
-use layer::Layer;
+use layer::{Layer, MAX_BLOCK_WEIGHT};
 
 // `WIDTH`, the neurons of this build's networks, and `EMBEDDED_FILE`, the
 // network file inside this build, if it has one.
@@ -127,6 +127,15 @@ impl Bounds {
     }
 }
 
+/// How an output's sum is taken from the kept hidden layer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OutputSum {
+    /// By [`Layer::sum_in_blocks`]: no output weight is too large for it.
+    Blocks,
+    /// In 64 bits, as from nothing.
+    Bits64,
+}
+
 /// A network with `W` neurons for each perspective.
 pub struct Network<const W: usize> {
     /// By input.
@@ -138,6 +147,7 @@ pub struct Network<const W: usize> {
     scale: u32,
     bounds: Bounds,
     arithmetic: Arithmetic,
+    output_sum: OutputSum,
 }
 
 impl<const W: usize> Network<W> {
@@ -164,6 +174,7 @@ impl<const W: usize> Network<W> {
         let output_biases =
             std::array::from_fn(|_| weights.next().expect("the file's length is checked"));
         let bounds = bounds(&output_weights, &output_biases, scale);
+        let output_sum = output_sum(&output_weights);
         Ok(Arc::new(Self {
             hidden_weights,
             hidden_biases,
@@ -172,6 +183,7 @@ impl<const W: usize> Network<W> {
             scale,
             bounds,
             arithmetic: bounds.arithmetic(),
+            output_sum,
         }))
     }
 
@@ -179,10 +191,14 @@ impl<const W: usize> Network<W> {
         self.bounds
     }
 
-    /// The integers code for speed may use with this network. The arithmetic
-    /// here is always in 64 bits.
+    /// The integers that hold every sum and product of this network.
     pub fn arithmetic(&self) -> Arithmetic {
         self.arithmetic
+    }
+
+    /// How [`Self::value_of_sums`] takes this network's output.
+    pub fn output_sum(&self) -> OutputSum {
+        self.output_sum
     }
 
     /// The value of `board` for the side to move, held outside the tablebase
@@ -193,7 +209,12 @@ impl<const W: usize> Network<W> {
 
     /// The arithmetic's own value of `board`, which 32 bits may not hold.
     pub fn value(&self, board: &Board) -> i64 {
-        self.output(by_mover(&self.sums(board), board), board)
+        let sums = self.sums(board);
+        let [ours, theirs] = by_mover(&sums, board);
+        let output = output_index(board);
+        let [our_weights, their_weights] = &self.output_weights[output];
+        let sum = ours.weighted_squares(our_weights) + theirs.weighted_squares(their_weights);
+        self.value_of_output(sum, output)
     }
 
     /// The hidden layer's sums of `board`, White's and Black's, from nothing.
@@ -221,14 +242,22 @@ impl<const W: usize> Network<W> {
 
     /// [`Self::value`] from the hidden layer's sums, White's and Black's.
     pub fn value_of_sums(&self, sums: &[Layer<W>; 2], board: &Board) -> i64 {
-        self.output(by_mover(sums, board), board)
-    }
-
-    /// The value from the hidden layer's sums, the side to move's first.
-    fn output(&self, [ours, theirs]: [&Layer<W>; 2], board: &Board) -> i64 {
+        let [ours, theirs] = by_mover(sums, board);
         let output = output_index(board);
         let [our_weights, their_weights] = &self.output_weights[output];
-        let sum = ours.weighted_squares(our_weights) + theirs.weighted_squares(their_weights);
+        let sum = match self.output_sum {
+            OutputSum::Blocks => {
+                ours.sum_in_blocks(our_weights) + theirs.sum_in_blocks(their_weights)
+            }
+            OutputSum::Bits64 => {
+                ours.weighted_squares(our_weights) + theirs.weighted_squares(their_weights)
+            }
+        };
+        self.value_of_output(sum, output)
+    }
+
+    /// The value from an output's sum over both perspectives.
+    fn value_of_output(&self, sum: i64, output: usize) -> i64 {
         let value = sum / i64::from(HIDDEN_ONE) + i64::from(self.output_biases[output]);
         value * i64::from(self.scale) / (i64::from(HIDDEN_ONE) * i64::from(OUTPUT_ONE))
     }
@@ -283,6 +312,15 @@ fn on_files_e_to_h(king: Square) -> bool {
 #[inline]
 pub fn output_index(board: &Board) -> usize {
     infra::to_usize(infra::to_i32(board.occupied_count()) - 2) / 4
+}
+
+fn output_sum<const W: usize>(weights: &[[Layer<W>; 2]; OUTPUTS]) -> OutputSum {
+    let mut weights = weights.as_flattened().iter().flat_map(|side| &side.0);
+    if weights.all(|weight| weight.unsigned_abs() <= MAX_BLOCK_WEIGHT) {
+        OutputSum::Blocks
+    } else {
+        OutputSum::Bits64
+    }
 }
 
 /// The extremes of the arithmetic. A clamped square lies between 0 and the
