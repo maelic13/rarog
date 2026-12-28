@@ -3,7 +3,8 @@
 //! Without the feature `diag_count!` expands to nothing. With it the counters
 //! are process-wide atomics, reset at each search and printed as `info string
 //! diag <name> <value>` lines when it ends: the endgame families the evaluation
-//! meets and the board's work. They only observe; none may steer the search.
+//! meets, the board's work and the network's. They only observe; none may
+//! steer the search.
 
 #[cfg(feature = "diag")]
 // Counter statics are deliberately lower_snake_case: the name is emitted
@@ -77,6 +78,24 @@ pub mod counters {
         eval_endgame,
         eval_lazy,
         eval_full,
+        // The network, in positions evaluated with it. Each has two
+        // perspectives, and what follows counts perspectives: an evaluation
+        // applies a perspective's pending moves, or rebuilds it.
+        network_evaluations,
+        network_moves_applied_white,
+        network_moves_applied_black,
+        // Rebuilds by reason: the king crossed the centre; no position below
+        // had its sums, which the rebuild at each search's root prevents;
+        // that rebuild. Their sum is every rebuild.
+        network_rebuilds_crossed,
+        network_rebuilds_nothing_below,
+        network_rebuilds_root,
+        // Over those rebuilds, the men by which the refresh and the board
+        // differed, the men on the board, and the rebuilds that found the
+        // first no fewer than the second and started from the biases.
+        network_rebuild_men_differed,
+        network_rebuild_men_on_board,
+        network_rebuilds_from_biases,
     );
 }
 
@@ -240,6 +259,8 @@ mod tests {
     use std::sync::atomic::Ordering;
 
     use crate::board::{Board, MoveList};
+    use crate::eval::Evaluator;
+    use crate::eval::network::{Network, WIDTH, fixtures};
 
     use super::counters;
 
@@ -274,6 +295,47 @@ mod tests {
         assert_eq!(read(&counters::board_blocker_searches), 2);
         assert_eq!(read(&counters::board_check_square_sets), 1);
         assert_eq!(read(&counters::board_attack_maps), 0);
+    }
+
+    /// Each perspective's work is counted once, by what it was.
+    #[test]
+    #[ignore = "the counters are the process's, so it runs alone: cargo test --release --features diag --lib network_counters -- --ignored"]
+    fn network_counters_count_each_perspectives_work() {
+        let file = fixtures::widened(&fixtures::fixtures()[0].file, WIDTH);
+        let mut evaluator = Evaluator::default();
+        evaluator.set_network(Some(Network::read(&file).expect("a network")));
+        let mut board = Board::from_fen("4k3/pppp4/8/8/8/8/PPPP4/4K3 w - - 0 1").expect("a FEN");
+        counters::reset();
+        evaluator.start_line(&board);
+        // Two pending moves, then White's king to files a to d, then again
+        // there from e1 by way of the refresh it left.
+        for (moves, evaluated) in [
+            ("a2a3 a7a6", true),
+            ("e1d1", true),
+            ("b7b6 d1e1 c7c6", false),
+            ("e1d1", true),
+        ] {
+            for text in moves.split(' ') {
+                let mv = board.parse_move(text).expect("a legal move");
+                let made = board.make_move_with(mv, |_| ());
+                evaluator.push_move(&board, made);
+            }
+            if evaluated {
+                evaluator.evaluate_line(&board);
+            }
+        }
+
+        let read = |counter: &std::sync::atomic::AtomicU64| counter.load(Ordering::Relaxed);
+        assert_eq!(read(&counters::network_evaluations), 3);
+        assert_eq!(read(&counters::network_moves_applied_white), 2);
+        assert_eq!(read(&counters::network_moves_applied_black), 7);
+        assert_eq!(read(&counters::network_rebuilds_root), 2);
+        assert_eq!(read(&counters::network_rebuilds_crossed), 2);
+        assert_eq!(read(&counters::network_rebuilds_nothing_below), 0);
+        // Three times ten men from an empty board, then two pawns' moves.
+        assert_eq!(read(&counters::network_rebuild_men_differed), 34);
+        assert_eq!(read(&counters::network_rebuild_men_on_board), 40);
+        assert_eq!(read(&counters::network_rebuilds_from_biases), 3);
     }
 }
 

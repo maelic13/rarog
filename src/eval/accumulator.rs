@@ -141,6 +141,7 @@ impl<S> AccumulatorStack<S> {
         #[cfg(debug_assertions)]
         self.assert_stands_at(board);
         for perspective in [Color::White, Color::Black] {
+            crate::diag_count!(network_rebuilds_root);
             self.rebuild_top(transformer, board, perspective);
         }
     }
@@ -231,10 +232,13 @@ impl<S> AccumulatorStack<S> {
             if entry.computed.has(perspective) {
                 return Some(at);
             }
-            if transformer.forces_rebuild(entry.made?.change(), perspective) {
+            let Some(made) = entry.made else { break };
+            if transformer.forces_rebuild(made.change(), perspective) {
+                crate::diag_count!(network_rebuilds_crossed);
                 return None;
             }
         }
+        crate::diag_count!(network_rebuilds_nothing_below);
         None
     }
 

@@ -46,6 +46,11 @@ texel = []
 # in a shipped build; without an installed evaluation nothing changes.
 foreign-eval = []
 
+# Plays the classical evaluation and computes the network's value beside it at
+# every evaluation, for nothing but its time: the network's cost in the tree of
+# a strong evaluation. Never in a shipped build.
+network-beside = []
+
 # The search's line trace (`TraceFile`) and the `nodes_at_depth`
 # diagnostic's trace lines. Instrument-only.
 search-trace = []

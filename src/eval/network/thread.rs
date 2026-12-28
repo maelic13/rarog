@@ -59,7 +59,16 @@ impl<const W: usize> Refreshed<W> {
 
     /// Makes these sums `board`'s.
     fn bring_to(&mut self, network: &Network<W>, board: &Board, view: View) {
+        crate::diag_add!(
+            network_rebuild_men_differed,
+            u64::from(self.men_that_differ(board))
+        );
+        crate::diag_add!(
+            network_rebuild_men_on_board,
+            u64::from(board.occupied_count())
+        );
         if self.refresh_to(board) == Refresh::Biases {
+            crate::diag_count!(network_rebuilds_from_biases);
             self.sums.0 = network.hidden_biases.0;
             self.men = Men::default();
         }
@@ -144,6 +153,7 @@ impl<const W: usize> ThreadNetwork<W> {
     /// would pay for this one's stack frame at every call.
     #[inline(never)]
     pub fn evaluate(&mut self, line: &mut AccumulatorStack<Layer<W>>, board: &Board) -> i32 {
+        crate::diag_count!(network_evaluations);
         let sums = line.bring_up_to_date(self, board);
         self.network.evaluate_sums(sums, board)
     }
@@ -165,6 +175,14 @@ impl<const W: usize> Transformer for ThreadNetwork<W> {
     #[inline]
     fn update(&self, state: &mut Layer<W>, before: &Layer<W>, change: PlacementChange, view: View) {
         let weights = |placed| self.network.weights(view, placed);
+        crate::diag_add!(
+            network_moves_applied_white,
+            u64::from(view.perspective == Color::White)
+        );
+        crate::diag_add!(
+            network_moves_applied_black,
+            u64::from(view.perspective == Color::Black)
+        );
         match change {
             PlacementChange::Moved { left, appeared } => {
                 state.after_move(before, weights(appeared), weights(left));

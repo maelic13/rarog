@@ -185,7 +185,10 @@ impl Evaluator {
                     .differed
                     .fetch_add(u64::from(differs), Ordering::Relaxed);
             }
+            #[cfg(not(feature = "network-beside"))]
             return value;
+            #[cfg(feature = "network-beside")]
+            std::hint::black_box(value);
         }
         self.classical.evaluate(board)
     }
@@ -201,6 +204,7 @@ impl Evaluator {
         }
         #[cfg(feature = "diag")]
         count_endgame_family(board);
+        #[cfg(not(feature = "network-beside"))]
         if let Some(network) = &self.network {
             return network.network().evaluate(board);
         }
