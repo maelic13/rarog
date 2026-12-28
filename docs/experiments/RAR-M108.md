@@ -136,3 +136,53 @@ whose last scores are often bounds (RAR-M107).
 - The learning curve's hours figure for F.5 goes to the maintainer.
 - A share of plies at the cap above 2.5% in the first chunks is recorded and
   does not stop the run; the cap is not changed inside a registered run.
+
+## Interim looks, 2026-12-28
+
+The run was looked at while it played. **Nothing of it was changed:** not the
+engine, the limits, the books, the order, the size or a prediction. Neither
+look is a read of record.
+
+**The runner.** `run_pilot.py`, untracked, in the evidence folder, SHA-256
+`D782C4F834FCF8A14602A47429C56F3629AFFBC7AE793963B187468C07189496`; its
+docstring states what it does. It started at 05:04:39 from a clean worktree
+detached at `db974934`.
+
+**Its log at 05:55,** four chunks done, each packed and verified with exit
+status 0:
+
+| Chunk | Done at | Games an hour | Plies | Plies at the cap |
+|---|---|---:|---:|---:|
+| `random-001` | 05:09:52 | 60,038 | 660,930 | 1.6914% |
+| `sampled-001` | 05:14:24 | 68,898 | 620,859 | 1.5997% |
+| `random-002` | 05:21:20 | 44,468 | 657,637 | 1.7134% |
+| `sampled-002` | 05:52:24 | 71,012 | 625,053 | 1.6618% |
+
+`random-002` shared the machine with RAR-M109's match. From 05:21:20 to
+05:48:00 the run waited, with nothing of it running, for the timed reads of
+RAR-P88. The games an hour are of the games alone, without packing.
+
+**An interim read of the first three chunks,** by the trainer's own tools,
+10,000 games of the random book and 5,000 of the sampled one
+(`local/analysis/artifacts/f4-pilot-interim-2026-12-28/interim-a/`,
+`interim-read.log`):
+
+| Quantity | All | Random | Sampled | Predicted |
+|---|---|---|---|---|
+| Plies a game | 129.3 | 131.9 | 124.2 | 130, 115 to 145 |
+| Plies at the cap | 1.67% | 1.70% | 1.60% | 1.6%, 1.0% to 2.5% |
+| Draws | 34.3% | 31.2% | 40.5% | 31%, 26% to 36% |
+| Rows a ply | 0.664 | 0.661 | 0.670 | 0.65, 0.55 to 0.75 |
+| `K`, squared error | 153.6 | 153.8 | 153.2 | 160, 130 to 195 |
+
+- The books are not at equal shares here. At equal shares the draws would be
+  about 35.9%, at the upper edge of their band.
+- The scale of greatest likelihood is 164.8 and is not used.
+- Two outputs fit scales more than 15% from `K`: output 0, 317, and output 7,
+  183.
+- `tools/trainer/check_stream.py`, which works the rows out again from the
+  packs, agrees on one chunk of each book.
+
+**It is not the read of record.** The corpus of record and its holdout, which
+is built once, wait for the run's end. The interim corpus's test rows were
+counted and not read.
