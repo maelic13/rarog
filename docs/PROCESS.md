@@ -872,6 +872,65 @@ Before any SPSA:
    allowance stays, and any fault reads FAULT at the next checkpoint
    (rule 7c).
 
+### From games to a network
+
+Each step reads what the one before it left, and each file's manifest names its
+inputs by hash. The step is good when the command exits 0. RAR-M108 is an example of
+a long generation, played in chunks.
+
+```powershell
+# 1. An opening book, <book>.epd and its manifest: random plies, or one position a game
+python tools/openings.py random --plies 8 12 --count <n> --seed <n> `
+  --engine <engine> --nodes 2000 --band 100 --out <book>.epd
+python tools/openings.py sample <games.pgn> <more.pgn> --plies 10 30 --count <n> --seed <n> `
+  --engine <engine> --nodes 2000 --band 100 --out <book>.epd
+# 2. Self-play, each label a finished iteration's: <run>/games.pgn and games.manifest.json
+python tools/datagen.py <engine> --bench <n> --book <book>.epd --seed <n> --start 1 `
+  --games <n> --nodes <cap> --soft-nodes <soft> --dir <run>
+# 3. The pack (<name>.vf, .splits, .manifest.json), then every game replayed against it
+python tools/pack_games.py pack <run>/games.pgn --out <packs>/<name>.vf
+python tools/pack_games.py verify <packs>/<name>.vf --all
+# 4. The trainer, tools/trainer/target/release/rarog-trainer; `cuda` is for training
+cargo build --release --features cuda --manifest-path tools/trainer/Cargo.toml
+# ONCE for a corpus, all its packs named, into a folder made beforehand:
+# corpus.manifest.json, validation.rows, test.rows
+rarog-trainer stream corpus --pack <packs>/<a>.vf --pack <packs>/<b>.vf --out-dir <corpus>
+# For each recipe: the shuffled rows and <recipe>.manifest.json, which counts every drop
+rarog-trainer stream train --corpus <corpus> --out <recipe>.rows --seed <n>
+# The same files worked out again from the packs in Python; exit 0 when all agree
+python tools/trainer/check_stream.py <corpus> <recipe>.rows
+# 5. The output scale: K is the least-squared-error column of the line `all`, rounded
+rarog-trainer fit-scale --rows <recipe>.rows
+# 6. A run: <run>/net-<superbatch>/ with the engine's file in each, and run.manifest.json
+rarog-trainer train --rows <recipe>.rows --out-dir <run> --width 1024 --scale <K> `
+  --result-weight <w> --rows-seen <n> --seed <n> --save-every <superbatches>
+# 7. Its loss on held-out rows, against results and scores; repeat --checkpoint to compare
+rarog-trainer holdout --corpus <corpus> --validation --checkpoint <run>/net-<superbatch>
+# 8. The file's header, name and bounds; a build that carries it; the build's own check
+python tools/netref.py check <network>.net
+$env:RAROG_EVALFILE = "<absolute path>/<network>.net"
+python tools/build_test.py <suffix>            # or: cargo xtask build
+Remove-Item Env:RAROG_EVALFILE                 # or the next build carries it too
+"check_network" | <engine>                     # `Network check passed`, exit 0
+```
+
+- **Stopping a generation.** The same command resumes a run. End the
+  `colosseum-cli` process alone, never the process tree: the engines would die first,
+  and the runner scores their games as crashes. A run of chunks whose
+  script looks for a STOP file, as RAR-M108's does, ends after the chunk under way.
+- **Labels.** A search that reaches the cap has no exact label. The pack marks its ply
+  and `stream` drops it.
+- **`K`** is a parameter of the run and is written into the network's file. The
+  greatest-likelihood scale printed beside it is not used.
+- **A recipe** is the drops of `stream train` (`--first-ply`, `--max-cp`, `--max-clock`,
+  `--drop-repeats`, `--games`) and the parameters of `train`. `--result-weight` weighs
+  the game's result; lambda, the score's weight, is one less that. Two runs of one seed
+  share their start and their order of rows, not their weights: the GPU's sums differ
+  in the last bits, so a comparison of recipes takes two seeds each.
+- **The test rows are opened once:** `holdout --test` leaves a marker that refuses a
+  second time. Name every checkpoint that matters in that one command.
+- `tools/trainer/README.md` describes each subcommand and the pinned library.
+
 ### Branches and pull requests
 
 `master` is the trunk (maintainer decision 2026-10-09). Each coherent piece
