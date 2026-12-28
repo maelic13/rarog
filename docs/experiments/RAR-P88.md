@@ -1,4 +1,4 @@
-# RAR-P88 — The network's cost ledger on x64: what its presence costs the classical build, and nodes a second as its evaluation is made fast — REGISTERED 2026-12-28 in F.3.1's packet, before any pool of that code was built; this entry filed with reads A and B already taken; READ IN PART 2026-12-28: A, B, A2, D and E
+# RAR-P88 — The network's cost ledger on x64: what its presence costs the classical build, and nodes a second as its evaluation is made fast — REGISTERED 2026-12-28 in F.3.1's packet, before any pool of that code was built; this entry filed with reads A and B already taken; READ IN PART 2026-12-28: A, B, A2, D, E, G and H, and the counts
 
 Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -12,7 +12,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   the two additions named below, reads A2 and H.
 - **Kind:** performance qualification. Zero games. Evidence layer: nodes a
   second on game positions, and counts. None is Elo.
-- Disposition: open — reads A, B, A2, D and E taken 2026-12-28; reads F, G, H and I and the counts on game positions still to be taken
+- Disposition: open — reads A, B, A2, D, E, G and H and the counts taken 2026-12-28; reads F and I still to be taken
 - **Question:** what does a network the build does not use cost the classical
   engine, and at what speed does the engine run with one, stage by stage,
   from an evaluation made from nothing to the fast form?
@@ -212,6 +212,64 @@ The timing network searched one tree throughout: `bench 13` is 2,355,669 at
 material evaluation's and neither the classical engine's nor a trained
 network's; reads G and H are for those.
 
+## RESULTS, 2026-12-28: reads G and H, and the counts
+
+No cycle of either read was marked disturbed. Load from other agents ended
+before read G's start at 05:25:01.
+
+| Read | Base, candidate | Taken | Levels, nodes a second | Figure |
+|---|---|---|---|---|
+| G | `g-default`, `g-beside` | 05:25 to 05:36, two cycles | 2,862,346 and 1,980,851 | **−30.80%** [−31.20, −30.40] |
+| H | `f31-default`, `s4-shake` | 05:37 to 05:47, two cycles | 2,879,754 and 2,552,411 | **−11.37%** [−11.56, −11.18] |
+
+Both are figures without a verdict; the tool prints NO_CHANGE under each,
+which means nothing here.
+
+**Read G** is the network's work laid beside the classical evaluation. The
+candidate plays the classical evaluation and computes the timing network's
+value as well, so no search differs between the arms and `bench 13` is
+1,951,663 in both. **It is not the network engine's slowdown:** the candidate
+pays for both evaluations. Both pools are builds of `32756aff`, the candidate
+with the feature `network-beside`. Its default build stands in for
+`f31-default` as the base, because `code_compare.py` found its instructions
+differ from those of `53311322`'s.
+
+**Read H** is the network engine against the classical one on a trained
+network's tree. The candidate is `53311322` with the shake-down network
+`b9965177441c.net` embedded, `bench 13` 2,529,206. That count was not known
+when the pool was built, so the pool was made under a placeholder and adopted
+once all four builds had printed the same number, twice each. The arms search
+198 of the 200 positions differently. It stands beside the −11.1% derived
+above for the timing network's tree. The network is one that shook the
+pipeline down (RAR-M109), so its tree is not that of a strong network.
+
+**The counts** are from `diag` builds of `e5624c63` on the read's 200 game
+positions at 186,000 nodes each, a fresh process a position. In the classical
+tree all 200 searches equal the default build's in nodes, last line and move.
+
+| Count | Classical tree | Timing network's tree |
+|---|---:|---:|
+| Nodes | 37,225,682 | 37,228,783 |
+| Evaluations a node | 0.5003 | 0.5488 |
+| Plies applied an evaluation, White and Black | 1.286, 1.285 | 1.230, 1.228 |
+| Rebuilds a thousand evaluations | 74.4 | 65.7 |
+| of them for a king that crossed the centre | 1,385,780 | 1,341,371 |
+| for the root | 400 | 400 |
+| for nothing computed below | 0 | 0 |
+| Men that differ a rebuild, beside the men on the board | 4.97 of 11.97 | 4.94 of 12.51 |
+| Rebuilds started from the biases | 18.3% | 17.6% |
+| Crossings a thousand by position: median, quartiles, most | 23.1; 2.2 and 140.2; 1,132.0 | 31.7; 0.9 and 128.6; 1,075.1 |
+
+A thread's accumulators and cache take 1,059,328 bytes.
+
+**The stop rule on rebuilds fires.** The packet's section 7 says that above 40
+a thousand in the classical tree the king-move path and the backward update
+are priced for a step of their own. The rate is 74.4, all but the roots'
+rebuilds from a king that crossed the centre, and it is uneven: half the
+positions are at 23 or below. Nothing is built here. The implementer's
+estimate, from timings of single rows and not a measurement, is that such a
+path could win at most about 2% of a node.
+
 ## PREDICTION CALIBRATION, the reads so far
 
 | Prediction | Read | |
@@ -232,8 +290,32 @@ their memory allowance said, or both. **The cause is not established.** The
 packet's −26% is an arithmetic slip of the agent who wrote it: the product of
 its own three centres is −22.5%. The prediction is scored as it was frozen.
 
-C is not read on its own. F, G, H, I and the counts on game positions are
-still to be taken, and the entry stays open for them.
+**Reads G and H and the counts, scored:**
+
+| Prediction | Read | |
+|---|---|---|
+| G: −30%, −42% to −17% | −30.80% | hit |
+| H: −30%, −45% to −15% | −11.37% | missed, faster than the band |
+| Evaluations a node, classical tree: 0.47, 0.44 to 0.50 | 0.500 | at the band's upper edge |
+| The same, timing network's tree: 0.50, 0.40 to 0.62 | 0.549 | inside |
+| Plies applied an evaluation: 1.3, 1.0 to 1.8 | 1.29 and 1.23 | inside |
+| Rebuilds a thousand, classical tree: 12, 3 to 40 | 74.4 | missed, about six times the centre |
+| Men that differ a rebuild: 6, 2 to 12 | 4.97 | inside |
+
+H misses on the same side as E and as stage 4 in all: the network engine is
+faster against the classical one than was forecast. **Which input failed is
+not established.** The forecasts may have priced the network's evaluation too
+high, as E alone suggests. They may as well have priced the classical one too
+low, at 79 ns, since the network's engine is spared it: G, which pays for
+both and so does not depend on that price, came out as predicted.
+
+**What remains open here:** read F, the `avx2` and `sse42` tiers; read I, two
+kernels with intrinsics at the price of one `unsafe`; the kernel bench on an
+idle host; and the engine's own check on the PGO binary and the `sse42` tier.
+The plain `avx2` and `pext` builds of `e5624c63` have passed that check, each
+on 9,286,905 positions with the timing network and again with a dense random
+one (`local/night/f31-impl/ship/`). C is not read on its own (A2 stands for
+it).
 
 ## Artifacts
 
@@ -246,6 +328,11 @@ SHA-256 of each `run/result.json` in the evidence folder:
 | `read-A2` | CBD486E2957AA90BB6DF0F4F8196D8C427F66E2173FA11960EE358171A96D8B7 |
 | `read-D` | A704FBDF576C49DC51AB1A4E61F4EE1E8A77F9BF53351398D902913170E3EADE |
 | `read-E` | 134F77AA71AFA8443D13AE9070DCC154E21090DBD1779CCDB77EBD42F98998A4 |
+| `read-G` | 3462631682D2CA1EF58728BE106A52B6093AAC64B0142940ACD1B6D9655951A0 |
+| `read-H` | C62AEC446B75AA599C227253B57725ED688C953787ED894DFBC3ACE4C341700A |
+
+The counts, their script, builds and `SHA256SUMS` are in
+`local/analysis/artifacts/f31-counts-2026-12-28/`.
 
 `read-A-cause/` there holds the disassembly, link map and program of three
 default `pext` PGO builds: `f1cmp` (6a113a3b), `f2cmp` (`ecd1ffa7`) and
