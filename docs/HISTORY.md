@@ -88,7 +88,9 @@ leaf continues here, this is the mapping; everything else is history.
 - **2026-12-28 — F.3.1 closed: the network's evaluation is fast on x64.**
   Its sums are kept from move to move, its output is summed in code the
   compiler turns into vector instructions, and every build can check itself
-  against the evaluation from nothing. All of it is safe code. The network
+  against the evaluation from nothing. It closed in safe code alone; one
+  `unsafe` block came after the close, for +5.19% of speed (`7e112b5a`,
+  maintainer decision 2026-12-28, the floor now 18). The network
   engine runs at −11.37% [−11.56, −11.18] nodes a second against the
   classical one on a trained but weak network's tree; without a network the
   engine plays as before, at 1,951,663 (RAR-P88). F.3 stays open for the ARM

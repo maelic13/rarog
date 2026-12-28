@@ -478,3 +478,8 @@ default `pext` PGO builds: `f1cmp` (6a113a3b), `f2cmp` (`ecd1ffa7`) and
 
 **Retry trigger:** a change to the network's shape or to its loops, or a new tier.
 Read I is repeated on a strong network's tree if the `unsafe` floor is to move.
+
+**Addendum, 2026-12-28, after the close.** The maintainer moved the floor from
+17 to 18 on read I's figure, without that repeat. The candidate's one block
+landed as `7e112b5a`, whose engine source, tests, benches and build files are
+those of 3eef9165. Every other figure above was read without it.

@@ -277,6 +277,7 @@ linked analyses; this table is the index.
 | The evaluator does not read the halfmove clock; the search damps its value by the clock, stores the damped value in the transposition table and varies the table's key with the clock (one step to thirteen plies, then one every eight), so a served evaluation differs from a fresh one by at most 13/189, about 7%, of the undamped value; the repetition key ignores the clock (restated 2026-12-13, maintainer decision; until the port the table stored the raw value under a key without the clock) | `tests/classical_contracts.rs` (`the_value_does_not_depend_on_the_halfmove_clock`), `tests/draw_semantics.rs` (`the_halfmove_clock_is_not_part_of_the_position_identity`); RAR-E76; `analysis/e161_guards_2026-12-12.md` §6 |
 | The search does not explode (maintainer decision 2026-12-14, in place of a node limit in `bench`). Before the gate of any change to the search's tree, the evaluation or their constants (next in Phase F), the candidate is read once on RAR-R45's 280 positions under its frozen rule: none unfinished at depth 20 within 30 million nodes, no iteration that jumps. At a new fingerprint `bench 13`'s dearest position is looked at too, 15.1% today. A finding is carded before the gate, and opens the bench limit again | RAR-R45, its addendum; `growth.py` in `local/analysis/artifacts/e166-2026-12-14/`, under a minute an engine, zero games |
 | Per-node search code does not allocate | `tests/allocation_guard.rs`: whole searches at two depths, 1T and 4T, and the rule-50 boundary's mate test counted directly |
+| The `unsafe` floor is **18 blocks** in `src/`, and only the maintainer raises it. It stood at 17 from 2026-11-08 and moved on 2026-12-28 (maintainer decision) for one block at `src/eval/network/avx2.rs`, the entry into a function compiled for AVX2, which only `avx2` and `pext` builds use: +5.19% [+4.77, +5.61] nodes a second for the network engine (`7e112b5a`) | RAR-P88, read I; each block's `SAFETY` note, which `Cargo.toml`'s lints require |
 | Diagnostic counter units and sampling | `analysis/phase4_counter_spec.md` |
 | Measurement layers for endgame work | `analysis/endgame_measurement_layers.md` |
 | Texel data contract, splits, instrument coverage | `analysis/texel_fitting_handbook.md`, `analysis/hce_archive_audit_2026-08-31.md` |
@@ -435,9 +436,9 @@ decision does not start with "Held" is GUIDE's Now (`guide_board.py`).
 | The search recorder (`search-record`, E2.3.2) and its pricing stay in the engine though the phase that built them closed with no form from them; the tools that read its records leave the tree with the phase's closing sweep, for `local/tools/` | The maintainer decides whether the recorder is kept for the search's later work or removed | H.2's opening |
 | F.0's card, section 12, the maintainer's answers of 2026-12-27, leaves two things open: what a released network's record says of its labels; and where published networks live, proposed there as a separate public repository with release assets named by content hash, fetched and verified at build | The maintainer decides | The labels' wording before a network ships (F.9); the networks' home at F.6 |
 | The network's ARM NEON tier (F.3.2), left out of F.3's first pass because the development machine cannot run it (maintainer decision 2026-12-27) | There is a session on the maintainer's MacBook Air and Snapdragon laptop (F.3.1 closed on 2026-12-28) | F.9 |
-| F.3.1's two owed items: what the classical piece-square sum costs, which `make` still keeps when a network plays and nothing then reads; and `check_network` on each tier's PGO build, of which only `pext` has run it (RAR-P88) | The sum's price is read, and each PGO build passes the check | F.9 |
-| Whether the `unsafe` floor of 17 moves for the network. Its output's sum in named 256-bit instructions is worth +5.19% [+4.77, +5.61] nodes a second to the network engine for one `unsafe` block, in the `pext` build on the timing network's tree (RAR-P88, read I); the side branch is not merged | The maintainer decides | F.9 |
-| How a release holds its embedded network. Today it is parsed once at start-up (F.2). The maintainer's answer of 2026-12-27 was in place: by constant evaluation that costs 12 to 23 seconds of every compile of a build with a network, by a cast it costs one `unsafe` over the floor of 17. The network on large pages, one of F.3's inputs, would need a copy in either case (`analysis/f31_fast_inference_packet_2026-12-28.md`, sections 2.6 and 8) | The maintainer decides | F.9 |
+| F.3.1's owed items. What the classical piece-square sum costs, which `make` still keeps when a network plays and nothing then reads. And `check_network` on each tier's PGO build, of which only `pext` has run it, before the output's sum was written with named instructions (`7e112b5a`). The routine `cargo test` is built for the baseline CPU and never compiles that loop: `check_network` on the `avx2` and `pext` builds covers it, and a test run in CI under the `avx2` tier's flags would close the gap | The sum's price is read, and each PGO build passes the check | F.9 |
+| A release's embedded network is to be read in place, by constant evaluation and with no `unsafe` (maintainer decision 2026-12-28: an `unsafe` only if it makes the engine faster, else a longer build is accepted). It does not make the search faster, since the weights are read from memory either way; it saves the parse at start-up, 5 to 11 ms, and a private copy of about 1.6 MB a process. It costs 12 to 23 seconds of every compile of a build with a network. Today the network is parsed once at start-up (F.2), so the change is owed. The network on large pages, one of F.3's inputs, would need a copy | The code lands | F.9 |
+| `tools/diag/check_freeze.py` lists `c4f283ce`, F.1's close, among the commits it passes (maintainer decision 2026-12-28, in place of rewriting the branch). The tool reads only the commits a branch adds to `master`, so the entry is dead once the branch's squash commit is there | Phase F's first pull request is merged: remove the entry from KNOWN | The clean-up after that merge |
 
 Follow the earliest unblocked leaf in the register's order, which the board's Now shows.
 
@@ -750,7 +751,8 @@ to be confirmed here:
   network is parsed once at start-up and not read in place, as the
   maintainer's answer had it (12.3): in place without `unsafe` costs 12 to
   23 seconds of every compile of a build that holds a network. The
-  maintainer decides (*Holds*).
+  maintainer accepted that cost on 2026-12-28, and the change is owed
+  (*Holds*).
 - **F.3 Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — `I2`, then `V`.** Same-net incremental parity
   on every move type, SIMD tiers (AVX2 and PEXT builds in F.3.1, ARM NEON
   in F.3.2), scalar
@@ -819,10 +821,15 @@ to be confirmed here:
       taken; and the packet's −26% for the whole was not the product of its
       own centres.
       *What it leaves:* the rebuild rate stands above the packet's line of
-      40, so a path for king moves is priced for a step of its own, worth at
-      most about 2% of a node by an estimate and not a measurement. Two
-      items are owed before F.9, and the embedding and the `unsafe` floor
-      wait for the maintainer (*Holds*).
+      40, and a path for king moves is decided with F.7's king-bucket rung.
+      Before F.9 it owes two items, and the embedding is to change
+      (*Holds*).
+      *Added 2026-12-28, after the close:* the output's sum is written with
+      named 256-bit instructions in `avx2` and `pext` builds (`7e112b5a`),
+      +5.19% [+4.77, +5.61] nodes a second for the network engine on the
+      timing network's tree (RAR-P88, read I). It needs one `unsafe` block,
+      so the floor is 18 (maintainer decision). The figures above were read
+      without it.
     - **F.3.2 The ARM NEON tier: the network's kernels on ARM64, tested on the ARM machines — `I2`.** The
       first layer's update and the output's sum in NEON, proved by the same
       parity tests as the x64 tiers against the scalar reference, which
@@ -832,8 +839,8 @@ to be confirmed here:
       on ARM); CI's macOS job runs the tests on Apple silicon too. It closes
       before F.9, or the three ARM64 release files would run the network's
       scalar path.
-- **F.4 Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes F.5 — `I2`, then `V`.** Deterministic
-  pipeline, two seeds per configuration, validation selects, frozen test
+- **F.4 Trainer hardening: a pipeline that repeats but for the GPU's rounding, checked against a reference recipe on a pilot slice, and the learning curve that sizes F.5 — `I2`, then `V`.** A pipeline
+  whose data and order repeat exactly, two seeds per configuration, validation selects, frozen test
   reports once. It trains on a pilot slice generated to F.0's data contract
   (maintainer-run, hours), checks the recipe against a reference recipe
   there, and reads the learning curve (effective independent rows, label
@@ -907,8 +914,7 @@ to be confirmed here:
   finding: loss against results on validation rows was lowest at the
   shortest training tried, 0.0645 after one pass, 0.0684 after 14 and
   0.0695 after 42, so the pilot's runs take few passes and frequent checkpoints, and
-  validation chooses. Two runs of one seed do not give the same weights on
-  the GPU, so "deterministic" holds for the data and its order. *Running:*
+  validation chooses. *Running:*
   the pilot. *Left for the step:* the pilot's end; the corpus of record,
   its holdout built once; `K`'s read of record; the check against the
   reference recipe; the learning curve and its hours figure for F.5; and
@@ -925,6 +931,23 @@ to be confirmed here:
   decide between the two scalings, since each run reads better in the unit
   it was trained in. So those arms are compared in games, F.6's kind of
   read, which is not registered yet.
+  *What repeats (2026-12-28; the title's "deterministic" changed by
+  maintainer decision).* The weights' start, the stream's order and the
+  reader's order of every pass come from the seed and repeat, held by the
+  crate's tests. The trained weights do not: Bullet's own test, at a fixed
+  order and seed, differed between two runs by up to 2.3e-7 after ten
+  batches, and two runs of one seed here ended 2.4e-5 apart in held-out
+  loss against results, about a tenth of the distance between two seeds.
+  The cause is taken to be the order of the GPU's additions; it was not
+  isolated.
+  *What follows the pilot (agreed with the maintainer 2026-12-28).* First,
+  one network trained on the pilot's exact labels by the shake-down's own
+  recipe, one pass, and played under RAR-M109's conditions, so that the two
+  networks differ chiefly in their labels: 400,000 pilot games give about
+  31 million training rows at the interim rate, the old games gave 35. It
+  comes before F.5's hours are spent. Then variations compared in games:
+  the target scaled by output, and short runs of 1, 2 and 4 passes. Each is
+  registered before it is played, and none is registered yet.
 - **F.5 Data generation at scale: the corpus F.4's learning curve sizes, splits, manifests, hashes — `V`.** The corpus F.4's learning curve sizes, from the
   classical head under the adjudication-off profile, by-game splits,
   manifests, tablebase and hard-position cohorts; hashes frozen. Maintainer-run.
@@ -1127,6 +1150,14 @@ to be confirmed here:
   for the search (−27.7). Unmeasured proposals: overlapping material bands,
   shared and private first-layer lanes per expert. Each step as CPU gates,
   proxy trainings each judged by an SPRT, then one full run.
+  *From F.3.1 (2026-12-28; RAR-P88):* with the first network's mirror, 74.4
+  of a thousand evaluations in the classical tree rebuild a perspective's
+  sums, every one but the searches' roots because its king crossed between
+  the d and e files, by the implementer's reading mostly in endgames. A path that updates the sums
+  across a crossing is estimated, not measured, at no more than about 2% of
+  a node. Where the mirror's boundary lies, and whether such a path is
+  built, are decided with the king-bucket rung (maintainer direction
+  2026-12-28).
     - **F.7.1 Two-timescale evaluator: a slow network sets the fast evaluator's later-layer weights; an optional rung beside the ladder — `R3`.** An
       optional research rung, added 2026-11-23 by maintainer decision: an
       alternative approach to test, not a replacement for F.7's ladder and

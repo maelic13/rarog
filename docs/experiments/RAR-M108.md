@@ -206,6 +206,18 @@ proved, 35,000 games of the random book and 30,000 of the sampled one
 **Its data were also used to prove the trainer's wiring,** two short runs on
 the first 17 chunks; PLAN's F.4 says what they showed. They are no result.
 
+**Paused by the maintainer,** on the morning of 2026-12-28, to use the machine.
+A STOP file ended the run at a chunk's end, with 35 of its 80 chunks done, 18
+of the random book and 17 of the sampled one. The log's last lines:
+
+```
+2026-12-28 09:01:41 done chunk=random-018 book=random-300k.epd start=85001 games=5000 seconds=287 datagen_seconds=276 games_an_hour=65107 plies=659064 at_cap=1.6790% exit=0,0,0
+2026-12-28 09:01:41 STOP exists: no further chunk is started
+```
+
+The maintainer has decided that it is to finish. With the STOP file removed,
+the same command takes it up at the next chunk.
+
 **None of this is a read of record.** The corpus of record and its holdout,
 which is built once, wait for the run's end. The interim corpora's test rows
 were counted and not read.
