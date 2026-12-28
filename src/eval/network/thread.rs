@@ -90,7 +90,8 @@ impl<const W: usize> ThreadNetwork<W> {
     }
 
     /// The value of `board`, the position `line` stands at, for the side to
-    /// move.
+    /// move. Never inlined: the classical evaluation has the same callers, and
+    /// would pay for this one's stack frame at every call.
     #[inline(never)]
     pub fn evaluate(&mut self, line: &mut AccumulatorStack<Layer<W>>, board: &Board) -> i32 {
         let sums = line.bring_up_to_date(self, board);

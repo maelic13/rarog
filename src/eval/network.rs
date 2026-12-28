@@ -207,7 +207,10 @@ impl<const W: usize> Network<W> {
         hold(self.value(board))
     }
 
-    /// The arithmetic's own value of `board`, which 32 bits may not hold.
+    /// The arithmetic's own value of `board`, which 32 bits may not hold. Its
+    /// sums fill more than a page of stack, which each caller would have to
+    /// probe if it were inlined.
+    #[inline(never)]
     pub fn value(&self, board: &Board) -> i64 {
         let sums = self.sums(board);
         let [ours, theirs] = by_mover(&sums, board);
