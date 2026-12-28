@@ -12,7 +12,7 @@ use std::sync::{Arc, mpsc};
 
 use crate::engine_command::{EngineCommand, EngineCommandQueue, EngineControl};
 use crate::infra::{capitalize_first_letter, flush_stdout};
-use crate::search::options::{HashRequest, SearchOptions, SyzygyPathRequest};
+use crate::search::options::{EvalFileRequest, HashRequest, SearchOptions, SyzygyPathRequest};
 use crate::tools::bench::DEFAULT_BENCH_DEPTH;
 use crate::tools::wac::DEFAULT_WAC_DEPTH;
 use go::GoRequest;
@@ -208,10 +208,14 @@ impl UciProtocol {
     /// A rejected value changes nothing, so it queues nothing. Only a `Hash`
     /// the GUI sends asks the engine thread for a table.
     fn set_option(&mut self, args: &[String]) {
-        let (hash, syzygy_path) = match options::apply(&mut self.search_options.engine, args) {
-            OptionUpdate::HashApplied => (HashRequest::Sent, SyzygyPathRequest::NotSent),
-            OptionUpdate::SyzygyPathApplied => (HashRequest::NotSent, SyzygyPathRequest::Sent),
-            OptionUpdate::Applied => (HashRequest::NotSent, SyzygyPathRequest::NotSent),
+        let mut hash = HashRequest::NotSent;
+        let mut syzygy_path = SyzygyPathRequest::NotSent;
+        let mut eval_file = EvalFileRequest::NotSent;
+        match options::apply(&mut self.search_options.engine, args) {
+            OptionUpdate::HashApplied => hash = HashRequest::Sent,
+            OptionUpdate::SyzygyPathApplied => syzygy_path = SyzygyPathRequest::Sent,
+            OptionUpdate::EvalFileApplied => eval_file = EvalFileRequest::Sent,
+            OptionUpdate::Applied => {}
             OptionUpdate::ClearHash => {
                 self.commands.push(EngineCommand::ClearHash);
                 return;
@@ -224,11 +228,12 @@ impl UciProtocol {
                 crate::info_string!("No such option: {name}");
                 return;
             }
-        };
+        }
         self.commands.push(EngineCommand::Configure {
             options: self.search_options.engine.clone(),
             hash,
             syzygy_path,
+            eval_file,
         });
     }
 

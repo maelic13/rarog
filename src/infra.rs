@@ -113,6 +113,14 @@ impl SmallInt for usize {
     }
 }
 
+impl SmallInt for i64 {
+    #[inline(always)]
+    fn to_i32(self) -> i32 {
+        debug_assert!(i32::try_from(self).is_ok(), "i64 too large for i32: {self}");
+        self as i32
+    }
+}
+
 impl SmallInt for u64 {
     #[inline(always)]
     fn to_i32(self) -> i32 {

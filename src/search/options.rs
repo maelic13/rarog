@@ -40,6 +40,9 @@ pub struct EngineOptions {
     /// Back the big tables with large pages where Windows grants them.
     pub large_pages: bool,
     pub syzygy: SyzygyOptions,
+    /// The network file to evaluate with (`EvalFile`); empty for the
+    /// evaluation the engine starts with.
+    pub eval_file: String,
     /// Where the search writes its trace (`TraceFile`); empty for none.
     #[cfg(feature = "search-trace")]
     pub trace_file: String,
@@ -85,6 +88,7 @@ impl Default for EngineOptions {
             show_wdl: false,
             large_pages: true,
             syzygy: SyzygyOptions::default(),
+            eval_file: String::new(),
             #[cfg(feature = "search-trace")]
             trace_file: String::new(),
             #[cfg(feature = "search-record")]
@@ -152,6 +156,14 @@ pub enum HashRequest {
 /// currently loaded, while unrelated options skip tablebase initialisation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SyzygyPathRequest {
+    Sent,
+    NotSent,
+}
+
+/// Whether a reconfiguration carries an `EvalFile` the GUI has just sent. The
+/// same path sent again is read again, since the file may have changed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EvalFileRequest {
     Sent,
     NotSent,
 }

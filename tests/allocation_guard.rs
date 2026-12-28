@@ -13,12 +13,16 @@
 
 use rarog::Searcher;
 use rarog::board::Board;
+use rarog::eval::Evaluator;
+use rarog::eval::network::{Network, WIDTH};
 use rarog::search::SearchEvent;
 use rarog::search::options::SearchOptions;
 use rarog::tools::bench::BENCH_FENS;
 
 #[path = "common/counting.rs"]
 mod counting;
+#[path = "common/network.rs"]
+mod network;
 
 use counting::{CountingAllocator, allocations};
 
@@ -85,6 +89,22 @@ fn allocations_grow_per_iteration_never_per_node() {
         assert_eq!(result, drawn, "{fen}");
         assert_eq!(allocations, 0, "the rule-50 draw test allocated at {fen}");
     }
+
+    // The searches below play the classical evaluation; a network takes its
+    // place at one call, which must allocate nothing either.
+    let fixture = network::fixtures().swap_remove(0);
+    let file = network::widened(&fixture.file, WIDTH);
+    let mut evaluator = Evaluator::default();
+    evaluator.set_network(Some(Network::read(&file).expect(&fixture.name)));
+    let boards = BENCH_FENS.map(|fen| Board::from_fen(fen).expect("bench FEN parses"));
+    let before = allocations();
+    let sum: i64 = boards
+        .iter()
+        .map(|board| i64::from(evaluator.evaluate(board)))
+        .sum();
+    let allocated = allocations() - before;
+    assert!(sum != 0, "the evaluations ran");
+    assert_eq!(allocated, 0, "the network's evaluation allocated");
 
     for index in POSITIONS {
         // The single-thread shallow tree is the honest size of a depth-5

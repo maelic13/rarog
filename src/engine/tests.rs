@@ -36,6 +36,7 @@ fn only_quit_ends_the_engine_loop() {
             options,
             hash: crate::search::options::HashRequest::Sent,
             syzygy_path: crate::search::options::SyzygyPathRequest::NotSent,
+            eval_file: crate::search::options::EvalFileRequest::NotSent,
         }),
         SearchExit::Stop
     );

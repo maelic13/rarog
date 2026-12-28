@@ -2,6 +2,9 @@
 mod build_name;
 #[path = "src/eval/endgame/kpk_generate.rs"]
 mod kpk_generate;
+#[path = "src/eval/network/file.rs"]
+#[expect(dead_code, reason = "the engine's loader reads the rest")]
+mod network_file;
 
 use std::path::Path;
 use std::process::Command;
@@ -9,6 +12,7 @@ use std::process::Command;
 fn main() {
     println!("cargo:rustc-check-cfg=cfg(rarog_pext)");
     write_kpk_bitbase();
+    write_network();
 
     let rustflags = std::env::var("CARGO_ENCODED_RUSTFLAGS").unwrap_or_default();
     let pgo = rustflags.contains("profile-generate") || rustflags.contains("profile-use");
@@ -18,9 +22,49 @@ fn main() {
 /// The KPK bitbase, for `kpk.rs` to include: generated here, the engine
 /// neither builds it at run time nor carries the generator.
 fn write_kpk_bitbase() {
+    write_generated("kpk.bin", &kpk_generate::bitbase());
+}
+
+/// The variable that names the network file a build embeds.
+const NETWORK_VARIABLE: &str = "RAROG_EVALFILE";
+/// The width of the networks a build without one can load.
+const DEFAULT_WIDTH: usize = 1024;
+
+/// The width of this build's networks and the network it embeds, for
+/// `network.rs` to include. The build has the width of the network inside it,
+/// and a file the engine would refuse at its start fails the build.
+fn write_network() {
+    println!("cargo:rerun-if-env-changed={NETWORK_VARIABLE}");
+    let path = std::env::var_os(NETWORK_VARIABLE).filter(|path| !path.is_empty());
+    let (width, embedded) = match &path {
+        Some(path) => {
+            let path = Path::new(path);
+            println!("cargo:rerun-if-changed={}", path.display());
+            let refused = |err: &dyn std::fmt::Display| -> ! {
+                panic!("{NETWORK_VARIABLE}={}: {err}", path.display())
+            };
+            let file = std::fs::read(path).unwrap_or_else(|err| refused(&err));
+            let header = network_file::Header::read(&file).unwrap_or_else(|err| refused(&err));
+            let width = usize::try_from(header.width).expect("a 64-bit host");
+            network_file::weights(&file, width).unwrap_or_else(|err| refused(&err));
+            write_generated("embedded.net", &file);
+            let embedded = r#"Some(include_bytes!(concat!(env!("OUT_DIR"), "/embedded.net")))"#;
+            (width, embedded)
+        }
+        None => (DEFAULT_WIDTH, "None"),
+    };
+    let source = format!(
+        "/// The neurons of each perspective in this build's networks.\n\
+         pub const WIDTH: usize = {width};\n\
+         const EMBEDDED_FILE: Option<&[u8]> = {embedded};\n"
+    );
+    write_generated("network_build.rs", source.as_bytes());
+}
+
+fn write_generated(name: &str, contents: &[u8]) {
     let out = std::env::var("OUT_DIR").expect("cargo sets OUT_DIR");
-    std::fs::write(Path::new(&out).join("kpk.bin"), kpk_generate::bitbase())
-        .expect("write the KPK bitbase");
+    std::fs::write(Path::new(&out).join(name), contents)
+        .unwrap_or_else(|err| panic!("write {name}: {err}"));
 }
 
 /// Bake the build's name into the engine: `RAROG_VERSION`, which `id name`

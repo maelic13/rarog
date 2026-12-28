@@ -19,7 +19,7 @@ struct Rig {
 
 impl Rig {
     fn new(root_moves: usize) -> Self {
-        let mut worker = Worker::new(0, 0, 1, true);
+        let mut worker = Worker::new(0, 0, 1, true, None);
         let counters = PoolCounters::new(vec![ThreadCounters::of(&worker)]);
         worker.manager.as_mut().unwrap().threads = counters;
         // Past the first iteration, as a search is when its time runs out.

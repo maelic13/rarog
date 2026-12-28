@@ -39,7 +39,7 @@ pub trait Transformer {
     fn forces_rebuild(&self, change: PlacementChange, perspective: Color) -> bool;
 }
 
-/// The classical evaluation has no hidden layer: its states are empty.
+/// Keeps nothing from move to move: its states are empty.
 pub(super) struct NoLayer;
 
 impl Transformer for NoLayer {

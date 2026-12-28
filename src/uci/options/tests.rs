@@ -19,6 +19,7 @@ fn the_table_advertises_the_engine_s_option_list() {
         "option name SyzygyProbeDepth type spin default 1 min 1 max 100",
         "option name SyzygyProbeLimit type spin default 7 min 0 max 7",
         "option name Syzygy50MoveRule type check default true",
+        "option name EvalFile type string default <empty>",
     ];
     if cfg!(any(windows, target_os = "linux")) {
         expected.push("option name LargePages type check default true");
@@ -100,6 +101,7 @@ fn every_advertised_default_is_the_engine_s_default() {
         let want = match option.name {
             "Hash" => OptionUpdate::HashApplied,
             "SyzygyPath" => OptionUpdate::SyzygyPathApplied,
+            "EvalFile" => OptionUpdate::EvalFileApplied,
             _ => OptionUpdate::Applied,
         };
         assert_eq!(apply(&mut engine, &args), want, "{}", option.name);
@@ -113,6 +115,7 @@ fn every_advertised_default_is_the_engine_s_default() {
     assert_eq!(engine.show_wdl, default.show_wdl);
     assert_eq!(engine.large_pages, default.large_pages);
     assert!(engine.syzygy == default.syzygy);
+    assert_eq!(engine.eval_file, default.eval_file);
 }
 
 /// `UCI_ShowWDL` reaches the engine's setting, and its case does not

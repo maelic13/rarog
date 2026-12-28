@@ -20,6 +20,9 @@ pub enum OptionUpdate {
     /// `SyzygyPath` took the value: the engine thread must try loading it even
     /// if the text matches an earlier path that loaded no tables.
     SyzygyPathApplied,
+    /// `EvalFile` took the value: the engine thread must read the file, even
+    /// one it has read before.
+    EvalFileApplied,
     /// The `Clear Hash` button: nothing to store, one action to run.
     ClearHash,
     /// A recognised option whose value was not taken; the setting is
@@ -175,6 +178,12 @@ fn table() -> Vec<UciOption> {
         check("Syzygy50MoveRule", true, |engine, on| {
             engine.syzygy.fifty_move_rule = on;
         }),
+        UciOption {
+            name: "EvalFile",
+            kind: Kind::Text {
+                apply: |engine, path| engine.eval_file = path,
+            },
+        },
     ];
     // Only Windows and Linux have the page allocator the option switches.
     #[cfg(any(windows, target_os = "linux"))]
@@ -314,6 +323,7 @@ pub fn apply(engine: &mut EngineOptions, args: &[String]) -> OptionUpdate {
     match taken {
         Ok(()) if option.name == "Hash" => OptionUpdate::HashApplied,
         Ok(()) if option.name == "SyzygyPath" => OptionUpdate::SyzygyPathApplied,
+        Ok(()) if option.name == "EvalFile" => OptionUpdate::EvalFileApplied,
         Ok(()) => OptionUpdate::Applied,
         Err(Refusal::Unreadable) => OptionUpdate::Rejected {
             notice: format!("Invalid {} value.", option.name),

@@ -5,6 +5,10 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use rarog::board::Board;
+use rarog::eval::network::WIDTH;
+
+#[path = "common/network.rs"]
+mod network;
 
 /// The `tbhits` of a search whose KQvK root the tables ranked: each of the 21
 /// root moves counts.
@@ -803,6 +807,54 @@ fn the_empty_syzygy_path_placeholder_says_nothing() {
         "a path that holds no tablebases is still worth reporting: {lines:?}"
     );
     session.quit();
+}
+
+/// A network of this build's width is played; one of another width and a path
+/// without a file are refused with the reason, and the engine plays on as it
+/// was; an empty path brings back the evaluation the engine started with.
+#[test]
+fn an_eval_file_is_played_or_refused_with_its_reason() {
+    let fixtures = network::fixtures();
+    let folder = std::env::temp_dir().join(format!("rarog-eval-file-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("create a folder");
+    let path = |name: &str| folder.join(name).display().to_string();
+    for fixture in &fixtures[..2] {
+        let file = network::widened(&fixture.file, WIDTH);
+        std::fs::write(path(&fixture.name), file).expect("write a network");
+    }
+    let wide = network::widened(&fixtures[0].file, WIDTH + 32);
+    std::fs::write(path("wide.net"), wide).expect("write a network");
+
+    let mut session = UciSession::ready();
+    let mut searched = |file: Option<&str>, notice: &str| {
+        if let Some(file) = file {
+            session.send(&format!("setoption name EvalFile value {file}"));
+            session.expect_line_containing(notice, wait(5));
+        }
+        session.send("ucinewgame");
+        session.send("go depth 6");
+        let lines = session.collect_until_line_containing("bestmove", wait(10));
+        let last = lines.iter().rev().find(|line| line.contains(" nodes "));
+        parse_uci_u64_field(last.expect("an info line"), "nodes").expect("a count")
+    };
+    let start = searched(None, "");
+    let widths = format!(
+        "refused: its width is {} and this build's is {WIDTH}. The evaluation is unchanged.",
+        WIDTH + 32
+    );
+    assert_eq!(searched(Some(&path("wide.net")), &widths), start);
+    assert_eq!(
+        searched(Some(&path("absent.net")), "refused: cannot read it"),
+        start
+    );
+    let [first, second] = [0, 1].map(|at| {
+        let path = path(&fixtures[at].name);
+        searched(Some(&path), &format!("Evaluating with the network {path}."))
+    });
+    assert_ne!(first, second);
+    assert_eq!(searched(Some("<empty>"), "Evaluating with the"), start);
+    session.quit();
+    let _ = std::fs::remove_dir_all(&folder);
 }
 
 /// `seldepth` is the deepest ply reached in the CURRENT iteration, the root's

@@ -104,7 +104,8 @@ fn searcher() -> (Searcher, EngineOptions) {
     };
     let mut searcher = Searcher::with_sink(Box::new(Silent));
     searcher.configure(&engine, HashRequest::Sent);
-    searcher.new_game();
+    // The trees are the classical evaluation's, whatever the build embeds.
+    searcher.use_network(None);
     (searcher, engine)
 }
 

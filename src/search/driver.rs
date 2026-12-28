@@ -7,7 +7,10 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::board::{Board, MoveList};
-use crate::search::options::{EngineOptions, HashRequest, SearchOptions, SyzygyPathRequest};
+use crate::eval::network::{self, SharedNetwork};
+use crate::search::options::{
+    EngineOptions, EvalFileRequest, HashRequest, SearchOptions, SyzygyPathRequest,
+};
 use crate::search::{InfoSink, SearchEvent, SearchExit, SearchResult};
 use crate::syzygy::Tablebases;
 
@@ -48,6 +51,11 @@ pub struct Searcher {
     /// empty without any, so that a path without tables is looked at again.
     last_syzygy_path: String,
     syzygy_path: String,
+    /// `EvalFile` as last given, loaded or refused.
+    last_eval_file: String,
+    /// The network every thread evaluates with; without one they play the
+    /// classical evaluation.
+    network: Option<SharedNetwork>,
     /// The trace file now open, so an unchanged option keeps it.
     #[cfg(feature = "search-trace")]
     trace_path: String,
@@ -163,8 +171,9 @@ impl Searcher {
             hash_mb = 1;
             let _ = tt.resize(hash_mb, 1);
         }
+        let network = network::embedded();
         let mut searcher = Self {
-            main: Worker::new(0, 0, 1, true),
+            main: Worker::new(0, 0, 1, true, network.clone()),
             shared: Arc::new(SharedState {
                 tt,
                 histories: SharedHistories::new(1),
@@ -178,6 +187,8 @@ impl Searcher {
             large_pages: defaults.large_pages,
             last_syzygy_path: String::new(),
             syzygy_path: String::new(),
+            last_eval_file: String::new(),
+            network,
             #[cfg(feature = "search-trace")]
             trace_path: String::new(),
             #[cfg(feature = "search-record")]
@@ -211,16 +222,23 @@ impl Searcher {
     }
 
     pub fn configure(&mut self, options: &EngineOptions, hash: HashRequest) {
-        self.configure_with(options, hash, SyzygyPathRequest::NotSent);
+        self.configure_with(
+            options,
+            hash,
+            SyzygyPathRequest::NotSent,
+            EvalFileRequest::NotSent,
+        );
     }
 
     /// Applies the options the search reads: the threads, large pages, the
-    /// table's size, the tablebases and, in a traced build, the trace file.
+    /// table's size, the tablebases, the network and, in a traced build, the
+    /// trace file.
     pub(crate) fn configure_with(
         &mut self,
         options: &EngineOptions,
         hash: HashRequest,
         syzygy_path: SyzygyPathRequest,
+        eval_file: EvalFileRequest,
     ) {
         // The large-pages option decides each big table's backing when it
         // is allocated, so a change allocates them all again, as a change
@@ -272,6 +290,11 @@ impl Searcher {
         if syzygy_path == SyzygyPathRequest::Sent || options.syzygy.path != self.last_syzygy_path {
             self.last_syzygy_path.clone_from(&options.syzygy.path);
             self.load_tablebases(&options.syzygy.path);
+        }
+
+        if eval_file == EvalFileRequest::Sent || options.eval_file != self.last_eval_file {
+            self.last_eval_file.clone_from(&options.eval_file);
+            self.load_network(&options.eval_file);
         }
 
         if backing_changed {
@@ -355,6 +378,45 @@ impl Searcher {
         }
     }
 
+    /// Evaluates with the network of the file at `path`, or for an empty path
+    /// as the engine started: with the network inside the build, else with the
+    /// classical evaluation. A file that gives no network changes nothing.
+    fn load_network(&mut self, path: &str) {
+        if path.is_empty() {
+            let embedded = network::embedded();
+            if self.network.as_ref().map(Arc::as_ptr) == embedded.as_ref().map(Arc::as_ptr) {
+                return;
+            }
+            let evaluation = match embedded {
+                Some(_) => "the embedded network",
+                None => "the classical evaluation",
+            };
+            self.use_network(embedded);
+            self.notice(format_args!("Evaluating with {evaluation}."));
+            return;
+        }
+        match network::load(path) {
+            Ok(network) => {
+                self.use_network(Some(network));
+                self.notice(format_args!("Evaluating with the network {path}."));
+            }
+            Err(err) => self.notice(format_args!(
+                "EvalFile {path} refused: {err}. The evaluation is unchanged."
+            )),
+        }
+    }
+
+    /// Gives every thread `network` and starts a new game: the table, the
+    /// histories and the evaluation's own tables hold what the evaluation
+    /// before it said.
+    pub(super) fn use_network(&mut self, network: Option<SharedNetwork>) {
+        self.pool
+            .for_each_state(|state| state.worker.evaluator.set_network(network.clone()));
+        self.main.evaluator.set_network(network.clone());
+        self.network = network;
+        self.new_game();
+    }
+
     /// Names each table file found damaged since the last time.
     fn name_damaged_tables(&self) {
         for damaged in self.shared.tablebases.take_damaged() {
@@ -372,9 +434,9 @@ impl Searcher {
     /// table allocated again, and all of it cleared (`ThreadPool::set`,
     /// `Engine::resize_threads`).
     fn set_threads(&mut self, requested: usize) {
-        self.pool.set(0);
+        self.pool.set(0, None);
         let mut threads = requested;
-        let helpers = self.pool.set(threads);
+        let helpers = self.pool.set(threads, self.network.as_ref());
         if helpers + 1 < threads {
             self.notice(format_args!(
                 "Unable to create helper search thread {}; using {} search threads.",
@@ -382,7 +444,7 @@ impl Searcher {
                 helpers + 1
             ));
             threads = helpers + 1;
-            self.pool.set(threads);
+            self.pool.set(threads, self.network.as_ref());
         }
         self.threads = threads;
 
@@ -390,7 +452,7 @@ impl Searcher {
         let trace = self.main.trace.take();
         #[cfg(feature = "search-record")]
         let record = self.main.record.take();
-        self.main = Worker::new(0, 0, threads, true);
+        self.main = Worker::new(0, 0, threads, true, self.network.clone());
         #[cfg(feature = "search-trace")]
         {
             self.main.trace = trace;
@@ -685,6 +747,9 @@ impl Searcher {
 fn engine_nodestime(engine: &EngineOptions) -> i64 {
     i64::try_from(engine.nodestime).unwrap_or(0)
 }
+
+#[cfg(test)]
+mod tests;
 
 #[cfg(all(test, feature = "tune"))]
 mod tune_tests {

@@ -10,6 +10,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 
 use crate::board::Move;
+use crate::eval::network::SharedNetwork;
 use crate::syzygy::Tablebases;
 
 use super::history::SharedHistories;
@@ -238,9 +239,10 @@ pub struct ThreadPool {
 
 impl ThreadPool {
     /// Ends every helper, then starts `total - 1` new ones, each building
-    /// its worker on its own thread for a pool of `total` threads. Returns
-    /// the helpers started, fewer when the system refuses a thread.
-    pub fn set(&mut self, total: usize) -> usize {
+    /// its worker on its own thread for a pool of `total` threads that
+    /// evaluate with `network`. Returns the helpers started, fewer when the
+    /// system refuses a thread.
+    pub fn set(&mut self, total: usize, network: Option<&SharedNetwork>) -> usize {
         self.helpers.clear();
         for idx in 1..total {
             let slot = Arc::new(Slot {
@@ -252,13 +254,14 @@ impl ThreadPool {
                 state: Mutex::new(None),
             });
             let thread_slot = Arc::clone(&slot);
+            let network = network.cloned();
             let spawned = std::thread::Builder::new()
                 .name(format!("rarog-search-{idx}"))
                 .stack_size(crate::infra::THREAD_STACK_SIZE)
                 .spawn(move || {
                     // The worker's tables are allocated and first touched on
                     // the thread that searches them.
-                    let worker = Box::new(Worker::new(idx, idx, total, false));
+                    let worker = Box::new(Worker::new(idx, idx, total, false, network));
                     *lock(&thread_slot.state) = Some(ThreadState { worker, pos: None });
                     thread_slot.idle_loop();
                 });

@@ -1,20 +1,23 @@
-//! Static evaluation: the classical evaluation (`classical`) and the KPK
-//! bitbase its pawn endings read (`endgame`), and the stack that will keep a
-//! network's hidden layer from move to move (`accumulator`).
+//! Static evaluation: the network (`network`) and the stack that will keep
+//! its hidden layer from move to move (`accumulator`); the classical
+//! evaluation (`classical`), played without a network, and the KPK bitbase
+//! its pawn endings read (`endgame`).
 //!
-//! `Evaluator` is what a searching thread holds: the evaluation's tables,
-//! its lazy threshold, and in a `foreign-eval` build the evaluation
-//! installed in its place.
+//! `Evaluator` is what a searching thread holds: the network in use, the
+//! classical evaluation's tables and lazy threshold, and in a `foreign-eval`
+//! build the evaluation installed in place of both.
 
 pub mod accumulator;
 pub mod classical;
 pub(crate) mod endgame;
+pub mod network;
 
 #[cfg(feature = "diag")]
 use crate::board::Piece;
 use crate::board::{Board, Color, GameResult, Move};
 use accumulator::{AccumulatorStack, NoLayer};
 use classical::ClassicalEvaluator;
+use network::SharedNetwork;
 
 /// An evaluation called in place of this one, for diagnostics, from the side
 /// to move's point of view: the board, and the root's last score this search
@@ -36,10 +39,13 @@ pub fn install_foreign_eval(eval: ForeignEval) -> bool {
 #[derive(Clone)]
 #[cfg_attr(not(feature = "foreign-eval"), derive(Default))]
 pub struct Evaluator {
-    /// The evaluation the engine plays, with its pawn and material tables.
+    /// The engine's network. Without one, as an evaluator is made, the
+    /// classical evaluation is played.
+    network: Option<SharedNetwork>,
+    /// The classical evaluation, with its pawn and material tables.
     classical: ClassicalEvaluator,
-    /// Follows the search's line. The classical evaluation has no hidden
-    /// layer, so its states are empty.
+    /// Follows the search's line. Its states are empty: the network sums its
+    /// hidden layer anew at each evaluation.
     accumulators: AccumulatorStack<()>,
     /// The installed evaluation, read once when the evaluator is
     /// made, so a node reads a field and no shared state.
@@ -52,6 +58,7 @@ pub struct Evaluator {
 impl Default for Evaluator {
     fn default() -> Self {
         Self {
+            network: None,
             classical: ClassicalEvaluator::default(),
             accumulators: AccumulatorStack::default(),
             #[cfg(feature = "foreign-eval")]
@@ -61,6 +68,12 @@ impl Default for Evaluator {
 }
 
 impl Evaluator {
+    /// Evaluates with `network` from now on, or without one with the
+    /// classical evaluation. A caller that keeps evaluations drops them.
+    pub fn set_network(&mut self, network: Option<SharedNetwork>) {
+        self.network = network;
+    }
+
     /// Overrides the evaluation's lazy threshold, in its own units. Returns
     /// whether the evaluation changed, so a caller that caches raw
     /// evaluations can drop them. The search never calls it: it plays the
@@ -151,6 +164,9 @@ impl Evaluator {
                 ]
             };
             crate::diag::record_endgame_family(counts(Color::White), counts(Color::Black));
+        }
+        if let Some(network) = &self.network {
+            return network.evaluate(board);
         }
         self.classical.evaluate(board)
     }

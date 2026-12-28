@@ -213,7 +213,7 @@ fn node(
 
 fn search_path_perft(fen: &str, depth: i32, walk: &mut Walk) -> Result<u64, String> {
     let tables = Tables {
-        worker: Box::new(Worker::new(0, 0, 1, true)),
+        worker: Box::new(Worker::new(0, 0, 1, true, None)),
         shared: SharedHistories::new(1),
     };
     let board = Board::from_fen(fen).map_err(|err| format!("{fen}: {err}"))?;

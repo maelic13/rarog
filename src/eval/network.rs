@@ -1,0 +1,284 @@
+//! The network's evaluation: one hidden layer, the same weights for both
+//! perspectives, and an output chosen by the count of men.
+//!
+//! For each perspective every man on the board switches on one input, and
+//! the hidden layer sums the weights of those inputs. The output reads both
+//! sums, clamped and squared, the side to move's first.
+
+pub mod file;
+
+use std::fmt;
+use std::sync::{Arc, LazyLock};
+
+use crate::board::{Board, Color, Man, Placed};
+use crate::infra;
+use crate::search::types::VALUE_TB_WIN_IN_MAX_PLY;
+
+use super::accumulator::View;
+use file::{HIDDEN_ONE, Header, INPUTS, NetworkError, OUTPUT_ONE, OUTPUTS};
+
+// `WIDTH`, the neurons of this build's networks, and `EMBEDDED_FILE`, the
+// network file inside this build, if it has one.
+include!(concat!(env!("OUT_DIR"), "/network_build.rs"));
+
+/// A network in use: the engine holds it and each search thread reads it.
+pub type SharedNetwork = Arc<Network<WIDTH>>;
+
+static EMBEDDED: LazyLock<Option<SharedNetwork>> = LazyLock::new(|| {
+    EMBEDDED_FILE
+        .map(|file| Network::read(file).expect("the build script has checked the file it embeds"))
+});
+
+/// The network inside this build, if it has one.
+pub fn embedded() -> Option<SharedNetwork> {
+    EMBEDDED.clone()
+}
+
+/// Why a path gave no network.
+#[derive(Debug)]
+pub enum LoadError {
+    Unreadable(std::io::Error),
+    Refused(NetworkError),
+}
+
+impl fmt::Display for LoadError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Unreadable(err) => write!(f, "cannot read it: {err}"),
+            Self::Refused(err) => err.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for LoadError {}
+
+/// The network in the file at `path`.
+pub fn load(path: &str) -> Result<SharedNetwork, LoadError> {
+    let file = std::fs::read(path).map_err(LoadError::Unreadable)?;
+    Network::read(&file).map_err(LoadError::Refused)
+}
+
+/// A value for each neuron.
+#[derive(Clone)]
+#[repr(align(64))]
+struct Layer<const W: usize>([i16; W]);
+
+impl<const W: usize> Layer<W> {
+    fn read(weights: &mut impl Iterator<Item = i16>) -> Self {
+        Self(std::array::from_fn(|_| {
+            weights.next().expect("the file's length is checked")
+        }))
+    }
+
+    /// Adds a man's weights. No board takes a sum past 16 bits: a file that
+    /// could is refused.
+    #[inline]
+    fn add(&mut self, weights: &Self) {
+        for (sum, weight) in self.0.iter_mut().zip(&weights.0) {
+            *sum += weight;
+        }
+    }
+
+    /// The sum over the neurons of the clamped value, squared, times its
+    /// weight.
+    #[inline]
+    fn weighted_squares(&self, weights: &Self) -> i64 {
+        self.0
+            .iter()
+            .zip(&weights.0)
+            .map(|(&value, &weight)| {
+                let clamped = i64::from(value).clamp(0, i64::from(HIDDEN_ONE));
+                clamped * clamped * i64::from(weight)
+            })
+            .sum()
+    }
+}
+
+/// The least and the greatest that the arithmetic can reach over all outputs,
+/// whatever the hidden layer holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Bounds {
+    /// Of the weighted sum, and of any part of it.
+    pub sum_min: i64,
+    pub sum_max: i64,
+    /// Of the product with the output's scale.
+    pub product_min: i64,
+    pub product_max: i64,
+}
+
+/// The narrowest integers that hold every sum and product of a network.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Arithmetic {
+    Bits32,
+    Bits64,
+}
+
+impl Bounds {
+    pub fn arithmetic(&self) -> Arithmetic {
+        let cases = [
+            self.sum_min,
+            self.sum_max,
+            self.product_min,
+            self.product_max,
+        ];
+        if cases.iter().all(|&case| i32::try_from(case).is_ok()) {
+            Arithmetic::Bits32
+        } else {
+            Arithmetic::Bits64
+        }
+    }
+}
+
+/// A network with `W` neurons for each perspective.
+pub struct Network<const W: usize> {
+    /// By input.
+    hidden_weights: Box<[Layer<W>; INPUTS]>,
+    hidden_biases: Layer<W>,
+    /// By output, the side to move's and the other side's.
+    output_weights: [[Layer<W>; 2]; OUTPUTS],
+    output_biases: [i16; OUTPUTS],
+    scale: u32,
+    bounds: Bounds,
+    arithmetic: Arithmetic,
+}
+
+impl<const W: usize> Network<W> {
+    /// The network a file holds, or why this build cannot use it.
+    pub fn read(file: &[u8]) -> Result<Arc<Self>, NetworkError> {
+        let Header { width, scale } = Header::read(file)?;
+        if usize::try_from(width) != Ok(W) {
+            return Err(NetworkError::Width {
+                file: width,
+                build: W,
+            });
+        }
+        let mut weights = file::weights(file, W)?
+            .iter()
+            .map(|&bytes| i16::from_le_bytes(bytes));
+        let hidden_weights: Vec<Layer<W>> =
+            (0..INPUTS).map(|_| Layer::read(&mut weights)).collect();
+        let Ok(hidden_weights) = hidden_weights.try_into() else {
+            unreachable!("a layer was read for each input")
+        };
+        let hidden_biases = Layer::read(&mut weights);
+        let output_weights =
+            std::array::from_fn(|_| std::array::from_fn(|_| Layer::read(&mut weights)));
+        let output_biases =
+            std::array::from_fn(|_| weights.next().expect("the file's length is checked"));
+        let bounds = bounds(&output_weights, &output_biases, scale);
+        Ok(Arc::new(Self {
+            hidden_weights,
+            hidden_biases,
+            output_weights,
+            output_biases,
+            scale,
+            bounds,
+            arithmetic: bounds.arithmetic(),
+        }))
+    }
+
+    pub fn bounds(&self) -> Bounds {
+        self.bounds
+    }
+
+    /// The integers code for speed may use with this network. The arithmetic
+    /// here is always in 64 bits.
+    pub fn arithmetic(&self) -> Arithmetic {
+        self.arithmetic
+    }
+
+    /// The value of `board` for the side to move, held outside the tablebase
+    /// range as every evaluation is.
+    pub fn evaluate(&self, board: &Board) -> i32 {
+        let limit = i64::from(VALUE_TB_WIN_IN_MAX_PLY - 1);
+        infra::to_i32(self.value(board).clamp(-limit, limit))
+    }
+
+    /// The arithmetic's own value of `board`, which 32 bits may not hold.
+    pub fn value(&self, board: &Board) -> i64 {
+        let us = board.side_to_move();
+        let views = [us, !us].map(|perspective| View {
+            perspective,
+            king: board.king_sq(perspective),
+        });
+        let mut ours = self.hidden_biases.clone();
+        let mut theirs = self.hidden_biases.clone();
+        for placed in men(board) {
+            ours.add(&self.hidden_weights[input_index(views[0], placed)]);
+            theirs.add(&self.hidden_weights[input_index(views[1], placed)]);
+        }
+
+        let output = output_index(board);
+        let [our_weights, their_weights] = &self.output_weights[output];
+        let sum = ours.weighted_squares(our_weights) + theirs.weighted_squares(their_weights);
+        let value = sum / i64::from(HIDDEN_ONE) + i64::from(self.output_biases[output]);
+        value * i64::from(self.scale) / (i64::from(HIDDEN_ONE) * i64::from(OUTPUT_ONE))
+    }
+}
+
+/// Every man on the board.
+pub fn men(board: &Board) -> impl Iterator<Item = Placed> {
+    board.occupied().filter_map(|on| {
+        let (color, piece) = board.piece_at(on)?;
+        Some(Placed {
+            man: Man::new(color, piece),
+            on,
+        })
+    })
+}
+
+/// The input a man switches on for one perspective. The board is seen from
+/// the perspective's own side, and mirrored to keep its king on files a to d.
+#[inline]
+pub fn input_index(view: View, placed: Placed) -> usize {
+    let side = usize::from(placed.man.color() != view.perspective);
+    let kind = placed.man.piece() as usize;
+    let ranks = match view.perspective {
+        Color::White => 0,
+        Color::Black => 56,
+    };
+    let files = if view.king.index() % 8 >= 4 { 7 } else { 0 };
+    384 * side + 64 * kind + (placed.on.index() ^ ranks ^ files)
+}
+
+/// The output a position uses: one for each four men, kings included.
+#[inline]
+pub fn output_index(board: &Board) -> usize {
+    infra::to_usize(infra::to_i32(board.occupied_count()) - 2) / 4
+}
+
+/// The extremes of the arithmetic. A clamped square lies between 0 and the
+/// square of the hidden layer's one, so an output's greatest sum has it at
+/// every weight above zero and its least at every weight below.
+fn bounds<const W: usize>(
+    weights: &[[Layer<W>; 2]; OUTPUTS],
+    biases: &[i16; OUTPUTS],
+    scale: u32,
+) -> Bounds {
+    let one = i64::from(HIDDEN_ONE);
+    let mut bounds = Bounds {
+        sum_min: i64::MAX,
+        sum_max: i64::MIN,
+        product_min: i64::MAX,
+        product_max: i64::MIN,
+    };
+    for (sides, &bias) in weights.iter().zip(biases) {
+        let (mut above, mut below) = (0, 0);
+        for &weight in sides.iter().flat_map(|side| &side.0) {
+            above += i64::from(weight.max(0));
+            below += i64::from(weight.min(0));
+        }
+        let product = |sum: i64| (one * sum + i64::from(bias)) * i64::from(scale);
+        bounds.sum_min = bounds.sum_min.min(one * one * below);
+        bounds.sum_max = bounds.sum_max.max(one * one * above);
+        bounds.product_min = bounds.product_min.min(product(below));
+        bounds.product_max = bounds.product_max.max(product(above));
+    }
+    bounds
+}
+
+#[cfg(test)]
+#[path = "../../tests/common/network.rs"]
+pub(crate) mod fixtures;
+#[cfg(test)]
+mod tests;

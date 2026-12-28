@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::board::Move;
 use crate::eval::Evaluator;
+use crate::eval::network::SharedNetwork;
 
 use super::history::{
     ButterflyHistory, CapturePieceToHistory, ContinuationCorrectionHistory, LowPlyHistory,
@@ -309,7 +310,15 @@ pub struct Worker {
 }
 
 impl Worker {
-    pub fn new(thread_idx: usize, numa_thread_idx: usize, numa_total: usize, main: bool) -> Self {
+    pub fn new(
+        thread_idx: usize,
+        numa_thread_idx: usize,
+        numa_total: usize,
+        main: bool,
+        network: Option<SharedNetwork>,
+    ) -> Self {
+        let mut evaluator = Evaluator::default();
+        evaluator.set_network(network);
         let mut pvs = Vec::with_capacity(STACK_SIZE);
         pvs.resize_with(STACK_SIZE, PVMoves::default);
         Self {
@@ -337,7 +346,7 @@ impl Worker {
             tb_config: TbConfig::default(),
             multi_pv: 1,
             hce_scale: 1024,
-            evaluator: Evaluator::default(),
+            evaluator,
             reductions: reductions_table(),
             pvs: pvs.into_boxed_slice(),
             #[cfg(feature = "search-trace")]

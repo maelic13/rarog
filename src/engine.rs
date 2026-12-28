@@ -75,8 +75,10 @@ impl Engine {
                 options,
                 hash,
                 syzygy_path,
+                eval_file,
             } => {
-                self.searcher.configure_with(&options, hash, syzygy_path);
+                self.searcher
+                    .configure_with(&options, hash, syzygy_path, eval_file);
                 SearchExit::Stop
             }
             EngineCommand::ClearHash => {

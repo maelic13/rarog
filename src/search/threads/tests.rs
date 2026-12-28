@@ -113,7 +113,10 @@ fn a_proven_result_beats_any_vote_and_the_shortest_mate_wins() {
 
 #[test]
 fn counters_add_up_every_thread_and_best_move_changes_are_taken() {
-    let workers = [Worker::new(0, 0, 2, true), Worker::new(1, 1, 2, false)];
+    let workers = [
+        Worker::new(0, 0, 2, true, None),
+        Worker::new(1, 1, 2, false, None),
+    ];
     let pool = PoolCounters::new(workers.iter().map(ThreadCounters::of).collect());
     workers[0].nodes.store(10, Ordering::Relaxed);
     workers[1].nodes.store(32, Ordering::Relaxed);
@@ -131,7 +134,7 @@ fn counters_add_up_every_thread_and_best_move_changes_are_taken() {
 #[test]
 fn the_pool_builds_its_helpers_on_their_threads_and_runs_their_jobs() {
     let mut pool = ThreadPool::default();
-    assert_eq!(pool.set(4), 3);
+    assert_eq!(pool.set(4, None), 3);
     assert_eq!(pool.len(), 3);
     let mut seen = Vec::new();
     pool.for_each_state(|state| {
@@ -157,14 +160,14 @@ fn the_pool_builds_its_helpers_on_their_threads_and_runs_their_jobs() {
     );
     assert!(pool.with_state(4, |_| ()).is_none());
 
-    assert_eq!(pool.set(1), 0, "one thread is the main thread alone");
+    assert_eq!(pool.set(1, None), 0, "one thread is the main thread alone");
     assert_eq!(pool.len(), 0);
 }
 
 #[test]
 fn a_helpers_panic_reaches_the_thread_that_waits_for_it() {
     let mut pool = ThreadPool::default();
-    assert_eq!(pool.set(2), 1);
+    assert_eq!(pool.set(2, None), 1);
     pool.run_on_helpers(|_| Box::new(|_: &mut ThreadState| panic!("a helper's fault")));
     let waited = std::panic::catch_unwind(AssertUnwindSafe(|| pool.wait_for_search_finished()));
     let panic = waited.expect_err("the wait fails with the helper's panic");

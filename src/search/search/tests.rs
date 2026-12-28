@@ -118,10 +118,58 @@ fn scaled_evaluation_truncates_and_clamps() {
     assert_eq!(scale_evaluation(1000, &pos), 500);
 }
 
+/// The network's value enters where the classical one does: held to the
+/// range, then scaled by `HceScale`, the material and the clock.
+#[test]
+fn the_search_scales_the_networks_value_as_any_other() {
+    use crate::eval::network::{Network, WIDTH, fixtures};
+    let mut tt = TranspositionTable::default();
+    tt.resize(1, 1).expect("a small table");
+    let shared = SharedHistories::new(1);
+    let (tablebases, signals) = (Tablebases::empty(), Signals::default());
+    let rows = fixtures::VECTORS
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .skip(1);
+    let rows: Vec<Vec<&str>> = rows.map(|row| row.split('\t').collect()).collect();
+    for (column, fixture) in fixtures::fixtures().iter().enumerate() {
+        let network = Network::read(&fixtures::widened(&fixture.file, WIDTH)).expect("a network");
+        let mut worker = Worker::new(0, 0, 1, true, Some(network));
+        let mut poll = || SearchEvent::None;
+        let mut search = Search::new(
+            &mut worker,
+            &tt,
+            &shared,
+            &tablebases,
+            &signals,
+            &mut poll,
+            None,
+        );
+        for row in &rows {
+            let pos = Position::new(Board::from_fen(row[0]).expect("a valid FEN"));
+            let value: i64 = row[4 + column].parse().expect("a value");
+            let limit = i64::from(VALUE_TB_WIN_IN_MAX_PLY - 1);
+            let value = value.clamp(-limit, limit);
+            search.w.evaluator.start_line(pos.board());
+            for hce_scale in [1024, 700] {
+                search.w.hce_scale = hce_scale;
+                let scaled = to_int(value * i64::from(hce_scale) / 1024);
+                assert_eq!(
+                    search.evaluate(&pos),
+                    scale_evaluation(scaled, &pos),
+                    "{} at {hce_scale}: {}",
+                    fixture.name,
+                    row[0]
+                );
+            }
+        }
+    }
+}
+
 /// Makes, null moves and unmakes at random through the search's own wrappers,
 /// evaluating on the way, then `after` at some depth of that line, and back.
 fn random_walk(after: impl FnOnce(&mut Search<'_>, &mut Position, usize)) {
-    let mut worker = Worker::new(0, 0, 1, true);
+    let mut worker = Worker::new(0, 0, 1, true, None);
     let mut tt = TranspositionTable::default();
     tt.resize(1, 1).expect("a small table");
     let shared = SharedHistories::new(1);

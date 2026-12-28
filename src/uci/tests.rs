@@ -162,15 +162,21 @@ fn setoption_sends_configure_and_clear_hash_sends_its_own_command() {
             options,
             hash,
             syzygy_path,
-        } => (options, hash, syzygy_path),
+            eval_file,
+        } => (options, hash, syzygy_path, eval_file),
         _ => panic!("setoption must configure the engine"),
     };
 
     protocol.set_option(&args(&["name", "Hash", "value", "8"]));
-    let (options, hash, syzygy_path) = configured(commands.wait_pop());
+    let (options, hash, syzygy_path, eval_file) = configured(commands.wait_pop());
+    assert_eq!(options.hash_mb, 8);
     assert_eq!(
-        (options.hash_mb, hash, syzygy_path),
-        (8, HashRequest::Sent, SyzygyPathRequest::NotSent)
+        (hash, syzygy_path, eval_file),
+        (
+            HashRequest::Sent,
+            SyzygyPathRequest::NotSent,
+            EvalFileRequest::NotSent
+        )
     );
     // The same value again is still a request: the engine thread tries it.
     protocol.set_option(&args(&["name", "Hash", "value", "8"]));
@@ -186,19 +192,39 @@ fn setoption_sends_configure_and_clear_hash_sends_its_own_command() {
         "D:\\TB",
         "MixedCase",
     ]));
-    let (options, hash, syzygy_path) = configured(commands.wait_pop());
+    let (options, hash, syzygy_path, eval_file) = configured(commands.wait_pop());
     assert_eq!(options.syzygy.path, "D:\\TB MixedCase");
     assert_eq!(
-        (hash, syzygy_path),
-        (HashRequest::NotSent, SyzygyPathRequest::Sent)
+        (hash, syzygy_path, eval_file),
+        (
+            HashRequest::NotSent,
+            SyzygyPathRequest::Sent,
+            EvalFileRequest::NotSent
+        )
+    );
+
+    protocol.set_option(&args(&["name", "EvalFile", "value", "D:\\Nets\\A.net"]));
+    let (options, hash, syzygy_path, eval_file) = configured(commands.wait_pop());
+    assert_eq!(options.eval_file, "D:\\Nets\\A.net");
+    assert_eq!(
+        (hash, syzygy_path, eval_file),
+        (
+            HashRequest::NotSent,
+            SyzygyPathRequest::NotSent,
+            EvalFileRequest::Sent
+        )
     );
 
     protocol.set_option(&args(&["name", "Ponder", "value", "true"]));
-    let (options, hash, syzygy_path) = configured(commands.wait_pop());
+    let (options, hash, syzygy_path, eval_file) = configured(commands.wait_pop());
     assert!(options.ponder);
     assert_eq!(
-        (hash, syzygy_path),
-        (HashRequest::NotSent, SyzygyPathRequest::NotSent)
+        (hash, syzygy_path, eval_file),
+        (
+            HashRequest::NotSent,
+            SyzygyPathRequest::NotSent,
+            EvalFileRequest::NotSent
+        )
     );
 }
 
