@@ -121,6 +121,12 @@ Rarog (`docs/rules/measurement.md`).
   a table hit with a stored evaluation reuses that (`:812`). So many
   nodes never ask for an evaluation, the root often among them; how many
   is not measured.
+  *Corrected 2026-12-28:* how many evaluations a node asks for had been
+  measured, on earlier heads. RAR-P69 read **0.483** on 281 game positions
+  (0.262 at the search's nodes, 0.221 in quiescence); RAR-P75 repeated that
+  figure and read **0.489** on the ported search; RAR-P81 read **0.451** on
+  `bench 13` after the board's rebuild. How often a root asks is still not
+  measured.
 
 ### 3.2 What the reference does
 
@@ -293,6 +299,8 @@ From the survey (`trainer_landscape.md`; counts over what was found):
   mock still holds and saves weights, so an untrained network should
   export without a GPU; that was not built. This host has an RTX 4090 and
   CUDA 13.5, and `net_trainer`'s program was built here at `cebc78a0`.
+  *Settled 2026-12-28:* it does: the trainer crate built without a GPU
+  feature writes the same file as the one built with `cuda`.
 - **It has no validation loss.** A test set in the settings prints a
   warning and is ignored.
 - **Its game loaders are not reproducible.** They shuffle in a buffer
@@ -301,6 +309,9 @@ From the survey (`trainer_landscape.md`; counts over what was found):
   thread count, and starts the same files again when they end. The
   weights' start is seeded and the seed can be set. Whether its GPU
   arithmetic repeats bit for bit is not stated.
+  *Settled 2026-12-28:* it does not. Two runs of Bullet's own loss tests
+  gave weights up to 2.3e-7 apart after ten batches, though the printed
+  losses agree to six digits (`tools/trainer/README.md`).
 - **It has no epoch.** A schedule counts superbatches of a stated number
   of batches; its examples use 6,104 batches of 16,384 rows, 100 million
   rows a superbatch.
@@ -446,6 +457,10 @@ data format is an interface, as PGN is. The pack is written in the
 subset that versions 2.0.1 and 3.0.0 both read, without 3.0.0's extension
 records.
 
+*Corrected 2026-12-28, from the crate's source:* 3.0.0 has no extension
+records. The two versions write and read the same bytes, so there is no
+subset to keep to (`tools/pack_games.py`, its docstring).
+
 The pack keeps the move, the score and the result. A ply's depth, node
 count and time stay in the game file alone.
 
@@ -558,6 +573,8 @@ games drawn from each recorded in the corpus's manifest:
   share a split. Books made from them stay untracked. The gate's book,
   2,632,036 openings chosen to be unbalanced, may be a further slice of
   the pilot.
+  *Corrected 2026-12-28:* counted, each file holds one game more than
+  written here: 203, 1,450,006, 100,000 and 1,001,758.
 
 F.4's pilot holds a slice of each, so that the two can be compared on one
 holdout. Their streams' shapes are read against the positions the search
@@ -785,7 +802,10 @@ little-endian, nothing compressed:
 | output weights | 8 × 2 × width | for each output, the side to move's width, then the other side's |
 | output biases | 8 | |
 
-The file ends padded to a multiple of 64 bytes, as Bullet writes it. The
+The file ends padded to a multiple of 64 bytes, as Bullet writes it.
+*Corrected 2026-12-28:* to the same length, but not with the same bytes.
+Bullet pads with text, Rarog's file with zeros, and its readers refuse
+anything else: a network is named by its content, so it has one form. The
 engine reads the header first and refuses a file that is not the
 architecture and width it was built for, or whose length does not match
 its header. It also refuses a `QA` other than 255, a `QB` other than 64,
@@ -951,10 +971,15 @@ scored.
   whether two runs with one seed and one stream give the same weights.
   F.2 reads the first, F.4 the second on a small network before any
   comparison of arms.
+  *Settled 2026-12-28:* it builds with `cuda` and repeats the losses its own
+  three tests expect; two runs do not give the same weights (4.2).
 - viriformat's layout was read through a fetch tool, and neither its
   source nor the 32-byte record's is on this machine; the reader's
   handling of a fullmove number of zero and the longest game it takes
   were not established.
+  *Settled 2026-12-28, from the crate's source (5.2):* a fullmove number of
+  zero stops a debug build and wraps in a release build, so a pack never
+  holds one; the reader takes a game of any length.
 - python-chess's speed on Colosseum's game files, and so the packing
   time of a large corpus.
 - The share of bound labels in games with a warm table, what a soft
@@ -962,11 +987,16 @@ scored.
 - Where the over-the-board database behind the position store came
   from, beyond what its headers name, and whether the smaller ICCF file
   is a part of the larger.
+  *Settled 2026-12-28 for the second:* it is not. Of its 100,000 games
+  27,854 share moves and players with the larger file.
 - Whether one logistic fits Rarog's targets and results across the eight
   outputs, and the value of `K`.
 - How many nodes ask for an evaluation, how often a root does, how often
   a king crosses the centre in the tree, and what the push and the pop
   cost: F.1's and F.3's counts.
+  *Corrected 2026-12-28:* the first had been read on earlier heads, 0.451 to
+  0.489 evaluations a node (3.1). The push and the pop read −0.18% [−0.52,
+  +0.15] nodes a second (RAR-P87).
 - The gain of mirroring alone, of output buckets, and of 1,024 against a
   narrower layer on Rarog's data; whether trained networks fit 32-bit
   sums.
