@@ -8,9 +8,11 @@ use super::attacks::ATTACKS;
 use super::bitboard::Bitboard;
 use super::moves::{Move, MoveKind};
 use super::piece::{Color, Piece};
+use super::placement::{MadeMove, Man};
 use super::square::Square;
 use super::state::{Board, KEYS, MINOR_KEY, NON_PAWN_KEY, PAWN_KEY, STATES, State, table_key};
 use super::zobrist::{NO_EP, ZOBRIST};
+use crate::infra;
 
 /// All ones for each derived key a man is part of. Aligned as it is read, one
 /// vector a man.
@@ -59,14 +61,14 @@ impl Board {
 
     /// Plays a legal move. `on_key` is called with the new position's table key as soon as it is
     /// known, before the rest of the work, and once more if an en-passant
-    /// square then changes it.
+    /// square then changes it. Returns the men it moved and took.
     #[inline(always)]
-    pub(crate) fn make_move_with(&mut self, mv: Move, mut on_key: impl FnMut(u64)) {
+    pub(crate) fn make_move_with(&mut self, mv: Move, mut on_key: impl FnMut(u64)) -> MadeMove {
         crate::diag_count!(board_makes);
         if !mv.is_normal() {
-            self.make_special(mv);
+            let made = self.make_special(mv);
             on_key(self.key());
-            return;
+            return made;
         }
         let (from, to) = (mv.from_sq(), mv.to_sq());
         let us = self.side_to_move;
@@ -158,11 +160,16 @@ impl Board {
                 on_key(table_key(self.hash(), 0));
             }
         }
+        MadeMove {
+            mv,
+            moved: Man::from_code(infra::to_u8(moving)).expect("a move moves a man"),
+            taken: Man::from_code(infra::to_u8(taken)),
+        }
     }
 
     /// Castling, en passant and promotion.
     #[inline(never)]
-    fn make_special(&mut self, mv: Move) {
+    fn make_special(&mut self, mv: Move) -> MadeMove {
         let (from, to) = (mv.from_sq(), mv.to_sq());
         let us = self.side_to_move;
         let parent = self.state();
@@ -192,7 +199,7 @@ impl Board {
                 child.material = child.material.without(code);
             }
         };
-        if mv.kind() == MoveKind::Castling {
+        let mover = if mv.kind() == MoveKind::Castling {
             let (king_to, rook_to) = mv.castled_squares();
             let (king, rook) = (Piece::King.code(us), Piece::Rook.code(us));
             for (code, old, new) in [(king, from, king_to), (rook, to, rook_to)] {
@@ -204,6 +211,7 @@ impl Board {
             self.place(king, king_to);
             self.place(rook, rook_to);
             child.rule50 += 1;
+            Piece::King
         } else {
             let victim = taken_square(mv);
             let pawn = Piece::Pawn.code(us);
@@ -219,14 +227,21 @@ impl Board {
             self.lift(from);
             self.place(landed, to);
             child.rule50 = 0;
-        }
+            Piece::Pawn
+        };
 
         self.keys[(self.ply + 1) & (KEYS - 1)] = key;
         let next = (self.ply + 1) & (STATES - 1);
         self.side_to_move = !us;
         self.ply += 1;
         child.checkers = self.find_checkers();
+        let made = MadeMove {
+            mv,
+            moved: Man::new(us, mover),
+            taken: Man::from_code(child.captured),
+        };
         self.states[next] = child;
+        made
     }
 
     /// Takes back the last move made, which was `mv`.

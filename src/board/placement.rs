@@ -7,8 +7,6 @@ use super::make::taken_square;
 use super::moves::Move;
 use super::piece::{Color, Piece};
 use super::square::Square;
-use super::state::Board;
-use crate::infra;
 
 /// A man's colour and type in one byte: its code (see [`Piece`]), which is
 /// never zero.
@@ -26,7 +24,7 @@ impl Man {
 
     /// The man a square's code names, `None` for an empty square.
     #[inline(always)]
-    fn from_code(code: u8) -> Option<Self> {
+    pub(super) fn from_code(code: u8) -> Option<Self> {
         debug_assert_eq!(Piece::decode(code).is_some(), code != 0);
         NonZeroU8::new(code).map(Self)
     }
@@ -125,11 +123,11 @@ const fn king_and_rook(color: Color, king: Square, rook: Square) -> (Placed, Opt
 /// follows. Small, as every searched make stores one.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct MadeMove {
-    mv: Move,
+    pub(super) mv: Move,
     /// The man that stood on the origin: the pawn of a promotion, the king of
     /// a castling.
-    moved: Man,
-    taken: Option<Man>,
+    pub(super) moved: Man,
+    pub(super) taken: Option<Man>,
 }
 
 impl MadeMove {
@@ -139,6 +137,7 @@ impl MadeMove {
         let Self { mv, moved, taken } = self;
         let (from, to) = (mv.from_sq(), mv.to_sq());
         if mv.is_castling() {
+            debug_assert_eq!(moved.piece(), Piece::King, "only a king castles");
             let (king_to, rook_to) = mv.castled_squares();
             return PlacementChange::Castled {
                 color: moved.color(),
@@ -170,26 +169,5 @@ impl MadeMove {
                 appeared,
             },
         }
-    }
-}
-
-impl Board {
-    /// `mv`, the move just made, with the man it took. `moved` is the code of
-    /// the man that stood on its origin. Valid until the next move is made or
-    /// taken back.
-    #[inline(always)]
-    pub fn made_move(&self, mv: Move, moved: usize) -> MadeMove {
-        let made = MadeMove {
-            mv,
-            moved: Man::from_code(infra::to_u8(moved)).expect("a move moves a man"),
-            taken: Man::from_code(self.state().captured),
-        };
-        debug_assert!(
-            made.change()
-                .appeared()
-                .all(|Placed { man, on }| self.mailbox.0[on.index()] == man.0.get()),
-            "{made:?} was not the last move"
-        );
-        made
     }
 }

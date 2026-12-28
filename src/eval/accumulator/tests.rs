@@ -156,9 +156,7 @@ impl Line {
     }
 
     fn make(&mut self, mv: Move) -> PlacementChange {
-        let moved = self.board.code_on(mv.from_sq());
-        self.board.make_move(mv);
-        let made = self.board.made_move(mv, moved);
+        let made = self.board.make_move_with(mv, |_| ());
         self.stack.push(&self.board, made);
         made.change()
     }

@@ -6,7 +6,9 @@
 //! is translated here. Castling names the rook's square as its destination,
 //! in the tables as on the board.
 
-use crate::board::{AttackedBy, Bitboard, Board, Color, Move, MoveList, Piece, STATES, Square};
+use crate::board::{
+    AttackedBy, Bitboard, Board, Color, MadeMove, Move, MoveList, Piece, STATES, Square,
+};
 
 use super::types::{MAX_PLY, Value};
 
@@ -239,10 +241,11 @@ impl Position {
     }
 
     /// Plays `m`; `on_key` is handed the new position's table key as early
-    /// as it is known, and again if it then changes.
+    /// as it is known, and again if it then changes. Returns the men it moved
+    /// and took.
     #[inline(always)]
-    pub fn do_move(&mut self, m: Move, on_key: impl FnMut(u64)) {
-        self.board.make_move_with(m, on_key);
+    pub fn do_move(&mut self, m: Move, on_key: impl FnMut(u64)) -> MadeMove {
+        self.board.make_move_with(m, on_key)
     }
 
     #[inline(always)]

@@ -290,9 +290,7 @@ fn a_moves_change_turns_the_placement_before_into_the_one_after() {
             let mut position = position.clone();
             let before = placement(&position);
             for mv in position.generate_legal_moves() {
-                let moved = position.code_on(mv.from_sq());
-                position.make_move(mv);
-                let change = position.made_move(mv, moved).change();
+                let change = position.make_move_with(mv, |_| ()).change();
                 let mut placement_now = before;
                 for Placed { man, on } in change.left() {
                     let left = placement_now[on.index()].take();
