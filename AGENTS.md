@@ -154,8 +154,9 @@ never by eyeballing, and never by assuming a tool did what its name says.**
 
 - Orient once per session, before selecting work: this file and each module
   the task triggers, then PLAN's register, whose rows are the order of work
-  and whose first open row is the current leaf, and the selected leaf's
-  section; `python tools/diag/plan_leaf.py` prints both with their lines.
+  and whose first open row that is not held is the current leaf, and the
+  selected leaf's section; `python tools/diag/plan_leaf.py` prints both
+  with their lines.
   Follow up with `rg` and bounded
   excerpts; re-read only changed regions or to answer a concrete question.
 - Batch independent reads and checks; send verbose output to logs and return

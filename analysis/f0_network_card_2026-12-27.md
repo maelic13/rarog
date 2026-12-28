@@ -169,6 +169,9 @@ threat inputs and its blocks, which the first network here does not have.
    and the new state's `captured`; for castling the four squares come
    from the move. **`make` is not changed**, so the board's contracts and
    its code for the classical evaluation are untouched by construction.
+   *Changed 2026-12-28, as section 12's answer 2 allowed:* the read saw this
+   form's cost, so since F.1 the make hands back the men it moved and took.
+   The board's `State` and what the make writes are unchanged (RAR-P87).
 2. **The search hands the record over.** `Search::do_move` asks for it
    after `pos.do_move` and pushes it on the evaluator's stack; the unmake
    wrapper pops. A null move pushes nothing: the placement is the

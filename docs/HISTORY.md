@@ -93,6 +93,18 @@ leaf continues here, this is the mapping; everything else is history.
   compact one 0.69%; the kept form reads −0.18% [−0.52, +0.15] against the
   engine before it (RAR-P87). Zero games.
 
+- **2026-12-27 — F.0 closed: the network's card.**
+  `analysis/f0_network_card_2026-12-27.md`, zero games, attacked by an
+  independent reviewer before it was frozen. It fixes how a move reaches the
+  network and who owns the accumulators, the trainer (Bullet as a pinned
+  library in a crate of Rarog's own), the data (whole games packed in
+  viriformat) and the first architecture: 768 mirrored inputs, 1,024 for
+  each perspective, eight outputs. It found that under a node limit the
+  search reports from the interrupted iteration, 621 of 1,000 searches of
+  2.9.0 ending on a window's bound (RAR-M107), so labels need a soft node
+  limit first. The maintainer answered its questions the same day, and the
+  fast inference step moved before the trainer's.
+
 - **2026-12-27 — Phase E2 closed with the engine unchanged; its text left
   PLAN.** The maintainer closed the phase after its last candidate, the
   cheaper combiner of RAR-E107, was stopped level. No change gained at a
