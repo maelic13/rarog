@@ -1,4 +1,4 @@
-"""Every refusal of tools/harness.py, colosseum.py and spsa_surface.py, watched as it fires.
+"""Every refusal of tools/harness.py, colosseum.py, build_test.py and spsa_surface.py, watched as it fires.
 
     python tools/diag/test_harness.py
 
@@ -23,6 +23,7 @@ from unittest import mock
 
 TOOLS = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
+import build_test  # noqa: E402
 import colosseum  # noqa: E402
 import harness  # noqa: E402
 import spsa_surface  # noqa: E402
@@ -370,6 +371,78 @@ class Tunes(Case):
                               ({"at": 2000, "verdict": "CONTINUE"}, ["theta-2000.txt"])):
             with self.subTest(record, files=files), self.refuses("never extended"):
                 self.stopped(record, *files)
+
+
+class Networks(Case):
+    """What a build says of the network inside it."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = pathlib.Path(folder.name).resolve()
+        self.program = self.folder / "program"
+        environment = mock.patch.dict(os.environ)
+        environment.start()
+        self.addCleanup(environment.stop)
+        os.environ.pop(harness.NETWORK_VARIABLE, None)
+
+    def network(self, name: str = "") -> pathlib.Path:
+        """A network file under its content's name or a wrong one, and the variable that names it."""
+        path = self.folder / "written"
+        path.write_bytes(b"weights")
+        path = path.replace(self.folder / f"{name or harness.sha256(path)[:12].lower()}.net")
+        os.environ[harness.NETWORK_VARIABLE] = str(path)
+        return path
+
+    def build(self, program: bytes) -> tuple[Build, dict]:
+        """The record read back and the sidecar itself, from a build that gives `program`."""
+        self.program.write_bytes(program)
+        out = self.folder / "out"
+        with mock.patch.object(build_test, "xtask_build", return_value=self.program), \
+             mock.patch.object(build_test, "bench", return_value=100), \
+             mock.patch.object(build_test, "output", return_value="cc 1"), \
+             mock.patch.object(sys, "argv", ["build_test.py", "x", "--tier", "pext", "--out", str(out)]), \
+             contextlib.redirect_stdout(io.StringIO()):
+            build_test.main()
+        sidecar, = out.glob("*.json")
+        return harness.read_sidecar(out / harness.load_json(sidecar)["engine"]), harness.load_json(sidecar)
+
+    def test_a_build_names_its_network(self):
+        path = self.network()
+        build, stated = self.build(b"code weights code")
+        self.assertEqual(build.path.stem, f"rarog-x-pext-pgo-net-{path.stem}")
+        self.assertEqual(stated["network"], {"name": path.stem, "sha256": harness.sha256(path), "path": str(path)})
+        self.assertEqual(build.network, stated["network"])
+        self.assertIn(path.stem, build.flavor)
+
+    def test_a_build_without_one_says_nothing(self):
+        build, stated = self.build(b"code")
+        self.assertEqual((build.path.stem, build.flavor), ("rarog-x-pext-pgo", "pext release, PGO"))
+        self.assertEqual(list(stated), ["schema_version", "engine", "binary_sha256", "tier", "pgo", "kind", "arm",
+                                        "build_command", "git_sha", "git_tree", "git_dirty", "compiler", "verification",
+                                        "bench_depth", "bench_nodes", "built_utc"])
+
+    def test_a_program_that_does_not_hold_it(self):
+        self.network()
+        with self.refuses("does not hold the network"):
+            self.build(b"code")
+
+    def test_a_file_that_changed_during_the_build(self):
+        network = self.network()
+        stated = harness.network_to_embed()
+        network.write_bytes(b"others")
+        self.program.write_bytes(b"code others code")
+        with self.refuses("changed while"):
+            harness.check_embedded(self.program, stated)
+
+    def test_a_file_that_cannot_be_named(self):
+        path = self.network("0123456789ab")
+        with self.refuses("its content is"):
+            harness.network_to_embed()
+        for stated, reason in ((path.name, "is relative"), (str(self.folder / "none.net"), "no network at")):
+            os.environ[harness.NETWORK_VARIABLE] = stated
+            with self.subTest(reason), self.refuses(reason):
+                harness.network_to_embed()
 
 
 def staged() -> dict[str, list[Build]]:

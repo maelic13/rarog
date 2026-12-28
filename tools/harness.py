@@ -1,8 +1,7 @@
 """What every measuring tool needs: the pinned runner, an idle host, a build's record.
 
-Shared by the engine projects that measure with Colosseum CLI, the same text in
-each. What one project does differently is in tools/project.json. Standard library
-only, on Windows, Linux and macOS.
+The measuring tools share it. The engine's own facts are in tools/project.json.
+Standard library only, on Windows, Linux and macOS.
 
 A tool that cannot vouch for its measurement raises `Refused`; `run_tool` turns
 that into a message and exit status 2.
@@ -30,6 +29,7 @@ WINDOWS = os.name == "nt"
 MACOS = sys.platform == "darwin"  # which has no way to pin a process to a core
 PIN = TOOLS / "colosseum" / "colosseum.pin.json"
 CLI = TOOLS / "bin" / ("colosseum-cli.exe" if WINDOWS else "colosseum-cli")
+NETWORK_VARIABLE = "RAROG_EVALFILE"  # names the network file that build.rs puts inside a build
 
 
 class Refused(Exception):
@@ -247,11 +247,38 @@ class Build:
     git_dirty: bool
     compiler: str
     bench_nodes: int | None
+    network: dict | None = None  # the one inside the build: its name, SHA-256 and path
 
     @property
     def flavor(self) -> str:
         arm = f", {self.arm['option']}={self.arm['state']}" if self.arm else ""
-        return f"{self.tier} {self.kind}{', PGO' if self.pgo else ', no PGO'}{arm}"
+        network = f", network {self.network['name']}" if self.network else ""
+        return f"{self.tier} {self.kind}{', PGO' if self.pgo else ', no PGO'}{arm}{network}"
+
+
+def network_to_embed() -> dict | None:
+    """The network a build made now would carry, once its name is proved to be its content's."""
+    if not (stated := os.environ.get(NETWORK_VARIABLE)):
+        return None
+    path = pathlib.Path(stated)
+    if not path.is_absolute():
+        raise Refused(f"{NETWORK_VARIABLE}={stated} is relative, and a build reads it from its own source tree; "
+                      "give the whole path")
+    if not path.is_file():
+        raise Refused(f"no network at {NETWORK_VARIABLE}={stated}")
+    digest = sha256(path)
+    if path.stem != digest[:12].lower():
+        raise Refused(f"{path} is not the network its name says: its content is {digest[:12].lower()}")
+    return {"name": path.stem, "sha256": digest, "path": str(path)}
+
+
+def check_embedded(engine: pathlib.Path, network: dict) -> None:
+    """A source tree from before the networks ignores the variable, so the program itself is asked."""
+    path = pathlib.Path(network["path"])
+    if sha256(path) != network["sha256"]:
+        raise Refused(f"{path} changed while the engine was built")
+    if path.read_bytes() not in engine.read_bytes():
+        raise Refused(f"{engine.name} does not hold the network {network['name']}: its source embeds none")
 
 
 def sidecar_path(engine: str | pathlib.Path) -> pathlib.Path:
@@ -289,7 +316,7 @@ def read_sidecar(engine: str | pathlib.Path) -> Build:
         raise Refused(f"{engine.name} was never run: its sidecar says {stated['verification']}, not bench")
     return Build(engine.resolve(), digest, kinds["tier"], kinds["pgo"], kinds["kind"], stated.get("arm"),
                  stated["git_sha"], bool(stated["git_dirty"]), stated.get("compiler") or stated["rustc"],
-                 stated["bench_nodes"])
+                 stated["bench_nodes"], stated.get("network"))
 
 
 def check_build(build: Build, bench: int | None = None, revision: str = "", allow_dirty: bool = False) -> None:

@@ -5,6 +5,9 @@
     python tools/build_test.py SUFFIX --features diag     an arm behind a Cargo feature
     python tools/build_test.py SUFFIX --source TREE       another worktree, with this script
 
+With RAROG_EVALFILE naming a network file, the build carries that network, and its
+name and sidecar say which.
+
 `cargo xtask build` builds, names the file and says where it is. The engine is
 copied to tools/test_engines (or --out) as rarog-<suffix>-<kind of build>, run once
 through `bench 13`, and described in <name>.json (tools/harness.py, `Build`). A
@@ -25,7 +28,8 @@ import re
 import shutil
 import subprocess
 
-from harness import ROOT, WINDOWS, Refused, load_project, run_tool, sha256, sidecar_path, this_platform
+from harness import (ROOT, WINDOWS, Refused, check_embedded, load_project, network_to_embed, run_tool, sha256,
+                     sidecar_path, this_platform)
 
 ARM64 = this_platform().endswith("arm64")  # which has one tier, so xtask takes no name for it
 
@@ -73,6 +77,7 @@ def main() -> int:
         raise Refused("--tune is the tune build, and `texel` bypasses the evaluation's caches")
     if args.tune and args.native:
         raise Refused("a tune build is of a tier, not of this CPU")
+    network = network_to_embed()
     source = args.source.resolve()
     pgo = not (args.tune or args.no_pgo)
     kind = "tune" if args.tune else "diag" if "diag" in features else "release"
@@ -85,9 +90,12 @@ def main() -> int:
         # Cargo would hand back the last plain build; a pool wants a real one.
         os.utime(source / "src" / "lib.rs")
     built = xtask_build(arguments, source)
+    if network:
+        check_embedded(built, network)
 
     tier = "native" if args.native else args.tier
     name = "tune" if args.tune else f"{tier}-{'pgo' if pgo else 'nopgo'}"
+    name += f"-net-{network['name']}" if network else ""
     args.out.mkdir(parents=True, exist_ok=True)
     engine = args.out / f"rarog-{args.suffix}-{name}{'.exe' if WINDOWS else ''}"
     # Written anew: an engine linked from elsewhere keeps its bytes there.
@@ -98,6 +106,7 @@ def main() -> int:
         "schema_version": 3, "engine": engine.name, "binary_sha256": sha256(engine),
         "tier": tier, "pgo": pgo, "kind": kind,
         "arm": {"option": "features", "state": ",".join(features)} if features else None,
+        **({"network": network} if network else {}),
         "build_command": f"cargo xtask build {' '.join(arguments)}",
         "git_sha": output("git", "rev-parse", "HEAD", cwd=source),
         "git_tree": output("git", "rev-parse", "HEAD^{tree}", cwd=source),

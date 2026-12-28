@@ -53,7 +53,7 @@ Beside them:
 | Tool | Purpose |
 |---|---|
 | `project.json` | What the tools above need to know of this project: names, directories, the book, the pool's build command |
-| `build_test.py` | A gate, tune or feature-arm engine through `cargo xtask build`, with its sidecar |
+| `build_test.py` | A gate, tune or feature-arm engine through `cargo xtask build`, with its sidecar; `RAROG_EVALFILE` names a network for it to carry |
 
 ## Search diagnostics (`--features diag` builds)
 

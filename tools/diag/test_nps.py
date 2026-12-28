@@ -135,6 +135,15 @@ class Pools(unittest.TestCase):
         with self.assertRaisesRegex(Refused, "at least two"):
             self.adopt(first, name="one")
 
+    def test_the_network_of_a_pool(self):
+        carrying = lambda name, network: self.engine(name, network={"name": network, "sha256": network * 5, "path": name})
+        pool = nps.load_pool(self.adopt(carrying("a", "one"), carrying("b", "one")))
+        self.assertEqual(pool["network"], {"name": "one", "sha256": "one" * 5, "path": "a"})
+        for other in (carrying("c", "two"), self.engine("d")):
+            with self.subTest(other.name), self.assertRaisesRegex(Refused, "different networks"):
+                self.adopt(self.folder / "a", other, name=f"with-{other.name}")
+        self.assertNotIn("network", nps.load_pool(self.adopt(self.engine("e"), self.engine("f"), name="none")))
+
     def test_a_worktree_goes_away_when_a_build_fails(self):
         calls = []
         def run(command, **_):

@@ -8,9 +8,7 @@ once a build, in this checkout, or for another revision in a worktree of its own
 that is removed afterwards. Every build must come from a clean tree, bench the
 registered fingerprint, and agree with the others in all but its bytes. Two files
 of the same bytes are one build, so they are refused. DIR/pool.json describes the
-pool.
-
-Shared by the engine projects that measure with Colosseum CLI (tools/harness.py).
+pool, with the network its builds carry when RAROG_EVALFILE named one.
 """
 
 from __future__ import annotations
@@ -25,7 +23,8 @@ import sys
 import tempfile
 
 from diag.code_compare import InputError, stamp_free_hash
-from harness import ROOT, Build, Refused, check_build, load_json, load_project, read_sidecar, run_tool, sidecar_path
+from harness import (ROOT, Build, Refused, check_build, load_json, load_project, network_to_embed, read_sidecar, run_tool,
+                     sidecar_path)
 
 
 @contextlib.contextmanager
@@ -46,6 +45,7 @@ def source_tree(revision: str | None):
 def build_pool(directory: pathlib.Path, count: int, revision: str | None, extra: list[str], arm: str) -> list[Build]:
     template = load_project()["pool_build_command"]
     option, _, state = arm.partition("=")
+    network_to_embed()  # a wrong one is refused before a worktree is made
     builds = []
     with source_tree(revision) as tree:
         for number in range(1, count + 1):
@@ -77,6 +77,11 @@ def describe(directory: pathlib.Path, builds: list[Build], bench: int) -> dict:
         if any(value != values[0] for value in values):
             raise Refused(f"the builds differ in their {name}: {values}")
         shared[name] = values[0]
+    networks = [build.network["name"] if build.network else None for build in builds]
+    if len(set(networks)) != 1:
+        raise Refused(f"the builds carry different networks: {networks}")
+    if builds[0].network:
+        shared["network"] = builds[0].network
     try:
         images = {stamp_free_hash(build.path.read_bytes(), build.path.name) for build in builds}
     except InputError:
