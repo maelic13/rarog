@@ -34,7 +34,7 @@ pub(super) const ALIGN_LOG2: u32 = 6;
 /// name is a function of its own in each tier (make, undo and the cheap
 /// answers are inlined in these), and a tier without one is refused, so that a
 /// renamed function cannot leave the list by itself.
-const HOT_FUNCTIONS: [&str; 10] = [
+const HOT_FUNCTIONS: [&str; 16] = [
     "search_node",
     "qsearch_node",
     "iterative_deepening",
@@ -45,6 +45,12 @@ const HOT_FUNCTIONS: [&str; 10] = [
     "find_both_blockers",
     "find_checks",
     "find_attacked",
+    "after_move",
+    "after_capture",
+    "after_castling",
+    "add_man",
+    "take_man",
+    "sum_in_blocks",
 ];
 
 /// Code sections a tier object may leave below the line: the odd cold

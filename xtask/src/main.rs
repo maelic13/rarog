@@ -9,7 +9,7 @@ mod build_name;
 #[path = "../../src/cpu_tier.rs"]
 mod cpu_tier;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::env;
 use std::ffi::OsStr;
 use std::fs;
@@ -143,7 +143,10 @@ fn run() -> Result<()> {
     } else {
         let target_dir = target_dir("release", config.arch, config.native, &config.target);
         cargo_build(&config, &target_dir, &[], None)?;
-        binary_path(&target_dir, &config.target)
+        let binary = binary_path(&target_dir, &config.target);
+        let map = link_map_path(&config.target, &target_dir);
+        check_network_loops(&binary, config.arch, map.as_deref())?;
+        binary
     };
     let asset = copy_dist_binary(&binary, &config, &version)?;
     if let Err(err) = check_static_runtime(&asset, &config.target) {
@@ -837,6 +840,157 @@ const ARM_CLASSES: &[InstructionClass] = &[
     },
 ];
 
+/// A loop the network runs at every evaluated node, by the name of its
+/// function, and the instructions of which a tier with 256-bit registers has
+/// at least one in it. Losing them changes no result and no count of nodes:
+/// the engine only gets slower, by several times in such a loop.
+struct NetworkLoop {
+    /// As a mangled name spells it: the length, then the name.
+    function: &'static str,
+    instructions: &'static [&'static str],
+    /// Whether they must work on a whole 256-bit register. The output's sum
+    /// is 32 bits wide, and the compiler may take its products by halves.
+    whole_register: bool,
+}
+
+const NETWORK_LOOPS: [NetworkLoop; 6] = {
+    const fn sums(function: &'static str) -> NetworkLoop {
+        NetworkLoop {
+            function,
+            instructions: &["vpaddw", "vpsubw"],
+            whole_register: true,
+        }
+    }
+    [
+        sums("10after_move"),
+        sums("13after_capture"),
+        sums("14after_castling"),
+        sums("7add_man"),
+        sums("8take_man"),
+        NetworkLoop {
+            function: "13sum_in_blocks",
+            instructions: &["vpmullw", "vpmulhw", "vpmulhuw", "vpmaddwd"],
+            whole_register: false,
+        },
+    ]
+};
+
+/// Hold the network's loops in `binary`, a program or an object of the tier
+/// `arch`, to their instructions. `link_map` names the functions of a program
+/// that has no symbols of its own.
+fn check_network_loops(binary: &Path, arch: Arch, link_map: Option<&Path>) -> Result<()> {
+    if !matches!(arch, Arch::Avx2 | Arch::Pext) {
+        return Ok(());
+    }
+    let mut listing = disassemble(binary)?;
+    if let Some(path) = link_map {
+        let map = fs::read_to_string(path).map_err(|err| {
+            format!(
+                "no link map `{}` ({err}); remove its folder, so that the program is linked again",
+                path.display()
+            )
+        })?;
+        listing = name_functions(&listing, &map)?;
+    }
+    for line in judge_network_loops(&listing)? {
+        println_flush(format_args!("{line}"));
+    }
+    Ok(())
+}
+
+/// The verdict on a listing whose functions are named: a line for each loop,
+/// or every loop that is absent or without its instructions.
+fn judge_network_loops(listing: &str) -> Result<Vec<String>> {
+    // By loop, the instructions counted in each copy of its function.
+    let mut copies: [Vec<u64>; NETWORK_LOOPS.len()] = Default::default();
+    let mut inside: Option<usize> = None;
+    for line in listing.lines() {
+        if let Some(label) = function_label(line) {
+            inside = NETWORK_LOOPS
+                .iter()
+                .position(|network_loop| label.contains(network_loop.function));
+            if let Some(index) = inside {
+                copies[index].push(0);
+            }
+        } else if let Some(index) = inside
+            && let Some(mnemonic) = disassembled_mnemonic(line)
+            && NETWORK_LOOPS[index].instructions.contains(&mnemonic)
+            && (!NETWORK_LOOPS[index].whole_register || line.contains("ymm"))
+            && let Some(count) = copies[index].last_mut()
+        {
+            *count += 1;
+        }
+    }
+    let mut lines = Vec::new();
+    let mut failures = Vec::new();
+    for (network_loop, copies) in NETWORK_LOOPS.iter().zip(&copies) {
+        let function = network_loop.function;
+        let register = if network_loop.whole_register {
+            " on 256-bit registers"
+        } else {
+            ""
+        };
+        let wanted = network_loop.instructions.join("/");
+        match copies.iter().min() {
+            None => failures.push(format!("the program has no function `{function}`")),
+            Some(0) => failures.push(format!(
+                "`{function}` has no {wanted}{register}: the compiler no longer uses \
+                 vector instructions for it"
+            )),
+            Some(fewest) => lines.push(format!(
+                "  network loop {function}: {fewest} {wanted}{register}"
+            )),
+        }
+    }
+    if failures.is_empty() {
+        Ok(lines)
+    } else {
+        Err(failures.join("\n       "))
+    }
+}
+
+/// `listing`, of a program without symbols, with the functions its link map
+/// places in it named where they start.
+fn name_functions(listing: &str, map: &str) -> Result<String> {
+    // `0001:00000420  <name>  0000000140001420 f  <object>`
+    let names: HashMap<u64, &str> = map
+        .lines()
+        .filter_map(|line| {
+            let mut fields = line.split_whitespace();
+            let (section, _) = fields.next()?.split_once(':')?;
+            let name = fields.next()?;
+            let address = u64::from_str_radix(fields.next()?, 16).ok()?;
+            (section.len() == 4 && address != 0).then_some((address, name))
+        })
+        .collect();
+    let mut named = String::with_capacity(listing.len());
+    let mut found = 0usize;
+    for line in listing.lines() {
+        let address = line
+            .trim_start()
+            .split_once(':')
+            .and_then(|(address, _)| u64::from_str_radix(address, 16).ok());
+        if let Some(name) = address.and_then(|address| names.get(&address)) {
+            found += 1;
+            named.push_str(&format!("{:016x} <{name}>:\n", address.unwrap_or(0)));
+        }
+        named.push_str(line);
+        named.push('\n');
+    }
+    if found == 0 {
+        return Err("the link map names nothing in the program: it is another link's".to_string());
+    }
+    Ok(named)
+}
+
+/// Where a Windows program's link writes the map of its functions, since the
+/// program itself has no symbols.
+fn link_map_path(target: &str, target_dir: &Path) -> Option<PathBuf> {
+    target
+        .ends_with("windows-msvc")
+        .then(|| target_dir.join("rarog.map"))
+}
+
 /// Why `tzcnt` is permitted on a tier that forbids the rest of BMI1.
 ///
 /// Its encoding is `F3 0F BC` — `rep bsf` — and the `rep` prefix is ignored by
@@ -1026,10 +1180,6 @@ fn verify_isa(config: &Config) -> Result<()> {
 /// Hold `exe` (an executable, an object or an archive of objects) to the
 /// contract of `arch`.
 fn check_isa(exe: &Path, arch: Arch, target: &str, default_cpu: bool) -> Result<()> {
-    let objdump = find_llvm_tool("llvm-objdump").ok_or_else(|| {
-        "llvm-objdump not found. Install it with `rustup component add llvm-tools`.".to_string()
-    })?;
-
     let features = tier_features(arch, target, default_cpu)?;
     println_flush(format_args!(
         "Verifying {} against the `{}` ISA contract",
@@ -1056,14 +1206,7 @@ fn check_isa(exe: &Path, arch: Arch, target: &str, default_cpu: bool) -> Result<
             exe.display()
         ));
     }
-    let disassembly = command_output(
-        objdump.to_str().ok_or("llvm-objdump path is not UTF-8")?,
-        &[
-            "-d",
-            "--no-show-raw-insn",
-            exe.to_str().ok_or("artifact path is not UTF-8")?,
-        ],
-    )?;
+    let disassembly = disassemble(exe)?;
 
     let runtime = static_runtime_functions(exe, target)?;
     let judgement = judge_disassembly(&disassembly, arch, &features, &runtime);
@@ -1095,12 +1238,34 @@ fn check_isa(exe: &Path, arch: Arch, target: &str, default_cpu: bool) -> Result<
             judgement.runtime_instructions
         ));
     }
-    if judgement.failures.is_empty() {
-        println_flush(format_args!("  contract holds"));
-        Ok(())
-    } else {
-        Err(judgement.failures.join("\n       "))
+    if !judgement.failures.is_empty() {
+        return Err(judgement.failures.join("\n       "));
     }
+    if exe.extension().is_some_and(|extension| extension == "exe") {
+        println_flush(format_args!(
+            "  the network's loops are not judged here: a finished Windows program \
+             names no function, and `build` has checked them by its link map"
+        ));
+    } else {
+        check_network_loops(exe, arch, None)?;
+    }
+    println_flush(format_args!("  contract holds"));
+    Ok(())
+}
+
+/// `llvm-objdump -d` of a program, an object or an archive.
+fn disassemble(binary: &Path) -> Result<String> {
+    let objdump = find_llvm_tool("llvm-objdump").ok_or_else(|| {
+        "llvm-objdump not found. Install it with `rustup component add llvm-tools`.".to_string()
+    })?;
+    command_output(
+        objdump.to_str().ok_or("llvm-objdump path is not UTF-8")?,
+        &[
+            "-d",
+            "--no-show-raw-insn",
+            binary.to_str().ok_or("artifact path is not UTF-8")?,
+        ],
+    )
 }
 
 /// The functions of a statically linked Linux executable that the C runtime
@@ -1703,7 +1868,7 @@ fn build_with_pgo(config: &Config, purpose: Purpose) -> Result<PathBuf> {
 
     let profdata = pgo_dir.join("rarog.profdata");
     merge_profiles(&llvm_profdata, &raw_dir, &profdata, &config.target)?;
-    check_kernel_trained(&llvm_profdata, &profdata, KERNEL_FUNCTIONS)?;
+    check_kernel_trained(&llvm_profdata, &profdata, &trained_functions())?;
 
     let mut use_flags = vec![
         "-C".to_string(),
@@ -1720,7 +1885,13 @@ fn build_with_pgo(config: &Config, purpose: Purpose) -> Result<PathBuf> {
     );
     let keep = (purpose == Purpose::UniversalTier).then(|| link_line_path(&use_target_dir));
     cargo_build(config, &use_target_dir, &use_flags, keep.as_deref())?;
-    Ok(binary_path(&use_target_dir, &config.target))
+    let binary = binary_path(&use_target_dir, &config.target);
+    // A universal tier's object, which has symbols, is checked on its own.
+    if purpose == Purpose::Binary {
+        let map = link_map_path(&config.target, &use_target_dir);
+        check_network_loops(&binary, config.arch, map.as_deref())?;
+    }
+    Ok(binary)
 }
 
 /// Keeps a universal tier's profile and build directories apart from the
@@ -1805,6 +1976,13 @@ fn cargo_build(
         command
             .args(["--bin", "rarog", "--", "-C", "save-temps", "--print"])
             .arg(format!("link-args={}", path.display()));
+    }
+    if let Some(map) = link_map_path(target, target_dir) {
+        // The linker's own variable, and not a flag of rustc's, which could
+        // change the names and with them the order of the functions.
+        let map = std::path::absolute(&map)
+            .map_err(|err| format!("no path for `{}`: {err}", map.display()))?;
+        command.env("LINK", format!("/MAP:\"{}\"", map.display()));
     }
     let status = command
         .env("CARGO_ENCODED_RUSTFLAGS", flags.join(RUSTFLAGS_SEPARATOR))
@@ -1957,6 +2135,20 @@ fn kill_child(child: &mut Child) {
 /// instantiation of each must have run in the training bench.
 const KERNEL_FUNCTIONS: [&str; 2] = ["6Search11search_node", "6Search12qsearch_node"];
 
+/// The functions the training bench must have run: the search's, and the
+/// network's loops in a build that embeds one and so trains with it. Without
+/// a network they never run, and are built from no profile.
+fn trained_functions() -> Vec<&'static str> {
+    let embeds_network = env::var_os("RAROG_EVALFILE").is_some_and(|path| !path.is_empty());
+    let loops = NETWORK_LOOPS
+        .iter()
+        .map(|network_loop| network_loop.function);
+    KERNEL_FUNCTIONS
+        .into_iter()
+        .chain(loops.filter(|_| embeds_network))
+        .collect()
+}
+
 /// Fail when a copy of the search kernel has a profile that never ran.
 ///
 /// A copy the training bench never reaches still has a profile record, with
@@ -1964,7 +2156,7 @@ const KERNEL_FUNCTIONS: [&str; 2] = ["6Search11search_node", "6Search12qsearch_n
 /// missing-profile warning fires only for functions with no record at all.
 /// A kernel instantiated per caller would leave every multi-thread search
 /// running untrained copies this way. The merged profile says which ran.
-fn check_kernel_trained(llvm_profdata: &Path, profdata: &Path, functions: [&str; 2]) -> Result<()> {
+fn check_kernel_trained(llvm_profdata: &Path, profdata: &Path, functions: &[&str]) -> Result<()> {
     let output = Command::new(llvm_profdata)
         .args(["show", "--all-functions", "--counts"])
         .arg(profdata)
@@ -1984,7 +2176,7 @@ fn check_kernel_trained(llvm_profdata: &Path, profdata: &Path, functions: [&str;
 
 /// The check's verdict on a dump: a line per kernel function when every copy
 /// ran, else the copies that did not.
-fn kernel_verdict(dump: &str, functions: [&str; 2]) -> Result<Vec<String>> {
+fn kernel_verdict(dump: &str, functions: &[&str]) -> Result<Vec<String>> {
     let copies = kernel_largest_counts(dump, functions);
     let mut lines = Vec::new();
     for kernel in functions {
@@ -2016,7 +2208,7 @@ fn kernel_verdict(dump: &str, functions: [&str; 2]) -> Result<Vec<String>> {
 /// entry count: LLVM counts a spanning tree's edges and derives the rest, so
 /// the first counter can belong to a block that never runs in a function
 /// entered millions of times.
-fn kernel_largest_counts(dump: &str, functions: [&str; 2]) -> Vec<(String, u64)> {
+fn kernel_largest_counts(dump: &str, functions: &[&str]) -> Vec<(String, u64)> {
     let mut records = Vec::new();
     let mut name: Option<&str> = None;
     for line in dump.lines() {
@@ -2404,7 +2596,7 @@ Instrumentation level: IR
 
     #[test]
     fn kernel_records_are_read_with_their_largest_counts() {
-        let records = super::kernel_largest_counts(PROFILE_DUMP, super::KERNEL_FUNCTIONS);
+        let records = super::kernel_largest_counts(PROFILE_DUMP, &super::KERNEL_FUNCTIONS);
         let counts: Vec<u64> = records.iter().map(|(_, largest)| *largest).collect();
         assert_eq!(counts, [12_443_005, 0, 5], "{records:?}");
         assert!(records[1].0.contains("6Search11search_nodeKh1_"));
@@ -2417,7 +2609,7 @@ Instrumentation level: IR
 
     #[test]
     fn an_untrained_kernel_copy_fails_the_build() {
-        let verdict = super::kernel_verdict(PROFILE_DUMP, super::KERNEL_FUNCTIONS)
+        let verdict = super::kernel_verdict(PROFILE_DUMP, &super::KERNEL_FUNCTIONS)
             .expect_err("a copy never ran");
         assert!(
             verdict.starts_with("1 of 2 `6Search11search_node` copies never ran"),
@@ -2431,13 +2623,13 @@ Instrumentation level: IR
     Block counts: [0, 0, 10022]",
         );
         let lines =
-            super::kernel_verdict(&trained, super::KERNEL_FUNCTIONS).expect("every copy ran");
+            super::kernel_verdict(&trained, &super::KERNEL_FUNCTIONS).expect("every copy ran");
         assert_eq!(lines.len(), 2, "{lines:?}");
         let missing = PROFILE_DUMP.replace("6Search12qsearch_node", "6Search10other_name");
         assert!(
             super::kernel_verdict(
                 &missing.replace("[0, 0, 0]", "[1]"),
-                super::KERNEL_FUNCTIONS
+                &super::KERNEL_FUNCTIONS
             )
             .is_err()
         );
@@ -3086,6 +3278,79 @@ Instrumentation level: IR
                 "arm64 with {class}: {failures:?}"
             );
         }
+    }
+
+    /// A listing of the network's loops, with `instruction` in the one named.
+    fn loops_listing(damaged: &str, instruction: &str) -> String {
+        NETWORK_LOOPS
+            .iter()
+            .enumerate()
+            .map(|(at, network_loop)| {
+                let function = network_loop.function;
+                let good = if network_loop.whole_register {
+                    "vpaddw\t(%rcx), %ymm0, %ymm0"
+                } else {
+                    "vpmullw\t%xmm1, %xmm2, %xmm1"
+                };
+                let line = if function == damaged {
+                    instruction
+                } else {
+                    good
+                };
+                format!(
+                    "{0:016x} <_RNvMNtCs1_5rarog5layer{function}>:\n  {0:x}: \t{line}\n",
+                    0x1000 * (at + 1)
+                )
+            })
+            .collect()
+    }
+
+    /// A loop fails without its vector instruction, with one of half the
+    /// width where the whole is wanted, and when it is not in the program.
+    #[test]
+    fn a_network_loop_without_its_vector_instructions_fails() {
+        let whole = judge_network_loops(&loops_listing("", "")).unwrap();
+        assert_eq!(whole.len(), NETWORK_LOOPS.len());
+        for network_loop in &NETWORK_LOOPS {
+            let function = network_loop.function;
+            let mut slow = vec!["addw\t(%rcx), %ax", "imull\t%eax, %ecx"];
+            if network_loop.whole_register {
+                slow.push("vpaddw\t(%rcx), %xmm0, %xmm0");
+            }
+            for instruction in slow {
+                let failure = judge_network_loops(&loops_listing(function, instruction));
+                let failure = failure.expect_err(instruction);
+                assert!(
+                    failure.starts_with(&format!("`{function}` has no")),
+                    "{failure}"
+                );
+            }
+            let absent = loops_listing("", "").replace(function, "5other");
+            let failure = judge_network_loops(&absent).expect_err(function);
+            assert_eq!(failure, format!("the program has no function `{function}`"));
+        }
+    }
+
+    /// The same listing without labels, as a Windows program gives it, is
+    /// judged by the names of its link map, and by no other program's.
+    #[test]
+    fn a_link_map_names_the_functions_of_a_program_without_symbols() {
+        let labelled = loops_listing("", "");
+        let is_label = |line: &&str| function_label(line).is_some();
+        let bare: Vec<&str> = labelled.lines().filter(|line| !is_label(line)).collect();
+        let bare = bare.join("\n");
+        assert!(judge_network_loops(&bare).is_err());
+        let map = |base: usize| -> String {
+            let names = labelled.lines().filter_map(function_label).enumerate();
+            let lines = names.map(|(at, name)| {
+                let address = base + 0x1000 * (at + 1);
+                format!(" 0001:{address:08x}       {name} {address:016x} f   rarog.o\n")
+            });
+            format!(" rarog\n\n Static symbols\n\n{}", lines.collect::<String>())
+        };
+        let named = name_functions(&bare, &map(0)).unwrap();
+        assert_eq!(named, labelled);
+        assert!(name_functions(&bare, &map(0x10)).is_err());
     }
 
     /// Only a finished Windows program of a tier without AVX can fail for the

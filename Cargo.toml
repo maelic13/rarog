@@ -141,5 +141,9 @@ name = "board"
 harness = false
 
 [[bench]]
+name = "network"
+harness = false
+
+[[bench]]
 name = "syzygy"
 harness = false
