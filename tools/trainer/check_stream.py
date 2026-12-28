@@ -4,7 +4,8 @@
 
 Everything is worked out again with python-chess from the packs the corpus names,
 sharing no code with the trainer: which plies give a row, each rule's count, the
-targets, the results and the rows' bytes. The validation and the test rows are in
+targets, the results and the rows' bytes. The corpus's output scales are taken from
+its manifest and each is held to be a least squared error. The validation and the test rows are in
 the packs' order, so their files are compared by hash; the test file itself is not
 opened. A training file is compared as a sorted list of rows, since its order is
 its seed's. It takes about a minute for 20,000 games.
@@ -91,7 +92,54 @@ class Scale:
         m = min(max(weigh(self.printed["material"]), least), most) / self.printed["anchor"]
         a = sum(c * m**power for c, power in zip(self.printed["a"], (3, 2, 1, 0), strict=True))
         value = cp * a / 100 / (1 + weigh(self.search) / self.search["material_divisor"])
-        return int(math.copysign(math.floor(abs(value) + 0.5), value))
+        return half_away(value)
+
+
+MASK = 2**64 - 1
+GAMES_ORDER = 1
+
+
+def shuffled(items: list, seed: int) -> list:
+    """The trainer's order of a list: SplitMix64, and a swap from the last place down."""
+    items, state = list(items), seed
+    for last in range(len(items) - 1, 0, -1):
+        state = (state + 0x9E3779B97F4A7C15) & MASK
+        z = (state ^ state >> 30) * 0xBF58476D1CE4E5B9 & MASK
+        z = (z ^ z >> 27) * 0x94D049BB133111EB & MASK
+        other = (z ^ z >> 31) * (last + 1) >> 64
+        items[last], items[other] = items[other], items[last]
+    return items
+
+
+def half_away(value: float) -> int:
+    return int(math.copysign(math.floor(abs(value) + 0.5), value))
+
+
+def at_own_scale(row: bytes, unit: int, scales: list[float]) -> bytes:
+    """The row with its target put at its output's own scale."""
+    occupied, men, target, *rest = ROW.unpack(row)
+    scaled = half_away(target * unit / scales[(occupied.bit_count() - 2) // 4])
+    return ROW.pack(occupied, men, min(max(scaled, -32_767), 32_767), *rest)
+
+
+def scales_are_least(rows: list, scales: dict) -> bool:
+    """Whether every recorded scale has a lower squared error than its near neighbours."""
+    cells: dict[int, Counter] = {output: Counter() for output in range(-1, 8)}
+    for _, row in rows:
+        occupied, _, target, result, *_ = ROW.unpack(row)
+        for output in (-1, (occupied.bit_count() - 2) // 4):
+            cells[output][target, result] += 1
+
+    def error(output: int, scale: float) -> float:
+        chance = lambda target: 1 / (1 + math.exp(-max(-700, min(700, target / scale))))  # noqa: E731
+        return sum(n * (chance(target) - result / 2) ** 2 for (target, result), n in cells[output].items())
+
+    good = True
+    for output, fit in enumerate([scales["overall"], *scales["by_output"]], -1):
+        scale, rows_of_fit = fit["scale"], sum(cells[output].values())
+        least = scale is None or error(output, scale) <= min(error(output, scale * by) for by in (0.995, 1.005))
+        good &= least and rows_of_fit == fit["rows"]
+    return good
 
 
 def games(corpus: dict) -> Iterator[tuple[str, chess.Board, int, list[tuple[int, int]]]]:
@@ -194,11 +242,22 @@ def main() -> int:
         print(f"{name}: the file's bytes {'agree' if same else 'DIFFER'}")
         good &= same
 
+    if not args.training:
+        return 0 if good else 1
+    training_games = [game for game in every_game if game[0] == "train"]
+    rows = [row for _, board, result, plies in training_games
+            for row in rows_of_game(board, result, plies, skip_rule_alone, corpus, Counter())]
+    least = scales_are_least(rows, corpus["scales"])
+    print(f"the corpus's output scales {'are least squared errors' if least else 'ARE NOT least squared errors'}")
+    good &= least
+
     for path in args.training:
         manifest = json.loads(path.with_suffix(".manifest.json").read_text())
         recipe, counts, rows, seen = manifest["recipe"], Counter(), [], set()
-        training_games = [game for game in every_game if game[0] == "train"][: recipe["games"]]
-        for _, board, result, plies in training_games:
+        chosen = range(len(training_games))
+        if recipe["games"] is not None:
+            chosen = sorted(shuffled(chosen, GAMES_ORDER)[: recipe["games"]])
+        for _, board, result, plies in (training_games[game] for game in chosen):
             for position, row in rows_of_game(board, result, plies, recipe, corpus, counts):
                 if recipe["drop_repeats"] and position in seen:
                     counts["repeat_across_games"] += 1
@@ -206,6 +265,11 @@ def main() -> int:
                     seen.add(position)
                     rows.append((position, row))
         good &= check(path.name, counts, rows, manifest["counts"])
+        if recipe["own_output_scales"]:
+            own = [fit["scale"] for fit in corpus["scales"]["by_output"]]
+            unit = half_away(corpus["scales"]["overall"]["scale"])
+            good &= (own, unit) == (manifest["target_scales"], manifest["unit_scale"])
+            rows = [(position, at_own_scale(row, unit, own)) for position, row in rows]
         data = path.read_bytes()
         held = sorted(data[at : at + ROW.size] for at in range(0, len(data), ROW.size))
         same = held == sorted(row for _, row in rows)

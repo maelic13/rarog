@@ -1,84 +1,51 @@
 //! A checkpoint's loss on held-out rows: against the games' results and
 //! against the search's scores, from the engine's file and from the float
-//! weights.
+//! weights, and the checkpoint of a run that validation chooses.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use bullet::game::formats::bulletformat::ChessBoard;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::{
-    evaluate::{EngineNetwork, FloatNetwork, output_of},
+    checkpoint::{Checkpoint, Progress},
+    evaluate::output_of,
     network::OUTPUTS,
-    scale::sigmoid,
-    sha256::hex_digest,
-    stream::in_parallel,
+    row_file::{read_json, write_json},
+    scale::{ScaleFits, sigmoid},
+    stream::{Corpus, in_parallel},
+    train::{RUN_MANIFEST, checkpoint_folder},
 };
 
 /// Lower edges of the label bands, in the size of a row's target.
 const BANDS: [u16; 6] = [0, 50, 100, 200, 400, 800];
 const GROUPS: usize = 1 + OUTPUTS + BANDS.len();
 
-/// A checkpoint folder: float weights, and the engine's file made from them.
-pub struct Checkpoint {
-    pub net: PathBuf,
-    engine: EngineNetwork,
-    float: FloatNetwork,
+/// The scales that turn a value into a chance of winning. They are the
+/// corpus's, not a network's, so any two networks are measured alike.
+pub struct Measure {
+    /// The corpus's `K`, for every output.
+    common: f64,
+    /// Each output at its own scale; at the common one where it has none.
+    own: [f64; OUTPUTS],
 }
 
-impl Checkpoint {
-    pub fn open(folder: &Path) -> Result<Self, String> {
-        let entries =
-            std::fs::read_dir(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
-        let nets: Vec<PathBuf> = entries
-            .filter_map(|entry| Some(entry.ok()?.path()))
-            .filter(|path| path.extension().is_some_and(|ending| ending == "net"))
-            .collect();
-        let [net] = &nets[..] else {
-            return Err(format!(
-                "{}: {} engine files, not one",
-                folder.display(),
-                nets.len()
-            ));
-        };
-        let file = std::fs::read(net).map_err(|e| format!("{}: {e}", net.display()))?;
-        if net.file_stem().and_then(|stem| stem.to_str()) != Some(&hex_digest(&file)[..12]) {
-            return Err(format!("{}: not named by its content", net.display()));
-        }
-        let engine = EngineNetwork::parse(&file).map_err(|e| format!("{}: {e}", net.display()))?;
-        let float = FloatNetwork::read(&folder.join(FLOAT_WEIGHTS), engine.architecture())?;
+impl Measure {
+    pub fn of(scales: &ScaleFits) -> Result<Self, String> {
+        let common = f64::from(scales.unit()?);
         Ok(Self {
-            net: net.clone(),
-            engine,
-            float,
+            common,
+            own: scales
+                .by_output
+                .each_ref()
+                .map(|fit| fit.scale.unwrap_or(common)),
         })
     }
-
-    pub fn output_scale(&self) -> u16 {
-        self.engine.architecture().output_scale()
-    }
-}
-
-/// Where Bullet leaves a checkpoint's float weights.
-pub const FLOAT_WEIGHTS: &str = "optimiser_state/weights.bin";
-
-/// Sums over the rows of a group.
-#[derive(Clone, Copy, Default)]
-struct Sums {
-    rows: usize,
-    /// Squared errors against the result and against the score, from the
-    /// engine's file and then from the float weights.
-    errors: [[f64; 2]; 2],
-}
-
-pub struct GroupLoss {
-    pub name: String,
-    pub rows: usize,
-    pub engine: Loss,
-    pub float: Loss,
 }
 
 /// Mean squared errors of the chance of winning.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, Default, Serialize)]
 pub struct Loss {
     /// Against the game's result: lambda 0.
     pub results: f64,
@@ -86,47 +53,92 @@ pub struct Loss {
     pub scores: f64,
 }
 
+/// A loss under each way to turn values into chances.
+#[derive(Clone, Copy, Debug, Default, Serialize)]
+pub struct Losses {
+    /// Every output at the corpus's `K`.
+    pub at_k: Loss,
+    /// Every output at its own scale.
+    pub at_own_scales: Loss,
+}
+
+/// Sums over the rows of a group, and then their means.
+#[derive(Clone, Copy, Default)]
+struct Sums {
+    rows: usize,
+    engine: Losses,
+    float: Losses,
+    /// The distance between the engine's value and the float weights'.
+    gap: f64,
+}
+
+pub struct GroupLoss {
+    pub name: String,
+    pub rows: usize,
+    pub engine: Losses,
+    pub float: Losses,
+    pub mean_gap: f64,
+}
+
 pub struct Report {
     pub groups: Vec<GroupLoss>,
-    /// The mean and the largest distance between the two values.
-    pub mean_gap: f64,
     pub largest_gap: f64,
 }
 
-pub fn losses(checkpoint: &Checkpoint, rows: &[ChessBoard]) -> Result<Report, String> {
-    let scale = f64::from(checkpoint.output_scale());
+impl Report {
+    /// The losses over all rows.
+    pub fn overall(&self) -> &GroupLoss {
+        &self.groups[0]
+    }
+}
+
+pub fn losses(
+    checkpoint: &Checkpoint,
+    rows: &[ChessBoard],
+    measure: &Measure,
+) -> Result<Report, String> {
     let parts = in_parallel(rows, |rows| {
         let mut sums = [Sums::default(); GROUPS];
-        let (mut total_gap, mut largest_gap) = (0.0, 0.0f64);
+        let mut largest_gap = 0.0f64;
         for row in rows {
-            let values = [
+            let output = output_of(row);
+            let (target, result) = (f64::from(row.score), f64::from(row.result) / 2.0);
+            let error = |value: f64, scale: f64| {
+                let chance = sigmoid(value / scale);
+                Loss {
+                    results: (chance - result).powi(2),
+                    scores: (chance - sigmoid(target / scale)).powi(2),
+                }
+            };
+            let errors = |value: f64| Losses {
+                at_k: error(value, measure.common),
+                at_own_scales: error(value, measure.own[output]),
+            };
+            let (engine, float) = (
                 checkpoint.engine.value(row) as f64,
                 checkpoint.float.value(row),
-            ];
-            let gap = (values[0] - values[1]).abs();
-            total_gap += gap;
+            );
+            let gap = (engine - float).abs();
             largest_gap = largest_gap.max(gap);
-
-            let targets = [
-                f64::from(row.result) / 2.0,
-                sigmoid(f64::from(row.score) / scale),
-            ];
-            let errors =
-                values.map(|value| targets.map(|target| (sigmoid(value / scale) - target).powi(2)));
-            for group in [0, 1 + output_of(row), 1 + OUTPUTS + band_of(row)] {
-                sums[group].add(&Sums { rows: 1, errors });
+            let one = Sums {
+                rows: 1,
+                engine: errors(engine),
+                float: errors(float),
+                gap,
+            };
+            for group in [0, 1 + output, 1 + OUTPUTS + band_of(row)] {
+                sums[group].add(&one);
             }
         }
-        Ok((sums, total_gap, largest_gap))
+        Ok((sums, largest_gap))
     })?;
 
     let mut sums = [Sums::default(); GROUPS];
-    let (mut total_gap, mut largest_gap) = (0.0, 0.0f64);
-    for (part, part_gap, part_largest) in parts {
+    let mut largest_gap = 0.0f64;
+    for (part, part_largest) in parts {
         for (sum, part) in sums.iter_mut().zip(&part) {
             sum.add(part);
         }
-        total_gap += part_gap;
         largest_gap = largest_gap.max(part_largest);
     }
 
@@ -135,43 +147,140 @@ pub fn losses(checkpoint: &Checkpoint, rows: &[ChessBoard]) -> Result<Report, St
     let names = std::iter::once("all".to_string())
         .chain(outputs)
         .chain(bands);
-    let groups = names
-        .zip(sums)
-        .map(|(name, sums)| {
-            let mean = |[results, scores]: [f64; 2]| {
-                let rows = sums.rows as f64;
-                Loss {
-                    results: results / rows,
-                    scores: scores / rows,
-                }
-            };
-            GroupLoss {
-                name,
-                rows: sums.rows,
-                engine: mean(sums.errors[0]),
-                float: mean(sums.errors[1]),
-            }
-        })
-        .collect();
+    let groups = names.zip(sums).map(|(name, sums)| {
+        let rows = sums.rows as f64;
+        GroupLoss {
+            name,
+            rows: sums.rows,
+            engine: sums.engine.over(rows),
+            float: sums.float.over(rows),
+            mean_gap: sums.gap / rows,
+        }
+    });
     Ok(Report {
-        groups,
-        mean_gap: total_gap / rows.len() as f64,
+        groups: groups.collect(),
         largest_gap,
     })
+}
+
+impl Loss {
+    fn add(&mut self, other: Self) {
+        self.results += other.results;
+        self.scores += other.scores;
+    }
+
+    fn over(self, rows: f64) -> Self {
+        Self {
+            results: self.results / rows,
+            scores: self.scores / rows,
+        }
+    }
+}
+
+impl Losses {
+    fn add(&mut self, other: Self) {
+        self.at_k.add(other.at_k);
+        self.at_own_scales.add(other.at_own_scales);
+    }
+
+    fn over(self, rows: f64) -> Self {
+        Self {
+            at_k: self.at_k.over(rows),
+            at_own_scales: self.at_own_scales.over(rows),
+        }
+    }
 }
 
 impl Sums {
     fn add(&mut self, other: &Self) {
         self.rows += other.rows;
-        for (total, error) in self
-            .errors
-            .iter_mut()
-            .flatten()
-            .zip(other.errors.iter().flatten())
-        {
-            *total += error;
-        }
+        self.engine.add(other.engine);
+        self.float.add(other.float);
+        self.gap += other.gap;
     }
+}
+
+/// How validation chooses, in words, for the manifest.
+const CRITERION: &str = "the engine file's lowest loss against results (lambda 0) on the validation rows, each \
+     output at the corpus's own scale for it; the earlier checkpoint where two are equal";
+
+/// One checkpoint's line in a run's table.
+#[derive(Clone, Serialize)]
+pub struct ValidationLine {
+    #[serde(flatten)]
+    pub progress: Progress,
+    pub net: String,
+    #[serde(flatten)]
+    pub losses: Losses,
+}
+
+/// What a run's manifest gains when validation has read it.
+#[derive(Serialize)]
+pub struct Validation {
+    criterion: &'static str,
+    corpus_manifest_sha256: String,
+    pub checkpoints: Vec<ValidationLine>,
+    pub chosen: String,
+}
+
+#[derive(Deserialize)]
+struct RunSummary {
+    corpus_manifest_sha256: String,
+    checkpoints: Vec<Progress>,
+}
+
+/// Reads every checkpoint of a run on the validation rows, and writes the table
+/// and the choice into the run's manifest. The test rows are not touched.
+pub fn validate_run(run: &Path, corpus_folder: &Path) -> Result<Validation, String> {
+    let path = run.join(RUN_MANIFEST);
+    let summary: RunSummary = read_json(&path)?;
+    let corpus_manifest_sha256 = Corpus::manifest_sha256(corpus_folder)?;
+    if summary.corpus_manifest_sha256 != corpus_manifest_sha256 {
+        return Err(format!("{}: trained on another corpus", run.display()));
+    }
+    let corpus = Corpus::open(corpus_folder)?;
+    let measure = Measure::of(&corpus.scales)?;
+    let rows = corpus.validation_rows(corpus_folder)?;
+
+    let read = |progress: &Progress| {
+        let checkpoint = Checkpoint::open(&run.join(checkpoint_folder(progress.superbatch)))?;
+        let losses = losses(&checkpoint, &rows, &measure)?.overall().engine;
+        Ok(ValidationLine {
+            progress: *progress,
+            net: checkpoint.manifest.net,
+            losses,
+        })
+    };
+    let checkpoints = summary
+        .checkpoints
+        .iter()
+        .map(read)
+        .collect::<Result<Vec<_>, String>>()?;
+    let chosen = chosen(&checkpoints)
+        .ok_or("the run has no checkpoint")?
+        .net
+        .clone();
+    let validation = Validation {
+        criterion: CRITERION,
+        corpus_manifest_sha256,
+        checkpoints,
+        chosen,
+    };
+
+    let mut manifest: Value = read_json(&path)?;
+    manifest["validation"] = serde_json::to_value(&validation).map_err(|e| e.to_string())?;
+    write_json(&path, &manifest)?;
+    Ok(validation)
+}
+
+fn chosen(lines: &[ValidationLine]) -> Option<&ValidationLine> {
+    // `min_by` keeps the first of equals.
+    lines.iter().min_by(|a, b| {
+        a.losses
+            .at_own_scales
+            .results
+            .total_cmp(&b.losses.at_own_scales.results)
+    })
 }
 
 fn band_of(row: &ChessBoard) -> usize {
@@ -182,6 +291,7 @@ fn band_of(row: &ChessBoard) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::checkpoint::CheckpointManifest;
     use crate::network::{Architecture, Network};
     use crate::rows::Position;
 
@@ -195,13 +305,17 @@ mod tests {
         // Output 0 answers 0.5, a value of 50 at this scale; output 7 answers 0.
         let network =
             Network::with_output_biases(architecture, [0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
-        let file = network.engine_file().unwrap();
         std::fs::write(
-            folder.join(format!("{}.net", &hex_digest(&file)[..12])),
-            file,
+            folder.join(crate::checkpoint::FLOAT_WEIGHTS),
+            network.float_file().unwrap(),
         )
         .unwrap();
-        std::fs::write(folder.join(FLOAT_WEIGHTS), network.float_file().unwrap()).unwrap();
+        let progress = Progress {
+            superbatch: 1,
+            rows_seen: 1,
+            passes: 1.0,
+        };
+        CheckpointManifest::write(&network, &folder, progress).unwrap();
         let checkpoint = Checkpoint::open(&folder).unwrap();
         std::fs::remove_dir_all(&folder).unwrap();
 
@@ -215,7 +329,12 @@ mod tests {
             row("4k3/8/8/8/8/8/8/4K3 w - -", 100, 2),
             row(start, -900, 1),
         ];
-        let report = losses(&checkpoint, &rows).unwrap();
+        let report = {
+            // Output 0 has a scale of its own, 200; the rest are at 100.
+            let mut own = [100.0; OUTPUTS];
+            own[0] = 200.0;
+            losses(&checkpoint, &rows, &Measure { common: 100.0, own }).unwrap()
+        };
 
         // 1/(1+e^-0.5) = 0.622459, 1/(1+e^-1) = 0.731059, 1/(1+e^9) = 0.000123.
         let near = |value: f64, expected: f64| {
@@ -228,11 +347,15 @@ mod tests {
                 .find(|group| group.name == name)
                 .unwrap()
         };
-        near(group("output 0").engine.results, 0.142537);
-        near(group("output 0").engine.scores, 0.011794);
-        near(group("output 7").float.results, 0.0);
-        near(group("output 7").float.scores, 0.249877);
-        near(group("all").float.scores, 0.130835);
+        near(group("output 0").engine.at_k.results, 0.142537);
+        near(group("output 0").engine.at_k.scores, 0.011794);
+        near(group("output 7").float.at_k.results, 0.0);
+        near(group("output 7").float.at_k.scores, 0.249877);
+        near(group("all").float.at_k.scores, 0.130835);
+        // 1/(1+e^-0.25) = 0.562177, 1/(1+e^-0.5) = 0.622459.
+        near(group("output 0").engine.at_own_scales.results, 0.191689);
+        near(group("output 0").engine.at_own_scales.scores, 0.003634);
+        near(group("output 7").engine.at_own_scales.scores, 0.249877);
         assert_eq!(
             (
                 group("target 100+").rows,
@@ -242,5 +365,32 @@ mod tests {
             (1, 1, 0)
         );
         assert!(report.largest_gap < 1e-3);
+    }
+
+    #[test]
+    fn validation_chooses_the_lowest_loss_against_results() {
+        let line = |superbatch: usize, at_k: f64, results: f64, scores: f64| ValidationLine {
+            progress: Progress {
+                superbatch,
+                rows_seen: 0,
+                passes: 0.0,
+            },
+            net: superbatch.to_string(),
+            losses: Losses {
+                at_k: Loss {
+                    results: at_k,
+                    scores: at_k,
+                },
+                at_own_scales: Loss { results, scores },
+            },
+        };
+        let lines = [
+            line(1, 0.1, 0.5, 0.4),
+            line(2, 0.4, 0.2, 0.3),
+            line(3, 0.3, 0.2, 0.1),
+            line(4, 0.2, 0.3, 0.0),
+        ];
+        assert_eq!(chosen(&lines).unwrap().net, "2");
+        assert!(chosen(&[]).is_none());
     }
 }

@@ -52,10 +52,6 @@ impl EngineNetwork {
         })
     }
 
-    pub fn architecture(&self) -> Architecture {
-        self.architecture
-    }
-
     /// The value for the side to move; every division is toward zero.
     pub fn value(&self, row: &ChessBoard) -> i64 {
         let width = self.architecture.width();
@@ -98,7 +94,9 @@ impl EngineNetwork {
 
 /// A checkpoint's float weights, read by name.
 pub struct FloatNetwork {
-    architecture: Architecture,
+    width: usize,
+    /// What each output's 1.0 is worth in the evaluator's unit.
+    output_scales: [f64; OUTPUTS],
     hidden_weights: Vec<f32>,
     hidden_biases: Vec<f32>,
     /// As Bullet keeps them: for each neuron, its weight to each output.
@@ -107,7 +105,7 @@ pub struct FloatNetwork {
 }
 
 impl FloatNetwork {
-    pub fn read(path: &Path, architecture: Architecture) -> Result<Self, String> {
+    pub fn read(path: &Path, width: usize, output_scales: [f64; OUTPUTS]) -> Result<Self, String> {
         let file = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut tensors = std::collections::BTreeMap::new();
         let mut rest = &file[..];
@@ -121,9 +119,9 @@ impl FloatNetwork {
             values
                 .ok_or_else(|| format!("{}: {name} is missing or of another size", path.display()))
         };
-        let width = architecture.width();
         Ok(Self {
-            architecture,
+            width,
+            output_scales,
             hidden_weights: take("l0w", INPUTS * width)?,
             hidden_biases: take("l0b", width)?,
             output_weights: take("l1w", 2 * OUTPUTS * width)?,
@@ -132,7 +130,7 @@ impl FloatNetwork {
     }
 
     pub fn value(&self, row: &ChessBoard) -> f64 {
-        let width = self.architecture.width();
+        let width = self.width;
         let mut sides = [(); 2].map(|()| self.hidden_biases.clone());
         ChessBucketsMirrored::default().map_features(row, |ours, theirs| {
             for (side, input) in sides.iter_mut().zip([ours, theirs]) {
@@ -156,7 +154,7 @@ impl FloatNetwork {
                 clamped * clamped * f64::from(weights[output])
             })
             .sum();
-        (sum + f64::from(self.output_biases[output])) * f64::from(self.architecture.output_scale())
+        (sum + f64::from(self.output_biases[output])) * self.output_scales[output]
     }
 }
 

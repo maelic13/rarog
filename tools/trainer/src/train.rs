@@ -19,17 +19,17 @@ use bullet_trainer::reader::DataReader;
 use serde::Serialize;
 
 use crate::{
-    holdout::FLOAT_WEIGHTS,
-    network::{Architecture, Network},
+    checkpoint::{CheckpointManifest, FLOAT_WEIGHTS, Progress},
+    network::{Architecture, Network, OUTPUTS},
     random::{Random, mix},
     row_file::write_json,
     scale::ScaleFits,
-    sha256::hex_digest,
     stream::{TrainingFile, tool_sha256},
 };
 
-const SCHEMA: &str = "rarog-training-run-v1";
-const RUN_MANIFEST: &str = "run.manifest.json";
+const SCHEMA: &str = "rarog-training-run-v2";
+pub const RUN_MANIFEST: &str = "run.manifest.json";
+const NET_ID: &str = "net";
 
 /// Rows held in memory, given pass after pass, each pass in its own order.
 #[derive(Clone)]
@@ -102,6 +102,8 @@ impl LrScheduler for CosineByBatch {
 pub struct TrainingRecipe {
     #[serde(flatten)]
     pub architecture: Architecture,
+    /// Rows seen between two checkpoints, to the nearest that fits the length.
+    pub checkpoint_rows: usize,
     /// The weight of the game's result in a target. Lambda, the score's
     /// weight, is one less this.
     pub result_weight: f32,
@@ -121,34 +123,34 @@ struct RunManifest {
     optimiser: String,
     rows_file: PathBuf,
     rows_sha256: String,
+    corpus_manifest_sha256: String,
     rows_in_file: usize,
     labels_exact: bool,
     /// The scales the rows ask for; the recipe holds the one trained with.
     scales_of_the_rows: ScaleFits,
+    /// What each output's 1.0 is worth in the evaluator's unit: the recipe's
+    /// `K`, or each output's own scale when its targets were put at that. The
+    /// engine's files have it in their weights.
+    output_scales: [f64; OUTPUTS],
+    /// What each output's targets were multiplied by: `K` over the scale above.
+    target_ratios: [f64; OUTPUTS],
     superbatches: usize,
     batches_per_superbatch: usize,
     rows_seen: usize,
     passes: f64,
-    checkpoints: Vec<SavedNetwork>,
+    checkpoints: Vec<CheckpointManifest>,
     seconds: f64,
     bullet_revision: String,
     tool_sha256: String,
 }
 
-#[derive(Serialize)]
-struct SavedNetwork {
-    superbatch: usize,
-    net: String,
-    sha256: String,
-}
-
-/// A superbatch is close to one pass over the rows. The two whole numbers are
+/// A superbatch is what lies between two checkpoints. The two whole numbers are
 /// chosen so that the rows seen are the ones asked for, to within half a batch
 /// a superbatch.
 fn steps(
     rows_seen: usize,
     batch_size: usize,
-    rows_in_file: usize,
+    checkpoint_rows: usize,
 ) -> Result<TrainingSteps, String> {
     let nearest = |count: usize, unit: usize| (count + unit / 2) / unit;
     let batches = if batch_size == 0 {
@@ -161,8 +163,8 @@ fn steps(
             "{rows_seen} rows do not fill a batch of {batch_size}"
         ));
     }
-    let pass = nearest(rows_in_file, batch_size).max(1);
-    let end_superbatch = nearest(batches, pass).max(1);
+    let interval = nearest(checkpoint_rows, batch_size).max(1);
+    let end_superbatch = nearest(batches, interval).max(1);
     let batches_per_superbatch = nearest(batches, end_superbatch);
     Ok(TrainingSteps {
         batch_size,
@@ -176,24 +178,69 @@ fn steps(
 pub struct RunFiles<'a> {
     pub rows: &'a Path,
     pub folder: &'a Path,
-    /// A checkpoint every so many superbatches; the last is always kept.
-    pub save_every: Option<usize>,
     pub threads: u8,
 }
 
+/// What the command line leaves to the rows' manifest: `None` takes the
+/// corpus's `K`, and a checkpoint a pass.
+pub struct Settings {
+    pub width: u16,
+    pub output_scale: Option<u16>,
+    pub result_weight: f32,
+    pub learning_rate_start: f32,
+    pub learning_rate_end: f32,
+    pub batch_size: usize,
+    pub rows_seen: usize,
+    pub checkpoint_rows: Option<usize>,
+    pub seed: u64,
+}
+
+impl Settings {
+    fn recipe(&self, training: &TrainingFile) -> Result<TrainingRecipe, String> {
+        let output_scale = match (self.output_scale, training.unit_scale) {
+            (Some(given), Some(unit)) if given != unit && training.target_scales.is_some() => {
+                return Err(format!(
+                    "the rows' targets were put at K {unit}, not {given}"
+                ));
+            }
+            (Some(given), _) => given,
+            (None, Some(unit)) => unit,
+            (None, None) => {
+                return Err("the rows give no output scale; --scale is needed".to_string());
+            }
+        };
+        Ok(TrainingRecipe {
+            architecture: Architecture::new(self.width, output_scale)?,
+            checkpoint_rows: self.checkpoint_rows.unwrap_or(training.rows.rows),
+            result_weight: self.result_weight,
+            learning_rate_start: self.learning_rate_start,
+            learning_rate_end: self.learning_rate_end,
+            batch_size: self.batch_size,
+            rows_seen: self.rows_seen,
+            seed: self.seed,
+        })
+    }
+}
+
 /// Trains, then writes the engine's file into every checkpoint's folder.
-pub fn train(recipe: TrainingRecipe, files: &RunFiles) -> Result<(), String> {
+pub fn train(settings: &Settings, files: &RunFiles) -> Result<(), String> {
     if !cfg!(feature = "cuda") {
         return Err("training needs a build with --features cuda".to_string());
     }
-    if !(0.0..=1.0).contains(&recipe.result_weight) {
+    if !(0.0..=1.0).contains(&settings.result_weight) {
         return Err(format!(
             "result weight {} is outside 0 to 1",
-            recipe.result_weight
+            settings.result_weight
         ));
     }
     let (training, rows) = TrainingFile::open(files.rows)?;
-    let steps = steps(recipe.rows_seen, recipe.batch_size, rows.len())?;
+    let recipe = settings.recipe(&training)?;
+    let unit = f64::from(recipe.architecture.output_scale());
+    let output_scales = training.target_scales.unwrap_or([unit; OUTPUTS]);
+    let steps = steps(recipe.rows_seen, recipe.batch_size, recipe.checkpoint_rows)?;
+    if let Some(parent) = files.folder.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+    }
     std::fs::create_dir(files.folder).map_err(|e| format!("{}: {e}", files.folder.display()))?;
     let folder = files
         .folder
@@ -204,12 +251,12 @@ pub fn train(recipe: TrainingRecipe, files: &RunFiles) -> Result<(), String> {
     let passes = rows_seen as f64 / rows.len() as f64;
     let lambda = 1.0 - recipe.result_weight;
     println!(
-        "result weight {} (lambda {lambda}), {rows_seen} rows seen, {passes:.2} passes",
-        recipe.result_weight
+        "K {unit}, result weight {} (lambda {lambda}), {rows_seen} rows seen, {passes:.2} passes, {} checkpoints",
+        recipe.result_weight, steps.end_superbatch
     );
 
     let schedule = TrainingSchedule {
-        net_id: "net".to_string(),
+        net_id: NET_ID.to_string(),
         eval_scale: f32::from(recipe.architecture.output_scale()),
         steps,
         wdl_scheduler: ConstantWDL {
@@ -220,9 +267,9 @@ pub fn train(recipe: TrainingRecipe, files: &RunFiles) -> Result<(), String> {
             end: recipe.learning_rate_end,
             steps,
         },
-        save_rate: files.save_every.unwrap_or(steps.end_superbatch),
+        save_rate: 1,
     };
-    let settings = LocalSettings {
+    let local = LocalSettings {
         threads: files.threads.into(),
         test_set: None,
         output_directory: folder,
@@ -230,18 +277,28 @@ pub fn train(recipe: TrainingRecipe, files: &RunFiles) -> Result<(), String> {
     };
     let rows_in_file = rows.len();
     let reader = SeededReader::new(rows, recipe.seed)?;
-    let mut network = Network::untrained(recipe.architecture, recipe.seed);
+    let mut network =
+        Network::untrained(recipe.architecture, recipe.seed).with_output_scales(output_scales);
     let started = Instant::now();
-    network.trainer.run(&schedule, &settings, &reader);
+    network.trainer.run(&schedule, &local, &reader);
     let seconds = started.elapsed().as_secs_f64();
 
-    let saved = (1..=steps.end_superbatch).filter(|&superbatch| schedule.should_save(superbatch));
-    let checkpoints = saved
+    let batches = steps.batches_per_superbatch;
+    let checkpoints = (1..=steps.end_superbatch)
         .map(|superbatch| {
-            save_engine_file(
-                &mut network,
-                &files.folder.join(format!("net-{superbatch}")),
+            let rows_seen = superbatch * batches * steps.batch_size;
+            let passes = rows_seen as f64 / rows_in_file as f64;
+            let progress = Progress {
                 superbatch,
+                rows_seen,
+                passes,
+            };
+            let folder = files.folder.join(checkpoint_folder(superbatch));
+            finish_checkpoint(
+                &mut network,
+                &folder,
+                progress,
+                superbatch == steps.end_superbatch,
             )
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -249,15 +306,19 @@ pub fn train(recipe: TrainingRecipe, files: &RunFiles) -> Result<(), String> {
     let manifest = RunManifest {
         schema: SCHEMA,
         lambda,
-        recipe,
         optimiser: format!("{:?}", AdamWParams::default()),
         rows_file: files.rows.to_path_buf(),
         rows_sha256: training.rows.sha256,
+        corpus_manifest_sha256: training.corpus_manifest_sha256,
         rows_in_file,
         labels_exact: training.labels_exact,
         scales_of_the_rows: training.scales,
+        output_scales,
+        target_ratios: output_scales
+            .map(|scale| f64::from(recipe.architecture.output_scale()) / scale),
+        recipe,
         superbatches: steps.end_superbatch,
-        batches_per_superbatch: steps.batches_per_superbatch,
+        batches_per_superbatch: batches,
         rows_seen,
         passes,
         checkpoints,
@@ -268,27 +329,39 @@ pub fn train(recipe: TrainingRecipe, files: &RunFiles) -> Result<(), String> {
     write_json(&files.folder.join(RUN_MANIFEST), &manifest)
 }
 
-/// Makes the engine's file from a checkpoint's float weights, beside them.
-fn save_engine_file(
+/// The folder of a checkpoint in its run's.
+pub fn checkpoint_folder(superbatch: usize) -> String {
+    format!("{NET_ID}-{superbatch}")
+}
+
+/// Makes a checkpoint of what Bullet left: the engine's file from the float
+/// weights, and no more of the optimiser than the last one needs.
+fn finish_checkpoint(
     network: &mut Network,
     folder: &Path,
-    superbatch: usize,
-) -> Result<SavedNetwork, String> {
+    progress: Progress,
+    is_last: bool,
+) -> Result<CheckpointManifest, String> {
     network.load_floats(&folder.join(FLOAT_WEIGHTS))?;
-    let file = network.engine_file()?;
-    let sha256 = hex_digest(&file);
-    let net = format!("{}.net", &sha256[..12]);
-    std::fs::write(folder.join(&net), &file).map_err(|e| format!("{net}: {e}"))?;
+    let manifest = CheckpointManifest::write(network, folder, progress)?;
     // Bullet's own saver was given nothing to save and leaves these empty.
-    for empty in ["raw.bin", "quantised.bin"] {
-        std::fs::remove_file(folder.join(empty)).map_err(|e| format!("{empty}: {e}"))?;
+    let mut unused = vec!["raw.bin", "quantised.bin"];
+    if !is_last {
+        unused.extend([
+            "optimiser_state/momentum.bin",
+            "optimiser_state/velocity.bin",
+        ]);
     }
-    println!("superbatch {superbatch}: {net}");
-    Ok(SavedNetwork {
-        superbatch,
-        net,
-        sha256,
-    })
+    for name in unused {
+        std::fs::remove_file(folder.join(name)).map_err(|e| format!("{name}: {e}"))?;
+    }
+    println!(
+        "{}: {}, {:.2} passes",
+        folder.display(),
+        manifest.net,
+        progress.passes
+    );
+    Ok(manifest)
 }
 
 /// The pinned revision, read from the crate's own manifest.
@@ -341,14 +414,14 @@ mod tests {
     }
 
     #[test]
-    fn a_schedule_sees_the_rows_asked_for_at_any_size_of_file() {
-        // 1,000 batches over files of 10.5 passes, one pass and a tenth of one.
-        for (rows_in_file, superbatches, batches) in [
+    fn a_schedule_sees_the_rows_asked_for_at_any_interval() {
+        // 1,000 batches with 10.5 intervals in them, one, and a tenth of one.
+        for (interval, superbatches, batches) in [
             (1_523_810, 11, 91),
             (16_000_000, 1, 1000),
             (160_000_000, 1, 1000),
         ] {
-            let steps = steps(16_000_000, 16_000, rows_in_file).unwrap();
+            let steps = steps(16_000_000, 16_000, interval).unwrap();
             assert_eq!(
                 (steps.end_superbatch, steps.batches_per_superbatch),
                 (superbatches, batches)
@@ -373,5 +446,46 @@ mod tests {
         assert_eq!((rate.lr(0, 1), rate.lr(4, 3)), (0.5, 0.1));
         // Batch 7 of 0 to 14 is the middle.
         assert!((rate.lr(2, 2) - 0.3).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_run_takes_the_corpus_s_scale_and_cannot_contradict_scaled_targets() {
+        let training = |scales: serde_json::Value| -> TrainingFile {
+            let fit = serde_json::json!({"rows": 0, "scale": null, "likelihood_scale": null});
+            serde_json::from_value(serde_json::json!({
+                "schema": "", "rows": {"file": "", "rows": 500, "sha256": ""},
+                "counts": {"games": 0, "plies": 0, "dropped": {}, "rows": 500,
+                    "unique_positions": 0, "results": [0, 0, 0]},
+                "recipe": {"games": null, "first_ply": 0, "max_cp": null, "max_clock": null,
+                    "drop_repeats": false, "own_output_scales": false},
+                "order_seed": 1, "corpus_manifest_sha256": "", "labels_exact": true,
+                "unit_scale": 153, "target_scales": scales,
+                "scales": {"measure": "", "overall": fit, "by_output": vec![fit.clone(); OUTPUTS]},
+                "rules": [], "drop_order": [], "tool_sha256": ""
+            }))
+            .unwrap()
+        };
+        let settings = |output_scale| Settings {
+            width: 8,
+            output_scale,
+            result_weight: 0.5,
+            learning_rate_start: 0.1,
+            learning_rate_end: 0.1,
+            batch_size: 10,
+            rows_seen: 1000,
+            checkpoint_rows: None,
+            seed: 1,
+        };
+        let scale =
+            |recipe: Result<TrainingRecipe, String>| recipe.map(|r| r.architecture.output_scale());
+        let (plain, scaled) = (
+            training(serde_json::json!(null)),
+            training(serde_json::json!(vec![150.0; OUTPUTS])),
+        );
+        assert_eq!(scale(settings(None).recipe(&plain)), Ok(153));
+        assert_eq!(scale(settings(Some(400)).recipe(&plain)), Ok(400));
+        assert_eq!(scale(settings(Some(153)).recipe(&scaled)), Ok(153));
+        assert!(settings(Some(400)).recipe(&scaled).is_err());
+        assert_eq!(settings(None).recipe(&plain).unwrap().checkpoint_rows, 500);
     }
 }

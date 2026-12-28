@@ -24,6 +24,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::{
+    evaluate::output_of,
+    network::OUTPUTS,
     pack::{Constants, GameId, Labels, MenValues, PackIdentity, PackSet, Split},
     random::{Random, mix},
     row_file::{RowFile, file_name, read_json, write_json},
@@ -31,20 +33,26 @@ use crate::{
     sha256::hex_digest,
 };
 
-const CORPUS_SCHEMA: &str = "rarog-corpus-v1";
-const TRAINING_SCHEMA: &str = "rarog-stream-v1";
+const CORPUS_SCHEMA: &str = "rarog-corpus-v2";
+const TRAINING_SCHEMA: &str = "rarog-stream-v2";
 const CORPUS_MANIFEST: &str = "corpus.manifest.json";
+/// The seed of the one order that a recipe's games are taken in.
+const GAMES_ORDER: u64 = 1;
 /// Exists once the test rows have been read.
 const TEST_MARKER: &str = "test.opened";
 
 /// The rules in words, for the manifests.
-const RULES: [&str; 6] = [
+const RULES: [&str; 8] = [
     "dropped rows are counted under the first rule that drops them, in the order of `drop_order`",
     "target = cp * a(m) / 100 / (1 + material / material_divisor), at the row's own position, rounded once to \
      the nearest integer, halves away from zero; the fifty-move term stays in",
     "a target that leaves 16 bits counts as beyond ordinary scores",
     "a position is its placement and its side to move, compared by a 64-bit hash",
     "a position that recurs in a game keeps its first row that no other rule drops",
+    "a recipe's games are the first of the training games in one fixed random order, so a smaller file's \
+     games are all in a larger one's",
+    "own output scales: a finished target is multiplied by unit_scale / its output's scale, both from the \
+     corpus, rounded again and held to 16 bits",
     "a row's first spare byte holds the fifty-move counter; training does not read it",
 ];
 
@@ -81,7 +89,7 @@ const DROPS: [(Drop, &str); 10] = [
 /// What a training file drops beyond the skip rule, and how much it takes.
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 pub struct Recipe {
-    /// Only the first so many training games, in the packs' order.
+    /// Only so many training games.
     pub games: Option<usize>,
     /// Drops rows with fewer plies played since the game's start position.
     pub first_ply: usize,
@@ -91,6 +99,9 @@ pub struct Recipe {
     pub max_clock: Option<u8>,
     /// Keeps a position once in the whole file.
     pub drop_repeats: bool,
+    /// Puts each output's targets at that output's own scale, so that one `K`
+    /// in training fits them all.
+    pub own_output_scales: bool,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
@@ -118,6 +129,9 @@ pub struct Corpus {
     drop_order: Vec<String>,
     training_games: usize,
     training_positions: usize,
+    /// The output scales of the training games' rows under the skip rule
+    /// alone. Every recipe and every loss of the corpus is measured by them.
+    pub scales: ScaleFits,
     pub validation: RowFile,
     validation_counts: Counts,
     pub test: RowFile,
@@ -132,9 +146,14 @@ pub struct TrainingFile {
     pub counts: Counts,
     pub recipe: Recipe,
     pub order_seed: u64,
-    corpus_manifest_sha256: String,
+    pub corpus_manifest_sha256: String,
     pub labels_exact: bool,
-    /// The output scale the rows ask for, overall and by output.
+    /// The corpus's `K`, which `train` uses unless told otherwise.
+    pub unit_scale: Option<u16>,
+    /// The scale each output's targets were put at, when they were.
+    pub target_scales: Option<[f64; OUTPUTS]>,
+    /// The output scale the rows ask for, overall and by output, before any
+    /// target was put at its output's scale.
     pub scales: ScaleFits,
     rules: Vec<String>,
     drop_order: Vec<String>,
@@ -154,6 +173,7 @@ pub fn write_corpus(
             manifest_path.display()
         ));
     }
+    std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
     let set = PackSet::open(packs)?;
     if !set.labels.are_exact() && !allow_inexact_labels {
         return Err(
@@ -187,6 +207,7 @@ pub fn write_corpus(
         drop_order: drop_order(),
         training_games: training_games.len(),
         training_positions: training_positions.len(),
+        scales: scale::fit(&collect(&set, &training_games, &Recipe::default())?.rows),
         validation,
         validation_counts,
         test,
@@ -223,7 +244,9 @@ pub fn write_training_file(
                 games.len()
             ));
         }
+        Random::new(GAMES_ORDER).shuffle(&mut games);
         games.truncate(wanted);
+        games.sort_unstable();
     }
     let mut rows = collect(&set, &games, &recipe)?;
     if recipe.drop_repeats {
@@ -232,19 +255,32 @@ pub fn write_training_file(
     }
     let counts = rows.counts();
     let mut rows = rows.rows;
+    let scales = scale::fit(&rows);
+    let target_scales = if recipe.own_output_scales {
+        let (unit, own) = (corpus.scales.unit()?, corpus.scales.of_outputs()?);
+        for row in &mut rows {
+            row.score = at_own_scale(row.score, unit, own[output_of(row)]);
+        }
+        Some(own)
+    } else {
+        None
+    };
     Random::new(order_seed).shuffle(&mut rows);
 
-    let corpus_manifest =
-        std::fs::read(corpus_folder.join(CORPUS_MANIFEST)).map_err(|e| e.to_string())?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+    }
     let training = TrainingFile {
         schema: TRAINING_SCHEMA.to_string(),
         rows: RowFile::write(path, &rows)?,
         counts,
         recipe,
         order_seed,
-        corpus_manifest_sha256: hex_digest(&corpus_manifest),
+        corpus_manifest_sha256: Corpus::manifest_sha256(corpus_folder)?,
         labels_exact: corpus.labels_exact,
-        scales: scale::fit(&rows),
+        unit_scale: corpus.scales.unit().ok(),
+        target_scales,
+        scales,
         rules: RULES.map(str::to_string).to_vec(),
         drop_order: drop_order(),
         tool_sha256: tool_sha256()?,
@@ -260,6 +296,13 @@ impl Corpus {
             return Err(format!("{}: schema {}", folder.display(), corpus.schema));
         }
         Ok(corpus)
+    }
+
+    /// What names a corpus in the files made from it.
+    pub fn manifest_sha256(folder: &Path) -> Result<String, String> {
+        let path = folder.join(CORPUS_MANIFEST);
+        let manifest = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok(hex_digest(&manifest))
     }
 
     pub fn validation_rows(&self, folder: &Path) -> Result<Vec<ChessBoard>, String> {
@@ -474,6 +517,13 @@ fn target(cp: i16, men: &[i32; 5], constants: &Constants) -> Option<i16> {
     let growth = 1.0 + f64::from(material(men, &scaling.men)) / f64::from(scaling.material_divisor);
     let value = (f64::from(cp) * a / 100.0 / growth).round();
     (value.abs() <= f64::from(i16::MAX)).then_some(value as i16)
+}
+
+/// A target at its output's own scale: `target / unit_scale` afterwards is what
+/// `target / scale` was. Where it leaves 16 bits the chance is 0 or 1 anyway.
+fn at_own_scale(target: i16, unit_scale: u16, scale: f64) -> i16 {
+    let value = (f64::from(target) * f64::from(unit_scale) / scale).round();
+    value.clamp(-f64::from(i16::MAX), f64::from(i16::MAX)) as i16
 }
 
 fn labelled_row(board: &Board, white_result: u8, white_target: i16) -> Result<ChessBoard, String> {

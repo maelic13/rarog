@@ -33,6 +33,31 @@ pub struct ScaleFits {
 }
 
 impl ScaleFits {
+    /// The overall scale as a network's file can hold it.
+    pub fn unit(&self) -> Result<u16, String> {
+        let scale = self
+            .overall
+            .scale
+            .ok_or("the results do not rise with the targets")?;
+        if !(0.5..4096.5).contains(&scale) {
+            return Err(format!(
+                "an output scale of {scale:.1} does not fit a network's file"
+            ));
+        }
+        Ok(scale.round() as u16)
+    }
+
+    /// Every output's own scale; an error when one of them has none.
+    pub fn of_outputs(&self) -> Result<[f64; OUTPUTS], String> {
+        let mut scales = [0.0; OUTPUTS];
+        for (output, fit) in self.by_output.iter().enumerate() {
+            scales[output] = fit
+                .scale
+                .ok_or_else(|| format!("output {output} has no scale of its own"))?;
+        }
+        Ok(scales)
+    }
+
     /// How far an output's own scale lies from the overall one, as a share.
     pub fn away(&self, fit: &ScaleFit) -> Option<f64> {
         Some(fit.scale? / self.overall.scale? - 1.0)

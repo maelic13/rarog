@@ -9,6 +9,7 @@ use bullet::{
     value::{ValueTrainer, ValueTrainerBuilder},
 };
 use bullet_compiler::tensor::TValue;
+use bullet_trainer::model::ModelWeights;
 use serde::Serialize;
 
 use crate::random::Random;
@@ -107,8 +108,17 @@ impl Architecture {
         header
     }
 
-    /// The four tensors, quantised, in the file's order.
-    fn tensors() -> [SavedFormat; 4] {
+    /// The four tensors, quantised, in the file's order. An output's weights
+    /// and bias are multiplied by its factor.
+    fn tensors(factors: [f64; OUTPUTS]) -> [SavedFormat; 4] {
+        // Bullet keeps the eight outputs of a neuron together, and the biases
+        // in the outputs' order, so both run through the factors in turn.
+        let by_output = move |_: &ModelWeights, mut values: Vec<f32>| {
+            for (value, factor) in values.iter_mut().zip(factors.into_iter().cycle()) {
+                *value = (f64::from(*value) * factor) as f32;
+            }
+            values
+        };
         [
             // Bullet keeps a matrix by columns, and a column is one input.
             SavedFormat::id("l0w").round().quantise::<i16>(QA),
@@ -116,10 +126,14 @@ impl Architecture {
             // Transposed, so that each output's weights are contiguous: the
             // side to move's width, then the other side's.
             SavedFormat::id("l1w")
+                .transform(by_output)
                 .round()
                 .quantise::<i16>(QB)
                 .transpose(),
-            SavedFormat::id("l1b").round().quantise::<i16>(QA * QB),
+            SavedFormat::id("l1b")
+                .transform(by_output)
+                .round()
+                .quantise::<i16>(QA * QB),
         ]
     }
 
@@ -134,9 +148,27 @@ impl Architecture {
 
 pub type Trainer = ValueTrainer<AdamWOptimiser, ChessBucketsMirrored, MaterialCount<OUTPUTS>>;
 
+/// The largest output weight the engine adds up in its fast loop. A larger one
+/// is legal in the file and sends every evaluation to the slow loop.
+const FAST_WEIGHT: f64 = 127.0;
+
+/// The engine's file of a network, and what became of its output scale.
+pub struct EngineFile {
+    pub bytes: Vec<u8>,
+    /// The `K` in the header.
+    pub scale: u16,
+    /// The largest output weight there would be at the network's own `K`. Over
+    /// 127 the file's `K` was raised to keep the weights within it.
+    pub largest_weight_at_unit: f64,
+}
+
 /// A network held by Bullet: float weights, with the trainer around them.
 pub struct Network {
+    /// Its scale is the one the targets were trained in.
     architecture: Architecture,
+    /// What an output's 1.0 is worth in the evaluator's unit. All are the
+    /// architecture's scale unless each output was trained at its own.
+    output_scales: [f64; OUTPUTS],
     pub trainer: Trainer,
 }
 
@@ -163,7 +195,17 @@ impl Network {
             });
         Self {
             architecture,
+            output_scales: [f64::from(architecture.output_scale); OUTPUTS],
             trainer,
+        }
+    }
+
+    /// The same network, trained on targets that were divided by each output's
+    /// own scale instead of the common one.
+    pub fn with_output_scales(self, output_scales: [f64; OUTPUTS]) -> Self {
+        Self {
+            output_scales,
+            ..self
         }
     }
 
@@ -194,26 +236,68 @@ impl Network {
 
     /// The file the engine loads: header, tensors, zeros to a multiple of 64
     /// bytes. A network has one form only, because its name is its hash.
-    pub fn engine_file(&self) -> Result<Vec<u8>, String> {
+    ///
+    /// The file holds one scale. A value is linear in the output's weights and
+    /// bias, so an output's own scale goes into those: the engine needs to know
+    /// nothing of it.
+    pub fn engine_file(&self) -> Result<EngineFile, String> {
         let weights = self
             .trainer
             .optimiser
             .cpu_weights()
             .map_err(|e| format!("{e:?}"))?;
+        let largest = |id: &str, output: usize| -> f64 {
+            let of_output = weights
+                .get(id)
+                .values
+                .f32()
+                .iter()
+                .skip(output)
+                .step_by(OUTPUTS);
+            of_output.fold(0.0, |most, value| most.max(f64::from(value.abs())))
+        };
+        let unit = f64::from(self.architecture.output_scale);
+        let (mut largest_weight, mut needed) = (0.0f64, unit);
+        for (output, scale) in self.output_scales.iter().enumerate() {
+            let weight = largest("l1w", output) * scale * f64::from(QB);
+            let bias = largest("l1b", output) * scale * f64::from(QA) * f64::from(QB);
+            largest_weight = largest_weight.max(weight / unit);
+            needed = needed
+                .max(weight / FAST_WEIGHT)
+                .max(bias / f64::from(i16::MAX));
+        }
+        // Saturates far above what an architecture allows.
+        let architecture = Architecture::new(self.architecture.width, needed.ceil() as u16)?;
+
+        let factors = self
+            .output_scales
+            .map(|scale| scale / f64::from(architecture.output_scale));
         let tensors = weights
-            .to_quantised_buffer(&Architecture::tensors(), false)
+            .to_quantised_buffer(&Architecture::tensors(factors), false)
             .map_err(|e| e.to_string())?;
-        if tensors.len() != self.architecture.tensor_bytes() {
+        if tensors.len() != architecture.tensor_bytes() {
             return Err(format!(
                 "the tensors have {} bytes, not what the header says",
                 tensors.len()
             ));
         }
 
-        let mut file = self.architecture.header().to_vec();
-        file.extend_from_slice(&tensors);
-        file.resize(self.architecture.file_bytes(), 0);
-        Ok(file)
+        let mut bytes = architecture.header().to_vec();
+        bytes.extend_from_slice(&tensors);
+        bytes.resize(architecture.file_bytes(), 0);
+        Ok(EngineFile {
+            bytes,
+            scale: architecture.output_scale,
+            largest_weight_at_unit: largest_weight,
+        })
+    }
+
+    pub fn width(&self) -> usize {
+        self.architecture.width()
+    }
+
+    pub fn output_scales(&self) -> [f64; OUTPUTS] {
+        self.output_scales
     }
 
     /// The float weights by name, in the form of a checkpoint's `weights.bin`.
@@ -285,6 +369,10 @@ impl Network {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{
+        evaluate::{EngineNetwork, FloatNetwork},
+        rows::Position,
+    };
 
     const HEADER_BYTES: usize = Architecture::HEADER_BYTES;
 
@@ -328,7 +416,7 @@ mod tests {
         expected.extend(1..=8);
         // 128 + 3,156 bytes, so 44 bytes of padding.
         expected.extend([0; 22]);
-        let file = network.engine_file().unwrap();
+        let file = network.engine_file().unwrap().bytes;
         let numbers: Vec<i16> = file[HEADER_BYTES..]
             .as_chunks()
             .0
@@ -364,8 +452,47 @@ mod tests {
     fn only_a_perturbed_network_has_distinct_parts() {
         let architecture = Architecture::new(4, 400).unwrap();
         let mut network = Network::untrained(architecture, 1);
-        assert!(check_parts_differ(architecture, &network.engine_file().unwrap()).is_err());
+        assert!(check_parts_differ(architecture, &network.engine_file().unwrap().bytes).is_err());
         network.perturb(1).unwrap();
-        check_parts_differ(architecture, &network.engine_file().unwrap()).unwrap();
+        check_parts_differ(architecture, &network.engine_file().unwrap().bytes).unwrap();
+    }
+
+    /// The same rows are worth the same in the evaluator's unit, whichever
+    /// scale the network was trained at, and no weight leaves the fast loop.
+    #[test]
+    fn an_output_s_own_scale_goes_into_its_weights() {
+        const WIDTH: usize = 32;
+        let architecture = Architecture::new(32, 150).unwrap();
+        let scales = [600.0, 160.0, 136.0, 134.0, 139.0, 148.0, 159.0, 182.0];
+        let mut network = Network::untrained(architecture, 9);
+        network.perturb(9).unwrap();
+        let folder = std::env::temp_dir();
+        let floats = folder.join(format!("rarog-fold-{}.bin", std::process::id()));
+        std::fs::write(&floats, network.float_file().unwrap()).unwrap();
+        let network = network.with_output_scales(scales);
+        let file = network.engine_file().unwrap();
+        let float = FloatNetwork::read(&floats, WIDTH, scales).unwrap();
+        std::fs::remove_file(&floats).unwrap();
+        let engine = EngineNetwork::parse(&file.bytes).unwrap();
+
+        // Two men, 14 and 32: three outputs with three scales.
+        for fen in [
+            "4k3/8/8/8/8/8/8/4K3 w - -",
+            "4k3/pppppp2/8/8/8/8/PPPPPP2/4K3 b - -",
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -",
+        ] {
+            let row = Position::parse(fen).unwrap().row().unwrap();
+            let (value, exact) = (engine.value(&row) as f64, float.value(&row));
+            assert!((value - exact).abs() < 12.0, "{fen}: {value} {exact}");
+            assert!(exact.abs() > 40.0, "{fen}: {exact} tells too little");
+        }
+        assert!(file.largest_weight_at_unit > 127.0 && file.scale > 150);
+        // Raised no further than it has to be: finer weights round less.
+        let weights = Architecture::HEADER_BYTES + 2 * WIDTH * (INPUTS + 1);
+        let weights = file.bytes[weights..].as_chunks().0[..2 * WIDTH * OUTPUTS].iter();
+        let largest = weights
+            .map(|&bytes| i16::from_le_bytes(bytes).unsigned_abs())
+            .max();
+        assert!((126..=127).contains(&largest.unwrap()), "{largest:?}");
     }
 }

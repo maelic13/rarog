@@ -2,6 +2,14 @@ use std::path::{Path, PathBuf};
 
 use serde_json::json;
 
+use crate::{
+    checkpoint::{CheckpointManifest, FLOAT_WEIGHTS, Progress},
+    holdout::validate_run,
+    network::{Architecture, Network},
+    pack::packs_at,
+    train::{RUN_MANIFEST, checkpoint_folder},
+};
+
 use super::*;
 
 const START: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -397,4 +405,166 @@ fn a_pack_is_held_to_its_manifest_and_its_labels_rule() {
     bytes[34] ^= 1;
     std::fs::write(&printed, bytes).unwrap();
     assert!(PackSet::open(&[printed]).is_err());
+}
+
+/// Puts scales into a corpus's manifest: its few rows cannot ask for any.
+fn give_scales(folder: &Path, overall: f64, by_output: [f64; OUTPUTS]) {
+    let path = folder.join(CORPUS_MANIFEST);
+    let mut manifest: Value = read_json(&path).unwrap();
+    manifest["scales"]["overall"]["scale"] = json!(overall);
+    for (output, scale) in by_output.iter().enumerate() {
+        manifest["scales"]["by_output"][output]["scale"] = json!(scale);
+    }
+    write_json(&path, &manifest).unwrap();
+}
+
+const OWN_SCALES: [f64; OUTPUTS] = [300.0, 160.0, 140.0, 130.0, 145.0, 150.0, 165.0, 180.0];
+
+#[test]
+fn own_output_scales_put_every_target_at_its_output_s_scale() {
+    // The first game stays in output 7; the second has three men.
+    let bare = game(
+        0,
+        "8/P6k/8/8/8/8/8/K7 w - - 0 60",
+        1,
+        &[("a1b1", 400), ("h7h6", -30_000)],
+    );
+    let folder = Folder::new("own-scales");
+    let pack = write_pack(&folder.0, &[eventful_game(), bare], EXACT);
+    write_corpus(&[pack], &folder.0, false).unwrap();
+    let write = |name: &str, own_output_scales: bool| {
+        let recipe = Recipe {
+            own_output_scales,
+            ..Recipe::default()
+        };
+        let training = write_training_file(&folder.0, recipe, 1, &folder.0.join(name))?;
+        Ok::<_, String>((training, TrainingFile::open(&folder.0.join(name))?.1))
+    };
+    assert!(write("none.rows", true).is_err(), "outputs without a scale");
+
+    give_scales(&folder.0, 149.6, OWN_SCALES);
+    let (base, plain) = write("plain.rows", false).unwrap();
+    let (own, scaled) = write("own.rows", true).unwrap();
+    assert_eq!((base.unit_scale, base.target_scales), (Some(150), None));
+    assert_eq!(
+        (own.unit_scale, own.target_scales),
+        (Some(150), Some(OWN_SCALES))
+    );
+    assert_eq!(base.counts, own.counts);
+    let mut outputs = Vec::new();
+    for (plain, scaled) in plain.iter().zip(&scaled) {
+        let output = output_of(plain);
+        let expected = (f64::from(plain.score) * 150.0 / OWN_SCALES[output]).round();
+        assert_eq!(f64::from(scaled.score), expected);
+        assert_eq!(
+            ChessBoard { score: 0, ..*plain },
+            ChessBoard {
+                score: 0,
+                ..*scaled
+            }
+        );
+        outputs.push(output);
+    }
+    assert!(outputs.contains(&0) && outputs.contains(&7));
+    assert_eq!(at_own_scale(-32_000, 150, 130.0), -i16::MAX);
+}
+
+#[test]
+fn fewer_games_come_from_every_pack_and_nest() {
+    let folder = Folder::new("nest");
+    // The score tells a game: the first forty are one pack's, and so on.
+    let games: Vec<TestGame> = (0..80)
+        .map(|n| game(0, START, 1, &[("e2e4", 10 * n)]))
+        .collect();
+    write_corpus(&[write_pack(&folder.0, &games, EXACT)], &folder.0, false).unwrap();
+    let scores = |games: usize| {
+        let path = folder.0.join(format!("{games}.rows"));
+        let recipe = Recipe {
+            games: Some(games),
+            ..Recipe::default()
+        };
+        write_training_file(&folder.0, recipe, 1, &path).unwrap();
+        let rows = TrainingFile::open(&path).unwrap().1;
+        rows.iter().map(|row| row.score).collect::<HashSet<i16>>()
+    };
+    let (ten, thirty) = (scores(10), scores(30));
+    assert_eq!((ten.len(), thirty.len()), (10, 30));
+    assert!(ten.is_subset(&thirty));
+    let middle = target(400, &[16, 4, 4, 4, 2], &constants()).unwrap();
+    let early = thirty.iter().filter(|&&score| score < middle).count();
+    assert!(
+        (8..=22).contains(&early),
+        "{early} of 30 from the first half"
+    );
+}
+
+#[test]
+fn a_folder_gives_its_proved_packs_and_names_the_others() {
+    let folder = Folder::new("folder");
+    assert!(packs_at(&folder.0).is_err());
+    let path = |name: &str| folder.0.join(name);
+    for name in ["b.vf", "a.vf", "c.vf", "a.splits"] {
+        std::fs::write(path(name), "").unwrap();
+    }
+    assert_eq!(
+        packs_at(&folder.0).unwrap(),
+        (vec![path("a.vf"), path("b.vf"), path("c.vf")], vec![])
+    );
+    std::fs::write(path("a.verified.json"), "").unwrap();
+    std::fs::write(path("c.verified.json"), "").unwrap();
+    assert_eq!(
+        packs_at(&folder.0).unwrap(),
+        (vec![path("a.vf"), path("c.vf")], vec![path("b.vf")])
+    );
+    assert_eq!(packs_at(&path("b.vf")).unwrap().0, [path("b.vf")]);
+}
+
+/// Three checkpoints whose every value is known.
+#[test]
+fn validation_reads_a_run_on_its_own_corpus_and_records_the_choice() {
+    let folder = Folder::new("run");
+    let games = [
+        game(0, "4k3/8/8/8/8/8/P7/4K3 w - - 0 1", 1, &[("a2a3", 0)]),
+        game(1, START, 2, &[("d2d4", 0), ("d7d5", 0), ("g1f3", 50)]),
+    ];
+    let corpus = folder.0.join("made/for/it");
+    write_corpus(&[write_pack(&folder.0, &games, EXACT)], &corpus, false).unwrap();
+    give_scales(&corpus, 150.0, OWN_SCALES);
+
+    let run = folder.0.join("run");
+    let mut checkpoints = Vec::new();
+    for (superbatch, bias) in [(1, 0.1), (2, 0.4), (3, -0.3)] {
+        let path = run.join(checkpoint_folder(superbatch));
+        std::fs::create_dir_all(path.join("optimiser_state")).unwrap();
+        let architecture = Architecture::new(4, 150).unwrap();
+        let network = Network::with_output_biases(architecture, [bias; OUTPUTS]);
+        std::fs::write(path.join(FLOAT_WEIGHTS), network.float_file().unwrap()).unwrap();
+        let progress = Progress {
+            superbatch,
+            rows_seen: 10 * superbatch,
+            passes: 1.0,
+        };
+        checkpoints.push(CheckpointManifest::write(&network, &path, progress).unwrap());
+    }
+    let manifest = |corpus_sha256: &str| json!({"kept": 7, "corpus_manifest_sha256": corpus_sha256, "checkpoints": checkpoints});
+    let path = run.join(RUN_MANIFEST);
+    write_json(&path, &manifest("another")).unwrap();
+    assert!(validate_run(&run, &corpus).is_err());
+
+    write_json(&path, &manifest(&Corpus::manifest_sha256(&corpus).unwrap())).unwrap();
+    let validation = validate_run(&run, &corpus).unwrap();
+    // Two winning rows for White and one lost for Black, all at the same
+    // value: the middle checkpoint's 0.4 costs least.
+    assert_eq!(validation.chosen, checkpoints[1].net);
+    let recorded: Value = read_json(&path).unwrap();
+    assert_eq!(recorded["validation"]["chosen"], json!(checkpoints[1].net));
+    assert_eq!(
+        recorded["validation"]["checkpoints"][2]["rows_seen"],
+        json!(30)
+    );
+    assert_eq!(recorded["kept"], json!(7));
+    assert!(
+        !corpus.join(TEST_MARKER).exists(),
+        "the test rows stay unread"
+    );
 }

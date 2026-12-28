@@ -149,8 +149,30 @@ pub struct PackSet {
     packs: Vec<Pack>,
 }
 
+/// The packs a path names: itself, or every pack of a folder by name. Where a
+/// folder marks its proved packs with `<name>.verified.json`, the unmarked ones
+/// are left out, and come back second.
+pub fn packs_at(path: &Path) -> Result<(Vec<PathBuf>, Vec<PathBuf>), String> {
+    if !path.is_dir() {
+        return Ok((vec![path.to_path_buf()], Vec::new()));
+    }
+    let entries = std::fs::read_dir(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut packs: Vec<PathBuf> = entries
+        .filter_map(|entry| Some(entry.ok()?.path()))
+        .filter(|path| path.extension().is_some_and(|ending| ending == "vf"))
+        .collect();
+    packs.sort_unstable();
+    let is_proved = |pack: &PathBuf| pack.with_extension("verified.json").exists();
+    let (proved, unproved): (Vec<_>, Vec<_>) = packs.into_iter().partition(is_proved);
+    match (proved.is_empty(), unproved.is_empty()) {
+        (true, true) => Err(format!("{}: no pack in it", path.display())),
+        (true, false) => Ok((unproved, Vec::new())),
+        _ => Ok((proved, unproved)),
+    }
+}
+
 /// A game's place in a set.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct GameId {
     pack: usize,
     game: usize,

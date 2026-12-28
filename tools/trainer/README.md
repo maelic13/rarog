@@ -74,46 +74,60 @@ move.
 ## From games to a network
 
 ```
-rarog-trainer stream corpus --pack PACKS/pilot.vf --out-dir CORPUS
+rarog-trainer stream corpus --pack PACKS --out-dir CORPUS
 rarog-trainer stream train --corpus CORPUS --out base.rows --seed 1
-rarog-trainer fit-scale --rows base.rows
-rarog-trainer train --rows base.rows --out-dir RUN --width 1024 --scale K \
-    --result-weight 0.75 --rows-seen 1000000000 --seed 1
-rarog-trainer holdout --corpus CORPUS --validation --checkpoint RUN/net-50
+rarog-trainer train --rows base.rows --out-dir RUN --width 1024 \
+    --result-weight 0.75 --rows-seen 60000000 --checkpoint-rows 5000000 --seed 1
+rarog-trainer holdout --corpus CORPUS --run RUN
 ```
 
 - **`stream corpus`** reads packs of `tools/pack_games.py`, held to their
   manifests, and writes the validation and test rows once. They get the skip
   rule alone, less every position that any training game contains.
-  `corpus.manifest.json` freezes their hashes. Packs of one corpus share one
-  labelling engine, limit and set of constants. Labels as printed are refused
-  without `--allow-inexact-labels`, which the manifests repeat.
+  `corpus.manifest.json` freezes their hashes. `--pack` takes a pack or a
+  folder of packs and may be repeated; in a folder that marks its proved packs
+  with `<name>.verified.json`, only those are taken and the others are named.
+  Packs of one corpus share one labelling engine, limit and set of constants.
+  Labels as printed are refused without `--allow-inexact-labels`, which the
+  manifests repeat.
+- **`K`**, the output scale, is fitted to the corpus's training rows and printed:
+  the least squared error of `sigmoid(target / K)` against the result, the
+  measure training lowers. Each output's own scale stands with it, and so does
+  the greatest likelihood, which is not used: long drawn endings with a large
+  score weigh without limit in it. `fit-scale` prints the same for one training
+  file. `train` takes the corpus's `K` unless `--scale` gives another.
 - **`stream train`** writes one recipe's training rows, shuffled by `--seed`.
   Its own drops: `--first-ply` (plies played since the game's start position),
-  `--max-cp` (size of the printed score), `--max-clock` (fifty-move counter),
-  `--drop-repeats` (a position once in the whole file), and `--games` for the
-  first so many training games.
+  `--max-cp` (size of the printed score), `--max-clock` (fifty-move counter)
+  and `--drop-repeats` (a position once in the whole file). `--games` takes
+  that many training games out of all packs alike, and a smaller file's games
+  are all in a larger one's.
+- **`--own-output-scales`** puts each output's targets at that output's own
+  scale, so that one `K` in training fits them all. The engine needs to know
+  nothing of it; the next section says why.
 - The manifests state every rule and count what each dropped. The skip rule:
   no exact label, a score at or beyond the ordinary band, the side to move in
   check, a capture or a promotion played. A target is the printed score turned
   back into the evaluator's unit, rounded once. Every constant comes from the
   pack's manifest.
-- **`fit-scale`** prints the `K` whose logistic fits the results best, overall
-  and for each output, and names the outputs further than 15% from it. Best is
-  the least squared error of `sigmoid(target / K)` against the result, the
-  measure training lowers. The greatest likelihood stands beside it and is
-  not used: long drawn endings with a large score weigh without limit in it.
-  The manifests of a training file and of a run carry all nine scales.
 - **`train`** runs AdamW with a cosine rate that falls by the batch. The length
-  is in rows seen; a superbatch is about one pass. Every pass has its own order,
-  from the seed and the pass's number. `--result-weight` weighs the game's
-  result in a target, and lambda, the score's weight, is one less that. Each
-  checkpoint folder gets the engine's file; `run.manifest.json` holds the rest.
-- **`holdout`** prints a checkpoint's mean squared error of the chance of
-  winning, against results (lambda 0) and against scores (lambda 1), overall,
-  by output and by the size of the target, from the engine's file and from the
+  and the distance between checkpoints are in rows seen; a checkpoint a pass is
+  the default. Every pass has its own order, from the seed and the pass's
+  number. `--result-weight` weighs the game's result in a target, and lambda,
+  the score's weight, is one less that. When the run ends, every checkpoint's
+  folder gets the engine's file and `checkpoint.manifest.json`;
+  `run.manifest.json` holds the rest.
+- **`holdout --run`** reads all checkpoints of a run on the validation rows of
+  the corpus it was trained from, prints one table, and writes the table and
+  the choice into the run's manifest: the lowest loss against results.
+- **`holdout --checkpoint`** prints single checkpoints in full, by output and by
+  the size of the target, with the distance between the engine's file and the
   float weights. `--test` reads the test rows once: a marker file refuses the
   second time, so name every checkpoint in one command.
+- A loss is the mean squared error of the chance of winning, against results
+  (lambda 0) and against scores (lambda 1). It is printed with every output at
+  the corpus's `K` and with each at its own scale. Both scales are the corpus's
+  and not the network's, so any two networks compare.
 
 `check_stream.py` works a corpus and its training files out again from the
 packs, in Python, and compares every count and every row.
@@ -127,6 +141,15 @@ all little-endian `i16`, then zeros to a multiple of 64 bytes.
 it has one form. Bullet's own saver pads with text and is given nothing to
 save; a network from a training checkpoint goes through the same function,
 from the checkpoint's `weights.bin`.
+
+A network trained with `--own-output-scales` answers in units of each output's
+own scale. A value is linear in its output's weights and bias, so the file has
+those multiplied by the output's scale over the file's `K`, and the engine reads
+it as any other. The engine's fast loop needs output weights within 127. Where
+the largest would pass that, the file's `K` is raised just enough and all output
+weights shrink with it: nothing is clipped, and the values round a little more.
+`checkpoint.manifest.json` gives the file's `K` and the largest weight there
+would have been at the run's own.
 
 The test fixture made here, byte for byte:
 

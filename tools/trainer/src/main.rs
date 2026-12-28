@@ -1,6 +1,7 @@
 //! Rarog's network tool, on the Bullet library. README.md describes the
 //! subcommands; `network` holds the network's shape and file.
 
+mod checkpoint;
 mod evaluate;
 mod holdout;
 mod network;
@@ -22,28 +23,34 @@ use std::{
 
 use bullet::game::formats::bulletformat::ChessBoard;
 
+use checkpoint::Checkpoint;
 use evaluate::EngineNetwork;
-use holdout::Checkpoint;
+use holdout::Measure;
 use network::{Architecture, Network, check_parts_differ};
+use pack::packs_at;
 use rows::{ActiveInputs, fields_of, read_positions, sample};
-use scale::ScaleFit;
+use scale::{ScaleFit, ScaleFits};
 use stream::{Corpus, Recipe, TrainingFile, write_corpus, write_training_file};
-use train::{RunFiles, TrainingRecipe};
+use train::{RunFiles, Settings};
 
 const USAGE: &str = "usage:
   rarog-trainer export     --width W --scale K --seed N [--perturb] --out-dir DIR [--floats FILE]
   rarog-trainer float-eval --width W --scale K --floats FILE --positions FILE
   rarog-trainer int-eval   --network FILE (--positions FILE | --rows FILE --count N)
   rarog-trainer check-rows (--positions FILE | --rows FILE --count N)
-  rarog-trainer stream corpus --pack FILE [--pack FILE ...] --out-dir DIR [--allow-inexact-labels]
+  rarog-trainer stream corpus --pack FILE|FOLDER [--pack ...] --out-dir DIR [--allow-inexact-labels]
   rarog-trainer stream train  --corpus DIR --out FILE --seed N [--games N] [--first-ply N]
                               [--max-cp N] [--max-clock N] [--drop-repeats]
+                              [--own-output-scales]
   rarog-trainer fit-scale  --rows FILE
                               K: least squared error of sigmoid(target / K) against the result,
                               the measure training lowers; greatest likelihood is printed beside it
-  rarog-trainer train      --rows FILE --out-dir DIR --width W --scale K --result-weight R
-                              --rows-seen N --seed N [--batch-size N] [--rate R] [--rate-end R]
-                              [--save-every N] [--threads N]
+  rarog-trainer train      --rows FILE --out-dir DIR --width W --result-weight R --rows-seen N
+                              --seed N [--checkpoint-rows N] [--scale K] [--batch-size N]
+                              [--rate R] [--rate-end R] [--threads N]
+                              K is the corpus's and a checkpoint a pass, unless given
+  rarog-trainer holdout    --corpus DIR --run DIR
+                              a run's checkpoints on the validation rows, and the one they choose
   rarog-trainer holdout    --corpus DIR (--validation | --test) --checkpoint DIR [--checkpoint DIR ...]";
 
 fn main() -> ExitCode {
@@ -92,7 +99,7 @@ fn export(options: &mut Options) -> Result<(), String> {
     if perturb {
         network.perturb(seed)?;
     }
-    let file = network.engine_file()?;
+    let file = network.engine_file()?.bytes;
     if perturb {
         check_parts_differ(architecture, &file)?;
     }
@@ -181,10 +188,20 @@ fn open_rows(path: &Path) -> Result<Vec<ChessBoard>, String> {
 }
 
 fn stream_corpus(options: &mut Options) -> Result<(), String> {
-    let packs = options.every("--pack")?;
+    let paths = options.every("--pack")?;
     let folder: PathBuf = options.required("--out-dir")?;
     let allow_inexact_labels = options.flag("--allow-inexact-labels");
     options.finish()?;
+
+    let mut packs = Vec::new();
+    for path in &paths {
+        let (taken, unproved) = packs_at(path)?;
+        packs.extend(taken);
+        for pack in unproved {
+            println!("left out, not marked as proved: {}", pack.display());
+        }
+    }
+    println!("{} packs", packs.len());
 
     let corpus = write_corpus(&packs, &folder, allow_inexact_labels)?;
     if !corpus.labels_exact {
@@ -194,7 +211,7 @@ fn stream_corpus(options: &mut Options) -> Result<(), String> {
         "validation {} rows, test {} rows",
         corpus.validation.rows, corpus.test.rows
     );
-    Ok(())
+    print_scales(&corpus.scales)
 }
 
 fn stream_train(options: &mut Options) -> Result<(), String> {
@@ -207,6 +224,7 @@ fn stream_train(options: &mut Options) -> Result<(), String> {
         max_cp: options.optional("--max-cp")?,
         max_clock: options.optional("--max-clock")?,
         drop_repeats: options.flag("--drop-repeats"),
+        own_output_scales: options.flag("--own-output-scales"),
     };
     options.finish()?;
 
@@ -224,7 +242,10 @@ fn fit_scale(options: &mut Options) -> Result<(), String> {
     let path: PathBuf = options.required("--rows")?;
     options.finish()?;
 
-    let fits = scale::fit(&TrainingFile::open(&path)?.1);
+    print_scales(&scale::fit(&TrainingFile::open(&path)?.1))
+}
+
+fn print_scales(fits: &ScaleFits) -> Result<(), String> {
     let number = |scale: Option<f64>| scale.map_or("-".to_string(), |scale| format!("{scale:.2}"));
     let line = |name: String, fit: &ScaleFit| {
         let away = fits
@@ -241,14 +262,21 @@ fn fit_scale(options: &mut Options) -> Result<(), String> {
     let outputs = outputs.map(|(output, fit)| line(format!("output {output}"), fit));
     let first = [Ok(head.to_string()), line("all".to_string(), &fits.overall)];
     print_lines(first.into_iter().chain(outputs))?;
-    println!("outputs more than 15% from K: {:?}", fits.outputs_apart());
+    match fits.unit() {
+        Ok(unit) => println!(
+            "K {unit}; outputs more than 15% from it: {:?}",
+            fits.outputs_apart()
+        ),
+        Err(reason) => println!("no K: {reason}"),
+    }
     Ok(())
 }
 
 fn train_network(options: &mut Options) -> Result<(), String> {
     const RATE: f32 = 0.001;
-    let recipe = TrainingRecipe {
-        architecture: options.architecture()?,
+    let settings = Settings {
+        width: options.required("--width")?,
+        output_scale: options.optional("--scale")?,
         result_weight: options.required("--result-weight")?,
         learning_rate_start: options.optional("--rate")?.unwrap_or(RATE),
         learning_rate_end: options
@@ -256,47 +284,43 @@ fn train_network(options: &mut Options) -> Result<(), String> {
             .unwrap_or(RATE * 0.3f32.powi(5)),
         batch_size: options.optional("--batch-size")?.unwrap_or(16_384),
         rows_seen: options.required("--rows-seen")?,
+        checkpoint_rows: options.optional("--checkpoint-rows")?,
         seed: options.required("--seed")?,
     };
     let rows: PathBuf = options.required("--rows")?;
     let folder: PathBuf = options.required("--out-dir")?;
-    let save_every = options.optional("--save-every")?;
     let threads = options.optional("--threads")?.unwrap_or(4);
     options.finish()?;
-    if save_every == Some(0) {
-        return Err("--save-every counts from 1".to_string());
-    }
     train::train(
-        recipe,
+        &settings,
         &RunFiles {
             rows: &rows,
             folder: &folder,
-            save_every,
             threads,
         },
     )
 }
 
-/// Prints each checkpoint's loss on the held-out rows, from the engine's file
-/// and from the float weights.
+/// A run's checkpoints on the validation rows and the one they choose, or the
+/// losses of single checkpoints in full.
 fn holdout_losses(options: &mut Options) -> Result<(), String> {
     let folder: PathBuf = options.required("--corpus")?;
+    if let Some(run) = options.optional::<PathBuf>("--run")? {
+        options.finish()?;
+        return validate_run(&run, &folder);
+    }
     let (validation, test) = (options.flag("--validation"), options.flag("--test"));
     let folders: Vec<PathBuf> = options.every("--checkpoint")?;
     options.finish()?;
 
-    // Every checkpoint opens before the test rows are spent.
+    // Every checkpoint opens, and the measure is known, before the test rows
+    // are spent.
     let checkpoints = folders
         .iter()
         .map(|path| Checkpoint::open(path))
         .collect::<Result<Vec<_>, _>>()?;
-    if checkpoints
-        .windows(2)
-        .any(|pair| pair[0].output_scale() != pair[1].output_scale())
-    {
-        return Err("losses against scores compare at one output scale only".to_string());
-    }
     let corpus = Corpus::open(&folder)?;
+    let measure = Measure::of(&corpus.scales)?;
     let rows = match (validation, test) {
         (true, false) => corpus.validation_rows(&folder)?,
         (false, true) => corpus.open_test_rows(&folder)?,
@@ -304,31 +328,62 @@ fn holdout_losses(options: &mut Options) -> Result<(), String> {
     };
 
     for checkpoint in &checkpoints {
-        let report = holdout::losses(checkpoint, &rows)?;
+        let report = holdout::losses(checkpoint, &rows, &measure)?;
         println!(
-            "{}\tK {}\tengine and float values differ by {:.3} on average, {:.3} at most",
+            "{}\tK in the file {}\tengine and float values differ by {:.3} on average, {:.3} at most",
             checkpoint.net.display(),
-            checkpoint.output_scale(),
-            report.mean_gap,
+            checkpoint.manifest.file_scale,
+            report.overall().mean_gap,
             report.largest_gap
         );
-        println!("group\trows\tresults (lambda 0)\tfloat\tgap\tscores (lambda 1)\tfloat\tgap");
+        println!(
+            "group\trows\tat K: results\tscores\tat own scales: results\tscores\t\
+             engine less float, at K: results\tscores\tmean gap of the values"
+        );
         print_lines(report.groups.iter().map(|group| {
             let (engine, float) = (group.engine, group.float);
             Ok(format!(
-                "{}\t{}\t{:.7}\t{:.7}\t{:+.1e}\t{:.7}\t{:.7}\t{:+.1e}",
+                "{}\t{}\t{:.7}\t{:.7}\t{:.7}\t{:.7}\t{:+.1e}\t{:+.1e}\t{:.2}",
                 group.name,
                 group.rows,
-                engine.results,
-                float.results,
-                engine.results - float.results,
-                engine.scores,
-                float.scores,
-                engine.scores - float.scores
+                engine.at_k.results,
+                engine.at_k.scores,
+                engine.at_own_scales.results,
+                engine.at_own_scales.scores,
+                engine.at_k.results - float.at_k.results,
+                engine.at_k.scores - float.at_k.scores,
+                group.mean_gap
             ))
         }))?;
     }
     Ok(())
+}
+
+fn validate_run(run: &Path, corpus: &Path) -> Result<(), String> {
+    let validation = holdout::validate_run(run, corpus)?;
+    println!(
+        "checkpoint\trows seen\tpasses\tat K: results (lambda 0)\tscores (lambda 1)\t\
+         at own scales: results\tscores\tnet"
+    );
+    print_lines(validation.checkpoints.iter().map(|line| {
+        let (at_k, at_own_scales) = (line.losses.at_k, line.losses.at_own_scales);
+        let mark = if line.net == validation.chosen {
+            "\tchosen"
+        } else {
+            ""
+        };
+        Ok(format!(
+            "{}\t{}\t{:.2}\t{:.7}\t{:.7}\t{:.7}\t{:.7}\t{}{mark}",
+            train::checkpoint_folder(line.progress.superbatch),
+            line.progress.rows_seen,
+            line.progress.passes,
+            at_k.results,
+            at_k.scores,
+            at_own_scales.results,
+            at_own_scales.scores,
+            line.net
+        ))
+    }))
 }
 
 fn print_lines(lines: impl Iterator<Item = Result<String, String>>) -> Result<(), String> {
