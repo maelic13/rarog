@@ -525,6 +525,7 @@ impl Searcher {
                 .map_or(0, |d| i32::try_from(d).unwrap_or(MAX_PLY)),
             mate: request.mate.map_or(0, |m| i32::try_from(m).unwrap_or(0)),
             nodes: request.nodes,
+            soft_nodes: options.engine.soft_nodes,
             movetime: ms(request.move_time),
             movestogo: i32::try_from(request.movestogo).unwrap_or(0),
             infinite: i32::from(request.infinite),

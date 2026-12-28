@@ -3,9 +3,11 @@
 //! (`nodes_at_depth 9` and a sequential run, Hash 16). A change that alters
 //! any one-thread tree fails here.
 
+use std::sync::{Arc, Mutex};
+
 use crate::board::Board;
-use crate::search::options::{EngineOptions, HashRequest, SearchOptions};
-use crate::search::{InfoReport, InfoSink, SearchEvent};
+use crate::search::options::{EngineOptions, HashRequest, SearchLimits, SearchOptions};
+use crate::search::{InfoReport, InfoSink, ScoreBound, SearchEvent, SearchResult};
 
 use super::driver::Searcher;
 
@@ -155,6 +157,186 @@ fn trees_after_earlier_searches_are_pinned() {
             let (n, b, _) = search(&mut searcher, &engine, fen);
             assert_eq!((n, b), (nodes, best.to_string()), "{fen}");
         }
+    });
+}
+
+/// One reported line of an iteration.
+#[derive(Clone, Debug, PartialEq)]
+struct Reported {
+    depth: usize,
+    rank: usize,
+    bound: ScoreBound,
+    nodes: u64,
+    best: String,
+}
+
+#[derive(Clone, Default)]
+struct Recorder(Arc<Mutex<Vec<Reported>>>);
+
+impl Recorder {
+    fn lines(&self) -> Vec<Reported> {
+        self.0.lock().unwrap().clone()
+    }
+
+    fn depth(&self) -> usize {
+        self.0.lock().unwrap().last().map_or(0, |line| line.depth)
+    }
+}
+
+impl InfoSink for Recorder {
+    fn line(&self, _line: &str) {}
+    fn report(&self, report: &InfoReport<'_>) {
+        if let InfoReport::Iteration(record) = report {
+            self.0.lock().unwrap().push(Reported {
+                depth: record.depth,
+                rank: record.multipv,
+                bound: record.bound,
+                nodes: record.nodes,
+                best: record.pv[0].to_string(),
+            });
+        }
+    }
+}
+
+/// A search from cleared tables with its lines; `poll` is given the depth
+/// last reported.
+fn reported(
+    fen: &str,
+    limits: SearchLimits,
+    changes: impl FnOnce(&mut EngineOptions),
+    mut poll: impl FnMut(usize) -> SearchEvent,
+) -> (SearchResult, Vec<Reported>) {
+    let mut engine = EngineOptions {
+        hash_mb: 1,
+        ..EngineOptions::default()
+    };
+    changes(&mut engine);
+    let recorder = Recorder::default();
+    let mut searcher = Searcher::with_sink(Box::new(recorder.clone()));
+    searcher.configure(&engine, HashRequest::Sent);
+    let board = Board::from_fen(fen).unwrap();
+    let options = SearchOptions {
+        board: board.clone(),
+        engine,
+        limits,
+    };
+    let result = searcher.search(board, &options, true, || poll(recorder.depth()));
+    (result, recorder.lines())
+}
+
+fn to_depth(depth: usize) -> SearchLimits {
+    SearchLimits {
+        depth: u32::try_from(depth).ok(),
+        ..SearchLimits::default()
+    }
+}
+
+fn to_nodes(nodes: u64) -> SearchLimits {
+    SearchLimits {
+        nodes,
+        ..SearchLimits::default()
+    }
+}
+
+/// The search is the fixed-depth search of the first depth that reaches the
+/// limit: it ends with that iteration, all its lines exact, not before and
+/// not after.
+#[test]
+fn a_soft_node_limit_ends_the_search_with_an_iteration() {
+    const SOFT: u64 = 3_000;
+    on_big_stack(|| {
+        for multi_pv in [1, 3] {
+            for (fen, ..) in &PINNED[..4] {
+                let none = |_| SearchEvent::None;
+                let lines_of = |engine: &mut EngineOptions| engine.multi_pv = multi_pv;
+                let (result, lines) = reported(
+                    fen,
+                    to_nodes(1_000_000),
+                    |engine| {
+                        lines_of(engine);
+                        engine.soft_nodes = Some(SOFT);
+                    },
+                    none,
+                );
+                let last = &lines[lines.len() - multi_pv..];
+                for (rank, line) in (1..).zip(last) {
+                    assert_eq!((line.depth, line.rank), (result.depth, rank), "{fen}");
+                    assert_eq!(line.bound, ScoreBound::Exact, "{fen}");
+                    assert!(line.nodes >= SOFT, "{fen}: {line:?}");
+                }
+                assert_eq!(last[0].best, result.bestmove.to_string(), "{fen}");
+
+                let (whole, _) = reported(fen, to_depth(result.depth), lines_of, none);
+                assert_eq!(
+                    (result.nodes, result.bestmove, result.score),
+                    (whole.nodes, whole.bestmove, whole.score),
+                    "{fen}"
+                );
+                let (before, _) = reported(fen, to_depth(result.depth - 1), lines_of, none);
+                assert!(before.nodes < SOFT, "{fen}: {}", before.nodes);
+            }
+        }
+    });
+}
+
+/// `go nodes` still ends the search inside an iteration that the soft limit
+/// waits for, where it ends it without one.
+#[test]
+fn the_node_limit_holds_under_a_soft_one() {
+    on_big_stack(|| {
+        let fen = PINNED[1].0;
+        let run = |soft_nodes| {
+            reported(
+                fen,
+                to_nodes(6_000),
+                |engine| engine.soft_nodes = soft_nodes,
+                |_| SearchEvent::None,
+            )
+        };
+        let (hard, hard_lines) = run(None);
+        let (both, both_lines) = run(Some(5_900));
+        assert!((6_000..6_100).contains(&hard.nodes), "{}", hard.nodes);
+        assert_eq!(hard_lines, both_lines);
+        assert_eq!(hard.nodes, both.nodes);
+    });
+}
+
+/// Only the GUI ends an infinite search, by `stop`, and a ponder search,
+/// which after `ponderhit` ends with the iteration it is in.
+#[test]
+fn a_soft_node_limit_does_not_end_an_infinite_or_ponder_search() {
+    const DEPTH: usize = 10;
+    on_big_stack(|| {
+        let run = |limits, event| {
+            reported(
+                PINNED[0].0,
+                limits,
+                |engine| engine.soft_nodes = Some(100),
+                |depth| {
+                    if depth < DEPTH {
+                        SearchEvent::None
+                    } else {
+                        event
+                    }
+                },
+            )
+        };
+        let infinite = SearchLimits {
+            infinite: true,
+            ..SearchLimits::default()
+        };
+        let (_, lines) = run(infinite, SearchEvent::Stop);
+        assert!(lines.last().unwrap().depth >= DEPTH, "{lines:?}");
+
+        let ponder = SearchLimits {
+            ponder: true,
+            ..to_nodes(1_000_000)
+        };
+        let (result, lines) = run(ponder, SearchEvent::PonderHit);
+        let last = lines.last().unwrap();
+        assert!(last.depth >= DEPTH, "{lines:?}");
+        assert_eq!(last.bound, ScoreBound::Exact);
+        assert!(result.nodes < 1_000_000, "{}", result.nodes);
     });
 }
 

@@ -194,6 +194,16 @@ fn table() -> Vec<UciOption> {
     options.push(spin("nodestime", 0, 0..=10_000, |engine, value, range| {
         store(&mut engine.nodestime, clamped(value, range))
     }));
+    // Zero is no soft limit.
+    options.push(spin(
+        "SoftNodeLimit",
+        0,
+        0..=i32::MAX,
+        |engine, value, range| {
+            let nodes = clamped(value, range).map(|nodes: u64| (nodes > 0).then_some(nodes));
+            store(&mut engine.soft_nodes, nodes)
+        },
+    ));
     // The search's trace, a line an event.
     #[cfg(feature = "search-trace")]
     options.push(UciOption {

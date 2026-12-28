@@ -315,6 +315,9 @@ impl Search<'_> {
                 &mut time_reduction,
                 &mut tot_best_move_changes,
             );
+            if self.soft_nodes_spent() {
+                self.signals.stop.store(true, Ordering::Relaxed);
+            }
 
             if let Some(manager) = self.w.manager.as_mut() {
                 manager.iter_value[iter_idx] = self.w.root_moves[0].score;

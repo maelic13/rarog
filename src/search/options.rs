@@ -71,6 +71,9 @@ pub struct EngineOptions {
     /// Nodes per millisecond the clock counts in place of time
     /// (`nodestime`); 0 plays on the clock.
     pub nodestime: u64,
+    /// The search ends with the first finished iteration at or past this many
+    /// nodes (`SoftNodeLimit`), so that its last score is exact.
+    pub soft_nodes: Option<u64>,
     /// The classical evaluation's weights, which the tune build's `Ev`
     /// options set and every thread's evaluator reads.
     #[cfg(feature = "tune")]
@@ -106,6 +109,7 @@ impl Default for EngineOptions {
             #[cfg(feature = "search-record")]
             record_tag: String::new(),
             nodestime: 0,
+            soft_nodes: None,
             #[cfg(feature = "tune")]
             eval: crate::eval::classical::ClassicalParams::load_from_env(),
         }

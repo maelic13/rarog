@@ -272,6 +272,20 @@ impl Search<'_> {
         }
     }
 
+    /// Whether the nodes of every thread have reached the soft node limit.
+    /// It is asked between iterations, and never ends a ponder or infinite
+    /// search, which only the GUI does.
+    pub(super) fn soft_nodes_spent(&self) -> bool {
+        let Some(soft_nodes) = self.w.limits.soft_nodes else {
+            return false;
+        };
+        self.w.limits.infinite == 0
+            && self.w.manager.as_ref().is_some_and(|manager| {
+                !manager.ponder.load(Ordering::Relaxed)
+                    && manager.threads.nodes_searched() >= soft_nodes
+            })
+    }
+
     /// The wait at the end of a ponder or infinite search: no `bestmove` until the GUI sends `stop` or `ponderhit`. The helpers
     /// keep searching meanwhile.
     fn wait_for_stop_or_ponderhit(&mut self) {

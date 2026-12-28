@@ -25,6 +25,7 @@ fn the_table_advertises_the_engine_s_option_list() {
         expected.push("option name LargePages type check default true");
     }
     expected.push("option name nodestime type spin default 0 min 0 max 10000");
+    expected.push("option name SoftNodeLimit type spin default 0 min 0 max 2147483647");
     if cfg!(feature = "search-trace") {
         expected.push("option name TraceFile type string default <empty>");
     }
@@ -116,6 +117,7 @@ fn every_advertised_default_is_the_engine_s_default() {
     assert_eq!(engine.large_pages, default.large_pages);
     assert!(engine.syzygy == default.syzygy);
     assert_eq!(engine.eval_file, default.eval_file);
+    assert_eq!(engine.soft_nodes, default.soft_nodes);
 }
 
 /// `UCI_ShowWDL` reaches the engine's setting, and its case does not
@@ -134,4 +136,21 @@ fn showing_the_rates_is_set_by_its_option() {
     assert!(engine.show_wdl);
     assert_eq!(set(&mut engine, "false"), OptionUpdate::Applied);
     assert!(!engine.show_wdl);
+}
+
+/// `SoftNodeLimit` sets the limit, zero takes it away again, and a negative
+/// count is refused.
+#[test]
+fn a_soft_node_limit_of_zero_is_none() {
+    let mut engine = EngineOptions::default();
+    for (value, taken, limit) in [
+        ("5000", true, Some(5000)),
+        ("-1", false, Some(5000)),
+        ("0", true, None),
+    ] {
+        let args = ["name", "SoftNodeLimit", "value", value].map(String::from);
+        let update = apply(&mut engine, &args);
+        assert_eq!(update == OptionUpdate::Applied, taken, "{value}");
+        assert_eq!(engine.soft_nodes, limit, "{value}");
+    }
 }

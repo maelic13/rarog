@@ -37,6 +37,8 @@ pub struct LimitsType {
     pub mate: i32,
     pub infinite: i32,
     pub nodes: u64,
+    /// Where a finished iteration ends the search; `nodes` ends it anywhere.
+    pub soft_nodes: Option<u64>,
     pub ponder_mode: bool,
 }
 
