@@ -24,7 +24,9 @@ unseen, and separate commits show an order, not that nothing was exposed.
 `master` itself is not read, since a squash commit holds a branch's commits.
 
 A commit that fails and has left this machine cannot be split; it is listed
-in KNOWN with its reason, and one that has not is split instead.
+in KNOWN with its reason. One that has not is split instead, unless the
+maintainer decides to list it. An entry is needed only while its commit is
+among those the branch adds to `master`, and is removed after that.
 
   python tools/diag/check_freeze.py               # exit 0 clean, 1 on a problem
 """
@@ -48,7 +50,7 @@ PREDICTION = re.compile(r"^#{2,3} (?:Frozen )?Predictions?\b|\*\*(?:Frozen )?Pre
                         re.IGNORECASE | re.MULTILINE)
 DISPOSITION = re.compile(r"^- Disposition: ([a-z-]+)", re.MULTILINE)
 
-# Commits that fail and were pushed before this check existed.
+# Commits that fail and are passed, each with its reason.
 KNOWN = {
     "0231c3ed0e1b8de09c42cf56301bcfd790bec8b1":
         "D.9.3's close: its mechanism read's registration and result in one commit, "
@@ -61,6 +63,10 @@ KNOWN = {
         "RAR-R37's registration: frozen before any game, but with the disposition written `registered` where the ledger's word is `open`; the result came in later commits",
     "041b4276140c80fc19e9014a5cfc8ab6f596035f":
         "RAR-R38's registration: frozen before any game, but with the disposition written `registered` where the ledger's word is `open`; the result came in later commits",
+    "c4f283cea534429948354531b8de2ef25e64e60b":
+        "F.1's close: RAR-P87 was added already resolved, in the commit that recorded its reads; its prior had been "
+        "registered in F.0's card before any code. Listed by maintainer decision 2026-12-28 in place of splitting it, "
+        "since some forty commits stand on it",
 }
 
 
@@ -146,6 +152,19 @@ def commit_problems(rev: str) -> list[str]:
     return found
 
 
+def branch_problems(commits: list[str]) -> tuple[list[str], int]:
+    """The problems of the commits that KNOWN does not list, and the number of
+    failing commits that it does."""
+    problems, known = [], 0
+    for rev in commits:
+        found = commit_problems(rev)
+        if found and rev in KNOWN:
+            known += 1
+            continue
+        problems += ["%s %s" % (rev[:7], p) for p in found]
+    return problems, known
+
+
 def worktree_problems() -> list[str]:
     """The working tree's problems against HEAD, untracked files included."""
     found = []
@@ -174,13 +193,7 @@ def main() -> int:
         print("git rev-list failed: %s" % listed.stderr.decode("utf-8", "replace").strip())
         return 1
     commits = listed.stdout.decode("utf-8").split()
-    problems, known = [], 0
-    for rev in commits:
-        found = commit_problems(rev)
-        if found and rev in KNOWN:
-            known += 1
-            continue
-        problems += ["%s %s" % (rev[:7], p) for p in found]
+    problems, known = branch_problems(commits)
     problems += ["working tree %s" % p for p in worktree_problems()]
     for line in problems:
         print(line)

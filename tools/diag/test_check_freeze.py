@@ -5,6 +5,7 @@ together."""
 import pathlib
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import check_freeze as cf  # noqa: E402
@@ -99,6 +100,14 @@ class Problem(unittest.TestCase):
         for rev, reason in cf.KNOWN.items():
             self.assertRegex(rev, r"^[0-9a-f]{40}$")
             self.assertTrue(reason.strip())
+
+    def test_a_known_commit_is_passed_and_any_other_still_fails(self):
+        listed, unlisted, clean = "a" * 40, "b" * 40, "c" * 40
+        found = {listed: ["x.md: born resolved"], unlisted: ["y.md: born resolved"], clean: []}
+        with mock.patch.dict(cf.KNOWN, {listed: "a reason"}, clear=True), \
+                mock.patch.object(cf, "commit_problems", found.__getitem__):
+            self.assertEqual(cf.branch_problems([listed, unlisted, clean]),
+                             (["bbbbbbb y.md: born resolved"], 1))
 
 
 if __name__ == "__main__":
