@@ -97,6 +97,15 @@ impl Engine {
                 self.searcher.nodes_at_depth(depth, &path, &options.engine);
                 SearchExit::Stop
             }
+            EngineCommand::CheckNetwork { depth } => {
+                let passed = self.searcher.check_network(depth);
+                flush_stdout();
+                if !passed {
+                    // No script can take this for a pass.
+                    std::process::exit(1);
+                }
+                SearchExit::Stop
+            }
             EngineCommand::Ready(ready) => {
                 let _ = ready.send(());
                 SearchExit::Stop

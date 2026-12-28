@@ -100,8 +100,7 @@ impl<const W: usize> Line<W> {
 
     /// The refresh that a rebuild for `perspective` would start from.
     fn refreshed(&self, perspective: Color) -> &Refreshed<W> {
-        let half = on_files_e_to_h(self.board.king_sq(perspective));
-        &self.thread.refreshed[perspective as usize][usize::from(half)]
+        self.thread.refreshed(View::of(&self.board, perspective))
     }
 
     /// The sums and the value are the ones from nothing.

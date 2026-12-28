@@ -210,6 +210,11 @@ pub enum EngineCommand {
         path: String,
         options: SearchOptions,
     },
+    /// Hold the network in use to its evaluation from nothing, over trees
+    /// `depth` moves deep.
+    CheckNetwork {
+        depth: u32,
+    },
     /// Answered once every earlier command has run.
     Ready(Sender<()>),
 }

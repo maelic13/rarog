@@ -7,6 +7,8 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::board::{Board, MoveList};
+use crate::eval::Evaluator;
+use crate::eval::network::check::CheckFailure;
 use crate::eval::network::{self, SharedNetwork};
 use crate::search::options::{
     EngineOptions, EvalFileRequest, HashRequest, SearchOptions, SyzygyPathRequest,
@@ -689,6 +691,51 @@ impl Searcher {
             },
             outcome.score,
         )
+    }
+
+    /// `check_network [depth]`: compares the evaluations of the network in use
+    /// with the ones from nothing, over trees `depth` moves deep, and says
+    /// what that proved. False when it is less than a pass.
+    pub fn check_network(&mut self, depth: u32) -> bool {
+        let result = self.main.evaluator.check_network(depth);
+        if let Ok(checked) | Err(CheckFailure::Unreached(checked)) = &result {
+            crate::uci_println!(
+                "Positions       : {}\n\
+                 By perspective, sums made\n\
+                 after a move    : {}\n\
+                 after a capture : {}\n\
+                 after castling  : {}\n\
+                 from a refresh  : {}\n\
+                 from the biases : {}",
+                checked.positions,
+                checked.moves,
+                checked.captures,
+                checked.castlings,
+                checked.refreshed,
+                checked.from_biases
+            );
+        }
+        if let Some(network) = &self.network {
+            crate::uci_println!(
+                "Output summed   : {:?}\n\
+                 Bytes a thread  : {}",
+                network.output_sum(),
+                Evaluator::NETWORK_BYTES
+            );
+        }
+        let failure = match result {
+            Ok(_) => {
+                crate::uci_println!(
+                    "Network check passed: every position evaluates as it does from nothing."
+                );
+                return true;
+            }
+            Err(CheckFailure::NoNetwork) => "no network is in use".to_string(),
+            Err(CheckFailure::Differs { fen, what }) => format!("the {what} of {fen} differ"),
+            Err(CheckFailure::Unreached(_)) => "a count is zero: go deeper".to_string(),
+        };
+        crate::uci_println!("Network check FAILED: {failure}.");
+        false
     }
 
     /// `nodes_at_depth <depth> <fen-file>`: each position searched to

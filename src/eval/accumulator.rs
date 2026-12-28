@@ -120,6 +120,8 @@ impl<S: Clone + Default> Default for AccumulatorStack<S> {
 }
 
 impl<S> AccumulatorStack<S> {
+    pub const BYTES: usize = STACK_SIZE * (size_of::<Entry>() + size_of::<[S; 2]>());
+
     /// Starts a line at `root`, with no state computed.
     pub fn reset(&mut self, root: &Board) {
         self.top = 0;

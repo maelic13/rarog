@@ -857,6 +857,27 @@ fn an_eval_file_is_played_or_refused_with_its_reason() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// The check's exit status says whether the network passed: with a network
+/// it names what it proved, and without one it fails.
+#[test]
+fn check_network_passes_a_loaded_network_and_fails_without_one() {
+    let fixture = &network::fixtures()[0];
+    let name = format!("rarog-check-network-{}.net", std::process::id());
+    let path = std::env::temp_dir().join(name);
+    std::fs::write(&path, network::widened(&fixture.file, WIDTH)).expect("write a network");
+    let option = format!("setoption name EvalFile value {}", path.display());
+    let output = run_rarog(&format!("{option}\ncheck_network 1\n"));
+    let _ = std::fs::remove_file(&path);
+    let text = stdout(&output);
+    assert!(output.status.success(), "{text}");
+    assert!(text.contains("Network check passed"), "{text}");
+    assert!(text.contains("after castling  : 6"), "{text}");
+
+    let embedded = option_env!("RAROG_EVALFILE").is_some_and(|path| !path.is_empty());
+    let output = run_rarog("check_network 1\n");
+    assert_eq!(output.status.success(), embedded, "{}", stdout(&output));
+}
+
 /// `seldepth` is the deepest ply reached in the CURRENT iteration, the root's
 /// counted as one, not a high-water mark for the whole search. Carried across a search it only ever rises, which is not what a GUI
 /// plots against depth. One thread at fixed depth is deterministic. A bound

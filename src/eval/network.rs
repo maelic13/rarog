@@ -5,6 +5,7 @@
 //! the hidden layer sums the weights of those inputs. The output reads both
 //! sums, clamped and squared, the side to move's first.
 
+pub mod check;
 pub mod file;
 pub mod layer;
 pub mod thread;

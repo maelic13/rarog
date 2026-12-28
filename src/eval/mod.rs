@@ -90,6 +90,10 @@ impl Default for Evaluator {
 }
 
 impl Evaluator {
+    /// What a thread keeps for its network, beside the weights all share.
+    pub const NETWORK_BYTES: usize =
+        AccumulatorStack::<Layer<WIDTH>>::BYTES + ThreadNetwork::<WIDTH>::REFRESHED_BYTES;
+
     /// Evaluates with `network` from now on, or without one with the
     /// classical evaluation. A caller that keeps evaluations drops them.
     pub fn set_network(&mut self, network: Option<SharedNetwork>) {

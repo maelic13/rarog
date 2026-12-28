@@ -133,6 +133,7 @@ impl UciProtocol {
             },
             "bench" => self.bench(args),
             "nodes_at_depth" => self.nodes_at_depth(args),
+            "check_network" => self.check_network(args),
             "wac" => self.wac(args),
             #[cfg(feature = "tune")]
             "dumpeval" => self.dump_eval(),
@@ -279,6 +280,17 @@ impl UciProtocol {
             path: path.clone(),
             options: self.search_options.clone(),
         });
+    }
+
+    /// `check_network [depth]`: hold the network in use to its evaluation from
+    /// nothing, at every position of a few trees `depth` moves deep.
+    fn check_network(&mut self, args: &[String]) {
+        const DEFAULT_DEPTH: u32 = 3;
+        let depth = args
+            .first()
+            .and_then(|depth| depth.parse().ok())
+            .unwrap_or(DEFAULT_DEPTH);
+        self.commands.push(EngineCommand::CheckNetwork { depth });
     }
 
     /// `wac [depth]` — run the WAC tactical suite at a fixed depth (default

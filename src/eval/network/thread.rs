@@ -11,6 +11,15 @@ use crate::eval::accumulator::{AccumulatorStack, Transformer, View};
 /// The squares of each man: by colour, by type.
 type Men = [[Bitboard; 6]; 2];
 
+/// Where a rebuild starts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refresh {
+    /// From the sums an earlier rebuild left.
+    Earlier,
+    /// From the biases, with every man to add.
+    Biases,
+}
+
 /// The sums of one placement of the men.
 #[derive(Clone)]
 struct Refreshed<const W: usize> {
@@ -38,10 +47,19 @@ impl<const W: usize> Refreshed<W> {
             .sum()
     }
 
-    /// Makes this `board`'s sums: from the ones held or, when that is no
-    /// less work, from none.
+    /// Where these sums are brought to `board`'s from: from themselves only if
+    /// that is less work.
+    fn refresh_to(&self, board: &Board) -> Refresh {
+        if self.men_that_differ(board) < board.occupied_count() {
+            Refresh::Earlier
+        } else {
+            Refresh::Biases
+        }
+    }
+
+    /// Makes these sums `board`'s.
     fn bring_to(&mut self, network: &Network<W>, board: &Board, view: View) {
-        if self.men_that_differ(board) >= board.occupied_count() {
+        if self.refresh_to(board) == Refresh::Biases {
             self.sums.0 = network.hidden_biases.0;
             self.men = Men::default();
         }
@@ -77,6 +95,8 @@ pub struct ThreadNetwork<const W: usize> {
 }
 
 impl<const W: usize> ThreadNetwork<W> {
+    pub const REFRESHED_BYTES: usize = size_of::<[[Refreshed<W>; 2]; 2]>();
+
     pub fn new(network: Arc<Network<W>>) -> Self {
         let halves = || std::array::from_fn(|_| Refreshed::new(&network));
         Self {
@@ -87,6 +107,36 @@ impl<const W: usize> ThreadNetwork<W> {
 
     pub fn network(&self) -> &Network<W> {
         &self.network
+    }
+
+    /// How `perspective`'s sums of `board` would be rebuilt after `change` led
+    /// to it, if they would be.
+    pub fn rebuild_after(
+        &self,
+        change: PlacementChange,
+        board: &Board,
+        perspective: Color,
+    ) -> Option<Refresh> {
+        self.forces_rebuild(change, perspective).then(|| {
+            self.refreshed(View::of(board, perspective))
+                .refresh_to(board)
+        })
+    }
+
+    fn refreshed(&self, view: View) -> &Refreshed<W> {
+        &self.refreshed[view.perspective as usize][usize::from(on_files_e_to_h(view.king))]
+    }
+
+    /// Keeps `board`'s sums with the last neuron one off, as a fault in the
+    /// loops would.
+    #[cfg(test)]
+    pub(super) fn damage(&mut self, board: &Board) {
+        for perspective in [Color::White, Color::Black] {
+            self.rebuild(&mut Layer::default(), board, perspective);
+        }
+        for refreshed in self.refreshed.as_flattened_mut() {
+            refreshed.sums.0[W - 1] += 1;
+        }
     }
 
     /// The value of `board`, the position `line` stands at, for the side to
