@@ -342,13 +342,20 @@ built from `69109408` with the `pext` flags and no profile, one perspective of
 `after_move`'s median stands a third above its best, where every other line's
 is within 2%, so that figure is not to be trusted without a repeat.
 
-**The engine's own check** passed at depth 4, 9,286,905 positions each, with
-the timing network and again with the dense random `ce48eb6cb198.net`, on
-three builds of `e5624c63`: `avx2` and `pext` without a profile, and a PGO
-`pext` build trained with the timing network (`local/night/f31-impl/ship/`).
-A `base` build passed the same depth with the timing network, from the
-uncommitted tree the check command was written in
-(`local/night/f31-impl/c3-check-timing-4.log`).
+**The engine's own check** has passed on all four x64 tiers, each built
+without a profile, and on a PGO `pext` build trained with the timing network.
+Each ran `check_network 4` with the timing network and again with the dense
+random `ce48eb6cb198.net`: ten runs, exit status 0, 9,286,905 positions each,
+every one ending "Network check passed: every position evaluates as it does
+from nothing."
+
+- The `avx2` and both `pext` builds are of `e5624c63`. The `sse42` and `base`
+  builds are of `e7cdba65`, from a clean worktree; its engine code, tests,
+  benches, build tool and build script are those of `e5624c63`.
+- The sums were made the same way in all ten: 15,459,492 after a move,
+  2,648,193 after a capture, 231,935 after castling, 230,856 from a refresh
+  and 3,334 from the biases, each with the fast output.
+- The logs are `local/night/f31-impl/ship/check-*.txt`.
 
 ## PREDICTION CALIBRATION, the reads so far
 
@@ -394,8 +401,8 @@ both and so does not depend on that price, came out as predicted.
 
 **What remains open here:** read F, the `avx2` and `sse42` tiers against
 `pext`, not taken on this night by the orchestrator's decision, so that the
-pilot kept the machine; and the engine's own check on the `sse42` build. C is
-not read on its own (A2 stands for it).
+pilot kept the machine. It is owed. C is not read on its own (A2 stands for
+it).
 
 ## Artifacts
 
