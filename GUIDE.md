@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: F.2** (`I2`): Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback.
+**Now: F.3.1** (`I2`): The first pass, on x64: all of F.3 but the NEON tier.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -69,7 +69,7 @@ read made without games chose a candidate that gained.
 
 - [x] **F.0** Investigation: board events, accumulator ownership, trainer choice, data format, first architecture — DONE 2026-12-27
 - [x] **F.1** Board events and accumulator scaffolding, behaviour-neutral for HCE; cost ledger — DONE 2026-12-28
-- [ ] **F.2** Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback — **READY_FOR_IMPLEMENTATION / I2**
+- [x] **F.2** Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback — DONE 2026-12-28
 - [ ] **F.3** Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — **I2**
     - [ ] **F.3.1** The first pass, on x64: all of F.3 but the NEON tier — **RESEARCH / I2**
     - [ ] **F.3.2** The ARM NEON tier: the network's kernels on ARM64, tested on the ARM machines — **RESEARCH / I2**

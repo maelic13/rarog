@@ -396,7 +396,6 @@ decision does not start with "Held" is GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| F.2 | READY_FOR_IMPLEMENTATION | I2 | After F.1. F.0's card, sections 6 and 8: the trainer crate's export first, then the scalar network and its conformance |
 | F.3.1 | RESEARCH | I2 | After F.2; F.3's work but for NEON. F.3 was numbered F.5 until 2026-12-27 (maintainer decision: inference at speed before any network is trained). It needs no trained network; its packet is written at F.2's close from F.0's card, sections 3.3, 6.1 and 7 |
 | F.3.2 | RESEARCH | I2 | Held 2026-12-27 (maintainer decision): waits for F.3.1 and for a session on the maintainer's two ARM machines. F.4 to F.8 do not wait for it; it closes before F.9 (*Holds*) |
 | F.4 | READY_FOR_IMPLEMENTATION | I2 | After F.2; its engine part, its tools and the pilot's generation do not wait for F.3. F.0's card, sections 4.5, 5 and 12: the soft node limit, the tools, then the pilot it registers |
@@ -414,7 +413,7 @@ decision does not start with "Held" is GUIDE's Now (`guide_board.py`).
 |---|---|
 | Next release | **None before the network's work:** Phase E2 closed on 2026-12-27 with the engine playing as 2.9.0 and released nothing. F.5.1's gain releases under Phase F's rule, and 3.0.0 is reserved for the first NNUE release, F.9 (maintainer decision 2026-10-22) |
 | Released baseline | **2.9.0** on `master`, released 2026-12-24 from the `v2.9.0` tag, Phase E's release; fingerprint **1,951,663 / EBF 2.216**. Over 2.8.0 +129.5 ± 17.4 Elo at `3+0.03`, at an SPRT's stop, which leans high (RAR-S151); the with-tables activation read passed (RAR-S152). HISTORY has the earlier releases |
-| Development head | *2026-12-27:* `master` at `1828175`, 2.9.0's engine under the next version, `2.10.0-dev`, playing as 2.9.0. Two additions since the release: the search recorder (`search-record`), a feature the normal build leaves out, with Phase E2 (`b5eb0a5`); and Rarog's own Syzygy prober in place of the Fathom library, with the same answers on every table read (`bacdccf`, RAR-P85); fingerprint **1,951,663 / EBF 2.216**; `rustc 1.101.0`, the latest stable (2026-12-22), since RAR-P86. *2026-12-28:* the head of Phase F's branch also carries F.1, the record of the men each move changes, and plays the same at 1,951,663 (RAR-P87). A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md` |
+| Development head | *2026-12-27:* `master` at `1828175`, 2.9.0's engine under the next version, `2.10.0-dev`, playing as 2.9.0. Two additions since the release: the search recorder (`search-record`), a feature the normal build leaves out, with Phase E2 (`b5eb0a5`); and Rarog's own Syzygy prober in place of the Fathom library, with the same answers on every table read (`bacdccf`, RAR-P85); fingerprint **1,951,663 / EBF 2.216**; `rustc 1.101.0`, the latest stable (2026-12-22), since RAR-P86. *2026-12-28:* the head of Phase F's branch also carries F.1, the record of the men each move changes, and plays the same at 1,951,663 (RAR-P87). *2026-12-28, later:* it carries F.2's network evaluation, the first of F.3.1's fast code and the option `SoftNodeLimit` as well, holds no network, and still plays the same at that fingerprint (RAR-P88). A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md` |
 | Fingerprint | `bench 13` **1,951,663 / EBF 2.216** since 2026-12-16 (E.17.2, engine source `d47bfec`); the clock's fit, the bishop-and-knight repair, the speed passes, Phase E2 and `rustc 1.101.0` left it unchanged |
 | Hand-crafted meter | *2026-12-24:* over Stockfish 16 with `Use NNUE=false` +28.6 ± 6.4 at `3+0.03` and +37.3 ± 11.2 at `10+0.1` (RAR-M99, before 5% of speed), +55.0 ± 10.8 at `40+0.4` and +55.0 ± 8.6 on four threads; over the last classical Stockfish master +74.8 ± 9.5 and over Basilisk 1.13.0 +10.0 ± 3.0, both at `3+0.03` (RAR-M103). In the field, *2026-12-25,* 3,635.2 [3,630.9, 3,639.9] on RAR-M89's scale, first of ten hand-crafted engines and +10.5 [+3.4, +16.6] over Basilisk 1.13.0; Dragon 1 is 29.4 above it and Stockfish 12, the first with a network, 90.0 (RAR-M105) |
 | Pool position | The C head, 2026-10-21: 3,428.8 ± 19.2 at `3+0.03` 1T (RAR-M73) and 3,433.7 ± 19.3 at 4T (RAR-M74), all four classical targets beaten; 3,478.9 ± 15.1 in the wider field, about 3,475 ± 82 on CCRL's Blitz scale (RAR-M75). No later head was rated there |
@@ -437,6 +436,7 @@ decision does not start with "Held" is GUIDE's Now (`guide_board.py`).
 | The search recorder (`search-record`, E2.3.2) and its pricing stay in the engine though the phase that built them closed with no form from them; the tools that read its records leave the tree with the phase's closing sweep, for `local/tools/` | The maintainer decides whether the recorder is kept for the search's later work or removed | H.2's opening |
 | F.0's card, section 12, the maintainer's answers of 2026-12-27, leaves two things open: what a released network's record says of its labels; and where published networks live, proposed there as a separate public repository with release assets named by content hash, fetched and verified at build | The maintainer decides | The labels' wording before a network ships (F.9); the networks' home at F.6 |
 | The network's ARM NEON tier (F.3.2), left out of F.3's first pass because the development machine cannot run it (maintainer decision 2026-12-27) | F.3.1 is closed and there is a session on the maintainer's MacBook Air and Snapdragon laptop | F.9 |
+| How a release holds its embedded network. Today it is parsed once at start-up (F.2). The maintainer's answer of 2026-12-27 was in place: by constant evaluation that costs 12 to 23 seconds of every compile of a build with a network, by a cast it costs one `unsafe` over the floor of 17. The network on large pages, one of F.3's inputs, would need a copy in either case (`analysis/f31_fast_inference_packet_2026-12-28.md`, sections 2.6 and 8) | The maintainer decides | F.9 |
 
 Follow the earliest unblocked leaf in the register's order, which the board's Now shows.
 
@@ -689,7 +689,7 @@ to be confirmed here:
   one departure from F.0's card, whose section 3.3 left `make` unchanged:
   `make` now returns the men; what it writes and the board's `State` are as
   they were.
-- **F.2 Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback — `I2`.** `quantised.bin` contract, integer-exact
+- **F.2 Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback — `I2`, DONE 2026-12-28.** `quantised.bin` contract, integer-exact
   conformance against the trainer's reference evaluation, clean HCE fallback.
   Proved on nets F.0's trainer exports untrained, random and with perturbed
   parts, so it needs no trained net and comes before every training run.
@@ -716,6 +716,40 @@ to be confirmed here:
   network inside the executable, read in place, so one file is shipped;
   an option still loads a file, and a build without a network file
   builds and plays the classical evaluation.
+  *Result (2026-12-28; RAR-P88; zero games).* `src/eval/network.rs`
+  evaluates a network from nothing in exact 64-bit integers (`d22aa42c`).
+  The loader refuses, by name, every file that is not the architecture and
+  width of the build. The option `EvalFile` loads a file; a build made with
+  `RAROG_EVALFILE` holds one inside and takes its width from it; loading is
+  a new game for every thread; without a network the classical evaluation
+  plays, at the unchanged fingerprint 1,951,663. The trainer crate is
+  `tools/trainer`, on Bullet at `ba82af5b`, the newest revision on the day,
+  which builds here and repeats the expected losses of its three loss tests
+  to six digits. `tools/netref.py` is the reference, written from the card
+  apart from both. The conformance gates: the exported file's values stand
+  within 1.02 of Bullet's own float evaluation on 1,250 positions, its
+  weights rounded as the file's are, and swapped halves, a shifted output
+  or a missing mirror break that; the trainer's input indices equal the
+  reference's on all 1,000 cohort positions; one tracked network has every
+  tensor perturbed; the engine gives the reference's integers for four
+  networks on 275 positions, and follows a line down to a few men with each
+  king on both halves; those vectors are the golden set for every later
+  rewrite. A loaded network reaches every thread, at one and at four, with
+  the pool built anew. The ledger's stage 2, a hand-set timing network
+  evaluated from nothing, runs at −59.40% [−59.85, −58.95] nodes a second
+  against the classical engine, on a tree of its own.
+  *Its cost without a network:* the first form lost 1.14% [−1.51, −0.76].
+  Both evaluations had been compiled into one function, whose stack frame
+  needed a probe at every classical evaluation; F.3.1's first commits
+  removed that, the cause found though not timed alone. The final build, F.3.1 and the soft node limit included,
+  reads −0.41% [−0.83, +0.02] against F.1's form: a pass by the registered
+  rule, on which this step closes, and no proof of no cost.
+  *Where it departs from the card:* the file pads with zeros and not as
+  Bullet does, so that a network has one form (6.4, corrected). An embedded
+  network is parsed once at start-up and not read in place, as the
+  maintainer's answer had it (12.3): in place without `unsafe` costs 12 to
+  23 seconds of every compile of a build that holds a network. The
+  maintainer decides (*Holds*).
 - **F.3 Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — `I2`, then `V`.** Same-net incremental parity
   on every move type, SIMD tiers (AVX2 and PEXT builds in F.3.1, ARM NEON
   in F.3.2), scalar

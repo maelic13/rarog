@@ -85,6 +85,17 @@ leaf continues here, this is the mapping; everything else is history.
 
 ## Completed current-roadmap work (dated records; PLAN owns IDs)
 
+- **2026-12-28 — F.2 closed: the engine evaluates with a network, from a
+  file or inside the build.** One hidden layer in exact integers, held to a
+  Python reference on four small networks and to the trainer's own file;
+  the trainer is a crate of Rarog's own on Bullet, pinned at `ba82af5b`.
+  Without a network the classical evaluation plays, at the unchanged
+  fingerprint 1,951,663. The first form cost the classical build 1.14% of
+  speed; an oversized stack frame was found and removed the same night; the final
+  build reads −0.41% [−0.83, +0.02], a pass by the registered rule and no
+  proof of no cost (RAR-P88). No network ships yet, and how a release holds
+  one waits for the maintainer. Zero games.
+
 - **2026-12-28 — F.1 closed: the make hands back the men it moved and took,
   and each thread's evaluator keeps them.** The network's accumulators will
   be brought up to date from that record; until there is a network the
