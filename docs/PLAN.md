@@ -396,8 +396,7 @@ decision does not start with "Held" is GUIDE's Now (`guide_board.py`).
 
 | Leaf | Workflow state | Class | Current decision |
 |---|---|---|---|
-| F.3.1 | IMPLEMENTED | I2 | Its contract is the packet `analysis/f31_fast_inference_packet_2026-12-28.md`. The code is on the branch. Reads C (as A2), D, E, G, H and I and the counts on game positions are taken; F, the tiers, is owed (RAR-P88). The kernels' standing check and their bench landed with `e5624c63`, the bench's figures are on record, and the engine's own check has passed on builds of all four x64 tiers and on a PGO `pext` build (the packet, sections 2.5 and 4). The rebuild rate, 74.4 a thousand evaluations against the packet's line of 40, prices a path for king moves for a step of its own |
-| F.3.2 | RESEARCH | I2 | Held 2026-12-27 (maintainer decision): waits for F.3.1 and for a session on the maintainer's two ARM machines. F.4 to F.8 do not wait for it; it closes before F.9 (*Holds*) |
+| F.3.2 | RESEARCH | I2 | Held 2026-12-27 (maintainer decision): waits for a session on the maintainer's two ARM machines; F.3.1 closed on 2026-12-28. F.4 to F.8 do not wait for it; it closes before F.9 (*Holds*) |
 | F.4 | IMPLEMENTED | I2 | The soft node limit, the pack and openings tools and the trainer's pipeline are on the branch and shaken down; the pilot is running (RAR-M108). Open, all on its corpus: `K`'s read of record, the check against the reference recipe, the learning curve and its hours for F.5, and the per-output scale as a recipe arm. F.0's card, sections 4.5, 5 and 12 |
 | F.5.1 | RESEARCH | V | On F.5's dataset; its text is rewritten when it is reached (*Holds*) |
 | F.6 | RESEARCH | V | After F.3.1 and F.5; its text is rewritten when it is reached (*Holds*) |
@@ -413,13 +412,13 @@ decision does not start with "Held" is GUIDE's Now (`guide_board.py`).
 |---|---|
 | Next release | **None before the network's work:** Phase E2 closed on 2026-12-27 with the engine playing as 2.9.0 and released nothing. F.5.1's gain releases under Phase F's rule, and 3.0.0 is reserved for the first NNUE release, F.9 (maintainer decision 2026-10-22) |
 | Released baseline | **2.9.0** on `master`, released 2026-12-24 from the `v2.9.0` tag, Phase E's release; fingerprint **1,951,663 / EBF 2.216**. Over 2.8.0 +129.5 ± 17.4 Elo at `3+0.03`, at an SPRT's stop, which leans high (RAR-S151); the with-tables activation read passed (RAR-S152). HISTORY has the earlier releases |
-| Development head | *2026-12-27:* `master` at `1828175`, 2.9.0's engine under the next version, `2.10.0-dev`, playing as 2.9.0. Two additions since the release: the search recorder (`search-record`), a feature the normal build leaves out, with Phase E2 (`b5eb0a5`); and Rarog's own Syzygy prober in place of the Fathom library, with the same answers on every table read (`bacdccf`, RAR-P85); fingerprint **1,951,663 / EBF 2.216**; `rustc 1.101.0`, the latest stable (2026-12-22), since RAR-P86. *2026-12-28:* the head of Phase F's branch also carries F.1, the record of the men each move changes, and plays the same at 1,951,663 (RAR-P87). *2026-12-28, later:* it carries F.2's network evaluation, the first of F.3.1's fast code and the option `SoftNodeLimit` as well, holds no network, and still plays the same at that fingerprint (RAR-P88). A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md` |
+| Development head | *2026-12-27:* `master` at `1828175`, 2.9.0's engine under the next version, `2.10.0-dev`, playing as 2.9.0. Two additions since the release: the search recorder (`search-record`), a feature the normal build leaves out, with Phase E2 (`b5eb0a5`); and Rarog's own Syzygy prober in place of the Fathom library, with the same answers on every table read (`bacdccf`, RAR-P85); fingerprint **1,951,663 / EBF 2.216**; `rustc 1.101.0`, the latest stable (2026-12-22), since RAR-P86. *2026-12-28:* the head of Phase F's branch also carries F.1, the record of the men each move changes, and plays the same at 1,951,663 (RAR-P87). *2026-12-28, later:* it carries F.2's network evaluation, F.3.1's fast form of it for x64 and the option `SoftNodeLimit` as well, holds no network, and still plays the same at that fingerprint (RAR-P88). A registration names the revision it builds from and this fingerprint. Change records: `docs/HISTORY.md` |
 | Fingerprint | `bench 13` **1,951,663 / EBF 2.216** since 2026-12-16 (E.17.2, engine source `d47bfec`); the clock's fit, the bishop-and-knight repair, the speed passes, Phase E2 and `rustc 1.101.0` left it unchanged |
 | Hand-crafted meter | *2026-12-24:* over Stockfish 16 with `Use NNUE=false` +28.6 ± 6.4 at `3+0.03` and +37.3 ± 11.2 at `10+0.1` (RAR-M99, before 5% of speed), +55.0 ± 10.8 at `40+0.4` and +55.0 ± 8.6 on four threads; over the last classical Stockfish master +74.8 ± 9.5 and over Basilisk 1.13.0 +10.0 ± 3.0, both at `3+0.03` (RAR-M103). In the field, *2026-12-25,* 3,635.2 [3,630.9, 3,639.9] on RAR-M89's scale, first of ten hand-crafted engines and +10.5 [+3.4, +16.6] over Basilisk 1.13.0; Dragon 1 is 29.4 above it and Stockfish 12, the first with a network, 90.0 (RAR-M105) |
 | Pool position | The C head, 2026-10-21: 3,428.8 ± 19.2 at `3+0.03` 1T (RAR-M73) and 3,433.7 ± 19.3 at 4T (RAR-M74), all four classical targets beaten; 3,478.9 ± 15.1 in the wider field, about 3,475 ± 82 on CCRL's Blitz scale (RAR-M75). No later head was rated there |
 | Four threads | 1.40 doublings [1.26, 1.55] of time (RAR-M97) |
 | Originality | *2026-12-22:* at 100 ms the head agrees with the classical Stockfishes on 64% to 68% of 2,000 positions, unrelated engines on 58.9% (RAR-M102); 22 of the search's 24 steps and 120 of 285 constants are the donor's (`analysis/port_literalness_2026-12-22.md`). *2026-12-24:* the evaluation carries all of that agreement and the search none: the old search on the ported evaluation agrees with Stockfish 10, 11 and 16 hand-crafted on 65.78% at 200,000 nodes, the release on 65.94%, 2.8.0 on 59.46% and the nearest hand-crafted engine of another family on 61.00%; at depth 1 the ported evaluation reads 80.81% with Stockfish 11 under the old search and 60.17% under the ported one (RAR-M104). Phase E2 changed none of it (closed 2026-12-27) |
-| Speed | *2026-12-20:* 3.05 M nodes a second on `bench 13`, pooled PGO `pext` (RAR-P83); a node costs about 1.07 to 1.08 times Stockfish 16 HCE's, inferred from RAR-P82. *2026-12-28:* with a network the engine runs at −11.37% [−11.56, −11.18] nodes a second against the classical engine on game positions, on the tree of the shake-down network, a trained but weak one (RAR-P88, RAR-M109) |
+| Speed | *2026-12-20:* 3.05 M nodes a second on `bench 13`, pooled PGO `pext` (RAR-P83); a node costs about 1.07 to 1.08 times Stockfish 16 HCE's, inferred from RAR-P82. *2026-12-28:* with a network the engine runs at −11.37% [−11.56, −11.18] nodes a second against the classical engine on game positions, on the tree of the shake-down network, a trained but weak one (RAR-P88, RAR-M109); with the timing network `avx2` runs at −0.64% and `sse42` at −23.34% against `pext` (RAR-P88) |
 | Conversion | *2026-12-24,* endings a piece up that were not won, by chance: 4.9% to 7.1% against the two Stockfish builds, which fail 10.0% to 13.3%; **8.5% of 6,196 against Basilisk 1.13.0, which fails 4.8% of 5,114** (RAR-M103). *2026-12-25,* over the ten opponents both met: Rarog 4.2% ± 0.7 of 2,935, Basilisk 2.6% ± 0.6 of 2,840 (RAR-M105); against the tables, 27 of Rarog's 526 failures were won endings thrown and 10 of Basilisk's 248, about half an Elo if every one were won, and two thirds of both engines' failures were drawn at first table sight (RAR-M106) |
 | Harness | **Colosseum CLI 0.7.0** (`v0.7.0`, `cab6d10`; Windows x64 executable SHA-256 EA16D94D…5957DA), pinned 2026-12-22 (`analysis/colosseum_cli_070_adoption_2026-12-22.md`). The Python tools around it are Rarog's own since 2026-12-27 (maintainer decision): `tools/colosseum.py`, `nps.py`, `nps_pool.py`, `datagen.py`, `spsa_read.py`. Speed is read on game positions, no longer on `bench 13`; gates play 15 games at once, a removal's bracket is `[-5, 0]`. A clock figure read on CLI 0.5.0 is not compared with a later one |
 | Active experiment | *2026-12-28:* RAR-M108, F.4's pilot corpus, is registered and open; no other experiment is. RAR-P88, the network's cost ledger, is read and closed. RAR-M109, a sanity match of the shake-down network at equal nodes, is read: −114.8 ± 14.4 Elo, no fault in the pipe by its rule. Phase E2's are RAR-E92 to RAR-E107 and RAR-M104 to RAR-M106 in the ledger; its last, RAR-E107, was stopped level on 2026-12-27 |
@@ -435,7 +434,8 @@ decision does not start with "Held" is GUIDE's Now (`guide_board.py`).
 | The maintainer's own look at what the remote holds after D.18's sweeps and those at the closes of Phases E and E2 | A file that should stay is named in the document or code that needs it and moved back from `local/`; one that should go is named to the agent | No step waits on it |
 | The search recorder (`search-record`, E2.3.2) and its pricing stay in the engine though the phase that built them closed with no form from them; the tools that read its records leave the tree with the phase's closing sweep, for `local/tools/` | The maintainer decides whether the recorder is kept for the search's later work or removed | H.2's opening |
 | F.0's card, section 12, the maintainer's answers of 2026-12-27, leaves two things open: what a released network's record says of its labels; and where published networks live, proposed there as a separate public repository with release assets named by content hash, fetched and verified at build | The maintainer decides | The labels' wording before a network ships (F.9); the networks' home at F.6 |
-| The network's ARM NEON tier (F.3.2), left out of F.3's first pass because the development machine cannot run it (maintainer decision 2026-12-27) | F.3.1 is closed and there is a session on the maintainer's MacBook Air and Snapdragon laptop | F.9 |
+| The network's ARM NEON tier (F.3.2), left out of F.3's first pass because the development machine cannot run it (maintainer decision 2026-12-27) | There is a session on the maintainer's MacBook Air and Snapdragon laptop (F.3.1 closed on 2026-12-28) | F.9 |
+| F.3.1's two owed items: what the classical piece-square sum costs, which `make` still keeps when a network plays and nothing then reads; and `check_network` on each tier's PGO build, of which only `pext` has run it (RAR-P88) | The sum's price is read, and each PGO build passes the check | F.9 |
 | Whether the `unsafe` floor of 17 moves for the network. Its output's sum in named 256-bit instructions is worth +5.19% [+4.77, +5.61] nodes a second to the network engine for one `unsafe` block, in the `pext` build on the timing network's tree (RAR-P88, read I); the side branch is not merged | The maintainer decides | F.9 |
 | How a release holds its embedded network. Today it is parsed once at start-up (F.2). The maintainer's answer of 2026-12-27 was in place: by constant evaluation that costs 12 to 23 seconds of every compile of a build with a network, by a cast it costs one `unsafe` over the floor of 17. The network on large pages, one of F.3's inputs, would need a copy in either case (`analysis/f31_fast_inference_packet_2026-12-28.md`, sections 2.6 and 8) | The maintainer decides | F.9 |
 
@@ -785,9 +785,44 @@ to be confirmed here:
   its tier's. It is of use only if such a kernel is picked at run time (the
   AVX-VNNI tier above is the candidate); a tier compiled whole for its CPU
   needs neither attribute.
-    - **F.3.1 The first pass, on x64: all of F.3 but the NEON tier — `I2`, then `V`.** F.3's
+    - **F.3.1 The first pass, on x64: all of F.3 but the NEON tier — `I2`, then `V`, DONE 2026-12-28.** F.3's
       text above is its contract, and from 2026-12-28 its packet,
       `analysis/f31_fast_inference_packet_2026-12-28.md` (reads: RAR-P88).
+      *Result (2026-12-28; RAR-P88; zero games).* With a network in use the
+      two sums are kept from move to move and rebuilt only when their king
+      crosses the centre, through a cache of four entries a thread
+      (`ef8e7cee`); the output is summed in blocks of 16-bit products
+      (`6dca28d8`); the network's code stays out of the classical
+      evaluation (`53311322`); `check_network` holds a build to its own
+      evaluation from nothing (`0a4d88ef`); a feature that is never shipped
+      measures the network's work in the classical tree (`32756aff`); and
+      `cargo xtask build` refuses an `avx2` or `pext` build whose network
+      loops lost their vector instructions (`e5624c63`). All of it is safe
+      code, and the `unsafe` floor stands at 17. *Proof:* the tests of the
+      packet's section 4; `check_network` with two networks on builds of all
+      four x64 tiers without a profile and on a PGO `pext` build, 9,286,905
+      positions each; and the timing network's `bench 13`, 2,355,669 at
+      every stage and in every tier.
+      *Measured,* nodes a second on game positions: the network engine runs
+      at −11.37% [−11.56, −11.18] against the classical one on the tree of a
+      trained but weak network; `avx2` −0.64% and `sse42` −23.34% against
+      `pext`, the whole tiers' difference. Without a network the build of
+      `53311322` reads −0.41% [−0.83, +0.02] against F.1's form, a pass by
+      the rule and no proof of no cost; the later commits were not read
+      against it. In the classical tree: 0.50 evaluations a node, 1.29 plies
+      applied an evaluation, and 74.4 rebuilds a thousand evaluations, every
+      one a king's crossing but the searches' roots.
+      *Where it departs* from the card and the packet: the fast output is
+      chosen by the width of the output weights and not by the file's 32-bit
+      verdict; the ledger's stage 3 is the update with F.2's output; read I
+      was narrowed to the output's sum, and its base changed, before it was
+      taken; and the packet's −26% for the whole was not the product of its
+      own centres.
+      *What it leaves:* the rebuild rate stands above the packet's line of
+      40, so a path for king moves is priced for a step of its own, worth at
+      most about 2% of a node by an estimate and not a measurement. Two
+      items are owed before F.9, and the embedding and the `unsafe` floor
+      wait for the maintainer (*Holds*).
     - **F.3.2 The ARM NEON tier: the network's kernels on ARM64, tested on the ARM machines — `I2`.** The
       first layer's update and the output's sum in NEON, proved by the same
       parity tests as the x64 tiers against the scalar reference, which

@@ -1,7 +1,7 @@
 # Rarog development guide
 
 <!-- board: generated from docs/PLAN.md by `python tools/diag/guide_board.py`; edit PLAN, never this block -->
-**Now: F.3.1** (`I2`): The first pass, on x64: all of F.3 but the NEON tier.
+**Now: F.4** (`I2`): Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes F.5.
 
 ## Phase A — Reset: repository, instruments, baselines, consolidation release — CLOSED 2026-09-11
 
@@ -71,7 +71,7 @@ read made without games chose a candidate that gained.
 - [x] **F.1** Board events and accumulator scaffolding, behaviour-neutral for HCE; cost ledger — DONE 2026-12-28
 - [x] **F.2** Scalar integration: `quantised.bin` contract, integer-exact conformance, HCE fallback — DONE 2026-12-28
 - [ ] **F.3** Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — **I2**
-    - [ ] **F.3.1** The first pass, on x64: all of F.3 but the NEON tier — **IMPLEMENTED / I2**
+    - [x] **F.3.1** The first pass, on x64: all of F.3 but the NEON tier — DONE 2026-12-28
     - [ ] **F.3.2** The ARM NEON tier: the network's kernels on ARM64, tested on the ARM machines — **RESEARCH / I2**
 - [ ] **F.4** Trainer hardening: a deterministic pipeline checked against a reference recipe on a pilot slice, and the learning curve that sizes F.5 — **IMPLEMENTED / I2**
 - [ ] **F.5** Data generation at scale: the corpus F.4's learning curve sizes, splits, manifests, hashes — **V**
