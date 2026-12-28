@@ -90,7 +90,8 @@ Beside them:
 | Tool | Purpose | Used by |
 |---|---|---|
 | `netref.py` | The network's inputs, integer arithmetic, file and bounds in plain Python, apart from the engine and the trainer: writes a network from a seed, one that counts material for speed reads, and the conformance vectors, prints values and input indices, checks a file | `tests/fixtures/network/`; F.0's card, 6.1 and 6.4 |
-| `trainer/` | The Rust crate that builds the networks and writes their files, on the Bullet library pinned by revision; its own Cargo workspace, which CI does not build | `trainer/README.md` |
+| `trainer/` | The Rust crate that turns packs of games into training rows, trains the networks, reads their loss on held-out rows and writes their files, on the Bullet library pinned by revision; its own Cargo workspace, which CI does not build | `trainer/README.md` |
+| `trainer/check_stream.py` | A corpus and its training files worked out again from the packs in Python: every count and every row | `trainer/README.md` |
 | `diag/test_netref.py` | The reference against cases worked by hand, every refusal of a file, the tracked networks and vectors | CI |
 
 ## Tuning and data

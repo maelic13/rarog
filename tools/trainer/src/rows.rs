@@ -68,6 +68,44 @@ pub fn read_positions(path: &str) -> Result<Vec<Position>, String> {
         .collect()
 }
 
+/// A row as the four fields of a FEN. A row is written from its side to move,
+/// which therefore plays White here; the clock and castling are not in it.
+pub fn fields_of(row: &ChessBoard) -> String {
+    let mut men = [None; 64];
+    for (piece, square) in *row {
+        let letter = char::from(b"PNBRQK"[usize::from(piece & 7)]);
+        men[usize::from(square)] = Some(if piece & 8 == 0 {
+            letter
+        } else {
+            letter.to_ascii_lowercase()
+        });
+    }
+    let mut placement = String::new();
+    for rank in men.rchunks(8) {
+        let mut empty = 0;
+        for man in rank.iter().chain([&Some('/')]) {
+            match man {
+                None => empty += 1,
+                Some(letter) => {
+                    if empty > 0 {
+                        placement.push_str(&empty.to_string());
+                        empty = 0;
+                    }
+                    placement.push(*letter);
+                }
+            }
+        }
+    }
+    placement.pop();
+    placement + " w - -"
+}
+
+/// At most `count` rows, evenly spaced over the file.
+pub fn sample(rows: &[ChessBoard], count: usize) -> Vec<ChessBoard> {
+    let step = rows.len().div_ceil(count.max(1)).max(1);
+    rows.iter().step_by(step).copied().collect()
+}
+
 /// The active inputs of a row for each perspective, ascending.
 pub struct ActiveInputs {
     pub side_to_move: Vec<usize>,
@@ -112,6 +150,19 @@ mod tests {
             (white.clone(), black.clone())
         );
         assert_eq!(inputs("1k5r/8/8/8/8/8/P7/6K1 b - - 12 40"), (black, white));
+    }
+
+    #[test]
+    fn a_row_decodes_to_the_position_seen_by_its_side_to_move() {
+        let fields = |line: &str| fields_of(&Position::parse(line).unwrap().row().unwrap());
+        assert_eq!(
+            fields("1k5r/8/3p4/8/8/8/P7/6K1 w - -"),
+            "1k5r/8/3p4/8/8/8/P7/6K1 w - -"
+        );
+        assert_eq!(
+            fields("1k5r/8/3p4/8/8/8/P7/6K1 b - -"),
+            "6k1/p7/8/8/8/3P4/8/1K5R w - -"
+        );
     }
 
     #[test]

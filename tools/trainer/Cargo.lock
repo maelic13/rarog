@@ -403,7 +403,10 @@ name = "rarog-trainer"
 version = "0.1.0"
 dependencies = [
  "bullet-compiler",
+ "bullet-trainer",
  "bullet_lib",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

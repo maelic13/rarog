@@ -17,11 +17,14 @@ default = []
 # Without it Bullet holds and saves weights but computes nothing.
 cuda = ["bullet/cuda"]
 
-# One revision of Bullet, for both of its crates. README.md says how it was
+# One revision of Bullet, for all of its crates. README.md says how it was
 # chosen and what to repeat before moving it.
 [dependencies]
 bullet = { git = "https://github.com/jw1912/bullet", rev = "ba82af5be80205abb930a9f94a7024d7ecd3ea6a", package = "bullet_lib" }
 bullet-compiler = { git = "https://github.com/jw1912/bullet", rev = "ba82af5be80205abb930a9f94a7024d7ecd3ea6a" }
+bullet-trainer = { git = "https://github.com/jw1912/bullet", rev = "ba82af5be80205abb930a9f94a7024d7ecd3ea6a" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

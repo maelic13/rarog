@@ -1,5 +1,7 @@
 //! The network's shape, its trainer in Bullet, and the file it is saved as.
 
+use std::path::Path;
+
 use bullet::{
     game::{inputs::ChessBucketsMirrored, outputs::MaterialCount},
     nn::optimiser::{AdamW, AdamWOptimiser},
@@ -7,6 +9,9 @@ use bullet::{
     value::{ValueTrainer, ValueTrainerBuilder},
 };
 use bullet_compiler::tensor::TValue;
+use serde::Serialize;
+
+use crate::random::Random;
 
 pub const INPUTS: usize = 768;
 pub const OUTPUTS: usize = 8;
@@ -18,17 +23,18 @@ pub const QB: i16 = 64;
 /// sum and each quantised value inside `i16`.
 const WEIGHT_LIMIT: f32 = 1.98;
 
-const HEADER_BYTES: usize = 128;
 const FILE_ALIGNMENT: usize = 64;
 
 /// What the build chooses about a network; the rest of the shape is fixed.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Serialize)]
 pub struct Architecture {
     width: u16,
     output_scale: u16,
 }
 
 impl Architecture {
+    pub const HEADER_BYTES: usize = 128;
+
     pub fn new(width: u16, output_scale: u16) -> Result<Self, String> {
         if !(1..=8192).contains(&width) {
             return Err(format!("width {width} is outside 1 to 8192"));
@@ -46,14 +52,42 @@ impl Architecture {
         usize::from(self.width)
     }
 
+    pub fn output_scale(self) -> u16 {
+        self.output_scale
+    }
+
+    /// What a network's file is made for. Its header has to be the very one
+    /// this shape has, and its length the one the header implies.
+    pub fn of_file(file: &[u8]) -> Result<Self, String> {
+        let field = |at: usize| {
+            let bytes = file.get(at..at + 4)?;
+            u16::try_from(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])).ok()
+        };
+        let (Some(width), Some(output_scale)) = (field(20), field(40)) else {
+            return Err("not a network's header".to_string());
+        };
+        let architecture = Self::new(width, output_scale)?;
+        if file[..Self::HEADER_BYTES.min(file.len())] != architecture.header() {
+            return Err("not the header of a network of this shape".to_string());
+        }
+        if file.len() != architecture.file_bytes() {
+            return Err(format!(
+                "{} bytes, its header implies {}",
+                file.len(),
+                architecture.file_bytes()
+            ));
+        }
+        Ok(architecture)
+    }
+
     /// The file's first 128 bytes; every number is a little-endian `u32`.
-    fn header(self) -> [u8; HEADER_BYTES] {
+    fn header(self) -> [u8; Self::HEADER_BYTES] {
         const FORMAT_VERSION: u32 = 1;
         const MIRRORED_768: u32 = 1;
         const KING_BUCKETS: u32 = 1;
         const SQUARED_CLAMP: u32 = 1;
 
-        let mut header = [0; HEADER_BYTES];
+        let mut header = [0; Self::HEADER_BYTES];
         header[..8].copy_from_slice(b"RAROGNET");
         let fields = [
             FORMAT_VERSION,
@@ -89,17 +123,21 @@ impl Architecture {
         ]
     }
 
-    fn tensor_bytes(self) -> usize {
+    fn file_bytes(self) -> usize {
+        (Self::HEADER_BYTES + self.tensor_bytes()).next_multiple_of(FILE_ALIGNMENT)
+    }
+
+    pub fn tensor_bytes(self) -> usize {
         2 * (self.width() * (INPUTS + 1 + 2 * OUTPUTS) + OUTPUTS)
     }
 }
 
-type Trainer = ValueTrainer<AdamWOptimiser, ChessBucketsMirrored, MaterialCount<OUTPUTS>>;
+pub type Trainer = ValueTrainer<AdamWOptimiser, ChessBucketsMirrored, MaterialCount<OUTPUTS>>;
 
 /// A network held by Bullet: float weights, with the trainer around them.
 pub struct Network {
     architecture: Architecture,
-    trainer: Trainer,
+    pub trainer: Trainer,
 }
 
 impl Network {
@@ -139,7 +177,7 @@ impl Network {
             .cpu_weights()
             .map_err(|e| format!("{e:?}"))?
             .clone();
-        let mut noise = Noise(seed);
+        let mut noise = Random::new(seed);
         for (id, size) in NOISE {
             let mut values = weights.get(id).values.f32().to_vec();
             for value in &mut values {
@@ -174,7 +212,7 @@ impl Network {
 
         let mut file = self.architecture.header().to_vec();
         file.extend_from_slice(&tensors);
-        file.resize(file.len().next_multiple_of(FILE_ALIGNMENT), 0);
+        file.resize(self.architecture.file_bytes(), 0);
         Ok(file)
     }
 
@@ -190,10 +228,9 @@ impl Network {
         Ok(file)
     }
 
-    pub fn load_floats(&mut self, path: &str) -> Result<(), String> {
-        if !std::path::Path::new(path).is_file() {
-            return Err(format!("{path}: no such file"));
-        }
+    pub fn load_floats(&mut self, path: &Path) -> Result<(), String> {
+        let name = path.to_str().filter(|_| path.is_file());
+        let path = name.ok_or_else(|| format!("{}: no such file", path.display()))?;
         self.trainer
             .optimiser
             .load_weights_from_file(path)
@@ -213,7 +250,7 @@ impl Network {
 /// the output weights of every output and side.
 pub fn check_parts_differ(architecture: Architecture, file: &[u8]) -> Result<(), String> {
     let width_bytes = 2 * architecture.width();
-    let start = HEADER_BYTES + (INPUTS + 1) * width_bytes;
+    let start = Architecture::HEADER_BYTES + (INPUTS + 1) * width_bytes;
     let (weights, rest) = file[start..].split_at(2 * OUTPUTS * width_bytes);
     let biases = &rest[..2 * OUTPUTS];
 
@@ -228,24 +265,28 @@ pub fn check_parts_differ(architecture: Architecture, file: &[u8]) -> Result<(),
     Ok(())
 }
 
-/// SplitMix64, as numbers from -1 to 1.
-struct Noise(u64);
-
-impl Noise {
-    fn next_unit(&mut self) -> f32 {
-        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        z ^= z >> 31;
-        // The top 24 bits are exact in an `f32`.
-        (z >> 40) as f32 / 8_388_608.0 - 1.0
+#[cfg(test)]
+impl Network {
+    /// Every weight zero but the output biases, so that a value is known.
+    pub fn with_output_biases(architecture: Architecture, biases: [f32; OUTPUTS]) -> Self {
+        let network = Self::untrained(architecture, 1);
+        let optimiser = &network.trainer.optimiser;
+        let mut weights = optimiser.cpu_weights().unwrap().clone();
+        for id in ["l0w", "l0b", "l1w"] {
+            let count = weights.get(id).values.size();
+            assert!(weights.set(id, TValue::F32(vec![0.0; count])));
+        }
+        assert!(weights.set("l1b", TValue::F32(biases.to_vec())));
+        weights.write_to_device(optimiser.weights()).unwrap();
+        network
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const HEADER_BYTES: usize = Architecture::HEADER_BYTES;
 
     /// Each float weight says where it belongs; the file must have it there,
     /// and nothing but zeros after the last.

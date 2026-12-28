@@ -32,7 +32,7 @@ cargo test --release --workspace --features cuda
 ```
 
 Compare the last `running loss` of each example with its `Expected loss`.
-Then change both `rev` lines in `Cargo.toml` together and copy Bullet's
+Then change every `rev` line in `Cargo.toml` together and copy Bullet's
 `Cargo.lock` over this one before the first build, so that the crates below
 Bullet are the ones it was tested with.
 
@@ -46,7 +46,7 @@ cargo build --release --features cuda --manifest-path tools/trainer/Cargo.toml
 ```
 
 `cuda` needs the CUDA toolkit and `CUDA_PATH`. Without the feature everything
-but `float-eval` works, and needs no GPU.
+but `float-eval` and `train` works, and needs no GPU.
 
 ## Subcommands
 
@@ -57,11 +57,66 @@ but `float-eval` works, and needs no GPU.
   the float weights, in the form of Bullet's `weights.bin`.
 - `float-eval --width W --scale K --floats FILE --positions FILE` prints each
   position and the value Bullet computes from the float weights, times `K`.
-- `check-rows --positions FILE` prints each position and the active inputs of
-  its training row, for the side to move and for the other side.
+- `int-eval --network FILE (--positions FILE | --rows FILE --count N)` prints
+  the value of the engine's file, in integers, by the crate's own arithmetic.
+- `check-rows (--positions FILE | --rows FILE --count N)` prints the active
+  inputs of each training row, for the side to move and for the other side.
+  `tools/netref.py indices` on the positions it prints must give the same.
+- `stream corpus` and `stream train` turn packs of games into rows, and
+  `fit-scale`, `train` and `holdout` use them; the next section.
 
-A position file has one FEN or EPD record a line. Both printing commands
-repeat its first four fields, then a tab.
+A position file has one FEN or EPD record a line. Every printing command
+repeats its first four fields, then a tab. `--rows` takes a training file or a
+corpus's validation rows, and `--count` that many of them, evenly spaced. A row
+is written from its side to move, so it prints as a position with White to
+move.
+
+## From games to a network
+
+```
+rarog-trainer stream corpus --pack PACKS/pilot.vf --out-dir CORPUS
+rarog-trainer stream train --corpus CORPUS --out base.rows --seed 1
+rarog-trainer fit-scale --rows base.rows
+rarog-trainer train --rows base.rows --out-dir RUN --width 1024 --scale K \
+    --result-weight 0.75 --rows-seen 1000000000 --seed 1
+rarog-trainer holdout --corpus CORPUS --validation --checkpoint RUN/net-50
+```
+
+- **`stream corpus`** reads packs of `tools/pack_games.py`, held to their
+  manifests, and writes the validation and test rows once. They get the skip
+  rule alone, less every position that any training game contains.
+  `corpus.manifest.json` freezes their hashes. Packs of one corpus share one
+  labelling engine, limit and set of constants. Labels as printed are refused
+  without `--allow-inexact-labels`, which the manifests repeat.
+- **`stream train`** writes one recipe's training rows, shuffled by `--seed`.
+  Its own drops: `--first-ply` (plies played since the game's start position),
+  `--max-cp` (size of the printed score), `--max-clock` (fifty-move counter),
+  `--drop-repeats` (a position once in the whole file), and `--games` for the
+  first so many training games.
+- The manifests state every rule and count what each dropped. The skip rule:
+  no exact label, a score at or beyond the ordinary band, the side to move in
+  check, a capture or a promotion played. A target is the printed score turned
+  back into the evaluator's unit, rounded once. Every constant comes from the
+  pack's manifest.
+- **`fit-scale`** prints the `K` whose logistic fits the results best, overall
+  and for each output, and names the outputs further than 15% from it. Best is
+  the least squared error of `sigmoid(target / K)` against the result, the
+  measure training lowers. The greatest likelihood stands beside it and is
+  not used: long drawn endings with a large score weigh without limit in it.
+  The manifests of a training file and of a run carry all nine scales.
+- **`train`** runs AdamW with a cosine rate that falls by the batch. The length
+  is in rows seen; a superbatch is about one pass. Every pass has its own order,
+  from the seed and the pass's number. `--result-weight` weighs the game's
+  result in a target, and lambda, the score's weight, is one less that. Each
+  checkpoint folder gets the engine's file; `run.manifest.json` holds the rest.
+- **`holdout`** prints a checkpoint's mean squared error of the chance of
+  winning, against results (lambda 0) and against scores (lambda 1), overall,
+  by output and by the size of the target, from the engine's file and from the
+  float weights. `--test` reads the test rows once: a marker file refuses the
+  second time, so name every checkpoint in one command.
+
+`check_stream.py` works a corpus and its training files out again from the
+packs, in Python, and compares every count and every row.
 
 ## The file
 

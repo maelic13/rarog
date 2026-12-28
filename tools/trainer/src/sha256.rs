@@ -14,19 +14,66 @@ const ROUND: [u32; 64] = [
 
 /// The digest of `data` in lowercase hexadecimal.
 pub fn hex_digest(data: &[u8]) -> String {
-    let mut state: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
+    let mut hash = Sha256::new();
+    hash.update(data);
+    hash.finish()
+}
 
-    let mut message = data.to_vec();
-    message.push(0x80);
-    while message.len() % 64 != 56 {
-        message.push(0);
+/// A digest taken piece by piece.
+pub struct Sha256 {
+    state: [u32; 8],
+    pending: Vec<u8>,
+    bytes: u64,
+}
+
+impl Sha256 {
+    pub fn new() -> Self {
+        Self {
+            state: [
+                0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
+                0x5be0cd19,
+            ],
+            pending: Vec::new(),
+            bytes: 0,
+        }
     }
-    message.extend_from_slice(&(data.len() as u64 * 8).to_be_bytes());
 
-    for block in message.as_chunks::<64>().0 {
+    pub fn update(&mut self, mut data: &[u8]) {
+        self.bytes += data.len() as u64;
+        if !self.pending.is_empty() {
+            let (head, rest) = data.split_at(data.len().min(64 - self.pending.len()));
+            self.pending.extend_from_slice(head);
+            data = rest;
+            if self.pending.len() < 64 {
+                return;
+            }
+            compress(&mut self.state, &self.pending);
+            self.pending.clear();
+        }
+        let whole = data.len() / 64 * 64;
+        compress(&mut self.state, &data[..whole]);
+        self.pending.extend_from_slice(&data[whole..]);
+    }
+
+    /// The digest in lowercase hexadecimal.
+    pub fn finish(mut self) -> String {
+        let bits = self.bytes * 8;
+        self.pending.push(0x80);
+        while self.pending.len() % 64 != 56 {
+            self.pending.push(0);
+        }
+        self.pending.extend_from_slice(&bits.to_be_bytes());
+        compress(&mut self.state, &self.pending);
+        self.state
+            .iter()
+            .map(|word| format!("{word:08x}"))
+            .collect()
+    }
+}
+
+/// Takes whole blocks of 64 bytes into the state.
+fn compress(state: &mut [u32; 8], blocks: &[u8]) {
+    for block in blocks.as_chunks::<64>().0 {
         let mut words = [0u32; 64];
         for (word, bytes) in words.iter_mut().zip(block.as_chunks().0) {
             *word = u32::from_be_bytes(*bytes);
@@ -41,7 +88,7 @@ pub fn hex_digest(data: &[u8]) -> String {
                 .wrapping_add(s1);
         }
 
-        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h] = state;
+        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h] = *state;
         for (word, round) in words.iter().zip(ROUND) {
             let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
             let choice = (e & f) ^ (!e & g);
@@ -59,13 +106,11 @@ pub fn hex_digest(data: &[u8]) -> String {
             *total = total.wrapping_add(value);
         }
     }
-
-    state.iter().map(|word| format!("{word:08x}")).collect()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::hex_digest;
+    use super::{Sha256, hex_digest};
 
     #[test]
     fn matches_the_standard_vectors() {
@@ -74,9 +119,26 @@ mod tests {
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
         // 56 bytes: the length no longer fits in the message's own block.
+        let long = b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
         assert_eq!(
-            hex_digest(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"),
+            hex_digest(long),
             "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
         );
+    }
+
+    #[test]
+    fn pieces_of_any_length_give_the_digest_of_the_whole() {
+        let data: Vec<u8> = (0..1000u32).map(|i| (i * 7) as u8).collect();
+        let mut hash = Sha256::new();
+        let mut rest = &data[..];
+        for length in [1, 62, 1, 64, 63, 130, 200].into_iter().cycle() {
+            let (piece, tail) = rest.split_at(length.min(rest.len()));
+            hash.update(piece);
+            rest = tail;
+            if rest.is_empty() {
+                break;
+            }
+        }
+        assert_eq!(hash.finish(), hex_digest(&data));
     }
 }
