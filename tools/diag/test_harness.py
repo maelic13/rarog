@@ -442,10 +442,14 @@ class Networks(Case):
         self.addCleanup(environment.stop)
         os.environ.pop(harness.NETWORK_VARIABLE, None)
 
+    WIDTH = 32
+    HEADER = b"RAROGNET".ljust(20, b"h") + WIDTH.to_bytes(4, "little") + bytes(104)
+    LAYERS = (bytes(range(1, 252)) * 201)[:785 * 2 * WIDTH]
+
     def network(self, name: str = "") -> pathlib.Path:
         """A network file under its content's name or a wrong one, and the variable that names it."""
         path = self.folder / "written"
-        path.write_bytes(b"weights")
+        path.write_bytes(self.HEADER + self.LAYERS + b"biases")
         path = path.replace(self.folder / f"{name or harness.sha256(path)[:12].lower()}.net")
         os.environ[harness.NETWORK_VARIABLE] = str(path)
         return path
@@ -465,7 +469,7 @@ class Networks(Case):
 
     def test_a_build_names_its_network(self):
         path = self.network()
-        build, stated = self.build(b"code weights code")
+        build, stated = self.build(b"code" + self.LAYERS + b"code")
         self.assertEqual(build.path.stem, f"rarog-x-pext-pgo-net-{path.stem}")
         self.assertEqual(stated["network"], {"name": path.stem, "sha256": harness.sha256(path), "path": str(path)})
         self.assertEqual(build.network, stated["network"])
@@ -480,8 +484,9 @@ class Networks(Case):
 
     def test_a_program_that_does_not_hold_it(self):
         self.network()
-        with self.refuses("does not hold the network"):
-            self.build(b"code")
+        for program in (b"code", b"code" + self.LAYERS[:-1] + b"code"):
+            with self.subTest(len(program)), self.refuses("does not hold the network"):
+                self.build(program)
 
     def test_a_file_that_changed_during_the_build(self):
         network = self.network()

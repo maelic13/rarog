@@ -272,12 +272,20 @@ def network_to_embed() -> dict | None:
     return {"name": path.stem, "sha256": digest, "path": str(path)}
 
 
+def network_layers(file: bytes) -> bytes:
+    """The layers in a network's file, which stand after its header of 128 bytes: a row for each of 768 inputs,
+    the biases and two for each of eight outputs, each of as many 16-bit values as the width at byte 20 says."""
+    width = int.from_bytes(file[20:24], "little")
+    return file[128:128 + (768 + 1 + 2 * 8) * 2 * width]
+
+
 def check_embedded(engine: pathlib.Path, network: dict) -> None:
-    """A source tree from before the networks ignores the variable, so the program itself is asked."""
+    """A source tree from before the networks ignores the variable, so the program itself is asked. It holds the
+    layers in one piece, and the rest of the file only when its source is older than 2026-12-28."""
     path = pathlib.Path(network["path"])
     if sha256(path) != network["sha256"]:
         raise Refused(f"{path} changed while the engine was built")
-    if path.read_bytes() not in engine.read_bytes():
+    if network_layers(path.read_bytes()) not in engine.read_bytes():
         raise Refused(f"{engine.name} does not hold the network {network['name']}: its source embeds none")
 
 
