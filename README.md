@@ -100,6 +100,8 @@ Explorer. Any UCI-compatible GUI should work.
 | `Syzygy50MoveRule` | `true` | Whether tablebase results respect the fifty-move rule. |
 | `LargePages` | `true` | Windows and Linux. Use large pages when the system allows them; see [Large pages](#large-pages). |
 | `nodestime` | `0` | For testing. Above `0`, the clock counts this many nodes as a millisecond, so a game plays the same on any machine. |
+| `EvalFile` | empty | Path to a neural network file to evaluate with. Rarog comes with no network yet; empty uses the built-in evaluation. |
+| `SoftNodeLimit` | `0` | For testing. Above `0`, up to `2147483647`, a search ends with the first depth it finishes at or past this many nodes. `go nodes` stays the hard limit. |
 
 `SyzygyPath` accepts several folders separated by `;` on Windows or `:`
 elsewhere, and the value `<empty>` means no path at all, which is what a GUI

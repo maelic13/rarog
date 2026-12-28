@@ -11,6 +11,16 @@ starting with version `2.0.0` to avoid confusion with an existing chess engine.
 
 ## [Unreleased]
 
+### Added
+
+- **`EvalFile` option.** The path to a neural network file for the engine to
+  judge positions with. Rarog comes with no network yet, so leave it empty
+  to play with the built-in evaluation. A file that cannot be used is
+  refused with a message, and nothing changes.
+- **`SoftNodeLimit` option.** For testing. Set above 0, a search ends with
+  the first depth it finishes at or past that many nodes. `go nodes` still
+  stops a search at once.
+
 ### Changed
 
 - **Tablebase probing is Rarog's own code.** It gives the same answers as
