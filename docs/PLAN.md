@@ -436,8 +436,7 @@ decision does not start with "Held" is GUIDE's Now (`guide_board.py`).
 | The search recorder (`search-record`, E2.3.2) and its pricing stay in the engine though the phase that built them closed with no form from them; the tools that read its records leave the tree with the phase's closing sweep, for `local/tools/` | The maintainer decides whether the recorder is kept for the search's later work or removed | H.2's opening |
 | F.0's card, section 12, the maintainer's answers of 2026-12-27, leaves two things open: what a released network's record says of its labels; and where published networks live, proposed there as a separate public repository with release assets named by content hash, fetched and verified at build | The maintainer decides | The labels' wording before a network ships (F.9); the networks' home at F.6 |
 | The network's ARM NEON tier (F.3.2), left out of F.3's first pass because the development machine cannot run it (maintainer decision 2026-12-27) | There is a session on the maintainer's MacBook Air and Snapdragon laptop (F.3.1 closed on 2026-12-28) | F.9 |
-| F.3.1's owed items. What the classical piece-square sum costs, which `make` still keeps when a network plays and nothing then reads. And `check_network` on each tier's PGO build, of which only `pext` has run it, before the output's sum was written with named instructions (`7e112b5a`). The routine `cargo test` is built for the baseline CPU and never compiles that loop: `check_network` on the `avx2` and `pext` builds covers it, and a test run in CI under the `avx2` tier's flags would close the gap | The sum's price is read, and each PGO build passes the check | F.9 |
-| A release's embedded network is to be read in place, by constant evaluation and with no `unsafe` (maintainer decision 2026-12-28: an `unsafe` only if it makes the engine faster, else a longer build is accepted). It does not make the search faster, since the weights are read from memory either way; it saves the parse at start-up, 5 to 11 ms, and a private copy of about 1.6 MB a process. It costs 12 to 23 seconds of every compile of a build with a network. Today the network is parsed once at start-up (F.2), so the change is owed. The network on large pages, one of F.3's inputs, would need a copy | The code lands | F.9 |
+| F.3.1's owed items. What the classical piece-square sum costs, which `make` still keeps when a network plays and nothing then reads. And `check_network` on the PGO builds of `base`, `sse42` and `avx2`; since the output's sum was written with named instructions (`7e112b5a`), the `pext` PGO build and the `avx2` build without a profile have passed it at depth 4 (RAR-P88, second addendum). The routine `cargo test` is built for the baseline CPU and never compiles that loop: `check_network` on the `avx2` and `pext` builds covers it, and a test run in CI under the `avx2` tier's flags would close the gap | The sum's price is read, and each PGO build passes the check | F.9 |
 | `tools/diag/check_freeze.py` lists `c4f283ce`, F.1's close, among the commits it passes (maintainer decision 2026-12-28, in place of rewriting the branch). The tool reads only the commits a branch adds to `master`, so the entry is dead once the branch's squash commit is there | Phase F's first pull request is merged: remove the entry from KNOWN | The clean-up after that merge |
 
 Follow the earliest unblocked leaf in the register's order, which the board's Now shows.
@@ -751,8 +750,19 @@ to be confirmed here:
   network is parsed once at start-up and not read in place, as the
   maintainer's answer had it (12.3): in place without `unsafe` costs 12 to
   23 seconds of every compile of a build that holds a network. The
-  maintainer accepted that cost on 2026-12-28, and the change is owed
-  (*Holds*).
+  maintainer accepted that cost on 2026-12-28.
+  *Changed 2026-12-28, after the close* (`ef215fb9`): an embedded network is
+  read in place, as the maintainer's answer had it. The compiler makes its
+  layers from the file, a constant for each row, so a start parses and
+  copies none of them, and there is no new `unsafe`. The change adds 4.3 seconds to a release
+  compile with a network 1,024 wide (20.4 against 16.1 seconds, two compiles
+  each), so about twice that to a PGO build, which compiles twice. The
+  program holds the weights once. A file loaded by `EvalFile` is still
+  parsed, into the same form. *Proof:* `bench 13` is 1,951,663 without a
+  network and 2,355,669 with the timing network; `check_network 4` passes;
+  and a test holds the constant to the same file loaded, run with a narrow, the
+  timing and a dense network inside. The speed was not read again. The logs
+  are in `local/analysis/artifacts/f4-embedded-network-2026-12-28/`.
 - **F.3 Incremental and SIMD: same-net parity on every move type, tiers, pooled NPS attribution — `I2`, then `V`.** Same-net incremental parity
   on every move type, SIMD tiers (AVX2 and PEXT builds in F.3.1, ARM NEON
   in F.3.2), scalar
@@ -822,8 +832,8 @@ to be confirmed here:
       own centres.
       *What it leaves:* the rebuild rate stands above the packet's line of
       40, and a path for king moves is decided with F.7's king-bucket rung.
-      Before F.9 it owes two items, and the embedding is to change
-      (*Holds*).
+      Before F.9 it owes two items (*Holds*); the embedding has changed
+      since (F.2).
       *Added 2026-12-28, after the close:* the output's sum is written with
       named 256-bit instructions in `avx2` and `pext` builds (`7e112b5a`),
       +5.19% [+4.77, +5.61] nodes a second for the network engine on the

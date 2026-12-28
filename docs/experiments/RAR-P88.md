@@ -367,7 +367,9 @@ from nothing."
 - The sums were made the same way in all ten: 15,459,492 after a move,
   2,648,193 after a capture, 231,935 after castling, 230,856 from a refresh
   and 3,334 from the biases, each with the fast output.
-- The logs are `local/night/f31-impl/ship/check-*.txt`.
+- The logs are `check-*.txt` in
+  `local/analysis/artifacts/f31-network-check-2026-12-28/` (moved there on
+  2026-12-28 from the night's working folder).
 
 ## RESULTS, 2026-12-28: read F, the tiers
 
@@ -483,3 +485,27 @@ Read I is repeated on a strong network's tree if the `unsafe` floor is to move.
 17 to 18 on read I's figure, without that repeat. The candidate's one block
 landed as `7e112b5a`, whose engine source, tests, benches and build files are
 those of 3eef9165. Every other figure above was read without it.
+
+**Second addendum, 2026-12-28: the network check on the kernel that landed.**
+`7e112b5a` had been checked only in a `pext` build at depth 3. Two builds of
+`ef215fb9`, whose output's sum is that commit's, ran `check_network 4`, each
+with the timing network `797374faf2c7.net` and with the dense random
+`ce48eb6cb198.net` (`tools/netref.py write-net --kind random --seed 7 --width
+1024 --scale 400`): `avx2` without a profile, both files loaded by `EvalFile`,
+and a PGO `pext` build with the timing network inside. Four runs, exit status
+0, each ending:
+
+```
+Positions       : 9286905
+Output summed   : Blocks
+Network check passed: every position evaluates as it does from nothing.
+```
+
+- The sums were made the same way as in the ten runs above, count for count.
+- `cargo xtask build` found the named 256-bit loops in both. The PGO build's
+  `bench 13` is 2,355,669.
+- `ef215fb9` also changed where an embedded network lies (PLAN, F.2). No speed
+  was read, so every figure above stands for the code before it.
+- Not run: the PGO builds of `base`, `sse42` and `avx2`.
+- The logs, the `avx2` program and the dense network are in
+  `local/analysis/artifacts/f31-network-check-2026-12-28/`, with `SHA256SUMS`.
