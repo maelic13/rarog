@@ -113,6 +113,40 @@ network's tree.
   classical engine's, in a tree a trained network makes and not the hand-set
   material network's.
 
+## Amendment to read I, 2026-12-28, written before it is taken
+
+**As registered,** read I was the output block and the one-in-one-out update
+with 256-bit intrinsics, against stage 4. That form was built, as 341b8549 on
+the throwaway branch `night-f31-intrinsics`, and its pool `i-net` exists. **It
+is not read.** The implementer's kernel bench, taken beside the pilot so that
+only its ratios count, had the hand-written output block faster than the
+compiler's, about 48 to 52 ns a perspective against 61 to 66, and the
+hand-written update slower, 97 to 101 against 78 to 93: the compiler unrolls
+the plain loop and not the named one.
+
+**As amended,** the read asks the maintainer's question, what one `unsafe`
+buys at best.
+
+- *Candidate:* 3eef9165, on top of 341b8549. Only the output's sum is written
+  in named 256-bit instructions, for the `avx2` and `pext` tiers. It has
+  exactly one new `unsafe` block, `src/eval/network/avx2.rs:18`: the call from
+  ordinary code into a function compiled for AVX2, which the compiler asks for
+  even when the whole build enables it. The kernel bench gives about 49 ns
+  against 64 for the output.
+- *Its checks, by the implementer:* 446 tests pass with the default and with
+  the `pext` flags; `bench 13` with the timing network is 2,355,669;
+  `check_network 3` passes with the timing network and with the dense random
+  one.
+- *Base:* the pool `i-base`, the side branch's own parent `e5624c63` with the
+  timing network, and not stage 4's pool, so that the read holds the
+  intrinsics alone.
+- *Tree:* the same; a search that differs voids the read.
+- *Prediction, stated now:* **+3.5%, band +1.5% to +6%** (eight in ten). Its
+  basis is about 15 ns less a perspective, twice an evaluation, at about 0.55
+  evaluations a node, on a node of about 390 ns. The registered +2%, 0 to +5%,
+  was for the form with two kernels and is not scored.
+- The side branch is never merged. The `unsafe` floor is the maintainer's.
+
 ## PRE-REGISTERED PREDICTION (frozen 2026-12-28 in the packet's section 6)
 
 Nodes a second against the base named, on game positions. The packet gives
