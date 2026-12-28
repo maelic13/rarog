@@ -98,6 +98,9 @@ Beside them:
 | Tool | Purpose | Used by |
 |---|---|---|
 | `spsa_convergence_model.py` | Compare SPSA horizons under the live schedule | SPSA registration |
+| `pack_games.py` | A game file of `datagen.py` packed into viriformat with its splits and manifest, and the pack proved against the game file | PLAN F.4, F.5 |
+| `openings.py` | Books for `datagen.py`: random openings inside a band of the engine's score, and positions sampled from PGN files, one a game | PLAN F.4, F.5 |
+| `diag/test_pack_games.py`, `diag/test_openings.py` | The pack byte for byte and every fault; the books' seed, range, band and shares, with a stand-in engine | the two above |
 | `texel-tuner/` | The Rust Texel tuner, its own Cargo workspace | `texel/README.md` |
 | `texel/extract.py`, `texel/extract_parallel.py` | PGN to `FEN;target` datasets | `texel/README.md` |
 | `texel/sample_fens.py`, `texel/build_book.py` | Datagen start books | `texel/README.md` |
