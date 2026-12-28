@@ -201,22 +201,22 @@ class TheFiles(unittest.TestCase):
 
     def test_verify_finds_a_changed_pack(self):
         self.assertIn("600 games, 2400 plies replayed", self.run_tool("verify", self.pack, "--all", "--jobs", 1))
-        good = self.pack.read_bytes()
-        # Bytes of the last game: a score, a move's target, the result with a draw's
-        # count kept, and its castling rook turned into a plain one.
-        last = len(good) - 52
-        for name, at, value in (("score", last + 34, 7), ("move", last + 41, 0x05), ("start", last + 8, 0x53)):
-            with self.subTest(name=name):
-                bad = self.root / f"{name}.vf"
-                bad.write_bytes(good[:at] + bytes((value,)) + good[at + 1:])
-                self.assertNotEqual(bad.read_bytes(), good)
-                splits, manifest = pack_games.sidecars(bad)
-                splits.write_bytes(pack_games.sidecars(self.pack)[0].read_bytes())
-                record = json.loads(pack_games.sidecars(self.pack)[1].read_text(encoding="utf-8"))
-                record["pack"]["sha256"] = sha256(bad)
-                manifest.write_text(json.dumps(record), encoding="utf-8")
-                with self.assertRaisesRegex(Refused, "1 of 600 games"):
-                    self.run_tool("verify", bad, "--all", "--jobs", 1)
+        # A game each: a score, a move's target, a castling rook turned into a plain one.
+        data = bytearray(self.pack.read_bytes())
+        self.assertEqual(len(data), 52 * self.GAMES)
+        for game, at, value in ((597, 34, 7), (598, 41, 0x05), (599, 8, 0x53)):
+            self.assertNotEqual(data[52 * game + at], value)
+            data[52 * game + at] = value
+        bad = self.root / "bad.vf"
+        bad.write_bytes(data)
+        splits, manifest = pack_games.sidecars(bad)
+        splits.write_bytes(pack_games.sidecars(self.pack)[0].read_bytes())
+        record = json.loads(pack_games.sidecars(self.pack)[1].read_text(encoding="utf-8"))
+        record["pack"]["sha256"] = sha256(bad)
+        manifest.write_text(json.dumps(record), encoding="utf-8")
+        with self.assertRaisesRegex(Refused, "3 of 600 games(.|\\n)*598: ply 1 scores(.|\\n)*599: other moves"
+                                             "(.|\\n)*600: starts from"):
+            self.run_tool("verify", bad, "--all", "--jobs", 1)
 
     def test_a_fault_leaves_nothing(self):
         broken = self.root / "broken.pgn"
