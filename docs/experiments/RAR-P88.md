@@ -1,4 +1,4 @@
-# RAR-P88 — The network's cost ledger on x64: what its presence costs the classical build, and nodes a second as its evaluation is made fast — REGISTERED 2026-12-28 in F.3.1's packet, before any pool of that code was built; this entry filed with reads A and B already taken; READ IN PART 2026-12-28: A, B, A2, D, E, G and H, and the counts
+# RAR-P88 — The network's cost ledger on x64: what its presence costs the classical build, and nodes a second as its evaluation is made fast — REGISTERED 2026-12-28 in F.3.1's packet, before any pool of that code was built; this entry filed with reads A and B already taken; READ IN PART 2026-12-28: all but F
 
 Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](../EXPERIMENTS.md).
 
@@ -12,7 +12,7 @@ Indexed under *6. Throughput, build and platforms* in [`docs/EXPERIMENTS.md`](..
   the two additions named below, reads A2 and H.
 - **Kind:** performance qualification. Zero games. Evidence layer: nodes a
   second on game positions, and counts. None is Elo.
-- Disposition: open — reads A, B, A2, D, E, G and H and the counts taken 2026-12-28; reads F and I still to be taken
+- Disposition: open — reads A, B, A2, D, E, G, H and I and the counts taken 2026-12-28; read F still to be taken
 - **Question:** what does a network the build does not use cost the classical
   engine, and at what speed does the engine run with one, stage by stage,
   from an evaluation made from nothing to the fast form?
@@ -304,6 +304,52 @@ positions are at 23 or below. Nothing is built here. The implementer's
 estimate, from timings of single rows and not a measurement, is that such a
 path could win at most about 2% of a node.
 
+## RESULTS, 2026-12-28: read I as amended, the kernel bench and the binaries' check
+
+**Read I,** 06:12 to 06:23, after its amendment of 06:06 (`e7cdba65`).
+
+| Read | Base, candidate | Levels, nodes a second | Figure | The tool's verdict |
+|---|---|---|---|---|
+| I | `i-base`, `i-out` | 2,545,661 and 2,677,770 | **+5.19%** [+4.77, +5.61] | ACCEPT, two cycles |
+
+All eight builds have the timing network's `bench 13`, 2,355,669. No search
+differs, within an arm or between them, and no cycle was marked disturbed.
+
+- It is what **one `unsafe` block** buys the network engine, in the `pext`
+  build, on this CPU and on the timing network's tree. A trained network's
+  tree may give another share. The `avx2` build would use the same code by its
+  compile condition and was not read; `sse42` would not use it.
+- **It accepts nothing.** The side branch is not merged, and the floor of 17
+  is the maintainer's to move.
+- `i-out` holds two images, against PROCESS's "the four are one image": build 1
+  differs from builds 2 to 4 in one function of about 85 instructions, by
+  register choice and block order. It is not one of the network's loops, and
+  build 1 read in line with its siblings. The cause was not looked for.
+
+**The kernel bench** on a quiet host, at 06:12:07: the compiler's own loops,
+built from `69109408` with the `pext` flags and no profile, one perspective of
+1,024 neurons, the median of 11 samples.
+
+| Loop | Median, ns | Best, ns | The packet's expectation, ns |
+|---|---:|---:|---:|
+| `after_move` | 75.9 | 57.0 | about 55 |
+| `after_capture` | 70.0 | 69.6 | |
+| `after_castling` | 87.3 | 87.0 | |
+| `add_man` | 27.6 | 27.2 | about 33 |
+| `take_man` | 27.7 | 27.2 | |
+| `sum_in_blocks` | 40.9 | 40.7 | about 50 |
+
+`after_move`'s median stands a third above its best, where every other line's
+is within 2%, so that figure is not to be trusted without a repeat.
+
+**The engine's own check** passed at depth 4, 9,286,905 positions each, with
+the timing network and again with the dense random `ce48eb6cb198.net`, on
+three builds of `e5624c63`: `avx2` and `pext` without a profile, and a PGO
+`pext` build trained with the timing network (`local/night/f31-impl/ship/`).
+A `base` build passed the same depth with the timing network, from the
+uncommitted tree the check command was written in
+(`local/night/f31-impl/c3-check-timing-4.log`).
+
 ## PREDICTION CALIBRATION, the reads so far
 
 | Prediction | Read | |
@@ -343,13 +389,13 @@ high, as E alone suggests. They may as well have priced the classical one too
 low, at 79 ns, since the network's engine is spared it: G, which pays for
 both and so does not depend on that price, came out as predicted.
 
-**What remains open here:** read F, the `avx2` and `sse42` tiers; read I, two
-kernels with intrinsics at the price of one `unsafe`; the kernel bench on an
-idle host; and the engine's own check on the PGO binary and the `sse42` tier.
-The plain `avx2` and `pext` builds of `e5624c63` have passed that check, each
-on 9,286,905 positions with the timing network and again with a dense random
-one (`local/night/f31-impl/ship/`). C is not read on its own (A2 stands for
-it).
+**Read I, scored:** +3.5%, band +1.5% to +6%, predicted for the amended form;
++5.19% read; inside.
+
+**What remains open here:** read F, the `avx2` and `sse42` tiers against
+`pext`, not taken on this night by the orchestrator's decision, so that the
+pilot kept the machine; and the engine's own check on the `sse42` build. C is
+not read on its own (A2 stands for it).
 
 ## Artifacts
 
@@ -364,6 +410,8 @@ SHA-256 of each `run/result.json` in the evidence folder:
 | `read-E` | 134F77AA71AFA8443D13AE9070DCC154E21090DBD1779CCDB77EBD42F98998A4 |
 | `read-G` | 3462631682D2CA1EF58728BE106A52B6093AAC64B0142940ACD1B6D9655951A0 |
 | `read-H` | C62AEC446B75AA599C227253B57725ED688C953787ED894DFBC3ACE4C341700A |
+| `read-I` | D885AAC59DFAC0093FB782B1DF231D7FD8EDC9CC984EC0DCF7DA444FBF07B049 |
+| `kernel-bench`, its program | FC263B18B1605F3EA0EB53F89A57C6724D3AF439EF625C300EF6D4C216483544 |
 
 The counts, their script, builds and `SHA256SUMS` are in
 `local/analysis/artifacts/f31-counts-2026-12-28/`.
