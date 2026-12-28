@@ -2,7 +2,6 @@
 //! of the last positions rebuilt, from which the next rebuild starts.
 
 use std::mem;
-use std::sync::Arc;
 
 use super::{Layer, Network, on_files_e_to_h};
 use crate::board::{Bitboard, Board, Color, Man, Piece, Placed, PlacementChange, Square};
@@ -31,7 +30,7 @@ impl<const W: usize> Refreshed<W> {
     /// An empty board's.
     fn new(network: &Network<W>) -> Self {
         Self {
-            sums: network.hidden_biases.clone(),
+            sums: network.hidden_biases().clone(),
             men: Men::default(),
         }
     }
@@ -69,7 +68,7 @@ impl<const W: usize> Refreshed<W> {
         );
         if self.refresh_to(board) == Refresh::Biases {
             crate::diag_count!(network_rebuilds_from_biases);
-            self.sums.0 = network.hidden_biases.0;
+            self.sums.0 = network.hidden_biases().0;
             self.men = Men::default();
         }
         for color in [Color::White, Color::Black] {
@@ -97,7 +96,7 @@ fn men_of(board: &Board) -> Men {
 /// the rest is its own, and depends on the network alone.
 #[derive(Clone)]
 pub struct ThreadNetwork<const W: usize> {
-    network: Arc<Network<W>>,
+    network: Network<W>,
     /// By perspective, then by the half of the board its king stands on,
     /// which decides what the inputs mean.
     refreshed: Box<[[Refreshed<W>; 2]; 2]>,
@@ -106,7 +105,7 @@ pub struct ThreadNetwork<const W: usize> {
 impl<const W: usize> ThreadNetwork<W> {
     pub const REFRESHED_BYTES: usize = size_of::<[[Refreshed<W>; 2]; 2]>();
 
-    pub fn new(network: Arc<Network<W>>) -> Self {
+    pub fn new(network: Network<W>) -> Self {
         let halves = || std::array::from_fn(|_| Refreshed::new(&network));
         Self {
             refreshed: Box::new([halves(), halves()]),

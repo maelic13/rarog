@@ -68,11 +68,11 @@ impl Seen {
 }
 
 impl<const W: usize> Line<W> {
-    fn new(network: &Arc<Network<W>>, fen: &str) -> Self {
+    fn new(network: &Network<W>, fen: &str) -> Self {
         let board = Board::from_fen(fen).unwrap_or_else(|err| panic!("{fen}: {err}"));
         let mut line = Self {
             sums: AccumulatorStack::default(),
-            thread: ThreadNetwork::new(Arc::clone(network)),
+            thread: ThreadNetwork::new(network.clone()),
             board,
         };
         line.sums.reset(&line.board);
@@ -105,7 +105,7 @@ impl<const W: usize> Line<W> {
 
     /// The sums and the value are the ones from nothing.
     fn check(&mut self) {
-        let network = Arc::clone(&self.thread.network);
+        let network = self.thread.network.clone();
         let (board, fen) = (&self.board, self.board.to_fen());
         let sums = self.sums.bring_up_to_date(&mut self.thread, board);
         assert!(sums == &network.sums(board), "the sums of {fen}");
@@ -155,7 +155,7 @@ const WALKS: [(&str, u32); 5] = [
 ];
 
 /// Walks the trees `deeper` plies past their own depth with one network.
-fn walk<const W: usize>(network: &Arc<Network<W>>, evaluate: Evaluate, deeper: u32) -> Seen {
+fn walk<const W: usize>(network: &Network<W>, evaluate: Evaluate, deeper: u32) -> Seen {
     let mut seen = Seen::default();
     for (fen, depth) in WALKS {
         let mut line = Line::new(network, fen);

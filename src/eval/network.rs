@@ -13,27 +13,31 @@ pub mod layer;
 pub mod thread;
 
 use std::fmt;
-use std::sync::{Arc, LazyLock};
+use std::ops::Deref;
+use std::sync::Arc;
 
 use crate::board::{Board, Color, Man, Placed, Square};
 use crate::infra;
 use crate::search::types::VALUE_TB_WIN_IN_MAX_PLY;
 
 use super::accumulator::View;
-use file::{HIDDEN_ONE, Header, INPUTS, NetworkError, OUTPUT_ONE, OUTPUTS};
+use file::{HIDDEN_ONE, Header, INPUTS, NetworkError, OUTPUT_ONE, OUTPUTS, ROWS};
 use layer::{Layer, MAX_BLOCK_WEIGHT};
 
-// `WIDTH`, the neurons of this build's networks, and `EMBEDDED_FILE`, the
-// network file inside this build, if it has one.
+// `WIDTH`, the neurons of this build's networks, and if a network is inside
+// this build, `EMBEDDED_FILE`, its file, and `EMBEDDED_LAYERS`, its layers.
 include!(concat!(env!("OUT_DIR"), "/network_build.rs"));
 
 /// A network in use: the engine holds it and each search thread reads it.
-pub type SharedNetwork = Arc<Network<WIDTH>>;
+pub type SharedNetwork = Network<WIDTH>;
 
-static EMBEDDED: LazyLock<Option<SharedNetwork>> = LazyLock::new(|| {
-    EMBEDDED_FILE
-        .map(|file| Network::read(file).expect("the build script has checked the file it embeds"))
-});
+/// The network inside this build. The compiler makes it from the file, which
+/// the build script has checked, so the engine reads its weights where they
+/// lie in the program.
+static EMBEDDED: Option<SharedNetwork> = match (EMBEDDED_FILE, EMBEDDED_LAYERS) {
+    (Some(file), Some(layers)) => Some(Network::new(Layers::Embedded(layers), layers, file)),
+    _ => None,
+};
 
 /// The network inside this build, if it has one.
 pub fn embedded() -> Option<SharedNetwork> {
@@ -65,10 +69,15 @@ pub fn load(path: &str) -> Result<SharedNetwork, LoadError> {
 }
 
 impl<const W: usize> Layer<W> {
-    fn read(weights: &mut impl Iterator<Item = i16>) -> Self {
-        Self(std::array::from_fn(|_| {
-            weights.next().expect("the file's length is checked")
-        }))
+    /// A row of a file's values.
+    const fn read(values: &[[u8; 2]], row: usize) -> Self {
+        let mut layer = Self([0; W]);
+        let mut neuron = 0;
+        while neuron < W {
+            layer.0[neuron] = i16::from_le_bytes(values[row * W + neuron]);
+            neuron += 1;
+        }
+        layer
     }
 
     /// Adds a man's weights. No board takes a sum past 16 bits: a file that
@@ -139,64 +148,121 @@ pub enum OutputSum {
     Bits64,
 }
 
-/// A network with `W` neurons for each perspective.
+/// A network's layers, in the order of its file's rows, and where they lie.
+#[derive(Clone)]
+enum Layers<const W: usize> {
+    /// In the program itself.
+    Embedded(&'static [Layer<W>; ROWS]),
+    /// Read from a file.
+    Loaded(Arc<[Layer<W>; ROWS]>),
+}
+
+impl<const W: usize> Deref for Layers<W> {
+    type Target = [Layer<W>; ROWS];
+
+    #[inline]
+    fn deref(&self) -> &Self::Target {
+        match self {
+            Self::Embedded(layers) => layers,
+            Self::Loaded(layers) => layers,
+        }
+    }
+}
+
+/// A network with `W` neurons for each perspective. A clone shares the layers.
+#[derive(Clone)]
 pub struct Network<const W: usize> {
-    /// By input.
-    hidden_weights: Box<[Layer<W>; INPUTS]>,
-    hidden_biases: Layer<W>,
-    /// By output, the side to move's and the other side's.
-    output_weights: [[Layer<W>; 2]; OUTPUTS],
+    layers: Layers<W>,
     output_biases: [i16; OUTPUTS],
     scale: u32,
-    bounds: Bounds,
-    arithmetic: Arithmetic,
     output_sum: OutputSum,
 }
 
 impl<const W: usize> Network<W> {
     /// The network a file holds, or why this build cannot use it.
-    pub fn read(file: &[u8]) -> Result<Arc<Self>, NetworkError> {
-        let Header { width, scale } = Header::read(file)?;
+    pub fn read(file: &[u8]) -> Result<Self, NetworkError> {
+        let Header { width, .. } = Header::read(file)?;
         if usize::try_from(width) != Ok(W) {
             return Err(NetworkError::Width {
                 file: width,
                 build: W,
             });
         }
-        let mut weights = file::weights(file, W)?
-            .iter()
-            .map(|&bytes| i16::from_le_bytes(bytes));
-        let hidden_weights: Vec<Layer<W>> =
-            (0..INPUTS).map(|_| Layer::read(&mut weights)).collect();
-        let Ok(hidden_weights) = hidden_weights.try_into() else {
-            unreachable!("a layer was read for each input")
+        let values = file::weights(file, W)?;
+        let layers: Arc<[Layer<W>]> = (0..ROWS).map(|row| Layer::read(values, row)).collect();
+        let Ok(layers) = Arc::<[Layer<W>; ROWS]>::try_from(layers) else {
+            unreachable!("a layer was read for each row")
         };
-        let hidden_biases = Layer::read(&mut weights);
-        let output_weights =
-            std::array::from_fn(|_| std::array::from_fn(|_| Layer::read(&mut weights)));
-        let output_biases =
-            std::array::from_fn(|_| weights.next().expect("the file's length is checked"));
-        let bounds = bounds(&output_weights, &output_biases, scale);
-        let output_sum = output_sum(&output_weights);
-        Ok(Arc::new(Self {
-            hidden_weights,
-            hidden_biases,
-            output_weights,
-            output_biases,
-            scale,
-            bounds,
-            arithmetic: bounds.arithmetic(),
-            output_sum,
-        }))
+        Ok(Self::new(
+            Layers::Loaded(Arc::clone(&layers)),
+            &layers,
+            file,
+        ))
     }
 
+    /// The network of `layers`, whose rows are given apart since a constant
+    /// cannot look them up, with the rest of its checked `file`.
+    const fn new(layers: Layers<W>, rows: &[Layer<W>; ROWS], file: &[u8]) -> Self {
+        let values = file::values(file);
+        let mut output_biases = [0; OUTPUTS];
+        let mut output = 0;
+        while output < OUTPUTS {
+            output_biases[output] = i16::from_le_bytes(values[ROWS * W + output]);
+            output += 1;
+        }
+        Self {
+            layers,
+            output_biases,
+            scale: file::scale(file),
+            output_sum: output_sum(rows),
+        }
+    }
+
+    /// Whether the network came from a file and not from the build.
+    pub fn is_loaded(&self) -> bool {
+        matches!(self.layers, Layers::Loaded(_))
+    }
+
+    fn hidden_biases(&self) -> &Layer<W> {
+        &self.layers[INPUTS]
+    }
+
+    /// An output's weights, the side to move's and the other side's.
+    #[inline]
+    fn output_weights(&self, output: usize) -> [&Layer<W>; 2] {
+        let row = INPUTS + 1 + 2 * output;
+        [&self.layers[row], &self.layers[row + 1]]
+    }
+
+    /// The extremes of the arithmetic. A clamped square lies between 0 and the
+    /// square of the hidden layer's one, so an output's greatest sum has it at
+    /// every weight above zero and its least at every weight below.
     pub fn bounds(&self) -> Bounds {
-        self.bounds
+        let one = i64::from(HIDDEN_ONE);
+        let mut bounds = Bounds {
+            sum_min: i64::MAX,
+            sum_max: i64::MIN,
+            product_min: i64::MAX,
+            product_max: i64::MIN,
+        };
+        for (output, &bias) in self.output_biases.iter().enumerate() {
+            let (mut above, mut below) = (0, 0);
+            for &weight in self.output_weights(output).iter().flat_map(|side| &side.0) {
+                above += i64::from(weight.max(0));
+                below += i64::from(weight.min(0));
+            }
+            let product = |sum: i64| (one * sum + i64::from(bias)) * i64::from(self.scale);
+            bounds.sum_min = bounds.sum_min.min(one * one * below);
+            bounds.sum_max = bounds.sum_max.max(one * one * above);
+            bounds.product_min = bounds.product_min.min(product(below));
+            bounds.product_max = bounds.product_max.max(product(above));
+        }
+        bounds
     }
 
     /// The integers that hold every sum and product of this network.
     pub fn arithmetic(&self) -> Arithmetic {
-        self.arithmetic
+        self.bounds().arithmetic()
     }
 
     /// How [`Self::value_of_sums`] takes this network's output.
@@ -218,7 +284,7 @@ impl<const W: usize> Network<W> {
         let sums = self.sums(board);
         let [ours, theirs] = by_mover(&sums, board);
         let output = output_index(board);
-        let [our_weights, their_weights] = &self.output_weights[output];
+        let [our_weights, their_weights] = self.output_weights(output);
         let sum = ours.weighted_squares(our_weights) + theirs.weighted_squares(their_weights);
         self.value_of_output(sum, output)
     }
@@ -227,7 +293,7 @@ impl<const W: usize> Network<W> {
     pub fn sums(&self, board: &Board) -> [Layer<W>; 2] {
         [Color::White, Color::Black].map(|perspective| {
             let view = View::of(board, perspective);
-            let mut sums = self.hidden_biases.clone();
+            let mut sums = self.hidden_biases().clone();
             for placed in men(board) {
                 sums.add(self.weights(view, placed));
             }
@@ -238,7 +304,7 @@ impl<const W: usize> Network<W> {
     /// The weights of the input a man switches on.
     #[inline]
     fn weights(&self, view: View, placed: Placed) -> &Layer<W> {
-        &self.hidden_weights[input_index(view, placed)]
+        &self.layers[input_index(view, placed)]
     }
 
     /// [`Self::evaluate`] from the hidden layer's sums, White's and Black's.
@@ -250,7 +316,7 @@ impl<const W: usize> Network<W> {
     pub fn value_of_sums(&self, sums: &[Layer<W>; 2], board: &Board) -> i64 {
         let [ours, theirs] = by_mover(sums, board);
         let output = output_index(board);
-        let [our_weights, their_weights] = &self.output_weights[output];
+        let [our_weights, their_weights] = self.output_weights(output);
         let sum = match self.output_sum {
             OutputSum::Blocks => {
                 ours.sum_in_blocks(our_weights) + theirs.sum_in_blocks(their_weights)
@@ -320,43 +386,20 @@ pub fn output_index(board: &Board) -> usize {
     infra::to_usize(infra::to_i32(board.occupied_count()) - 2) / 4
 }
 
-fn output_sum<const W: usize>(weights: &[[Layer<W>; 2]; OUTPUTS]) -> OutputSum {
-    let mut weights = weights.as_flattened().iter().flat_map(|side| &side.0);
-    if weights.all(|weight| weight.unsigned_abs() <= MAX_BLOCK_WEIGHT) {
-        OutputSum::Blocks
-    } else {
-        OutputSum::Bits64
-    }
-}
-
-/// The extremes of the arithmetic. A clamped square lies between 0 and the
-/// square of the hidden layer's one, so an output's greatest sum has it at
-/// every weight above zero and its least at every weight below.
-fn bounds<const W: usize>(
-    weights: &[[Layer<W>; 2]; OUTPUTS],
-    biases: &[i16; OUTPUTS],
-    scale: u32,
-) -> Bounds {
-    let one = i64::from(HIDDEN_ONE);
-    let mut bounds = Bounds {
-        sum_min: i64::MAX,
-        sum_max: i64::MIN,
-        product_min: i64::MAX,
-        product_max: i64::MIN,
-    };
-    for (sides, &bias) in weights.iter().zip(biases) {
-        let (mut above, mut below) = (0, 0);
-        for &weight in sides.iter().flat_map(|side| &side.0) {
-            above += i64::from(weight.max(0));
-            below += i64::from(weight.min(0));
+/// By the output weights in a network's rows.
+const fn output_sum<const W: usize>(rows: &[Layer<W>; ROWS]) -> OutputSum {
+    let mut row = INPUTS + 1;
+    while row < ROWS {
+        let mut neuron = 0;
+        while neuron < W {
+            if rows[row].0[neuron].unsigned_abs() > MAX_BLOCK_WEIGHT {
+                return OutputSum::Bits64;
+            }
+            neuron += 1;
         }
-        let product = |sum: i64| (one * sum + i64::from(bias)) * i64::from(scale);
-        bounds.sum_min = bounds.sum_min.min(one * one * below);
-        bounds.sum_max = bounds.sum_max.max(one * one * above);
-        bounds.product_min = bounds.product_min.min(product(below));
-        bounds.product_max = bounds.product_max.max(product(above));
+        row += 1;
     }
-    bounds
+    OutputSum::Blocks
 }
 
 #[cfg(test)]

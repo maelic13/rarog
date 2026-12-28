@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use crate::board::{Board, MoveList};
 use crate::eval::Evaluator;
 use crate::eval::network::check::CheckFailure;
-use crate::eval::network::{self, SharedNetwork};
+use crate::eval::network::{self, Network, SharedNetwork};
 use crate::search::options::{
     EngineOptions, EvalFileRequest, HashRequest, SearchOptions, SyzygyPathRequest,
 };
@@ -385,10 +385,10 @@ impl Searcher {
     /// classical evaluation. A file that gives no network changes nothing.
     fn load_network(&mut self, path: &str) {
         if path.is_empty() {
-            let embedded = network::embedded();
-            if self.network.as_ref().map(Arc::as_ptr) == embedded.as_ref().map(Arc::as_ptr) {
+            if !self.network.as_ref().is_some_and(Network::is_loaded) {
                 return;
             }
+            let embedded = network::embedded();
             let evaluation = match embedded {
                 Some(_) => "the embedded network",
                 None => "the classical evaluation",

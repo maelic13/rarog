@@ -36,7 +36,7 @@ const DEFAULT_WIDTH: usize = 1024;
 fn write_network() {
     println!("cargo:rerun-if-env-changed={NETWORK_VARIABLE}");
     let path = std::env::var_os(NETWORK_VARIABLE).filter(|path| !path.is_empty());
-    let (width, embedded) = match &path {
+    let (width, file, layers) = match &path {
         Some(path) => {
             let path = Path::new(path);
             println!("cargo:rerun-if-changed={}", path.display());
@@ -48,17 +48,29 @@ fn write_network() {
             let width = usize::try_from(header.width).expect("a 64-bit host");
             network_file::weights(&file, width).unwrap_or_else(|err| refused(&err));
             write_generated("embedded.net", &file);
-            let embedded = r#"Some(include_bytes!(concat!(env!("OUT_DIR"), "/embedded.net")))"#;
-            (width, embedded)
+            let file = r#"Some(include_bytes!(concat!(env!("OUT_DIR"), "/embedded.net")))"#;
+            (width, file, embedded_layers())
         }
-        None => (DEFAULT_WIDTH, "None"),
+        None => (DEFAULT_WIDTH, "None", "None".to_string()),
     };
     let source = format!(
         "/// The neurons of each perspective in this build's networks.\n\
          pub const WIDTH: usize = {width};\n\
-         const EMBEDDED_FILE: Option<&[u8]> = {embedded};\n"
+         const EMBEDDED_FILE: Option<&[u8]> = {file};\n\
+         static EMBEDDED_LAYERS: Option<&[Layer<WIDTH>; ROWS]> = {layers};\n"
     );
     write_generated("network_build.rs", source.as_bytes());
+}
+
+/// The source of the embedded network's layers, a constant for each: the
+/// compiler refuses one that takes it as long as the whole network would.
+fn embedded_layers() -> String {
+    let layers: String = (0..network_file::ROWS)
+        .map(|row| {
+            format!("    const {{ Layer::read(file::values(EMBEDDED_FILE.unwrap()), {row}) }},\n")
+        })
+        .collect();
+    format!("Some(&[\n{layers}])")
 }
 
 fn write_generated(name: &str, contents: &[u8]) {

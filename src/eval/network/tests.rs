@@ -9,7 +9,7 @@ const NARROW: usize = 32;
 const BIASES: usize = INPUTS;
 const LIMIT: i64 = VALUE_TB_WIN_IN_MAX_PLY as i64 - 1;
 
-fn network(fixture: &Fixture) -> Arc<Network<NARROW>> {
+fn network(fixture: &Fixture) -> Network<NARROW> {
     Network::read(&fixture.file).unwrap_or_else(|err| panic!("{}: {err}", fixture.name))
 }
 
@@ -70,7 +70,7 @@ fn inputs_outputs_and_values_are_the_vectors() {
         assert_eq!(output_index(board), vector.output, "{fen}");
         let values: Vec<i64> = networks.iter().map(|n| n.value(board)).collect();
         assert_eq!(values, vector.values, "{fen}");
-        let from_sums = |n: &Arc<Network<NARROW>>| n.value_of_sums(&n.sums(board), board);
+        let from_sums = |n: &Network<NARROW>| n.value_of_sums(&n.sums(board), board);
         let values: Vec<i64> = networks.iter().map(from_sums).collect();
         assert_eq!(values, vector.values, "{fen}");
     }
@@ -101,7 +101,7 @@ pub(super) fn dense(width: usize) -> Vec<u8> {
 
 /// The largest network the format allows, `W` wide: every neuron at its
 /// clamp and every output weight `weight`.
-fn extreme<const W: usize>(weight: i16) -> Arc<Network<W>> {
+fn extreme<const W: usize>(weight: i16) -> Network<W> {
     let mut file = widened(&fixtures()[0].file, W);
     file[40..44].copy_from_slice(&4096_u32.to_le_bytes());
     let biases = 128 + 2 * BIASES * W;
@@ -424,8 +424,9 @@ fn a_change_of_network_leaves_no_sums_behind() {
     );
 }
 
-/// The build holds the file its variable names, or no network without one. In
-/// a build given one of the fixtures, the network gives that fixture's values.
+/// The build holds the file its variable names, or no network without one. The
+/// network made by the compiler is the one the file loads as, and in a build
+/// given one of the fixtures it gives that fixture's values.
 #[test]
 fn the_embedded_network_is_the_file_the_build_was_given() {
     let given = option_env!("RAROG_EVALFILE")
@@ -437,6 +438,13 @@ fn the_embedded_network_is_the_file_the_build_was_given() {
     let (Some(network), Some(file)) = (network, given) else {
         return;
     };
+    assert!(!network.is_loaded());
+    let loaded = Network::<WIDTH>::read(&file).unwrap();
+    assert!(loaded.is_loaded());
+    assert!(network.layers[..] == loaded.layers[..], "a layer differs");
+    assert_eq!(network.output_biases, loaded.output_biases);
+    assert_eq!(network.scale, loaded.scale);
+    assert_eq!(network.output_sum(), loaded.output_sum());
     if let Some(column) = fixtures().iter().position(|fixture| fixture.file == file) {
         for vector in vectors() {
             let fen = vector.board.to_fen();

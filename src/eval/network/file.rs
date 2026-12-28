@@ -16,7 +16,14 @@ pub const HIDDEN_ONE: u16 = 255;
 /// What stands for 1.0 in an output's weights.
 pub const OUTPUT_ONE: u16 = 64;
 
+/// The rows of weights, each as long as the network is wide: one for each
+/// input, the hidden biases, and for each output the side to move's and the
+/// other side's.
+pub const ROWS: usize = INPUTS + 1 + 2 * OUTPUTS;
+
 const HEADER_BYTES: usize = 128;
+/// Where the header has the output's scale.
+const SCALE_AT: usize = 40;
 const FILE_ALIGNMENT: usize = 64;
 const MAX_SCALE: u32 = 4096;
 /// The most men a board holds, and so the most inputs that are active.
@@ -138,7 +145,7 @@ impl Header {
                 return Err(refusal(field(at)));
             }
         }
-        let scale = field(40);
+        let scale = scale(header);
         if !(1..=MAX_SCALE).contains(&scale) {
             return Err(NetworkError::Scale(scale));
         }
@@ -155,12 +162,21 @@ impl Header {
     }
 }
 
-/// The weights of a network `width` wide, in the file's order: for each input
-/// its `width` hidden weights, the hidden biases, for each output the side to
-/// move's weights and the other side's, and the output biases. The file's
-/// length, its padding and the range of its accumulators are checked.
+/// The output's scale, `K`, in a file at least as long as a header.
+pub const fn scale(file: &[u8]) -> u32 {
+    u32::from_le_bytes(file.as_chunks::<4>().0[SCALE_AT / 4])
+}
+
+/// The 16-bit values after the header, unchecked.
+pub const fn values(file: &[u8]) -> &[[u8; 2]] {
+    file.split_at(HEADER_BYTES).1.as_chunks::<2>().0
+}
+
+/// The weights of a network `width` wide, in the file's order: its rows, then
+/// the output biases. The file's length, its padding and the range of its
+/// accumulators are checked.
 pub fn weights(file: &[u8], width: usize) -> Result<&[[u8; 2]], NetworkError> {
-    let count = (INPUTS + 1 + 2 * OUTPUTS) * width + OUTPUTS;
+    let count = ROWS * width + OUTPUTS;
     let end = HEADER_BYTES + 2 * count;
     let expected = end.next_multiple_of(FILE_ALIGNMENT);
     if file.len() != expected {
@@ -172,7 +188,7 @@ pub fn weights(file: &[u8], width: usize) -> Result<&[[u8; 2]], NetworkError> {
     if let Some(at) = (end..expected).find(|&at| file[at] != 0) {
         return Err(NetworkError::Padding { at });
     }
-    let (weights, _) = file[HEADER_BYTES..end].as_chunks::<2>();
+    let weights = &values(file)[..count];
     for neuron in 0..width {
         let largest = largest_accumulator(weights, width, neuron);
         if largest > i16::MAX.unsigned_abs().into() {
