@@ -1,4 +1,4 @@
-"""Every refusal of tools/harness.py, colosseum.py, build_test.py and spsa_surface.py, watched as it fires.
+"""Every refusal of tools/harness.py, colosseum.py, build_test.py, datagen.py and spsa_surface.py, watched as it fires.
 
     python tools/diag/test_harness.py
 
@@ -25,6 +25,7 @@ TOOLS = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 import build_test  # noqa: E402
 import colosseum  # noqa: E402
+import datagen  # noqa: E402
 import harness  # noqa: E402
 import spsa_surface  # noqa: E402
 from harness import Build, Refused  # noqa: E402
@@ -371,6 +372,61 @@ class Tunes(Case):
                               ({"at": 2000, "verdict": "CONTINUE"}, ["theta-2000.txt"])):
             with self.subTest(record, files=files), self.refuses("never extended"):
                 self.stopped(record, *files)
+
+
+class Corpora(Case):
+    """tools/datagen.py over a run already played, the runner's answers made up."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.run = pathlib.Path(folder.name)
+        (self.run / "book.epd").write_text("book", encoding="utf-8")
+        (self.run / "games.pgn").write_text("games", encoding="utf-8")
+        (self.run / "run-record.json").write_text('{"status": "completed"}', encoding="utf-8")
+        self.commands = []
+
+    def generate(self, *arguments, median: int, largest: int, option: str = "SoftNodeLimit") -> dict:
+        cap = int(arguments[arguments.index("--nodes") + 1])
+        sides = [{"engine": name, "nodes": {"median": median}, "node_budget": {"budget": cap, "max_nodes": largest}}
+                 for name in "AB"]
+        report = {"games": 3, "faults": {"infrastructure_faults": 0, "faults": []}, "terminations": {"overall": {}},
+                  "telemetry": {"engines": sides}}
+        runner = FakeRunner(book=(0, {"report": {"rejected": 0, "duplicates": 0, "usable": 3}}),
+                            tournament=(0, {"config_sha256": "C"}), stats=(0, {"report": report}),
+                            engine=(0, {"inspection": {"name": "e", "options": [{"name": option}]}}))
+        runner.path, runner.version, runner.sha256 = pathlib.Path("runner"), "1", "D"
+        answer = runner.json
+        runner.json = lambda args: (self.commands.append(list(map(str, args))), answer(args))[1]
+        (self.run / "games.manifest.json").unlink(missing_ok=True)
+        with mock.patch.object(datagen, "pinned_cli", return_value=runner), \
+                mock.patch.object(datagen, "read_sidecar", return_value=build()), \
+                contextlib.redirect_stdout(io.StringIO()):
+            datagen.main(["x.exe", "--bench", "100", "--book", str(self.run / "book.epd"), "--seed", "1", "--games", "3",
+                          "--dir", str(self.run), *arguments])
+        return json.loads((self.run / "games.manifest.json").read_text(encoding="utf-8"))
+
+    def test_the_soft_limit_reaches_the_engine_and_the_manifest(self):
+        made = self.generate("--nodes", "8000", "--soft-nodes", "2000", median=2600, largest=8010)
+        self.assertEqual((made["nodes_per_move"], made["soft_nodes_per_move"]), (8000, 2000))
+        played = next(command for command in self.commands if command[0] == "tournament")
+        self.assertEqual(played[played.index("SoftNodeLimit=2000") - 1], "--option")
+        self.assertEqual(played[played.index("--nodes") + 1], "8000")
+        self.commands.clear()
+        self.assertIsNone(self.generate("--nodes", "8000", median=8004, largest=8010)["soft_nodes_per_move"])
+        self.assertNotIn("SoftNodeLimit", " ".join(sum(self.commands, [])))
+
+    def test_refusals(self):
+        for soft in ("8000", "9000", "0"):
+            with self.subTest(soft), self.refuses("does not lie below the hard cap"):
+                self.generate("--nodes", "8000", "--soft-nodes", soft, median=2600, largest=8010)
+        with self.refuses("has no option SoftNodeLimit"):
+            self.generate("--nodes", "8000", "--soft-nodes", "2000", median=2600, largest=8010, option="Hash")
+        # The option never acted: no search is over the budget, and every one is at it.
+        with self.refuses("did not end it"):
+            self.generate("--nodes", "8000", "--soft-nodes", "2000", median=8000, largest=8010)
+        with self.refuses("over the 10000 allowed"):
+            self.generate("--nodes", "8000", "--soft-nodes", "2000", median=2600, largest=10_001)
 
 
 class Networks(Case):

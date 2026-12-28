@@ -39,7 +39,7 @@ are Rarog's own, and one is changed for a stated reason. `python tools/<tool>.py
 | `spsa_read.py` | Rule 7c's verdict on a tune at a checkpoint, from the runner's `spsa read`: live or quiet, rails, floor, forecast; theta at a stop; `--accept-faults` records the maintainer's acceptance |
 | `nps.py` | A speed read of two pools: the ordinary one, the loaded one, and the rule for each verdict |
 | `nps_pool.py` | A pool of builds of one revision, built or adopted |
-| `datagen.py` | A self-play corpus for a static fit, one game an opening |
+| `datagen.py` | A self-play corpus, one game an opening; `--soft-nodes` ends each search with a finished iteration, whose score is exact |
 | `setup_tools.py` | Stage the pinned runner and the UHO book, on Windows or Linux |
 | `harness.py` | What the tools above share: the runner's pin, the idle host, a build's sidecar, the fault rule |
 | `colosseum/colosseum.pin.json` | The runner's version and its SHA-256 for each platform |
