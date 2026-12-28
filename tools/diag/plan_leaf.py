@@ -7,8 +7,8 @@ thousands. This prints the two things an orientation needs, with line
 ranges, so that each is read with one bounded read and nothing is guessed:
 
 - with no argument, the *Active workflow register* in its row order, which
-  is the order of work; its first open row is the current leaf, and a held
-  leaf says so in its row;
+  is the order of work; its first open row is the current leaf, but for the
+  held ones, whose decision starts with "Held";
 - with a step's ID, that step: its head, its register row in full, where its
   text and its parent's text are, and its sub-steps.
 
@@ -120,7 +120,8 @@ def overview(plan_text):
     spans = step_spans(lines)
     rows = register_rows(lines)
     out = []
-    now = next((r for r in rows if r[0] in steps and steps[r[0]]["status"] is None), None)
+    unfinished = [r for r in rows if r[0] in steps and steps[r[0]]["status"] is None]
+    now = next((r for r in unfinished if not steps[r[0]]["held"]), None)
     if now:
         out.append("Current leaf: %s (%s / %s), %s" % (now[0], now[1], now[2],
                                                       steps[now[0]]["title"]))
@@ -128,13 +129,15 @@ def overview(plan_text):
         for parent in parents(now[0]):
             if parent in spans:
                 out.append("  under %s: %s" % (parent, where(lines, spans[parent])))
+    elif unfinished:
+        out.append("Current leaf: none; every open row of the register is held")
     else:
         out.append("Current leaf: none; the register has no open row")
     span = section_span(lines, REGISTER)
     if span:
         out.append("")
         out.append("Register, in the order of work: %s" % where(lines, span))
-        out.append("Read a row in full before acting on it; a held leaf says so there.")
+        out.append("Read a row in full before acting on it; a held leaf's decision starts with Held.")
         for leaf, state, cls, decision, n in rows:
             short = decision if len(decision) <= 96 else decision[:95].rstrip() + "…"
             out.append("  %-9s %-25s %-2s %5d  %s" % (leaf, state, cls, n, short))

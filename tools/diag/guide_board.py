@@ -20,7 +20,9 @@ What PLAN must look like (the grammar this reads):
   containing DONE, CLOSED or NO_CHANGE (with an optional date) ticks the step;
 - a leaf with a row in the active workflow register shows `STATE / CLASS`;
   the register's rows are in the order of work, and its first open row is
-  the board's Now (without one, the first open leaf in PLAN's order).
+  the board's Now (without one, the first open leaf in PLAN's order). A row
+  whose decision starts with "Held" waits for something outside the order of
+  work, so it is passed over.
 
 The board sits in GUIDE.md between BEGIN and END below; everything outside
 them (checkpoint, holds, prompts) is hand-kept.
@@ -49,7 +51,8 @@ STEP = re.compile(r"^ *- \*\*([A-Z]\d?\.\d+(?:\.\d+){0,2}) ")
 CLASS = re.compile(r"`(R3|R2|I2|I1|M|V)`")
 DONE = re.compile(r"\b(DONE|CLOSED|NO_CHANGE)\b(?: (\d{4}-\d{2}-\d{2}))?")
 REGISTER_ROW = re.compile(
-    r"^\|\s*([A-Z]\d?\.\d+(?:\.\d+){0,2})\s*\|\s*([A-Z_]+)\s*\|\s*([A-Z]\d?)\s*\|")
+    r"^\|\s*([A-Z]\d?\.\d+(?:\.\d+){0,2})\s*\|\s*([A-Z_]+)\s*\|\s*([A-Z]\d?)\s*\|"
+    r"(?:\s*(Held)\b)?")
 
 
 class PlanError(Exception):
@@ -73,14 +76,18 @@ def parse_plan(plan_text):
     """Return the phases in order: (letter, heading, summary or None, steps).
 
     Each step is a dict with id, title, cls, status (e.g. 'DONE 2026-10-05'
-    or None). Raises PlanError on a head the grammar cannot read.
+    or None), register (state and class, or None) and held. Raises PlanError
+    on a head the grammar cannot read.
     """
     lines = plan_text.split("\n")
     register = {}
+    held = set()
     for line in lines:
         m = REGISTER_ROW.match(line)
         if m and m.group(2) not in ("Workflow state",):
             register[m.group(1)] = (m.group(2), m.group(3))
+            if m.group(4):
+                held.add(m.group(1))
 
     phases = []
     current = None
@@ -137,6 +144,7 @@ def parse_plan(plan_text):
             "cls": cls.group(1) if cls else None,
             "status": " ".join(g for g in done.groups() if g) if done else None,
             "register": register.get(sid),
+            "held": sid in held,
         })
     return phases
 
@@ -158,7 +166,8 @@ def build_board(plan_text):
     # The register lists the open leaves in the order of work, which can
     # differ from the numbering (C.6 before C.5.4's builds, 2026-10-11), so
     # its first open row is Now; without one, the first open leaf in PLAN.
-    open_steps = {s["id"]: s for s in items if s["status"] is None}
+    # A held leaf is neither.
+    open_steps = {s["id"]: s for s in items if s["status"] is None and not s["held"]}
     now = next((open_steps[sid] for sid in register_order(plan_text)
                 if sid in open_steps), None)
     for k, s in enumerate(items):
@@ -167,11 +176,13 @@ def build_board(plan_text):
         depth = s["id"].count(".")
         has_children = (k + 1 < len(items)
                         and items[k + 1]["id"].startswith(s["id"] + "."))
-        if s["status"] is None and not (depth == 1 and has_children):
+        if s["id"] in open_steps and not (depth == 1 and has_children):
             now = s
     out = []
     if now:
         out.append("**Now: %s** (`%s`): %s." % (now["id"], now["cls"], now["title"].rstrip(".")))
+    elif any(s["held"] and s["status"] is None for s in items):
+        out.append("**Now:** no step to take; the open ones are held.")
     else:
         out.append("**Now:** no open step.")
     for p in phases:
@@ -295,6 +306,22 @@ def self_test():
         sys.stdout.write("FAIL: board self-test: Now does not follow the register "
                          "(got %r)\n" % first)
         return 1
+    for rows, now in ((("B.2 | RESEARCH | R3 | Held 2026-02-04: waits for a machine",
+                        "B.3.1 | RESEARCH | V | after B.2"), "**Now: B.3.1** (`V`): Child."),
+                      (("B.2 | RESEARCH | R3 | Held 2026-02-04",),
+                       "**Now: B.3.1** (`V`): Child."),
+                      (("B.2 | RESEARCH | R3 | held up nothing; not Held",),
+                       "**Now: B.2** (`R3`): Second step, wrapped over two lines."),
+                      (("B.2 | RESEARCH | R3 | Held", "B.3.1 | RESEARCH | V | Held",
+                        "B2.0 | RESEARCH | M | Held"),
+                       "**Now:** no step to take; the open ones are held.")):
+        text = plan.replace("| B.2 | RESEARCH | R3 | investigating |",
+                            "\n".join("| %s |" % row for row in rows))
+        first = build_board(text).split("\n", 1)[0]
+        if first != now:
+            sys.stdout.write("FAIL: board self-test: with the rows %r Now is %r, not %r\n"
+                             % (rows, first, now))
+            return 1
     no_register = "\n".join(l for l in plan.split("\n") if not l.startswith("| B.2 "))
     if build_board(no_register).split("\n", 1)[0] != want.split("\n", 1)[0]:
         sys.stdout.write("FAIL: board self-test: without a register row Now is not "
@@ -310,7 +337,7 @@ def self_test():
         sys.stdout.write("FAIL: board self-test accepted a head with %s\n" % why)
         return 1
     sys.stdout.write("board generator self-test: PASS (output, staleness, register "
-                     "order, 3 malformed heads)\n")
+                     "order, held rows, 3 malformed heads)\n")
     return 0
 
 

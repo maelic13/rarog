@@ -97,6 +97,15 @@ class Register(unittest.TestCase):
         done = PLAN.replace("- **B.3.1 Child — `V`.**", "- **B.3.1 Child — `V`, DONE 2026-02-04.**")
         self.assertTrue(pl.overview(done)[0].startswith("Current leaf: B.2 (RESEARCH / R3)"))
 
+    def test_a_held_first_row_is_passed_over_by_the_reader_and_the_board(self):
+        held = PLAN.replace("Runs first, by decision", "Held 2026-02-04 (a decision): waits for a machine")
+        self.assertTrue(pl.overview(held)[0].startswith("Current leaf: B.2 (RESEARCH / R3)"))
+        self.assertTrue(guide_board.build_board(held).startswith("**Now: B.2** (`R3`)"))
+
+    def test_a_register_of_held_rows_has_no_current_leaf(self):
+        held = PLAN.replace("Runs first, by decision", "Held").replace("After B.3.1", "Held")
+        self.assertEqual(pl.overview(held)[0], "Current leaf: none; every open row of the register is held")
+
     def test_the_overview_names_the_sections_to_read(self):
         text = "\n".join(pl.overview(PLAN))
         self.assertIn("Register, in the order of work: docs/PLAN.md:15-23", text)
