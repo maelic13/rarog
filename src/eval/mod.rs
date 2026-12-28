@@ -14,7 +14,7 @@ pub mod network;
 
 #[cfg(feature = "diag")]
 use crate::board::Piece;
-use crate::board::{Board, Color, GameResult, Move};
+use crate::board::{Board, Color, GameResult, MadeMove};
 use accumulator::{AccumulatorStack, NoLayer};
 use classical::ClassicalEvaluator;
 use network::SharedNetwork;
@@ -115,11 +115,11 @@ impl Evaluator {
         self.accumulators.reset(&NoLayer, root);
     }
 
-    /// Follows the search into the position `mv` has just made on `board`. A
+    /// Follows the search into `board`, the position `made` has just led to. A
     /// null move is not pushed: it moves no man.
     #[inline(always)]
-    pub fn push_move(&mut self, board: &Board, mv: Move) {
-        self.accumulators.push(board, mv);
+    pub fn push_move(&mut self, board: &Board, made: MadeMove) {
+        self.accumulators.push(board, made);
     }
 
     /// Follows the search back over the last pushed move.

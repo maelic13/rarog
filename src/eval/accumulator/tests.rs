@@ -4,7 +4,7 @@
 use std::cell::Cell;
 
 use super::*;
-use crate::board::{Man, Piece, Placed};
+use crate::board::{Man, Move, Piece, Placed};
 
 const WIDTH: usize = 8;
 const INPUTS: usize = 768;
@@ -155,9 +155,12 @@ impl Line {
         Self { board, stack }
     }
 
-    fn make(&mut self, mv: Move) {
+    fn make(&mut self, mv: Move) -> PlacementChange {
+        let moved = self.board.code_on(mv.from_sq());
         self.board.make_move(mv);
-        self.stack.push(&self.board, mv);
+        let made = self.board.made_move(mv, moved);
+        self.stack.push(&self.board, made);
+        made.change()
     }
 
     fn play(&mut self, moves: &[&str]) -> Vec<Move> {
@@ -197,9 +200,8 @@ struct Seen {
 }
 
 impl Seen {
-    fn note(&mut self, board: &Board, mv: Move) {
-        let color = !board.side_to_move();
-        let Some((from, to)) = king_move(board.placement_change(mv), color) else {
+    fn note(&mut self, color: Color, mv: Move, change: PlacementChange) {
+        let Some((from, to)) = king_move(change, color) else {
             return;
         };
         if on_the_right(from) != on_the_right(to) {
@@ -222,10 +224,10 @@ fn visit(
     seen: &mut Seen,
 ) {
     for mv in line.board.generate_legal_moves() {
-        line.make(mv);
+        let change = line.make(mv);
         if random.below(one_in) == 0 {
             line.check(layer);
-            seen.note(&line.board, mv);
+            seen.note(!line.board.side_to_move(), mv, change);
         }
         if depth > 1 {
             visit(line, layer, depth - 1, one_in, random, seen);

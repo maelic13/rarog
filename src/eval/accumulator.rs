@@ -5,7 +5,7 @@
 //! it with the unmake; the sums themselves are brought up to date only when
 //! an evaluation asks.
 
-use crate::board::{Board, Color, Move, PlacementChange, Square};
+use crate::board::{Board, Color, MadeMove, PlacementChange, Square};
 use crate::search::worker::STACK_SIZE;
 
 /// One side's view of the board.
@@ -75,16 +75,19 @@ impl Computed {
 #[derive(Copy, Clone)]
 #[repr(align(8))]
 struct Entry {
-    /// What the move that led here changed; `None` at the root.
-    change: Option<PlacementChange>,
+    /// The move that led here; `None` at the root.
+    made: Option<MadeMove>,
     computed: Computed,
 }
 
 const _: () = assert!(size_of::<Entry>() == 8);
 
+/// A `u8` counts the entries, so it cannot index past them.
+const _: () = assert!(STACK_SIZE == 1 << u8::BITS);
+
 impl Entry {
     const ROOT: Self = Self {
-        change: None,
+        made: None,
         computed: Computed::NEITHER,
     };
 }
@@ -97,7 +100,7 @@ pub struct AccumulatorStack<S> {
     /// By entry, White's and Black's.
     states: Box<[[S; 2]]>,
     /// The current position's entry.
-    top: usize,
+    top: u8,
     /// By entry, the placement it stands for, by which a debug build finds a
     /// push or a pop left out.
     #[cfg(debug_assertions)]
@@ -132,23 +135,25 @@ impl<S> AccumulatorStack<S> {
         }
     }
 
-    /// Follows the search into the position `mv` has just made on `board`.
+    /// Follows the search into `board`, the position `made` has just led to.
     #[inline(always)]
-    pub fn push(&mut self, board: &Board, mv: Move) {
+    pub fn push(&mut self, board: &Board, made: MadeMove) {
         #[cfg(debug_assertions)]
         assert_eq!(
-            self.placements[self.top],
+            self.placements[self.depth()],
             Some(board.placement_key_before()),
-            "{mv} was made from another position than the stack's top"
+            "{made:?} was made from another position than the stack's top"
         );
+        #[cfg(not(debug_assertions))]
+        let _ = board;
         self.top += 1;
-        self.entries[self.top] = Entry {
-            change: Some(board.placement_change(mv)),
+        self.entries[self.depth()] = Entry {
+            made: Some(made),
             computed: Computed::NEITHER,
         };
         #[cfg(debug_assertions)]
         {
-            self.placements[self.top] = Some(board.placement_key());
+            self.placements[self.depth()] = Some(board.placement_key());
         }
     }
 
@@ -160,14 +165,15 @@ impl<S> AccumulatorStack<S> {
     }
 
     /// Moves from the root to the current position, null moves aside.
+    #[inline(always)]
     pub fn depth(&self) -> usize {
-        self.top
+        usize::from(self.top)
     }
 
     #[cfg(debug_assertions)]
     pub fn assert_stands_at(&self, board: &Board) {
         assert_eq!(
-            self.placements[self.top],
+            self.placements[self.depth()],
             Some(board.placement_key()),
             "the stack's top is not the position {}",
             board.to_fen()
@@ -196,7 +202,7 @@ impl<S> AccumulatorStack<S> {
                 None => self.rebuild_top(transformer, board, perspective),
             }
         }
-        &self.states[self.top]
+        &self.states[self.depth()]
     }
 
     /// The highest entry with this perspective's state, if every change above
@@ -207,11 +213,11 @@ impl<S> AccumulatorStack<S> {
         transformer: &T,
         perspective: Color,
     ) -> Option<usize> {
-        for (at, entry) in self.entries[..=self.top].iter().enumerate().rev() {
+        for (at, entry) in self.entries[..=self.depth()].iter().enumerate().rev() {
             if entry.computed.has(perspective) {
                 return Some(at);
             }
-            if transformer.forces_rebuild(entry.change?, perspective) {
+            if transformer.forces_rebuild(entry.made?.change(), perspective) {
                 return None;
             }
         }
@@ -221,11 +227,12 @@ impl<S> AccumulatorStack<S> {
     #[inline]
     fn update_from<T: Transformer<State = S>>(&mut self, transformer: &T, base: usize, view: View) {
         let side = view.perspective as usize;
-        for at in base + 1..=self.top {
+        for at in base + 1..=self.depth() {
             let entry = &mut self.entries[at];
-            let change = entry
-                .change
-                .expect("a move led to every entry but the root");
+            let made = entry.made;
+            let change = made
+                .expect("a move led to every entry but the root")
+                .change();
             let (below, above) = self.states.split_at_mut(at);
             transformer.update(&mut above[0][side], &below[at - 1][side], change, view);
             entry.computed.insert(view.perspective);
@@ -239,9 +246,10 @@ impl<S> AccumulatorStack<S> {
         board: &Board,
         perspective: Color,
     ) {
-        let state = &mut self.states[self.top][perspective as usize];
+        let top = self.depth();
+        let state = &mut self.states[top][perspective as usize];
         transformer.rebuild(state, board, perspective);
-        self.entries[self.top].computed.insert(perspective);
+        self.entries[top].computed.insert(perspective);
     }
 }
 

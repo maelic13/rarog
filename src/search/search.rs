@@ -314,7 +314,8 @@ impl<'a> Search<'a> {
         // The child's table entry loads while the move is made.
         let tt = self.tt;
         pos.do_move(m, |key| tt.prefetch(key));
-        self.w.evaluator.push_move(pos.board(), m);
+        let made = pos.board().made_move(m, pc);
+        self.w.evaluator.push_move(pos.board(), made);
 
         let in_check = usize::from(self.st[ss].in_check);
         let shared = self.shared;

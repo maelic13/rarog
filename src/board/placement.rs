@@ -8,6 +8,7 @@ use super::moves::Move;
 use super::piece::{Color, Piece};
 use super::square::Square;
 use super::state::Board;
+use crate::infra;
 
 /// A man's colour and type in one byte: its code (see [`Piece`]), which is
 /// never zero.
@@ -120,39 +121,45 @@ const fn king_and_rook(color: Color, king: Square, rook: Square) -> (Placed, Opt
     (king, Some(rook))
 }
 
-impl Board {
-    /// What `mv`, the move just made, changed. Valid until the next move is
-    /// made or taken back.
+/// A made move with the men it moved and took, from which all it changed
+/// follows. Small, as every searched make stores one.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct MadeMove {
+    mv: Move,
+    /// The man that stood on the origin: the pawn of a promotion, the king of
+    /// a castling.
+    moved: Man,
+    taken: Option<Man>,
+}
+
+impl MadeMove {
+    /// The men the move took off their squares and put on others.
     #[inline(always)]
-    pub fn placement_change(&self, mv: Move) -> PlacementChange {
-        let us = !self.side_to_move;
+    pub fn change(self) -> PlacementChange {
+        let Self { mv, moved, taken } = self;
         let (from, to) = (mv.from_sq(), mv.to_sq());
         if mv.is_castling() {
             let (king_to, rook_to) = mv.castled_squares();
             return PlacementChange::Castled {
-                color: us,
+                color: moved.color(),
                 king_from: from,
                 king_to,
                 rook_from: to,
                 rook_to,
             };
         }
-        debug_assert_eq!(self.code_on(from), 0, "{mv} was not the last move");
-        let landed = Man::from_code(self.mailbox.0[to.index()])
-            .expect("the moved man stands on its destination");
         let left = Placed {
-            man: if mv.is_promotion() {
-                Man::new(us, Piece::Pawn)
-            } else {
-                landed
-            },
+            man: moved,
             on: from,
         };
         let appeared = Placed {
-            man: landed,
+            man: match mv.promotion() {
+                Some(piece) => Man::new(moved.color(), piece),
+                None => moved,
+            },
             on: to,
         };
-        match Man::from_code(self.state().captured) {
+        match taken {
             None => PlacementChange::Moved { left, appeared },
             Some(man) => PlacementChange::Took {
                 left,
@@ -163,5 +170,26 @@ impl Board {
                 appeared,
             },
         }
+    }
+}
+
+impl Board {
+    /// `mv`, the move just made, with the man it took. `moved` is the code of
+    /// the man that stood on its origin. Valid until the next move is made or
+    /// taken back.
+    #[inline(always)]
+    pub fn made_move(&self, mv: Move, moved: usize) -> MadeMove {
+        let made = MadeMove {
+            mv,
+            moved: Man::from_code(infra::to_u8(moved)).expect("a move moves a man"),
+            taken: Man::from_code(self.state().captured),
+        };
+        debug_assert!(
+            made.change()
+                .appeared()
+                .all(|Placed { man, on }| self.mailbox.0[on.index()] == man.0.get()),
+            "{made:?} was not the last move"
+        );
+        made
     }
 }

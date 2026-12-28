@@ -34,7 +34,7 @@ pub use exchange::EXCHANGE_VALUES;
 pub use material::Material;
 pub use moves::{FixedList, Move, MoveKind, MoveList, UciMove};
 pub use piece::{CastlingRights, Color, Piece};
-pub use placement::{Man, Placed, PlacementChange};
+pub use placement::{MadeMove, Man, Placed, PlacementChange};
 pub use rules::GameResult;
 pub use setup::STARTING_FEN;
 pub use square::{File, Rank, Square};

@@ -308,8 +308,9 @@ fn an_evaluator_follows_a_line_with_its_network() {
             state ^= state >> 17;
             state ^= state << 5;
             let mv = choices[state as usize % choices.len()];
+            let moved = board.code_on(mv.from_sq());
             board.make_move(mv);
-            evaluator.push_move(&board, mv);
+            evaluator.push_move(&board, board.made_move(mv, moved));
             line.push(mv);
         }
         assert_eq!(outputs, [true; OUTPUTS], "{} moves", line.len());
